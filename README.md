@@ -1,34 +1,52 @@
 # openwrt-gl-mg1300
 
-Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork.
+Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.2 on kernel 6.12.
 
-The board uses the same MediaTek MT7621 SoC and MT7615E radio as the GL-MT1300 (Beryl), which upstream does support. The Beryl device tree is kept in `reference/` as the starting point, but it is not flashed as is. Flash layout, LED and button GPIOs and the factory calibration offsets have to come from the Mango 2 itself, otherwise the radio can end up with the wrong calibration and perform worse than stock.
+## The board
+
+The dumps in `dumps/` were taken from a running unit on GL firmware 4.x with `scripts/collect-dumps.sh`. The Mango 2 shares its MT7621 SoC and MT7615E radio with the GL-MT1300 (Beryl), and the factory partition uses the same layout: radio calibration at `0x0` and the base MAC at `0x4000`, with WAN on the base MAC and LAN on base + 1. The radio runs in DBDC mode, so one MT7615 serves both 2.4 GHz and 5 GHz.
+
+The flash is where it differs. The Beryl boots from 32 MB of SPI-NOR, while the Mango 2 has a 1 MB SPI-NOR for U-Boot, its environment, the factory data and two GL partitions (`log`, `CFG`), plus a 128 MB SPI-NAND on the second chip select that is one big UBI device. GL's firmware already uses the standard OpenWrt UBI layout (`kernel`, `rootfs`, `rootfs_data` volumes) with an LZMA uImage in the `kernel` volume, which is exactly what `$(Device/nand)` with `KERNEL_IN_UBI` produces, so GL's U-Boot boots it as is. The LEDs are active low on this board, unlike the Beryl, and GPIO 12 has to be driven high to power the USB port.
+
+Every partition on the NOR is marked read-only in the device tree. The image only ever writes to the UBI device, so U-Boot and the factory data stay untouched.
 
 ## Layout
 
-`build.sh` clones OpenWrt into `openwrt/` (ignored by git), checks out the pinned tag (`v25.12.2` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image. Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.
+`build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.2` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI. Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.
 
-`scripts/collect-dumps.sh` pulls the board details off a running Mango over SSH: the live device tree from `/sys/firmware/fdt`, `/proc/mtd`, `board.json`, LEDs, GPIOs, switch and radio info, plus a backup of every flash partition. It only reads from the device. The text dumps go in `dumps/` and get committed; the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.
+`files/mt7621_glinet_gl-mg1300.dts` is the device tree. `patches/0001-ramips-add-support-for-GL.iNet-GL-MG1300.patch` adds the image definition, the `lan`/`wan` network defaults and the NAND sysupgrade entry. Together they are in the shape upstream expects, so sending them to OpenWrt later is mostly a matter of folding them into one commit.
+
+`scripts/collect-dumps.sh` pulls the board details off a running unit over SSH and only reads from it. The text dumps get committed; the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.
+
+## Building
+
+The OpenWrt build system needs Linux on a case-sensitive filesystem, so on macOS it runs in Docker with the build tree in a named volume:
+
+```sh
+docker build -t openwrt-builder docker/
+docker run --rm -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
+```
+
+The first build compiles the whole toolchain and takes a while; later builds reuse it from the volume. Images land in `/build/openwrt/bin/targets/ramips/mt7621/` inside the volume.
+
+Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.2-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The job runs the build in a sibling container through the runner's Docker socket, since OpenWrt refuses to build as root, and keeps the toolchain in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm).
+
+## Flashing
+
+Not tested on hardware yet. The build produces a `squashfs-sysupgrade.bin` and an `initramfs-kernel.bin`.
+
+The sysupgrade image carries compat version 1.1 and the same board name as GL's firmware, which also reports 1.1, so it can be flashed from the stock firmware with `sysupgrade -n`. Keep `-n`: the GL config does not carry over. After the flash the AP comes up as plain OpenWrt on `192.168.1.1` with LuCI, so plug a laptop straight into it for the first boot.
+
+Before the first flash, check that GL's U-Boot web recovery works on this unit: hold reset while powering on until the LED flashes, set a static IP on `192.168.1.0/24` and browse to `192.168.1.1`. That is the way back to stock GL firmware if the OpenWrt image does not boot.
 
 ## Status
 
 - [x] Build and collection scripts
-- [ ] Collect dumps from the device (`scripts/collect-dumps.sh root@192.168.8.1`)
-- [ ] Write `files/mt7621_glinet_gl-mg1300.dts` from `dumps/fdt.dts` and the Beryl reference
-- [ ] Add the `Device/glinet_gl-mg1300` image definition and `board.d` entries as a patch
+- [x] Board dumps from the stock firmware
+- [x] Device tree and image support patch
+- [x] Image builds against 25.12.2
+- [x] Gitea Actions build and release
+- [ ] Boot test, check LEDs, buttons, USB power and Wi-Fi MACs
+- [ ] Compare Wi-Fi throughput with stock
 - [ ] Port the 25 dBm TX power change as a source patch for mt76
-- [ ] Boot test, check Wi-Fi MACs and calibration, compare throughput with stock
-
-## Building
-
-The OpenWrt build system needs Linux with a case-sensitive filesystem, so run it in a Debian or Ubuntu VM or container rather than directly on macOS. Install the prerequisites from the OpenWrt build system guide, then:
-
-```sh
-./build.sh -j"$(nproc)"
-```
-
-Images land in `openwrt/bin/targets/ramips/mt7621/`.
-
-## Recovery
-
-GL.iNet's U-Boot has a web recovery mode: hold reset while powering on until the LED flashes, set a static IP on the same subnet and browse to `192.168.1.1` to flash a stock GL firmware image back. Test that it works on this unit before the first OpenWrt flash.
+- [ ] Find out what GL's `usb-control` GPIO 15 does

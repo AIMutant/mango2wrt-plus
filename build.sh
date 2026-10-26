@@ -41,6 +41,7 @@ cat > .config <<-EOF
 	CONFIG_TARGET_ramips=y
 	CONFIG_TARGET_ramips_mt7621=y
 	CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y
+	CONFIG_PACKAGE_luci=y
 EOF
 make defconfig
 

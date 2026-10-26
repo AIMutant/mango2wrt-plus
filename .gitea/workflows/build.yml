@@ -65,9 +65,10 @@ jobs:
           git archive --format=tar --prefix=src/ HEAD | docker cp - "$cid":/
           docker exec "$cid" sh -c '/src/build.sh -j"$(nproc)"'
 
+          # Only this board's images, not the package feed next to them
           mkdir -p out
-          docker cp "$cid":/build/openwrt/bin/targets/ramips/mt7621/. out/
-          find out -maxdepth 1 -type f ! -name '*gl-mg1300*' -delete
+          docker exec "$cid" sh -c 'cd /build/openwrt/bin/targets/ramips/mt7621 && tar -cf - *gl-mg1300*' |
+            tar -xf - -C out
           (cd out && sha256sum ./* > sha256sums)
           ls -l out
 

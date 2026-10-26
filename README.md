@@ -32,12 +32,14 @@ uci commit wireless
 wifi reload
 ```
 
-To try a level live without saving it, for example while walking around with iperf3 running, use the interface name `iw dev` lists for that radio:
+To try a level live without saving it, for example while walking around with iperf3 running, set it on the radio (the `phy`), not the interface. mt7615 ignores the per-interface `iw dev ... set txpower`. Clients stay connected through the change:
 
 ```sh
-iw dev phy1-ap0 set txpower fixed 2200   # 22 dBm, in mBm
-iw dev phy1-ap0 info | grep txpower
+iw phy phy1 set txpower fixed 2200   # 22 dBm on 5 GHz, in mBm
+iwinfo phy1-ap0 info | grep Tx-Power
 ```
+
+Tested on hardware: 20, 18 and 25 dBm all applied live on 5 GHz.
 
 The ceiling follows the country code, so with `CA` channels 36 to 48 stay lower than 149 to 165. The 25 dBm cap is a module parameter, so moving it should only need a module option and a reboot (`max_txpower=23` on the `mt7615-common` line in `/etc/modules.d/`). That part is untested; check `/sys/module/mt7615_common/parameters/max_txpower` after the reboot.
 
@@ -69,8 +71,10 @@ Before the first flash, check that GL's U-Boot web recovery works on this unit: 
 - [x] Device tree and image support patch
 - [x] Image builds against 25.12.2
 - [x] Gitea Actions build and release
-- [ ] Boot test, check LEDs, buttons, USB power and Wi-Fi MACs
+- [x] Boot test: boots from GL's U-Boot, both radios up, Wi-Fi MACs from the factory data, USB power on
+- [ ] Check the buttons and the white LED
 - [ ] Compare Wi-Fi throughput with stock
 - [x] Port the 25 dBm TX power change as a source patch for mt76
-- [ ] Check the TX power levels with `iw` on hardware
+- [x] Check the TX power levels with `iw` on hardware
+- [ ] Switch to full `wpad` for 802.11v (`bss_transition`), which `wpad-basic` does not support
 - [ ] Find out what GL's `usb-control` GPIO 15 does

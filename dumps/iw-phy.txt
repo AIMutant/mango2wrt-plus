@@ -1,0 +1,232 @@
+Wiphy phy21
+	wiphy index: 21
+	max # scan SSIDs: 4
+	max scan IEs length: 543 bytes
+	max # sched scan SSIDs: 10
+	max # match sets: 16
+	RTS threshold: 1500
+	Retry short limit: 7
+	Retry long limit: 4
+	Coverage class: 0 (up to 0m)
+	Device supports AP-side u-APSD.
+	Device supports T-DLS.
+	Available Antennas: TX 0x3 RX 0x3
+	Configured Antennas: TX 0x3 RX 0x3
+	Supported interface modes:
+		 * IBSS
+		 * managed
+		 * AP
+		 * AP/VLAN
+		 * monitor
+		 * mesh point
+		 * P2P-client
+		 * P2P-GO
+	Band 2:
+		Capabilities: 0x9ff
+			RX LDPC
+			HT20/HT40
+			SM Power Save disabled
+			RX Greenfield
+			RX HT20 SGI
+			RX HT40 SGI
+			TX STBC
+			RX STBC 1-stream
+			Max AMSDU length: 7935 bytes
+			No DSSS/CCK HT40
+		Maximum RX AMPDU length 65535 bytes (exponent: 0x003)
+		Minimum RX AMPDU time spacing: 4 usec (0x05)
+		HT TX/RX MCS rate indexes supported: 0-15
+		VHT Capabilities (0x33c001b1):
+			Max MPDU length: 7991
+			Supported Channel Width: neither 160 nor 80+80
+			RX LDPC
+			short GI (80 MHz)
+			TX STBC
+			+HTC-VHT
+			RX antenna pattern consistency
+			TX antenna pattern consistency
+		VHT RX MCS set:
+			1 streams: MCS 0-9
+			2 streams: MCS 0-9
+			3 streams: not supported
+			4 streams: not supported
+			5 streams: not supported
+			6 streams: not supported
+			7 streams: not supported
+			8 streams: not supported
+		VHT RX highest supported: 780 Mbps
+		VHT TX MCS set:
+			1 streams: MCS 0-9
+			2 streams: MCS 0-9
+			3 streams: not supported
+			4 streams: not supported
+			5 streams: not supported
+			6 streams: not supported
+			7 streams: not supported
+			8 streams: not supported
+		VHT TX highest supported: 780 Mbps
+		Frequencies:
+			* 5180 MHz [36] (25.0 dBm)
+			* 5200 MHz [40] (25.0 dBm)
+			* 5220 MHz [44] (25.0 dBm)
+			* 5240 MHz [48] (25.0 dBm)
+			* 5260 MHz [52] (25.0 dBm) (radar detection)
+			* 5280 MHz [56] (25.0 dBm) (radar detection)
+			* 5300 MHz [60] (25.0 dBm) (radar detection)
+			* 5320 MHz [64] (25.0 dBm) (radar detection)
+			* 5500 MHz [100] (25.0 dBm) (radar detection)
+			* 5520 MHz [104] (25.0 dBm) (radar detection)
+			* 5540 MHz [108] (25.0 dBm) (radar detection)
+			* 5560 MHz [112] (25.0 dBm) (radar detection)
+			* 5580 MHz [116] (25.0 dBm) (radar detection)
+			* 5600 MHz [120] (25.0 dBm) (radar detection)
+			* 5620 MHz [124] (25.0 dBm) (radar detection)
+			* 5640 MHz [128] (25.0 dBm) (radar detection)
+			* 5660 MHz [132] (25.0 dBm) (radar detection)
+			* 5680 MHz [136] (25.0 dBm) (radar detection)
+			* 5700 MHz [140] (25.0 dBm) (radar detection)
+			* 5720 MHz [144] (25.0 dBm) (radar detection)
+			* 5745 MHz [149] (25.0 dBm)
+			* 5765 MHz [153] (25.0 dBm)
+			* 5785 MHz [157] (25.0 dBm)
+			* 5805 MHz [161] (25.0 dBm)
+			* 5825 MHz [165] (25.0 dBm)
+			* 5845 MHz [169] (25.0 dBm) (no IR)
+			* 5865 MHz [173] (25.0 dBm) (no IR)
+	valid interface combinations:
+		 * #{ IBSS } <= 1, #{ managed, AP, mesh point, P2P-client, P2P-GO } <= 16,
+		   total <= 16, #channels <= 1, STA/AP BI must match, radar detect widths: { 20 MHz (no HT), 20 MHz, 40 MHz, 80 MHz, 80+80 MHz, 160 MHz }
+
+	HT Capability overrides:
+		 * MCS: ff ff ff ff ff ff ff ff ff ff
+		 * maximum A-MSDU length
+		 * supported channel width
+		 * short GI for 40 MHz
+		 * max A-MPDU length exponent
+		 * min MPDU start spacing
+	max # scan plans: 1
+	max scan plan interval: 65535
+	max scan plan iterations: 0
+	Supported extended features:
+		* [ VHT_IBSS ]: VHT-IBSS
+		* [ RRM ]: RRM
+		* [ SET_SCAN_DWELL ]: scan dwell setting
+		* [ FILS_STA ]: STA FILS (Fast Initial Link Setup)
+		* [ CQM_RSSI_LIST ]: multiple CQM_RSSI_THOLD records
+		* [ CONTROL_PORT_OVER_NL80211 ]: control port over nl80211
+		* [ TXQS ]: FQ-CoDel-enabled intermediate TXQs
+		* [ AIRTIME_FAIRNESS ]: airtime fairness scheduling
+		* [ AQL ]: Airtime Queue Limits (AQL)
+		* [ CONTROL_PORT_NO_PREAUTH ]: disable pre-auth over nl80211 control port support
+		* [ DEL_IBSS_STA ]: deletion of IBSS station support
+		* [ SCAN_FREQ_KHZ ]: scan on kHz frequency support
+		* [ CONTROL_PORT_OVER_NL80211_TX_STATUS ]: tx status for nl80211 control port support
+Wiphy phy20
+	wiphy index: 20
+	max # scan SSIDs: 4
+	max scan IEs length: 2304 bytes
+	max # sched scan SSIDs: 0
+	max # match sets: 0
+	Retry short limit: 7
+	Retry long limit: 4
+	Coverage class: 0 (up to 0m)
+	Device supports AP-side u-APSD.
+	Device supports T-DLS.
+	Available Antennas: TX 0x3 RX 0x3
+	Configured Antennas: TX 0x3 RX 0x3
+	Supported interface modes:
+		 * IBSS
+		 * managed
+		 * AP
+		 * AP/VLAN
+		 * monitor
+		 * mesh point
+		 * P2P-client
+		 * P2P-GO
+	Band 1:
+		Capabilities: 0x9ff
+			RX LDPC
+			HT20/HT40
+			SM Power Save disabled
+			RX Greenfield
+			RX HT20 SGI
+			RX HT40 SGI
+			TX STBC
+			RX STBC 1-stream
+			Max AMSDU length: 7935 bytes
+			No DSSS/CCK HT40
+		Maximum RX AMPDU length 65535 bytes (exponent: 0x003)
+		Minimum RX AMPDU time spacing: 4 usec (0x05)
+		HT TX/RX MCS rate indexes supported: 0-31
+		VHT Capabilities (0x33c001b1):
+			Max MPDU length: 7991
+			Supported Channel Width: neither 160 nor 80+80
+			RX LDPC
+			short GI (80 MHz)
+			TX STBC
+			+HTC-VHT
+			RX antenna pattern consistency
+			TX antenna pattern consistency
+		VHT RX MCS set:
+			1 streams: MCS 0-9
+			2 streams: MCS 0-9
+			3 streams: MCS 0-9
+			4 streams: MCS 0-9
+			5 streams: not supported
+			6 streams: not supported
+			7 streams: not supported
+			8 streams: not supported
+		VHT RX highest supported: 156 Mbps
+		VHT TX MCS set:
+			1 streams: MCS 0-9
+			2 streams: MCS 0-9
+			3 streams: MCS 0-9
+			4 streams: MCS 0-9
+			5 streams: not supported
+			6 streams: not supported
+			7 streams: not supported
+			8 streams: not supported
+		VHT TX highest supported: 156 Mbps
+		Frequencies:
+			* 2412 MHz [1] (25.0 dBm)
+			* 2417 MHz [2] (25.0 dBm)
+			* 2422 MHz [3] (25.0 dBm)
+			* 2427 MHz [4] (25.0 dBm)
+			* 2432 MHz [5] (25.0 dBm)
+			* 2437 MHz [6] (25.0 dBm)
+			* 2442 MHz [7] (25.0 dBm)
+			* 2447 MHz [8] (25.0 dBm)
+			* 2452 MHz [9] (25.0 dBm)
+			* 2457 MHz [10] (25.0 dBm)
+			* 2462 MHz [11] (25.0 dBm)
+			* 2467 MHz [12] (disabled)
+			* 2472 MHz [13] (disabled)
+			* 2484 MHz [14] (disabled)
+	valid interface combinations:
+		 * #{ IBSS } <= 1, #{ managed, AP, mesh point, P2P-client, P2P-GO } <= 16,
+		   total <= 16, #channels <= 1, STA/AP BI must match, radar detect widths: { 20 MHz (no HT), 20 MHz, 40 MHz, 80 MHz, 80+80 MHz, 160 MHz }
+
+	HT Capability overrides:
+		 * MCS: ff ff ff ff ff ff ff ff ff ff
+		 * maximum A-MSDU length
+		 * supported channel width
+		 * short GI for 40 MHz
+		 * max A-MPDU length exponent
+		 * min MPDU start spacing
+	max # scan plans: 1
+	max scan plan interval: 0
+	max scan plan iterations: 0
+	Supported extended features:
+		* [ VHT_IBSS ]: VHT-IBSS
+		* [ RRM ]: RRM
+		* [ SET_SCAN_DWELL ]: scan dwell setting
+		* [ FILS_STA ]: STA FILS (Fast Initial Link Setup)
+		* [ CQM_RSSI_LIST ]: multiple CQM_RSSI_THOLD records
+		* [ CONTROL_PORT_OVER_NL80211 ]: control port over nl80211
+		* [ TXQS ]: FQ-CoDel-enabled intermediate TXQs
+		* [ AIRTIME_FAIRNESS ]: airtime fairness scheduling
+		* [ AQL ]: Airtime Queue Limits (AQL)
+		* [ CONTROL_PORT_NO_PREAUTH ]: disable pre-auth over nl80211 control port support
+		* [ DEL_IBSS_STA ]: deletion of IBSS station support
+		* [ SCAN_FREQ_KHZ ]: scan on kHz frequency support
+		* [ CONTROL_PORT_OVER_NL80211_TX_STATUS ]: tx status for nl80211 control port support

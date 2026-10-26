@@ -1,0 +1,12 @@
+gpiochip2: GPIOs 416-447, parent: platform/1e000600.gpio, 1e000600.gpio-bank2:
+
+gpiochip1: GPIOs 448-479, parent: platform/1e000600.gpio, 1e000600.gpio-bank1:
+
+gpiochip0: GPIOs 480-511, parent: platform/1e000600.gpio, 1e000600.gpio-bank0:
+ gpio-492 (                    |usb_power           ) out hi 
+ gpio-493 (                    |white:system        ) out lo ACTIVE LOW
+ gpio-494 (                    |blue:run            ) out hi ACTIVE LOW
+ gpio-495 (                    |control             ) in  hi IRQ ACTIVE LOW
+ gpio-496 (                    |switch              ) in  hi IRQ ACTIVE LOW
+ gpio-498 (                    |reset               ) in  hi IRQ ACTIVE LOW
+ gpio-499 (                    |reset               ) out hi ACTIVE LOW

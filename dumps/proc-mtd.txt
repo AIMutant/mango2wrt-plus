@@ -1,0 +1,7 @@
+dev:    size   erasesize  name
+mtd0: 00080000 00010000 "u-boot"
+mtd1: 00010000 00010000 "u-boot-env"
+mtd2: 00010000 00010000 "factory"
+mtd3: 00040000 00010000 "log"
+mtd4: 00020000 00010000 "CFG"
+mtd5: 08000000 00020000 "ubi"

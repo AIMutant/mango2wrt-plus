@@ -1,0 +1,27 @@
+{
+	"model": {
+		"id": "glinet,gl-mg1300",
+		"name": "GL.iNet GL-MG1300"
+	},
+	"system": {
+		"hostname": "GL-MG1300",
+		"compat_version": "1.1"
+	},
+	"network": {
+		"lan": {
+			"device": "lan",
+			"protocol": "static",
+			"macaddr": "94:83:c4:00:00:02",
+			"ipaddr": "192.168.8.1"
+		},
+		"wan": {
+			"device": "wan",
+			"protocol": "dhcp",
+			"macaddr": "94:83:c4:00:00:01"
+		},
+		"secondwan": {
+			"macaddr": "94:83:c4:00:00:02",
+			"protocol": "none"
+		}
+	}
+}

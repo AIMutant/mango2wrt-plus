@@ -1,0 +1,666 @@
+[    0.000000] Linux version 5.10.176 (xinxing@gl-System-Product-Name) (mipsel-openwrt-linux-musl-gcc (OpenWrt GCC 11.2.0 r20123-38ccc47687) 11.2.0, GNU ld (GNU Binutils) 2.37) #0 SMP Sun Apr 9 12:27:46 2023
+[    0.000000] SoC Type: MediaTek MT7621 ver:1 eco:3
+[    0.000000] printk: bootconsole [early0] enabled
+[    0.000000] CPU0 revision is: 0001992f (MIPS 1004Kc)
+[    0.000000] MIPS: machine is GL.iNet GL-MG1300
+[    0.000000] Initrd not found or empty - disabling initrd
+[    0.000000] VPE topology {2,2} total 4
+[    0.000000] Primary instruction cache 32kB, VIPT, 4-way, linesize 32 bytes.
+[    0.000000] Primary data cache 32kB, 4-way, PIPT, no aliases, linesize 32 bytes
+[    0.000000] MIPS secondary cache 256kB, 8-way, linesize 32 bytes.
+[    0.000000] Zone ranges:
+[    0.000000]   DMA      [mem 0x0000000000000000-0x0000000000ffffff]
+[    0.000000]   Normal   [mem 0x0000000001000000-0x0000000007ffffff]
+[    0.000000]   HighMem  empty
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000000000000-0x0000000007ffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000000000000-0x0000000007ffffff]
+[    0.000000] On node 0 totalpages: 32768
+[    0.000000]   DMA zone: 36 pages used for memmap
+[    0.000000]   DMA zone: 0 pages reserved
+[    0.000000]   DMA zone: 4096 pages, LIFO batch:0
+[    0.000000]   Normal zone: 252 pages used for memmap
+[    0.000000]   Normal zone: 28672 pages, LIFO batch:7
+[    0.000000] percpu: Embedded 15 pages/cpu s30480 r8192 d22768 u61440
+[    0.000000] pcpu-alloc: s30480 r8192 d22768 u61440 alloc=15*4096
+[    0.000000] pcpu-alloc: [0] 0 [0] 1 [0] 2 [0] 3 
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 32480
+[    0.000000] Kernel command line: console=ttyS0,115200 rootfstype=squashfs,jffs2
+[    0.000000] Dentry cache hash table entries: 16384 (order: 4, 65536 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 8192 (order: 3, 32768 bytes, linear)
+[    0.000000] Writing ErrCtl register=00010c3c
+[    0.000000] Readback ErrCtl register=00010c3c
+[    0.000000] mem auto-init: stack:off, heap alloc:off, heap free:off
+[    0.000000] Memory: 118752K/131072K available (7161K kernel code, 633K rwdata, 1436K rodata, 1252K init, 254K bss, 12320K reserved, 0K cma-reserved, 0K highmem)
+[    0.000000] SLUB: HWalign=32, Order=0-3, MinObjects=0, CPUs=4, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] 	Tracing variant of Tasks RCU enabled.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 10 jiffies.
+[    0.000000] NR_IRQS: 256
+[    0.000000] CPU Clock: 880MHz
+[    0.000000] clocksource: GIC: mask: 0xffffffffffffffff max_cycles: 0xcaf478abb4, max_idle_ns: 440795247997 ns
+[    0.000012] sched_clock: 64 bits at 880MHz, resolution 1ns, wraps every 4398046511103ns
+[    0.007953] clocksource: MIPS: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 4343773742 ns
+[    0.016985] Calibrating delay loop... 586.13 BogoMIPS (lpj=2930688)
+[    0.083128] pid_max: default: 32768 minimum: 301
+[    0.087879] Mount-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.095079] Mountpoint-cache hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.105443] rcu: Hierarchical SRCU implementation.
+[    0.110437] dyndbg: Ignore empty _ddebug table in a CONFIG_DYNAMIC_DEBUG_CORE build
+[    0.118468] smp: Bringing up secondary CPUs ...
+[    0.123625] Primary instruction cache 32kB, VIPT, 4-way, linesize 32 bytes.
+[    0.123635] Primary data cache 32kB, 4-way, PIPT, no aliases, linesize 32 bytes
+[    0.123646] MIPS secondary cache 256kB, 8-way, linesize 32 bytes.
+[    0.123739] CPU1 revision is: 0001992f (MIPS 1004Kc)
+[    0.178211] Synchronize counters for CPU 1: done.
+[    0.209141] Primary instruction cache 32kB, VIPT, 4-way, linesize 32 bytes.
+[    0.209151] Primary data cache 32kB, 4-way, PIPT, no aliases, linesize 32 bytes
+[    0.209159] MIPS secondary cache 256kB, 8-way, linesize 32 bytes.
+[    0.209206] CPU2 revision is: 0001992f (MIPS 1004Kc)
+[    0.268971] Synchronize counters for CPU 2: done.
+[    0.299558] Primary instruction cache 32kB, VIPT, 4-way, linesize 32 bytes.
+[    0.299566] Primary data cache 32kB, 4-way, PIPT, no aliases, linesize 32 bytes
+[    0.299574] MIPS secondary cache 256kB, 8-way, linesize 32 bytes.
+[    0.299630] CPU3 revision is: 0001992f (MIPS 1004Kc)
+[    0.354160] Synchronize counters for CPU 3: done.
+[    0.384029] smp: Brought up 1 node, 4 CPUs
+[    0.392314] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 19112604462750000 ns
+[    0.402133] futex hash table entries: 1024 (order: 3, 32768 bytes, linear)
+[    0.409131] pinctrl core: initialized pinctrl subsystem
+[    0.416857] NET: Registered protocol family 16
+[    0.422694] thermal_sys: Registered thermal governor 'step_wise'
+[    0.424115] cpuidle: using governor teo
+[    0.439486] rt2880-pinmux pinctrl: there is not valid maps for state default
+[    0.460474] FPU Affinity set after 11720 emulations
+[    0.489934] clocksource: Switched to clocksource GIC
+[    0.497053] NET: Registered protocol family 2
+[    0.501703] IP idents hash table entries: 2048 (order: 2, 16384 bytes, linear)
+[    0.509998] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 6144 bytes, linear)
+[    0.518324] TCP established hash table entries: 1024 (order: 0, 4096 bytes, linear)
+[    0.525928] TCP bind hash table entries: 1024 (order: 1, 8192 bytes, linear)
+[    0.532924] TCP: Hash tables configured (established 1024 bind 1024)
+[    0.539361] UDP hash table entries: 256 (order: 1, 8192 bytes, linear)
+[    0.545842] UDP-Lite hash table entries: 256 (order: 1, 8192 bytes, linear)
+[    0.553054] NET: Registered protocol family 1
+[    0.557350] PCI: CLS 0 bytes, default 32
+[    0.563644] workingset: timestamp_bits=14 max_order=15 bucket_order=1
+[    0.574741] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    0.580524] jffs2: version 2.2 (NAND) (SUMMARY) (LZMA) (RTIME) (CMODE_PRIORITY) (c) 2001-2006 Red Hat, Inc.
+[    0.591162] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 251)
+[    0.600631] mt7621_gpio 1e000600.gpio: registering 32 gpios
+[    0.606443] mt7621_gpio 1e000600.gpio: registering 32 gpios
+[    0.612426] mt7621_gpio 1e000600.gpio: registering 32 gpios
+[    0.618966] Serial: 8250/16550 driver, 16 ports, IRQ sharing enabled
+[    0.629790] printk: console [ttyS0] disabled
+[    0.634121] 1e000c00.uartlite: ttyS0 at MMIO 0x1e000c00 (irq = 19, base_baud = 3125000) is a 16550A
+[    0.643118] printk: console [ttyS0] enabled
+[    0.651381] printk: bootconsole [early0] disabled
+[    0.664261] spi-mt7621 1e000b00.spi: sys_freq: 220000000
+[    0.671011] spi-nor spi0.0: en25qe16a (2048 Kbytes)
+[    0.675943] 5 fixed-partitions partitions found on MTD device spi0.0
+[    0.682396] OF: Bad cell count for /palmbus@1e000000/spi@b00/flash@0/partitions
+[    0.689700] OF: Bad cell count for /palmbus@1e000000/spi@b00/flash@0/partitions
+[    0.697732] Creating 5 MTD partitions on "spi0.0":
+[    0.702559] 0x000000000000-0x000000080000 : "u-boot"
+[    0.708516] 0x000000080000-0x000000090000 : "u-boot-env"
+[    0.714820] 0x000000090000-0x0000000a0000 : "factory"
+[    0.720927] 0x0000000a0000-0x0000000e0000 : "log"
+[    0.726598] 0x0000000e0000-0x000000100000 : "CFG"
+[    0.736230] spi-nand spi0.1: Macronix SPI NAND was found.
+[    0.741690] spi-nand spi0.1: 128 MiB, block size: 128 KiB, page size: 2048, OOB size: 64
+[    0.749960] 1 fixed-partitions partitions found on MTD device spi0.1
+[    0.756352] OF: Bad cell count for /palmbus@1e000000/spi@b00/flash@1/partitions
+[    0.763678] OF: Bad cell count for /palmbus@1e000000/spi@b00/flash@1/partitions
+[    0.771293] Creating 1 MTD partitions on "spi0.1":
+[    0.776091] 0x000000000000-0x000008000000 : "ubi"
+[    0.931730] mt7530 mdio-bus:1f: MT7530 adapts as multi-chip module
+[    0.941555] mtk_soc_eth 1e100000.ethernet eth0: mediatek frame engine at 0xbe100000, irq 21
+[    0.951065] i2c /dev entries driver
+[    0.957462] mt7621-pci 1e140000.pcie: host bridge /pcie@1e140000 ranges:
+[    0.964207] mt7621-pci 1e140000.pcie:   No bus range found for /pcie@1e140000, using [bus 00-ff]
+[    0.973006] mt7621-pci 1e140000.pcie:      MEM 0x0060000000..0x006fffffff -> 0x0000000000
+[    0.981179] mt7621-pci 1e140000.pcie:       IO 0x001e160000..0x001e16ffff -> 0x0000000000
+[    0.989428] mt7621-pci 1e140000.pcie: Parsing DT failed
+[    0.997278] NET: Registered protocol family 10
+[    1.003599] Segment Routing with IPv6
+[    1.007361] NET: Registered protocol family 17
+[    1.011958] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[    1.025542] 8021q: 802.1Q VLAN Support v1.8
+[    1.033579] gpio-export gpio-export: 1 gpio(s) exported
+[    1.039040] mt7530 mdio-bus:1f: MT7530 adapts as multi-chip module
+[    1.056956] mt7530 mdio-bus:1f: no interrupt support
+[    1.066814] mt7530 mdio-bus:1f lan (uninitialized): PHY [mt7530-0:02] driver [MediaTek MT7530 PHY] (irq=POLL)
+[    1.079715] mt7530 mdio-bus:1f wan (uninitialized): PHY [mt7530-0:04] driver [MediaTek MT7530 PHY] (irq=POLL)
+[    1.092318] mt7530 mdio-bus:1f: configuring for fixed/rgmii link mode
+[    1.102844] DSA: tree 0 setup
+[    1.106363] rt2880-pinmux pinctrl: pcie is already enabled
+[    1.112010] mt7621-pci 1e140000.pcie: host bridge /pcie@1e140000 ranges:
+[    1.118698] mt7621-pci 1e140000.pcie:   No bus range found for /pcie@1e140000, using [bus 00-ff]
+[    1.127502] mt7621-pci 1e140000.pcie:      MEM 0x0060000000..0x006fffffff -> 0x0000000000
+[    1.135678] mt7621-pci 1e140000.pcie:       IO 0x001e160000..0x001e16ffff -> 0x0000000000
+[    1.143957] mt7621-pci-phy 1e149000.pcie-phy: PHY for 0xbe149000 (dual port = 1)
+[    1.151706] mt7621-pci-phy 1e14a000.pcie-phy: PHY for 0xbe14a000 (dual port = 0)
+[    1.159330] mt7621-pci 1e140000.pcie: failed to parse bus ranges property: -22
+[    1.266828] mt7621-pci-phy 1e149000.pcie-phy: Xtal is 40MHz
+[    1.272415] mt7621-pci-phy 1e14a000.pcie-phy: Xtal is 40MHz
+[    1.378189] mt7621-pci 1e140000.pcie: pcie1 no card, disable it (RST & CLK)
+[    1.385153] mt7621-pci 1e140000.pcie: pcie2 no card, disable it (RST & CLK)
+[    1.392113] mt7621-pci 1e140000.pcie: PCIE0 enabled
+[    1.396975] mt7621-pci 1e140000.pcie: PCI coherence region base: 0x60000000, mask/settings: 0xf0000002
+[    1.406432] mt7621-pci 1e140000.pcie: PCI host bridge to bus 0000:00
+[    1.412814] pci_bus 0000:00: root bus resource [io  0x1e160000-0x1e16ffff]
+[    1.419665] pci_bus 0000:00: root bus resource [mem 0x60000000-0x6fffffff]
+[    1.426533] pci_bus 0000:00: root bus resource [bus 00-ff]
+[    1.432027] pci_bus 0000:00: root bus resource [mem 0x60000000-0x6fffffff] (bus address [0x00000000-0x0fffffff])
+[    1.442238] pci 0000:00:00.0: [0e8d:0801] type 01 class 0x060400
+[    1.448235] pci 0000:00:00.0: reg 0x10: [mem 0x00000000-0x7fffffff]
+[    1.454504] pci 0000:00:00.0: reg 0x14: initial BAR value 0x00000000 invalid
+[    1.461545] pci 0000:00:00.0: reg 0x14: [mem size 0x00010000]
+[    1.467334] pci 0000:00:00.0: supports D1
+[    1.471350] pci 0000:00:00.0: PME# supported from D0 D1 D3hot
+[    1.478811] pci 0000:00:00.0: bridge configuration invalid ([bus 00-00]), reconfiguring
+[    1.487056] pci 0000:01:00.0: [14c3:7615] type 00 class 0x000280
+[    1.493121] pci 0000:01:00.0: reg 0x10: initial BAR value 0x00000000 invalid
+[    1.500178] pci 0000:01:00.0: reg 0x10: [mem size 0x00100000 64bit]
+[    1.506588] pci 0000:01:00.0: 2.000 Gb/s available PCIe bandwidth, limited by 2.5 GT/s PCIe x1 link at 0000:00:00.0 (capable of 4.000 Gb/s with 5.0 GT/s PCIe x1 link)
+[    1.523062] pci 0000:00:00.0: PCI bridge to [bus 01-ff]
+[    1.528283] pci 0000:00:00.0:   bridge window [io  0x0000-0x0fff]
+[    1.534391] pci 0000:00:00.0:   bridge window [mem 0x60000000-0x600fffff]
+[    1.541175] pci 0000:00:00.0:   bridge window [mem 0x60000000-0x600fffff pref]
+[    1.548371] pci_bus 0000:01: busn_res: [bus 01-ff] end is updated to 01
+[    1.555038] pci 0000:00:00.0: BAR 0: no space for [mem size 0x80000000]
+[    1.561657] pci 0000:00:00.0: BAR 0: failed to assign [mem size 0x80000000]
+[    1.568593] pci 0000:00:00.0: BAR 8: assigned [mem 0x60000000-0x600fffff]
+[    1.575381] pci 0000:00:00.0: BAR 9: assigned [mem 0x60100000-0x601fffff pref]
+[    1.582598] pci 0000:00:00.0: BAR 1: assigned [mem 0x60200000-0x6020ffff]
+[    1.589363] pci 0000:00:00.0: BAR 7: assigned [io  0x1e160000-0x1e160fff]
+[    1.596160] pci 0000:01:00.0: BAR 0: assigned [mem 0x60000000-0x600fffff 64bit]
+[    1.603472] pci 0000:00:00.0: PCI bridge to [bus 01]
+[    1.608417] pci 0000:00:00.0:   bridge window [io  0x1e160000-0x1e160fff]
+[    1.615202] pci 0000:00:00.0:   bridge window [mem 0x60000000-0x600fffff]
+[    1.621993] pci 0000:00:00.0:   bridge window [mem 0x60100000-0x601fffff pref]
+[    1.631508] UBI: auto-attach mtd5
+[    1.634871] ubi0: attaching mtd5
+[    1.640479] mt7530 mdio-bus:1f: Link is Up - 1Gbps/Full - flow control off
+[    2.910008] ubi0: scanning is finished
+[    2.930895] ubi0: attached mtd5 (name "ubi", size 128 MiB)
+[    2.936386] ubi0: PEB size: 131072 bytes (128 KiB), LEB size: 126976 bytes
+[    2.943257] ubi0: min./max. I/O unit sizes: 2048/2048, sub-page size 2048
+[    2.950029] ubi0: VID header offset: 2048 (aligned 2048), data offset: 4096
+[    2.956957] ubi0: good PEBs: 1023, bad PEBs: 1, corrupted PEBs: 0
+[    2.963042] ubi0: user volume: 3, internal volumes: 1, max. volumes count: 128
+[    2.970248] ubi0: max/mean erase counter: 4/2, WL threshold: 4096, image sequence number: 1466461049
+[    2.979337] ubi0: available PEBs: 0, total reserved PEBs: 1023, PEBs reserved for bad PEB handling: 63
+[    2.988643] ubi0: background thread "ubi_bgt0d" started, PID 453
+[    2.991058] block ubiblock0_1: created from ubi0:1(rootfs)
+[    3.000138] ubiblock: device ubiblock0_1 (rootfs) set to be root filesystem
+[    3.019491] VFS: Mounted root (squashfs filesystem) readonly on device 254:0.
+[    3.029162] Freeing unused kernel memory: 1252K
+[    3.033725] This architecture does not have kernel memory protection.
+[    3.040179] Run /sbin/init as init process
+[    3.044254]   with arguments:
+[    3.044259]     /sbin/init
+[    3.044264]   with environment:
+[    3.044269]     HOME=/
+[    3.044274]     TERM=linux
+[    3.603275] init: Console is alive
+[    3.607044] init: - watchdog -
+[    5.139983] random: crng init done
+[    5.628352] kmodloader: loading kernel modules from /etc/modules-boot.d/*
+[    5.772957] install gl_hw_info
+[    5.792995] usbcore: registered new interface driver usbfs
+[    5.798603] usbcore: registered new interface driver hub
+[    5.804051] usbcore: registered new device driver usb
+[    5.851251] ehci_hcd: USB 2.0 'Enhanced' Host Controller (EHCI) Driver
+[    5.868243] SCSI subsystem initialized
+[    5.877005] fsl-ehci: Freescale EHCI Host controller driver
+[    5.884501] ehci-platform: EHCI generic platform driver
+[    5.894579] ohci_hcd: USB 1.1 'Open' Host Controller (OHCI) Driver
+[    5.902447] ohci-platform: OHCI generic platform driver
+[    5.910423] uhci_hcd: USB Universal Host Controller Interface driver
+[    5.925881] xhci-mtk 1e1c0000.xhci: supply vbus not found, using dummy regulator
+[    5.933567] xhci-mtk 1e1c0000.xhci: supply vusb33 not found, using dummy regulator
+[    5.941403] xhci-mtk 1e1c0000.xhci: xHCI Host Controller
+[    5.946735] xhci-mtk 1e1c0000.xhci: new USB bus registered, assigned bus number 1
+[    5.960094] xhci-mtk 1e1c0000.xhci: hcc params 0x01401198 hci version 0x96 quirks 0x0000000000290010
+[    5.969267] xhci-mtk 1e1c0000.xhci: irq 20, io mem 0x1e1c0000
+[    5.975268] xhci-mtk 1e1c0000.xhci: xHCI Host Controller
+[    5.980604] xhci-mtk 1e1c0000.xhci: new USB bus registered, assigned bus number 2
+[    5.988067] xhci-mtk 1e1c0000.xhci: Host supports USB 3.0 SuperSpeed
+[    5.995631] hub 1-0:1.0: USB hub found
+[    5.999517] hub 1-0:1.0: 2 ports detected
+[    6.004577] usb usb2: We don't know the algorithms for LPM for this host, disabling LPM.
+[    6.013698] hub 2-0:1.0: USB hub found
+[    6.017581] hub 2-0:1.0: 1 port detected
+[    6.031924] usb-control: USB control driver loaded successfully
+[    6.042772] usbcore: registered new interface driver usb-storage
+[    6.049569] kmodloader: done loading kernel modules from /etc/modules-boot.d/*
+[    6.057099] kmodloader: ["gl_system": "kernel_load"]
+[    6.070299] init: - preinit -
+[    8.621776] mtk_soc_eth 1e100000.ethernet eth0: configuring for fixed/rgmii link mode
+[    8.630133] mtk_soc_eth 1e100000.ethernet eth0: Link is Up - 1Gbps/Full - flow control off
+[    8.638873] mt7530 mdio-bus:1f lan: configuring for phy/gmii link mode
+[    8.645738] 8021q: adding VLAN 0 to HW filter on device lan
+[    8.653971] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[   12.975370] mount_root: loading kmods from internal overlay
+[   13.036267] kmodloader: loading kernel modules from //etc/modules-boot.d/*
+[   13.058119] kmodloader: done loading kernel modules from //etc/modules-boot.d/*
+[   13.065903] kmodloader: ["gl_system": "kernel_load"]
+[   13.649274] UBIFS (ubi0:2): Mounting in unauthenticated mode
+[   13.655343] UBIFS (ubi0:2): background thread "ubifs_bgt0_2" started, PID 647
+[   13.734301] UBIFS (ubi0:2): recovery needed
+[   13.941353] UBIFS (ubi0:2): recovery completed
+[   13.945947] UBIFS (ubi0:2): UBIFS: mounted UBI device 0, volume 2, name "rootfs_data"
+[   13.953765] UBIFS (ubi0:2): LEB size: 126976 bytes (124 KiB), min./max. I/O unit sizes: 2048 bytes/2048 bytes
+[   13.963650] UBIFS (ubi0:2): FS size: 83042304 bytes (79 MiB, 654 LEBs), journal size 4190208 bytes (3 MiB, 33 LEBs)
+[   13.974049] UBIFS (ubi0:2): reserved for root: 3922293 bytes (3830 KiB)
+[   13.980651] UBIFS (ubi0:2): media format: w5/r0 (latest is w5/r0), UUID 00B6B2D9-AD37-4F28-85D4-F099ED5165B5, small LPT model
+[   13.994758] block: attempting to load /tmp/ubifs_cfg/upper/etc/config/fstab
+[   14.015183] block: extroot: not configured
+[   14.019609] UBIFS (ubi0:2): un-mount UBI device 0
+[   14.024367] UBIFS (ubi0:2): background thread "ubifs_bgt0_2" stops
+[   14.036935] UBIFS (ubi0:2): Mounting in unauthenticated mode
+[   14.042909] UBIFS (ubi0:2): background thread "ubifs_bgt0_2" started, PID 650
+[   14.215981] UBIFS (ubi0:2): UBIFS: mounted UBI device 0, volume 2, name "rootfs_data"
+[   14.223949] UBIFS (ubi0:2): LEB size: 126976 bytes (124 KiB), min./max. I/O unit sizes: 2048 bytes/2048 bytes
+[   14.233876] UBIFS (ubi0:2): FS size: 83042304 bytes (79 MiB, 654 LEBs), journal size 4190208 bytes (3 MiB, 33 LEBs)
+[   14.244288] UBIFS (ubi0:2): reserved for root: 3922293 bytes (3830 KiB)
+[   14.250900] UBIFS (ubi0:2): media format: w5/r0 (latest is w5/r0), UUID 00B6B2D9-AD37-4F28-85D4-F099ED5165B5, small LPT model
+[   14.276391] mount_root: loading kmods from internal overlay
+[   14.326860] kmodloader: loading kernel modules from /tmp/overlay/upper/etc/modules-boot.d/*
+[   14.339721] kmodloader: done loading kernel modules from /tmp/overlay/upper/etc/modules-boot.d/*
+[   14.348784] kmodloader: ["gl_system": "kernel_load"]
+[   14.725512] block: attempting to load /tmp/ubifs_cfg/upper/etc/config/fstab
+[   14.741745] block: extroot: not configured
+[   14.751385] mount_root: switching to ubifs overlay
+[   14.787562] urandom-seed: Seeding with /etc/urandom.seed
+[   15.328583] procd: - early -
+[   15.331937] procd: - watchdog -
+[   16.010189] procd: - watchdog -
+[   16.018672] procd: - ubus -
+[   16.219414] procd: - init -
+[   17.802242] mtdoops: ready 0, 1 (no erase)
+[   17.802265] mtdoops: Attached to MTD device 3
+[   18.215900] urngd: v1.0.2 started.
+[   18.335080] kmodloader: loading kernel modules from /etc/modules.d/*
+[   18.513010] mtk-eip93 1e004000.crypto: EIP93 Crypto Engine Initialized.
+[   18.726718] zram: Added device: zram0
+[   18.746391] DNS Mark module loaded
+[   18.762681] tun: Universal TUN/TAP device driver, 1.6
+[   18.863999] GACT probability on
+[   18.869057] Mirror/redirect action on
+[   18.885600] u32 classifier
+[   18.888345]     input device check on
+[   18.892026]     Actions configured
+[   18.911549] fuse: init (API version 7.32)
+[   18.935098] Bridge firewalling registered
+[   18.942576] usbcore: registered new interface driver cdc_acm
+[   18.948284] cdc_acm: USB Abstract Control Model driver for USB modems and ISDN adapters
+[   18.958910] usbcore: registered new interface driver cdc_wdm
+[   18.966248] Loading modules backported from Linux version v5.15.92-0-ge515b9902f5f
+[   18.973858] Backport generated by backports.git v5.15.92-1-0-gdfe0f60c
+[   18.991644] usbcore: registered new interface driver ipheth
+[   19.175048] usbcore: registered new interface driver usbserial_generic
+[   19.181855] usbserial: USB Serial support registered for generic
+[   19.193345] wireguard: WireGuard 1.0.20220627 loaded. See www.wireguard.com for information.
+[   19.201814] wireguard: Copyright (C) 2015-2019 Jason A. Donenfeld <Jason@zx2c4.com>. All Rights Reserved.
+[   19.257693] xt_time: kernel timezone is -0000
+[   19.265661] usbcore: registered new interface driver cdc_ether
+[   19.276104] usbcore: registered new interface driver cdc_ncm
+[   19.313983] usbcore: registered new interface driver huawei_cdc_ncm
+[   19.533039] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[   19.538486] pci 0000:00:00.0: enabling device (0004 -> 0007)
+[   19.544186] mt7615e 0000:01:00.0: enabling device (0000 -> 0002)
+[   19.566341] ieee80211 phy0: Selected rate control algorithm 'minstrel_ht'
+[   19.566403] ieee80211 phy0: copying sband (band 0) due to VHT EXT NSS BW flag
+[   19.572812] ieee80211 phy1: Selected rate control algorithm 'minstrel_ht'
+[   19.572867] ieee80211 phy1: copying sband (band 1) due to VHT EXT NSS BW flag
+[   19.587806] PPP generic driver version 2.4.2
+[   19.595219] NET: Registered protocol family 24
+[   19.604713] usbcore: registered new interface driver qmi_wwan
+[   19.607282] mt7615e 0000:01:00.0: HW/SW Version: 0x8a108a10, Build Time: 20180518100604a
+[   19.607282] 
+[   19.615927] usbcore: registered new interface driver rndis_host
+[   19.632698] usbcore: registered new interface driver option
+[   19.638622] usbserial: USB Serial support registered for GSM modem (1-port)
+[   19.651909] kmodloader: done loading kernel modules from /etc/modules.d/*
+[   19.658921] kmodloader: ["gl_system": "kernel_load"]
+[   19.859027] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[   19.878064] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[   26.767803] zram0: detected capacity change from 0 to 60817408
+[   26.890040] Adding 59388k swap on /dev/zram0.  Priority:100 extents:1 across:59388k SSDsc
+[   35.908949] kmwan: sensitivity and mode are set.
+[   41.613233] tertf: br-lan registered, add it
+[   41.619159] mtk_soc_eth 1e100000.ethernet eth0: Link is Down
+[   41.638684] mtk_soc_eth 1e100000.ethernet eth0: configuring for fixed/rgmii link mode
+[   41.647145] mtk_soc_eth 1e100000.ethernet eth0: Link is Up - 1Gbps/Full - flow control off
+[   41.651083] mt7530 mdio-bus:1f lan: configuring for phy/gmii link mode
+[   41.662553] 8021q: adding VLAN 0 to HW filter on device lan
+[   41.671415] IPv6: ADDRCONF(NETDEV_CHANGE): eth0: link becomes ready
+[   41.679157] br-lan: port 1(lan) entered blocking state
+[   41.684583] br-lan: port 1(lan) entered disabled state
+[   41.691212] device lan entered promiscuous mode
+[   41.695801] device eth0 entered promiscuous mode
+[   41.711290] mt7530 mdio-bus:1f wan: configuring for phy/gmii link mode
+[   41.718421] 8021q: adding VLAN 0 to HW filter on device wan
+[   41.728548] br-lan: port 2(wan) entered blocking state
+[   41.733843] br-lan: port 2(wan) entered disabled state
+[   41.741032] device wan entered promiscuous mode
+[   44.860981] mt7530 mdio-bus:1f wan: Link is Up - 1Gbps/Full - flow control rx/tx
+[   44.868463] br-lan: port 2(wan) entered blocking state
+[   44.873692] br-lan: port 2(wan) entered forwarding state
+[   47.397314] br-lan: port 3(wlan1) entered blocking state
+[   47.402769] br-lan: port 3(wlan1) entered disabled state
+[   47.408781] device wlan1 entered promiscuous mode
+[   47.414073] br-lan: port 3(wlan1) entered blocking state
+[   47.419483] br-lan: port 3(wlan1) entered forwarding state
+[   47.428090] br-lan: port 3(wlan1) entered disabled state
+[   47.609858] br-lan: port 4(wlan0) entered blocking state
+[   47.615289] br-lan: port 4(wlan0) entered disabled state
+[   47.622884] device wlan0 entered promiscuous mode
+[   47.628122] br-lan: port 4(wlan0) entered blocking state
+[   47.633615] br-lan: port 4(wlan0) entered forwarding state
+[   48.463882] br-lan: port 4(wlan0) entered disabled state
+[   52.957950] br-lan: port 3(wlan1) entered blocking state
+[   52.963411] br-lan: port 3(wlan1) entered forwarding state
+[   56.666402] br-lan: port 4(wlan0) entered blocking state
+[   56.671843] br-lan: port 4(wlan0) entered forwarding state
+[   56.754512] tertf: br-lan registered, add it
+[   58.738589] sh (7001): drop_caches: 3
+[   73.098316] tertf: br-lan registered, add it
+[   83.192581] tertf: br-lan registered, add it
+[875960.178501] device wlan1 left promiscuous mode
+[875960.183317] br-lan: port 3(wlan1) entered disabled state
+[875961.031707] device wlan0 left promiscuous mode
+[875961.036533] br-lan: port 4(wlan0) entered disabled state
+[875962.702365] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[875962.726647] ieee80211 phy2: Selected rate control algorithm 'minstrel_ht'
+[875962.726699] ieee80211 phy2: copying sband (band 0) due to VHT EXT NSS BW flag
+[875962.738567] ieee80211 phy3: Selected rate control algorithm 'minstrel_ht'
+[875962.738620] ieee80211 phy3: copying sband (band 1) due to VHT EXT NSS BW flag
+[875963.247860] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[875963.269332] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[875981.401761] br-lan: port 3(wlan1) entered blocking state
+[875981.407214] br-lan: port 3(wlan1) entered disabled state
+[875981.413706] device wlan1 entered promiscuous mode
+[875981.512909] br-lan: port 4(wlan0) entered blocking state
+[875981.518398] br-lan: port 4(wlan0) entered disabled state
+[875981.527774] device wlan0 entered promiscuous mode
+[875981.533328] br-lan: port 4(wlan0) entered blocking state
+[875981.538907] br-lan: port 4(wlan0) entered forwarding state
+[875982.479446] br-lan: port 4(wlan0) entered disabled state
+[875983.412104] tertf: br-lan registered, add it
+[875986.764374] br-lan: port 3(wlan1) entered blocking state
+[875986.769889] br-lan: port 3(wlan1) entered forwarding state
+[875989.811894] tertf: br-lan registered, add it
+[875990.338193] br-lan: port 4(wlan0) entered blocking state
+[875990.343700] br-lan: port 4(wlan0) entered forwarding state
+[875996.185462] tertf: br-lan registered, add it
+[876002.508394] tertf: br-lan registered, add it
+[876050.051384] device wlan0 left promiscuous mode
+[876050.056444] br-lan: port 4(wlan0) entered disabled state
+[876050.185819] device wlan1 left promiscuous mode
+[876050.190859] br-lan: port 3(wlan1) entered disabled state
+[876052.352727] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[876052.378085] ieee80211 phy4: Selected rate control algorithm 'minstrel_ht'
+[876052.378137] ieee80211 phy4: copying sband (band 0) due to VHT EXT NSS BW flag
+[876052.391253] ieee80211 phy5: Selected rate control algorithm 'minstrel_ht'
+[876052.391301] ieee80211 phy5: copying sband (band 1) due to VHT EXT NSS BW flag
+[876052.412718] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[876052.435429] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[876070.530034] br-lan: port 3(wlan1) entered blocking state
+[876070.535450] br-lan: port 3(wlan1) entered disabled state
+[876070.541320] device wlan1 entered promiscuous mode
+[876070.649205] br-lan: port 4(wlan0) entered blocking state
+[876070.654706] br-lan: port 4(wlan0) entered disabled state
+[876070.677894] device wlan0 entered promiscuous mode
+[876070.683210] br-lan: port 4(wlan0) entered blocking state
+[876070.688773] br-lan: port 4(wlan0) entered forwarding state
+[876071.598187] br-lan: port 4(wlan0) entered disabled state
+[876072.285803] tertf: br-lan registered, add it
+[876076.008884] br-lan: port 3(wlan1) entered blocking state
+[876076.014370] br-lan: port 3(wlan1) entered forwarding state
+[876079.164436] tertf: br-lan registered, add it
+[876079.492063] br-lan: port 4(wlan0) entered blocking state
+[876079.497583] br-lan: port 4(wlan0) entered forwarding state
+[876091.747001] tertf: br-lan registered, add it
+[877948.568988] device wlan1 left promiscuous mode
+[877948.574929] br-lan: port 3(wlan1) entered disabled state
+[877949.366187] device wlan0 left promiscuous mode
+[877949.371083] br-lan: port 4(wlan0) entered disabled state
+[877951.002214] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[877951.026108] ieee80211 phy6: Selected rate control algorithm 'minstrel_ht'
+[877951.026164] ieee80211 phy6: copying sband (band 0) due to VHT EXT NSS BW flag
+[877951.032677] ieee80211 phy7: Selected rate control algorithm 'minstrel_ht'
+[877951.032727] ieee80211 phy7: copying sband (band 1) due to VHT EXT NSS BW flag
+[877951.058964] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[877951.076228] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[877969.362404] br-lan: port 3(wlan0) entered blocking state
+[877969.367969] br-lan: port 3(wlan0) entered disabled state
+[877969.374144] device wlan0 entered promiscuous mode
+[877969.379547] br-lan: port 3(wlan0) entered blocking state
+[877969.385370] br-lan: port 3(wlan0) entered forwarding state
+[877969.405468] br-lan: port 3(wlan0) entered disabled state
+[877969.461036] br-lan: port 4(wlan1) entered blocking state
+[877969.466612] br-lan: port 4(wlan1) entered disabled state
+[877969.475900] device wlan1 entered promiscuous mode
+[877969.481244] br-lan: port 4(wlan1) entered blocking state
+[877969.486798] br-lan: port 4(wlan1) entered forwarding state
+[877970.454963] br-lan: port 4(wlan1) entered disabled state
+[877971.084598] tertf: br-lan registered, add it
+[877974.827722] br-lan: port 4(wlan1) entered blocking state
+[877974.833226] br-lan: port 4(wlan1) entered forwarding state
+[877977.821337] tertf: br-lan registered, add it
+[877978.127117] br-lan: port 3(wlan0) entered blocking state
+[877978.132590] br-lan: port 3(wlan0) entered forwarding state
+[877984.115333] tertf: br-lan registered, add it
+[877990.424323] tertf: br-lan registered, add it
+[878068.534542] device wlan1 left promiscuous mode
+[878068.539397] br-lan: port 4(wlan1) entered disabled state
+[878068.905622] device wlan0 left promiscuous mode
+[878068.910500] br-lan: port 3(wlan0) entered disabled state
+[878070.919181] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[878070.942737] ieee80211 phy8: Selected rate control algorithm 'minstrel_ht'
+[878070.942790] ieee80211 phy8: copying sband (band 0) due to VHT EXT NSS BW flag
+[878070.950928] ieee80211 phy9: Selected rate control algorithm 'minstrel_ht'
+[878070.950978] ieee80211 phy9: copying sband (band 1) due to VHT EXT NSS BW flag
+[878070.968468] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[878070.998600] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[878089.096521] br-lan: port 3(wlan1) entered blocking state
+[878089.102062] br-lan: port 3(wlan1) entered disabled state
+[878089.108345] device wlan1 entered promiscuous mode
+[878089.113645] br-lan: port 3(wlan1) entered blocking state
+[878089.119145] br-lan: port 3(wlan1) entered forwarding state
+[878089.126093] br-lan: port 3(wlan1) entered disabled state
+[878089.281229] br-lan: port 4(wlan0) entered blocking state
+[878089.286742] br-lan: port 4(wlan0) entered disabled state
+[878089.300894] device wlan0 entered promiscuous mode
+[878089.306273] br-lan: port 4(wlan0) entered blocking state
+[878089.311715] br-lan: port 4(wlan0) entered forwarding state
+[878090.133515] br-lan: port 4(wlan0) entered disabled state
+[878090.805568] tertf: br-lan registered, add it
+[878094.564491] br-lan: port 3(wlan1) entered blocking state
+[878094.569961] br-lan: port 3(wlan1) entered forwarding state
+[878097.839074] tertf: br-lan registered, add it
+[878098.029501] br-lan: port 4(wlan0) entered blocking state
+[878098.035024] br-lan: port 4(wlan0) entered forwarding state
+[878110.438834] tertf: br-lan registered, add it
+[878767.067538] device wlan0 left promiscuous mode
+[878767.072443] br-lan: port 4(wlan0) entered disabled state
+[878767.200562] device wlan1 left promiscuous mode
+[878767.205566] br-lan: port 3(wlan1) entered disabled state
+[878769.522054] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[878769.545565] ieee80211 phy10: Selected rate control algorithm 'minstrel_ht'
+[878769.545614] ieee80211 phy10: copying sband (band 0) due to VHT EXT NSS BW flag
+[878769.553607] ieee80211 phy11: Selected rate control algorithm 'minstrel_ht'
+[878769.553686] ieee80211 phy11: copying sband (band 1) due to VHT EXT NSS BW flag
+[878769.570779] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[878769.602495] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[878787.900906] br-lan: port 3(wlan0) entered blocking state
+[878787.906417] br-lan: port 3(wlan0) entered disabled state
+[878787.912434] device wlan0 entered promiscuous mode
+[878787.917672] br-lan: port 3(wlan0) entered blocking state
+[878787.923529] br-lan: port 3(wlan0) entered forwarding state
+[878787.930771] br-lan: port 3(wlan0) entered disabled state
+[878788.086108] br-lan: port 4(wlan1) entered blocking state
+[878788.091564] br-lan: port 4(wlan1) entered disabled state
+[878788.108642] device wlan1 entered promiscuous mode
+[878788.113948] br-lan: port 4(wlan1) entered blocking state
+[878788.119457] br-lan: port 4(wlan1) entered forwarding state
+[878789.005521] br-lan: port 4(wlan1) entered disabled state
+[878789.967516] tertf: br-lan registered, add it
+[878793.499559] br-lan: port 4(wlan1) entered blocking state
+[878793.505027] br-lan: port 4(wlan1) entered forwarding state
+[878796.771000] br-lan: port 3(wlan0) entered blocking state
+[878796.776498] br-lan: port 3(wlan0) entered forwarding state
+[878797.036054] tertf: br-lan registered, add it
+[878809.265012] tertf: br-lan registered, add it
+[882190.495122] device wlan0 left promiscuous mode
+[882190.500266] br-lan: port 3(wlan0) entered disabled state
+[882190.620899] device wlan1 left promiscuous mode
+[882190.625896] br-lan: port 4(wlan1) entered disabled state
+[882192.979383] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[882193.004609] ieee80211 phy12: Selected rate control algorithm 'minstrel_ht'
+[882193.004660] ieee80211 phy12: copying sband (band 0) due to VHT EXT NSS BW flag
+[882193.013135] ieee80211 phy13: Selected rate control algorithm 'minstrel_ht'
+[882193.013187] ieee80211 phy13: copying sband (band 1) due to VHT EXT NSS BW flag
+[882193.042629] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[882193.078161] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[882211.173636] br-lan: port 3(wlan1) entered blocking state
+[882211.179146] br-lan: port 3(wlan1) entered disabled state
+[882211.185317] device wlan1 entered promiscuous mode
+[882211.190659] br-lan: port 3(wlan1) entered blocking state
+[882211.196131] br-lan: port 3(wlan1) entered forwarding state
+[882211.203646] br-lan: port 3(wlan1) entered disabled state
+[882211.308012] br-lan: port 4(wlan0) entered blocking state
+[882211.313495] br-lan: port 4(wlan0) entered disabled state
+[882211.347816] device wlan0 entered promiscuous mode
+[882211.353177] br-lan: port 4(wlan0) entered blocking state
+[882211.358730] br-lan: port 4(wlan0) entered forwarding state
+[882212.247937] br-lan: port 4(wlan0) entered disabled state
+[882213.140173] tertf: br-lan registered, add it
+[882216.583503] br-lan: port 3(wlan1) entered blocking state
+[882216.589080] br-lan: port 3(wlan1) entered forwarding state
+[882219.832029] tertf: br-lan registered, add it
+[882220.047211] br-lan: port 4(wlan0) entered blocking state
+[882220.052690] br-lan: port 4(wlan0) entered forwarding state
+[882226.062354] tertf: br-lan registered, add it
+[882232.244958] tertf: br-lan registered, add it
+[882461.849516] device wlan1 left promiscuous mode
+[882461.854641] br-lan: port 3(wlan1) entered disabled state
+[882462.519189] device wlan0 left promiscuous mode
+[882462.524053] br-lan: port 4(wlan0) entered disabled state
+[882464.291894] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[882464.314620] ieee80211 phy14: Selected rate control algorithm 'minstrel_ht'
+[882464.314676] ieee80211 phy14: copying sband (band 0) due to VHT EXT NSS BW flag
+[882464.322384] ieee80211 phy15: Selected rate control algorithm 'minstrel_ht'
+[882464.322443] ieee80211 phy15: copying sband (band 1) due to VHT EXT NSS BW flag
+[882464.349213] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[882464.370061] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[882482.466363] br-lan: port 3(wlan1) entered blocking state
+[882482.471834] br-lan: port 3(wlan1) entered disabled state
+[882482.478228] device wlan1 entered promiscuous mode
+[882482.483541] br-lan: port 3(wlan1) entered blocking state
+[882482.489084] br-lan: port 3(wlan1) entered forwarding state
+[882482.495406] br-lan: port 3(wlan1) entered disabled state
+[882482.626128] br-lan: port 4(wlan0) entered blocking state
+[882482.631612] br-lan: port 4(wlan0) entered disabled state
+[882482.640247] device wlan0 entered promiscuous mode
+[882482.645677] br-lan: port 4(wlan0) entered blocking state
+[882482.651140] br-lan: port 4(wlan0) entered forwarding state
+[882483.524847] br-lan: port 4(wlan0) entered disabled state
+[882484.500759] tertf: br-lan registered, add it
+[882487.775240] br-lan: port 3(wlan1) entered blocking state
+[882487.780737] br-lan: port 3(wlan1) entered forwarding state
+[882491.116114] tertf: br-lan registered, add it
+[882491.376198] br-lan: port 4(wlan0) entered blocking state
+[882491.381713] br-lan: port 4(wlan0) entered forwarding state
+[882503.625439] tertf: br-lan registered, add it
+[882975.363760] device wlan0 left promiscuous mode
+[882975.368704] br-lan: port 4(wlan0) entered disabled state
+[882975.551848] device wlan1 left promiscuous mode
+[882975.556757] br-lan: port 3(wlan1) entered disabled state
+[882977.723080] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[882977.746828] ieee80211 phy16: Selected rate control algorithm 'minstrel_ht'
+[882977.746875] ieee80211 phy16: copying sband (band 0) due to VHT EXT NSS BW flag
+[882977.752519] ieee80211 phy17: Selected rate control algorithm 'minstrel_ht'
+[882977.752567] ieee80211 phy17: copying sband (band 1) due to VHT EXT NSS BW flag
+[882977.773507] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[882977.791496] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[882995.888328] br-lan: port 3(wlan1) entered blocking state
+[882995.893792] br-lan: port 3(wlan1) entered disabled state
+[882995.899690] device wlan1 entered promiscuous mode
+[882995.904723] br-lan: port 3(wlan1) entered blocking state
+[882995.910560] br-lan: port 3(wlan1) entered forwarding state
+[882995.917332] br-lan: port 3(wlan1) entered disabled state
+[882996.045924] br-lan: port 4(wlan0) entered blocking state
+[882996.051494] br-lan: port 4(wlan0) entered disabled state
+[882996.066769] device wlan0 entered promiscuous mode
+[882996.072212] br-lan: port 4(wlan0) entered blocking state
+[882996.077667] br-lan: port 4(wlan0) entered forwarding state
+[882996.959269] br-lan: port 4(wlan0) entered disabled state
+[882997.831109] tertf: br-lan registered, add it
+[883001.319986] br-lan: port 3(wlan1) entered blocking state
+[883001.325457] br-lan: port 3(wlan1) entered forwarding state
+[883004.631791] tertf: br-lan registered, add it
+[883004.857725] br-lan: port 4(wlan0) entered blocking state
+[883004.863244] br-lan: port 4(wlan0) entered forwarding state
+[883017.205865] tertf: br-lan registered, add it
+[883394.951764] device wlan0 left promiscuous mode
+[883394.956723] br-lan: port 4(wlan0) entered disabled state
+[883395.125807] device wlan1 left promiscuous mode
+[883395.130734] br-lan: port 3(wlan1) entered disabled state
+[883397.376162] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[883397.397680] ieee80211 phy18: Selected rate control algorithm 'minstrel_ht'
+[883397.397743] ieee80211 phy18: copying sband (band 0) due to VHT EXT NSS BW flag
+[883397.405198] ieee80211 phy19: Selected rate control algorithm 'minstrel_ht'
+[883397.405253] ieee80211 phy19: copying sband (band 1) due to VHT EXT NSS BW flag
+[883397.428174] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[883397.466281] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[883415.568896] br-lan: port 3(wlan1) entered blocking state
+[883415.574479] br-lan: port 3(wlan1) entered disabled state
+[883415.580701] device wlan1 entered promiscuous mode
+[883415.586104] br-lan: port 3(wlan1) entered blocking state
+[883415.591586] br-lan: port 3(wlan1) entered forwarding state
+[883415.599696] br-lan: port 3(wlan1) entered disabled state
+[883415.748641] br-lan: port 4(wlan0) entered blocking state
+[883415.754155] br-lan: port 4(wlan0) entered disabled state
+[883415.772985] device wlan0 entered promiscuous mode
+[883415.778508] br-lan: port 4(wlan0) entered blocking state
+[883415.784051] br-lan: port 4(wlan0) entered forwarding state
+[883416.633779] br-lan: port 4(wlan0) entered disabled state
+[883417.713262] tertf: br-lan registered, add it
+[883421.021638] br-lan: port 3(wlan1) entered blocking state
+[883421.027185] br-lan: port 3(wlan1) entered forwarding state
+[883424.549069] br-lan: port 4(wlan0) entered blocking state
+[883424.554562] br-lan: port 4(wlan0) entered forwarding state
+[883424.582560] tertf: br-lan registered, add it
+[883436.912872] tertf: br-lan registered, add it
+[887359.944101] device wlan0 left promiscuous mode
+[887359.949045] br-lan: port 4(wlan0) entered disabled state
+[887360.072030] device wlan1 left promiscuous mode
+[887360.077048] br-lan: port 3(wlan1) entered disabled state
+[887362.353862] mt7621-pci 1e140000.pcie: bus=1 slot=0 irq=22
+[887362.377769] ieee80211 phy20: Selected rate control algorithm 'minstrel_ht'
+[887362.377837] ieee80211 phy20: copying sband (band 0) due to VHT EXT NSS BW flag
+[887362.392482] ieee80211 phy21: Selected rate control algorithm 'minstrel_ht'
+[887362.392533] ieee80211 phy21: copying sband (band 1) due to VHT EXT NSS BW flag
+[887362.414632] mt7615e 0000:01:00.0: N9 Firmware Version: _reserved_, Build Time: 20200814163649
+[887362.452702] mt7615e 0000:01:00.0: CR4 Firmware Version: _reserved_, Build Time: 20190121161307
+[887380.751075] br-lan: port 3(wlan0) entered blocking state
+[887380.756552] br-lan: port 3(wlan0) entered disabled state
+[887380.762802] device wlan0 entered promiscuous mode
+[887381.002444] br-lan: port 4(wlan1) entered blocking state
+[887381.007919] br-lan: port 4(wlan1) entered disabled state
+[887381.029689] device wlan1 entered promiscuous mode
+[887381.035106] br-lan: port 4(wlan1) entered blocking state
+[887381.040654] br-lan: port 4(wlan1) entered forwarding state
+[887381.789831] br-lan: port 4(wlan1) entered disabled state
+[887382.541146] tertf: br-lan registered, add it
+[887386.514133] br-lan: port 4(wlan1) entered blocking state
+[887386.519657] br-lan: port 4(wlan1) entered forwarding state
+[887389.548125] tertf: br-lan registered, add it
+[887389.596335] br-lan: port 3(wlan0) entered blocking state
+[887389.601862] br-lan: port 3(wlan0) entered forwarding state
+[887402.000018] tertf: br-lan registered, add it

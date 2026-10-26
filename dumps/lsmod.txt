@@ -1,0 +1,244 @@
+act_gact                3426  0 
+act_mirred              6018  0 
+act_skbedit             4322  0 
+arp_tables              9815  1 arptable_filter
+arpt_mangle             1042  0 
+arptable_filter          882  0 
+asn1_decoder            3220  1 nf_nat_snmp_basic
+authenc                 3454  1 crypto_hw_eip93
+br_netfilter           16202  0 
+cdc_acm                16130  0 
+cdc_ether               5468  2 rndis_host,cdc_ncm
+cdc_ncm                16117  1 huawei_cdc_ncm
+cdc_wdm                 9000  2 qmi_wwan,huawei_cdc_ncm
+cfg80211              302972  4 mt7615_common,mt76_connac_lib,mt76,mac80211
+chacha20poly1305        5490  0 
+cls_basic               4434  0 
+cls_flow                7346  0 
+cls_fw                  5234  0 
+cls_matchall            4722  0 
+cls_route               6626  0 
+cls_u32                12706  0 
+cmac                    2546  0 
+compat                  1422  2 mac80211,cfg80211
+crc_ccitt               1774  1 ppp_async
+crc32c_generic          1458  1 
+crypto_hw_eip93        31623  0 
+des_generic             1714  0 
+dns_mark               16425  0 
+drbg                   17586  0 
+ecb                     1010  0 
+ehci_fsl                3538  0 
+ehci_hcd               38366  2 ehci_platform,ehci_fsl
+ehci_platform           5042  0 
+em_u32                   658  0 
+exfat                  65603  0 
+ext4                  462017  0 
+fat                    60731  1 vfat
+fsl_mph_dr_of           3714  0 
+fuse                   98812  0 
+gl_repeater             2034  0 
+gl_sdk4_black_white_list   15762  0 
+gl_sdk4_hw_info        16357  0 
+gl_sdk4_tertf          18216  0 
+gl_sdk4_usb_control     3442  0 
+gpio_button_hotplug     6674  0 
+hmac                    2578  0 
+huawei_cdc_ncm          1650  0 
+hwmon                   8838  1 mt7615_common
+ifb                     3442  0 
+inet_diag              11868  3 udp_diag,tcp_diag,raw_diag
+ip_set                 27117 17 xt_set,ip_set_list_set,ip_set_hash_netportnet,ip_set_hash_netport,ip_set_hash_netnet,ip_set_hash_netiface,ip_set_hash_net,ip_set_hash_mac,ip_set_hash_ipportnet,ip_set_hash_ipportip,ip_set_hash_ipport,ip_set_hash_ipmark,ip_set_hash_ipmac,ip_set_hash_ip,ip_set_bitmap_port,ip_set_bitmap_ipmac,ip_set_bitmap_ip
+ip_set_bitmap_ip        6738  0 
+ip_set_bitmap_ipmac     6866  0 
+ip_set_bitmap_port      6098  0 
+ip_set_hash_ip         25362  0 
+ip_set_hash_ipmac      25650  0 
+ip_set_hash_ipmark     25522  0 
+ip_set_hash_ipport     26290  0 
+ip_set_hash_ipportip   27058  0 
+ip_set_hash_ipportnet   32274  0 
+ip_set_hash_mac        13618  1 
+ip_set_hash_net        29938  0 
+ip_set_hash_netiface   31762  0 
+ip_set_hash_netnet     32626  0 
+ip_set_hash_netport    31186  0 
+ip_set_hash_netportnet   33842  0 
+ip_set_list_set         7218  0 
+ip_tables              12381  4 iptable_raw,iptable_nat,iptable_mangle,iptable_filter
+ip6_tables             12099  4 ip6table_raw,ip6table_nat,ip6table_mangle,ip6table_filter
+ip6_udp_tunnel          1882  2 wireguard,ovpn
+ip6t_NPT                2386  0 
+ip6t_REJECT             1298  0 
+ip6table_filter         1010  0 
+ip6table_mangle         1458  0 
+ip6table_nat            1170  0 
+ip6table_raw            1106  0 
+ipheth                  5842  0 
+ipt_REJECT              1266  0 
+iptable_filter          1010  0 
+iptable_mangle          1202  0 
+iptable_nat             1202  0 
+iptable_raw             1106  0 
+jbd2                   65031  1 ext4
+jitterentropy_rng       7561  0 
+kmwan                  31264  0 
+kpp                     1056  0 
+leds_gpio               3250  0 
+libcrc32c                727  1 nf_tables
+libdes                 18229  2 crypto_hw_eip93,des_generic
+libsha256               8772  1 sha256_generic
+lz4                     1970  4 
+lz4_compress           15499  1 lz4
+lz4_decompress         15981  1 lz4
+mac80211              557303  4 mt7615e,mt7615_common,mt76_connac_lib,mt76
+mbcache                 5107  1 ext4
+md4                     3378  0 
+md5                     4914  0 
+mii                     5569  1 usbnet
+mt76                   55113  3 mt7615e,mt7615_common,mt76_connac_lib
+mt76_connac_lib        38942  2 mt7615e,mt7615_common
+mt7615_common          75881  1 mt7615e
+mt7615e                11109  0 
+mtdoops                 4818  0 
+nf_conncount            7304  1 xt_connlimit
+nf_conntrack           81819 35 xt_state,xt_nat,xt_helper,xt_conntrack,xt_connmark,xt_connlimit,xt_connbytes,xt_REDIRECT,xt_MASQUERADE,xt_CT,nft_redir,nft_nat,nft_masq,nft_flow_offload,nft_ct,nf_nat_tftp,nf_nat_snmp_basic,nf_nat_pptp,nf_nat_irc,nf_nat_h323,nf_nat_ftp,nf_nat_amanda,nf_flow_table,nf_conntrack_tftp,nf_conntrack_snmp,nf_conntrack_pptp,nf_conntrack_netlink,nf_conntrack_irc,nf_conntrack_h323,nf_conntrack_ftp,nf_conntrack_broadcast,nf_conntrack_bridge,nf_conntrack_amanda,nf_conncount,nf_nat
+nf_conntrack_amanda     1938  3 nf_nat_amanda
+nf_conntrack_bridge     3442  0 
+nf_conntrack_broadcast    1023  1 nf_conntrack_snmp
+nf_conntrack_ftp        5858  3 nf_nat_ftp
+nf_conntrack_h323      37157  5 nf_nat_h323
+nf_conntrack_irc        3442  2 nf_nat_irc
+nf_conntrack_netlink   28770  0 
+nf_conntrack_pptp       3970  2 nf_nat_pptp
+nf_conntrack_snmp        898  2 nf_nat_snmp_basic
+nf_conntrack_tftp       3186  3 nf_nat_tftp
+nf_defrag_ipv4          1337  2 xt_TPROXY,nf_conntrack
+nf_defrag_ipv6          6100  3 xt_TPROXY,nf_conntrack_bridge,nf_conntrack
+nf_flow_table          24172  5 nf_flow_table_ipv6,nf_flow_table_ipv4,nf_flow_table_inet,xt_FLOWOFFLOAD,nft_flow_offload
+nf_flow_table_inet       658  2 
+nf_flow_table_ipv4       530  0 
+nf_flow_table_ipv6       530  0 
+nf_log_common           3320  2 nf_log_ipv6,nf_log_ipv4
+nf_log_ipv4             3762  2 
+nf_log_ipv6             4050  2 
+nf_nat                 29429 16 port_forward,xt_nat,xt_REDIRECT,xt_MASQUERADE,nft_redir,nft_nat,nft_masq,nft_chain_nat,nf_nat_tftp,nf_nat_pptp,nf_nat_irc,nf_nat_h323,nf_nat_ftp,nf_nat_amanda,iptable_nat,ip6table_nat
+nf_nat_amanda           1074  0 
+nf_nat_ftp              1458  0 
+nf_nat_h323             5554  0 
+nf_nat_irc              1266  0 
+nf_nat_pptp             1938  0 
+nf_nat_snmp_basic       1853  0 
+nf_nat_tftp              722  0 
+nf_reject_ipv4          2761  4 ipt_REJECT,nft_reject_ipv4,nft_reject_inet,nft_reject_bridge
+nf_reject_ipv6          3182  4 nft_reject_ipv6,nft_reject_inet,nft_reject_bridge,ip6t_REJECT
+nf_tables             156216475 nft_fib_inet,nf_flow_table_ipv6,nf_flow_table_ipv4,nf_flow_table_inet,nft_reject_ipv6,nft_reject_ipv4,nft_reject_inet,nft_reject_bridge,nft_reject,nft_redir,nft_quota,nft_objref,nft_numgen,nft_nat,nft_meta_bridge,nft_masq,nft_log,nft_limit,nft_hash,nft_flow_offload,nft_fib_ipv6,nft_fib_ipv4,nft_fib,nft_ct,nft_counter,nft_compat,nft_chain_nat
+nf_tproxy_ipv4          1960  1 xt_TPROXY
+nf_tproxy_ipv6          2184  1 xt_TPROXY
+nfnetlink               5761  4 nft_compat,nf_tables,nf_conntrack_netlink,ip_set
+nft_chain_nat            946  4 
+nft_compat              5874  1 
+nft_counter             2226 35 
+nft_ct                  8114 15 
+nft_fib                 1590  3 nft_fib_inet,nft_fib_ipv6,nft_fib_ipv4
+nft_fib_inet             754  0 
+nft_fib_ipv4            2261  1 nft_fib_inet
+nft_fib_ipv6            2933  1 nft_fib_inet
+nft_flow_offload        3570  2 
+nft_hash                2514  0 
+nft_limit               3634  9 
+nft_log                 1810  2 
+nft_masq                1906  1 
+nft_meta_bridge         1394  2 
+nft_nat                 2674  0 
+nft_numgen              1586  0 
+nft_objref              1746 24 
+nft_quota               2098  0 
+nft_redir               1874  0 
+nft_reject              1383  4 nft_reject_ipv6,nft_reject_ipv4,nft_reject_inet,nft_reject_bridge
+nft_reject_bridge       4178  0 
+nft_reject_inet         1234  2 
+nft_reject_ipv4          754  0 
+nft_reject_ipv6          754  0 
+nls_base                5466  7 vfat,fat,nls_utf8,nls_iso8859_1,nls_cp437,exfat,usbcore
+nls_cp437               4498  0 
+nls_iso8859_1           2962  0 
+nls_utf8                 946  0 
+ohci_hcd               26054  1 ohci_platform
+ohci_platform           3826  0 
+oid_registry            2535  0 
+option                 35154  0 
+ovpn                   60172  0 
+port_forward            5586  0 
+ppp_async               7330  0 
+ppp_generic            25935  3 pppoe,ppp_async,pppox
+pppoe                   9746  0 
+pppox                   1520  1 pppoe
+qmi_wwan               17490  0 
+raw_diag                2066  0 
+rndis_host              5649  0 
+sch_hfsc               16978  0 
+sch_htb                16290  0 
+sch_ingress             1682  0 
+sch_tbf                 7602  0 
+scsi_mod               94667  2 usb_storage,sd_mod
+sd_mod                 30503  0 
+seqiv                   1714  0 
+sha1_generic            2553  0 
+sha256_generic          2557  0 
+sha512_generic          9725  0 
+slhc                    5538  1 ppp_generic
+tcp_diag                1170  0 
+ts_bm                   1682  0 
+ts_fsm                  2866  0 
+ts_kmp                  1554  6 
+tun                    35409  0 
+udp_diag                2034  0 
+udp_tunnel             11177  2 wireguard,ovpn
+uhci_hcd               20322  0 
+usb_common              3725  5 xhci_plat_hcd,xhci_hcd,ohci_hcd,ehci_platform,usbcore
+usb_storage            45088  0 
+usb_wwan                5223  1 option
+usbcore               156533 23 option,usb_wwan,rndis_host,qmi_wwan,huawei_cdc_ncm,cdc_ncm,cdc_ether,usbserial,usbnet,ipheth,cdc_wdm,cdc_acm,usb_storage,xhci_plat_hcd,xhci_pci,xhci_mtk,xhci_hcd,uhci_hcd,ohci_platform,ohci_hcd,ehci_platform,ehci_fsl,ehci_hcd
+usbnet                 19103  5 rndis_host,qmi_wwan,huawei_cdc_ncm,cdc_ncm,cdc_ether
+usbserial              19893  2 option,usb_wwan
+veth                   13810  0 
+vfat                    9778  0 
+wireguard              86868  0 
+x_tables               17341 45 ipt_REJECT,xt_time,xt_tcpudp,xt_string,xt_state,xt_recent,xt_quota,xt_pkttype,xt_owner,xt_nat,xt_multiport,xt_mark,xt_mac,xt_limit,xt_helper,xt_conntrack,xt_connmark,xt_connlimit,xt_connbytes,xt_comment,xt_cgroup,xt_bpf,xt_addrtype,xt_TPROXY,xt_TCPMSS,xt_REDIRECT,xt_MASQUERADE,xt_LOG,xt_FLOWOFFLOAD,xt_CT,nft_compat,iptable_raw,iptable_mangle,iptable_filter,ip6table_raw,ip_tables,arptable_filter,arpt_mangle,arp_tables,xt_set,ip6t_NPT,ip6table_mangle,ip6table_filter,ip6_tables,ip6t_REJECT
+xhci_hcd              121061  3 xhci_plat_hcd,xhci_pci,xhci_mtk
+xhci_mtk                4978  0 
+xhci_pci                4210  0 
+xhci_plat_hcd           6290  0 
+xt_CT                   2930  0 
+xt_FLOWOFFLOAD          5506  0 
+xt_LOG                   850  0 
+xt_MASQUERADE            914  0 
+xt_REDIRECT              786  0 
+xt_TCPMSS               3314  0 
+xt_TPROXY               2578  0 
+xt_addrtype             2514  0 
+xt_bpf                  2066  0 
+xt_cgroup               2834  0 
+xt_comment               594  0 
+xt_connbytes            1874  0 
+xt_connlimit            1170  0 
+xt_connmark             1938  0 
+xt_conntrack            2482  0 
+xt_helper               1010  0 
+xt_limit                1394  0 
+xt_mac                   722  0 
+xt_mark                  754  0 
+xt_multiport            1394  0 
+xt_nat                  2546  0 
+xt_owner                1458  0 
+xt_pkttype               754  0 
+xt_quota                 882  0 
+xt_recent               7938  0 
+xt_set                  7442  1 
+xt_state                 914  0 
+xt_string                818  0 
+xt_tcpudp               1938  0 
+xt_time                 2098  0 
+zram                   13084  1 
+zsmalloc               14458  1 zram

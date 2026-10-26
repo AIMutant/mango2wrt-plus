@@ -1,0 +1,28 @@
+wlan0     ESSID: "GL-MG1300-XXXX"
+          Access Point: 02:00:00:00:00:01
+          Mode: Master  Channel: 1 (2.412 GHz)  HT Mode: HT20
+          Center Channel 1: 1 2: unknown
+          Tx-Power: 25 dBm  Link Quality: unknown/70
+          Signal: unknown  Noise: -81 dBm
+          Bit Rate: unknown
+          Encryption: WPA2 PSK (CCMP)
+          Type: nl80211  HW Mode(s): 802.11b/g/n
+          Hardware: 14C3:7615 7615:14C3 [MediaTek MT7615E]
+          TX power offset: none
+          Frequency offset: none
+          Supports VAPs: yes  PHY name: phy20
+
+wlan1     ESSID: "GL-MG1300-XXXX"
+          Access Point: 02:00:00:00:00:02
+          Mode: Master  Channel: 149 (5.745 GHz)  HT Mode: VHT80
+          Center Channel 1: 155 2: unknown
+          Tx-Power: 25 dBm  Link Quality: 62/70
+          Signal: -48 dBm  Noise: -86 dBm
+          Bit Rate: 823.3 MBit/s
+          Encryption: WPA2 PSK (CCMP)
+          Type: nl80211  HW Mode(s): 802.11ac/n
+          Hardware: 14C3:7615 7615:14C3 [MediaTek MT7615E]
+          TX power offset: none
+          Frequency offset: none
+          Supports VAPs: yes  PHY name: phy21
+

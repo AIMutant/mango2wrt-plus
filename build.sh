@@ -4,13 +4,14 @@
 #
 # Usage: ./build.sh [make args]
 #   OPENWRT_REF=v25.12.2 ./build.sh -j"$(nproc)"
+#   OPENWRT_DIR=/build/openwrt ./build.sh   (build tree outside the repo)
 
 set -eu
 
 OPENWRT_REF=${OPENWRT_REF:-v25.12.2}
 OPENWRT_URL=${OPENWRT_URL:-https://git.openwrt.org/openwrt/openwrt.git}
 ROOT=$(cd "$(dirname "$0")" && pwd)
-TREE=$ROOT/openwrt
+TREE=${OPENWRT_DIR:-$ROOT/openwrt}
 
 if [ ! -d "$TREE/.git" ]; then
 	git clone "$OPENWRT_URL" "$TREE"

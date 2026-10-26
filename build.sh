@@ -28,6 +28,11 @@ for dts in "$ROOT"/files/*.dts; do
 	cp "$dts" target/linux/ramips/dts/
 done
 
+# Package patches, e.g. package/kernel/mt76/patches/*.patch
+if [ -d "$ROOT/package" ]; then
+	cp -R "$ROOT/package/." package/
+fi
+
 for patch in "$ROOT"/patches/*.patch; do
 	[ -e "$patch" ] || continue
 	echo "Applying $(basename "$patch")"

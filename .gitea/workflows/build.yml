@@ -1,0 +1,104 @@
+name: Build
+
+# Builds the GL-MG1300 image on every change to the build inputs and keeps it
+# as a workflow artifact. Tags look like v25.12.2-mg1300.1: the OpenWrt release
+# to build against, then a counter. A tag build is published as a release with
+# the images attached.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - build.sh
+      - files/**
+      - patches/**
+      - docker/**
+      - .gitea/workflows/build.yml
+    tags:
+      - "v*-mg1300.*"
+  workflow_dispatch:
+
+env:
+  # Lives on the runner host, so the toolchain and downloads survive between
+  # runs and only the first build is slow. About 20 GB once warm.
+  BUILD_VOLUME: openwrt-mg1300-build
+  BUILDER_IMAGE: openwrt-mg1300-builder
+
+jobs:
+  build:
+    name: Build the image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Pick the OpenWrt release
+        id: ref
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-mg1300\.[0-9]+$ ]]; then
+              echo "Tag $GITHUB_REF_NAME is not in the form vX.Y.Z-mg1300.N" >&2
+              exit 1
+            fi
+            echo "openwrt_ref=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
+          else
+            echo "openwrt_ref=" >>"$GITHUB_OUTPUT"
+          fi
+
+      # OpenWrt refuses to build as root and the job container runs as root, so
+      # the build runs in a sibling container started through the runner's Docker
+      # socket, as the unprivileged user from docker/Dockerfile. The fixed name
+      # also stops two builds from sharing the volume at once.
+      - name: Build in the builder container
+        env:
+          OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+        run: |
+          docker build -q -t "$BUILDER_IMAGE" docker/
+
+          # The container stops and removes itself after four hours even if this job is killed.
+          cid=$(docker create --rm --name openwrt-mg1300-build \
+            -v "$BUILD_VOLUME":/build \
+            ${OPENWRT_REF:+-e OPENWRT_REF} \
+            "$BUILDER_IMAGE" sleep 14400)
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          docker start "$cid" >/dev/null
+          git archive --format=tar --prefix=src/ HEAD | docker cp - "$cid":/
+          docker exec "$cid" sh -c '/src/build.sh -j"$(nproc)"'
+
+          mkdir -p out
+          docker cp "$cid":/build/openwrt/bin/targets/ramips/mt7621/. out/
+          find out -maxdepth 1 -type f ! -name '*gl-mg1300*' -delete
+          (cd out && sha256sum ./* > sha256sums)
+          ls -l out
+
+      - name: Keep the images
+        uses: actions/upload-artifact@v3
+        with:
+          name: openwrt-gl-mg1300
+          path: out/
+
+      # The release stays a draft until every image is attached, so a failed upload
+      # never leaves a published release without them. A rerun replaces any draft left behind.
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY"
+          auth="Authorization: token $TOKEN"
+
+          for id in $(curl -fsS -H "$auth" "$api/releases?draft=true&limit=50" |
+            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.draft and .tag_name == $tag) | .id'); do
+            curl -fsS -X DELETE -H "$auth" "$api/releases/$id"
+          done
+
+          release_id=$(jq -n --arg tag "$GITHUB_REF_NAME" '{tag_name: $tag, name: $tag, draft: true}' |
+            curl -fsS -X POST -H "$auth" -H "Content-Type: application/json" -d @- "$api/releases" |
+            jq -r .id)
+          for asset in out/*; do
+            name=$(basename "$asset")
+            curl -fsS -X POST -H "$auth" -F "attachment=@$asset" \
+              "$api/releases/$release_id/assets?name=$name" >/dev/null
+          done
+          curl -fsS -X PATCH -H "$auth" -H "Content-Type: application/json" \
+            -d '{"draft": false}' "$api/releases/$release_id" >/dev/null

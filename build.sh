@@ -1,0 +1,54 @@
+#!/bin/sh
+# Clone OpenWrt, add GL-MG1300 support from this repo and build it.
+# Needs a Linux host (or container) with the OpenWrt build prerequisites.
+#
+# Usage: ./build.sh [make args]
+#   OPENWRT_REF=v25.12.2 ./build.sh -j"$(nproc)"
+
+set -eu
+
+OPENWRT_REF=${OPENWRT_REF:-v25.12.2}
+OPENWRT_URL=${OPENWRT_URL:-https://git.openwrt.org/openwrt/openwrt.git}
+ROOT=$(cd "$(dirname "$0")" && pwd)
+TREE=$ROOT/openwrt
+
+if [ ! -d "$TREE/.git" ]; then
+	git clone "$OPENWRT_URL" "$TREE"
+fi
+
+cd "$TREE"
+git fetch --tags origin
+# Start clean every time so patches always apply to the pinned tag
+git checkout -f "$OPENWRT_REF"
+git clean -fdq -e /feeds -e /dl -e /build_dir -e /staging_dir -e /tmp -e /.config
+
+for dts in "$ROOT"/files/*.dts; do
+	[ -e "$dts" ] || continue
+	cp "$dts" target/linux/ramips/dts/
+done
+
+for patch in "$ROOT"/patches/*.patch; do
+	[ -e "$patch" ] || continue
+	echo "Applying $(basename "$patch")"
+	git apply --index "$patch"
+done
+
+./scripts/feeds update -a
+./scripts/feeds install -a
+
+cat > .config <<-EOF
+	CONFIG_TARGET_ramips=y
+	CONFIG_TARGET_ramips_mt7621=y
+	CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y
+EOF
+make defconfig
+
+if ! grep -q '^CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y' .config; then
+	echo "glinet_gl-mg1300 is not a known device yet, add its patch first" >&2
+	exit 1
+fi
+
+make download "$@"
+make "$@"
+
+ls -l bin/targets/ramips/mt7621/*gl-mg1300*

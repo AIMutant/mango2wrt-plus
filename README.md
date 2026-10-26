@@ -16,7 +16,30 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 
 `files/mt7621_glinet_gl-mg1300.dts` is the device tree. `patches/0001-ramips-add-support-for-GL.iNet-GL-MG1300.patch` adds the image definition, the `lan`/`wan` network defaults and the NAND sysupgrade entry. Together they are in the shape upstream expects, so sending them to OpenWrt later is mostly a matter of folding them into one commit.
 
+`package/` is copied over the OpenWrt tree before the build, which is how package patches get in. `package/kernel/mt76/patches/900-mt7615-configurable-txpower-ceiling.patch` is the TX power change described below.
+
 `scripts/collect-dumps.sh` pulls the board details off a running unit over SSH and only reads from it. The text dumps get committed; the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.
+
+## TX power
+
+Stock mt76 caps every channel at the target power in the factory calibration data, 17 dBm on 2.4 GHz and 18 dBm on 5 GHz on this board, so asking for more with the `txpower` option does nothing. GL's 25 dBm module on the stock firmware works by replacing that one instruction in `mt7615_init_txpower` with a hard 25, which also ignores the regulatory limit. The mt76 patch here caps at the regulatory limit and a `max_txpower` module parameter instead, 25 dBm by default, so the level can be picked at runtime without reloading anything. Only the ceiling changes; the per-rate power offsets from the calibration data still apply on top.
+
+To set it and keep it across reboots (the radio restarts, clients reconnect):
+
+```sh
+uci set wireless.radio1.txpower='20'
+uci commit wireless
+wifi reload
+```
+
+To try a level live without saving it, for example while walking around with iperf3 running, use the interface name `iw dev` lists for that radio:
+
+```sh
+iw dev phy1-ap0 set txpower fixed 2200   # 22 dBm, in mBm
+iw dev phy1-ap0 info | grep txpower
+```
+
+The ceiling follows the country code, so with `CA` channels 36 to 48 stay lower than 149 to 165. The 25 dBm cap is a module parameter, so moving it should only need a module option and a reboot (`max_txpower=23` on the `mt7615-common` line in `/etc/modules.d/`). That part is untested; check `/sys/module/mt7615_common/parameters/max_txpower` after the reboot.
 
 ## Building
 
@@ -48,5 +71,6 @@ Before the first flash, check that GL's U-Boot web recovery works on this unit: 
 - [x] Gitea Actions build and release
 - [ ] Boot test, check LEDs, buttons, USB power and Wi-Fi MACs
 - [ ] Compare Wi-Fi throughput with stock
-- [ ] Port the 25 dBm TX power change as a source patch for mt76
+- [x] Port the 25 dBm TX power change as a source patch for mt76
+- [ ] Check the TX power levels with `iw` on hardware
 - [ ] Find out what GL's `usb-control` GPIO 15 does

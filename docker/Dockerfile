@@ -17,6 +17,7 @@ RUN useradd -m builder && mkdir /build && chown builder /build
 USER builder
 WORKDIR /build
 
-# Copy the overlay into the volume so the build tree lives on a
-# case-sensitive filesystem, then build
-CMD ["sh", "-c", "rsync -a --delete --exclude /openwrt /src/ /build/overlay/ && mkdir -p /build/openwrt && ln -sfn /build/openwrt /build/overlay/openwrt && /build/overlay/build.sh -j$(nproc)"]
+# The build tree lives in the volume, on a case-sensitive filesystem,
+# and survives between runs so the toolchain is only built once
+ENV OPENWRT_DIR=/build/openwrt
+CMD ["sh", "-c", "/src/build.sh -j$(nproc)"]

@@ -4,12 +4,15 @@
 #
 #   docker build -t openwrt-builder docker/
 #   docker run --rm -it -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
+#
+# CI uses the same image as its job container; nodejs is only there for the
+# JavaScript actions (checkout, upload-artifact) that run inside it.
 
 FROM debian:bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
 	build-essential ca-certificates clang file flex bison g++ gawk gettext \
-	git libncurses-dev libssl-dev python3 python3-dev python3-setuptools \
+	git libncurses-dev libssl-dev nodejs python3 python3-dev python3-setuptools \
 	python3-pyelftools rsync swig unzip wget zlib1g-dev zstd \
 	&& rm -rf /var/lib/apt/lists/*
 

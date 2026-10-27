@@ -54,7 +54,7 @@ docker run --rm -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
 
 The first build compiles the whole toolchain and takes a while; later builds reuse it from the volume. Images land in `/build/openwrt/bin/targets/ramips/mt7621/` inside the volume.
 
-Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.2-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The job runs the build in a sibling container through the runner's Docker socket, since OpenWrt refuses to build as root, and keeps the toolchain in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm).
+Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.2-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The build job runs inside the image from `docker/Dockerfile` and calls `build.sh` as its `builder` user, since OpenWrt refuses to build as root. The toolchain stays in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm), which the runner has to allow in `container.valid_volumes`.
 
 ## Flashing
 

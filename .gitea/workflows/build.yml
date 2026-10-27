@@ -19,16 +19,35 @@ on:
       - "v*-mg1300.*"
   workflow_dispatch:
 
-env:
-  # Lives on the runner host, so the toolchain and downloads survive between
-  # runs and only the first build is slow. About 20 GB once warm.
-  BUILD_VOLUME: openwrt-mg1300-build
-  BUILDER_IMAGE: openwrt-mg1300-builder
+# One build at a time, since they share the build volume
+concurrency:
+  group: openwrt-mg1300-build
 
 jobs:
+  # The build job runs in this image, so it has to exist on the runner first.
+  # Rebuilding it is a cache hit unless docker/ changed.
+  builder:
+    name: Build the builder image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Build docker/Dockerfile
+        run: docker build -q -t openwrt-mg1300-builder docker/
+
   build:
     name: Build the image
     runs-on: ubuntu-latest
+    needs: builder
+    # The volume lives on the runner host, so the toolchain and downloads
+    # survive between runs and only the first build is slow. About 20 GB once
+    # warm. The runner has to allow it in container.valid_volumes.
+    container:
+      image: openwrt-mg1300-builder
+      options: --user root
+      volumes:
+        - openwrt-mg1300-build:/build
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -46,30 +65,18 @@ jobs:
             echo "openwrt_ref=" >>"$GITHUB_OUTPUT"
           fi
 
-      # OpenWrt refuses to build as root and the job container runs as root, so
-      # the build runs in a sibling container started through the runner's Docker
-      # socket, as the unprivileged user from docker/Dockerfile. The fixed name
-      # also stops two builds from sharing the volume at once.
-      - name: Build in the builder container
+      # The job container runs as root so the runner can set it up, and OpenWrt
+      # refuses to build as root, so build.sh runs as the image's builder user
+      - name: Build
         env:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
         run: |
-          docker build -q -t "$BUILDER_IMAGE" docker/
-
-          # The container stops and removes itself after four hours even if this job is killed.
-          cid=$(docker create --rm --name openwrt-mg1300-build \
-            -v "$BUILD_VOLUME":/build \
-            ${OPENWRT_REF:+-e OPENWRT_REF} \
-            "$BUILDER_IMAGE" sleep 14400)
-          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
-          docker start "$cid" >/dev/null
-          git archive --format=tar --prefix=src/ HEAD | docker cp - "$cid":/
-          docker exec "$cid" sh -c '/src/build.sh -j"$(nproc)"'
+          runuser -u builder -- env HOME=/home/builder OPENWRT_DIR=/build/openwrt \
+            ${OPENWRT_REF:+OPENWRT_REF="$OPENWRT_REF"} ./build.sh -j"$(nproc)"
 
           # Only this board's images, not the package feed next to them
           mkdir -p out
-          docker exec "$cid" sh -c 'cd /build/openwrt/bin/targets/ramips/mt7621 && tar -cf - *gl-mg1300*' |
-            tar -xf - -C out
+          cp /build/openwrt/bin/targets/ramips/mt7621/*gl-mg1300* out/
           (cd out && sha256sum ./* > sha256sums)
           ls -l out
 

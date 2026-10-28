@@ -48,6 +48,10 @@ jobs:
       options: --user root
       volumes:
         - openwrt-mg1300-build:/build
+    # Steps in a job container run under sh unless told otherwise
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4

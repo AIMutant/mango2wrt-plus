@@ -24,7 +24,7 @@ FORCE=0
 INSECURE=0
 
 log() {
-	printf '\033[1;32m[*] %s\033[0m\n' "$*"
+	printf '\033[1;32m[*] %s\033[0m\n' "$*" >&2
 }
 
 warn() {
@@ -300,8 +300,8 @@ cmd_check() {
 	[ -n "$published_at" ] && printf 'Published Date:  %s\n' "$published_at"
 	printf '==================================================\n'
 
-	version_compare "$local_ver" "$remote_tag"
-	local cmp=$?
+	local cmp=0
+	version_compare "$local_ver" "$remote_tag" || cmp=$?
 
 	if [ "$cmp" -eq 2 ]; then
 		printf '\033[1;32mStatus: Update available! (%s -> %s)\033[0m\n\n' "$local_ver" "$remote_tag"
@@ -326,8 +326,8 @@ cmd_download() {
 	remote_tag=$(parse_json_field "$json" "tag_name")
 
 	if [ "$FORCE" -ne 1 ] && [ -z "$TARGET_TAG" ]; then
-		version_compare "$local_ver" "$remote_tag"
-		local cmp=$?
+		local cmp=0
+		version_compare "$local_ver" "$remote_tag" || cmp=$?
 		if [ "$cmp" -eq 0 ]; then
 			log "Firmware is already at version $remote_tag. Nothing to download."
 			log "Use --force to re-download and re-flash this version."

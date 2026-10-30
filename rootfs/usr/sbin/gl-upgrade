@@ -1,0 +1,443 @@
+#!/bin/sh
+#
+# gl-upgrade - OTA firmware upgrade tool for GL.iNet GL-MG1300
+# Fetches builds and release assets from Gitea (git.agrajag.cloud)
+#
+set -eu
+
+CONF_FILE="/etc/gl-upgrade.conf"
+[ -f "$CONF_FILE" ] && . "$CONF_FILE"
+
+# Defaults
+GITEA_API_URL="${GITEA_API_URL:-https://git.agrajag.cloud/api/v1/repos/Agrajag.cloud/openwrt-gl-mg1300}"
+EXPECTED_BOARD="${EXPECTED_BOARD:-glinet,gl-mg1300}"
+IMAGE_ASSET_NAME="${IMAGE_ASSET_NAME:-openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin}"
+CHECKSUM_ASSET_NAME="${CHECKSUM_ASSET_NAME:-sha256sums}"
+MIN_FREE_KB="${MIN_FREE_KB:-25600}"
+DOWNLOAD_DIR="${DOWNLOAD_DIR:-/tmp/gl-upgrade}"
+
+ACTION="check"
+TARGET_TAG=""
+NO_BACKUP=0
+ASSUME_YES=0
+FORCE=0
+INSECURE=0
+
+log() {
+	printf '\033[1;32m[*] %s\033[0m\n' "$*"
+}
+
+warn() {
+	printf '\033[1;33m[!] %s\033[0m\n' "$*" >&2
+}
+
+error() {
+	printf '\033[1;31m[ERROR] %s\033[0m\n' "$*" >&2
+}
+
+usage() {
+	cat <<EOF
+Usage: gl-upgrade [command] [options]
+
+Commands:
+  check        Check for firmware updates (default)
+  download     Download and verify latest image without flashing
+  flash        Download, verify, and flash firmware image
+  version      Show current local firmware version
+
+Options:
+  -n           Do not preserve existing configuration across upgrade
+  -y, --yes    Assume yes to confirmation prompts (non-interactive)
+  -f, --force  Bypass board identity check and version comparison
+  -k, --insecure Allow insecure SSL connections (skip certificate check)
+  --tag <tag>  Target a specific release tag instead of latest
+  --url <url>  Override Gitea repository API URL
+  -h, --help   Show this help message
+EOF
+	exit 0
+}
+
+# Parse command line arguments
+while [ $# -gt 0 ]; do
+	case "$1" in
+		check|download|flash|version)
+			ACTION="$1"
+			shift
+			;;
+		-n)
+			NO_BACKUP=1
+			shift
+			;;
+		-y|--yes)
+			ASSUME_YES=1
+			shift
+			;;
+		-f|--force)
+			FORCE=1
+			shift
+			;;
+		-k|--insecure)
+			INSECURE=1
+			shift
+			;;
+		--tag)
+			[ $# -ge 2 ] || { error "Missing argument for --tag"; exit 1; }
+			TARGET_TAG="$2"
+			shift 2
+			;;
+		--url)
+			[ $# -ge 2 ] || { error "Missing argument for --url"; exit 1; }
+			GITEA_API_URL="$2"
+			shift 2
+			;;
+		-h|--help)
+			usage
+			;;
+		*)
+			error "Unknown option or command: $1"
+			usage
+			;;
+	esac
+done
+
+get_local_version() {
+	if [ -f /etc/mg1300_version ]; then
+		head -n 1 /etc/mg1300_version | tr -d '\r\n'
+	elif [ -f /etc/openwrt_release ]; then
+		# shellcheck source=/dev/null
+		. /etc/openwrt_release
+		printf '%s' "${DISTRIB_RELEASE:-unknown}"
+	else
+		printf '%s' "unknown"
+	fi
+}
+
+check_board() {
+	if [ -f /tmp/sysinfo/board_name ]; then
+		local current_board
+		current_board=$(cat /tmp/sysinfo/board_name)
+		if [ "$current_board" != "$EXPECTED_BOARD" ]; then
+			if [ "$FORCE" -eq 1 ]; then
+				warn "Board mismatch ignored (--force active): current='$current_board', expected='$EXPECTED_BOARD'"
+			else
+				error "Device mismatch: current board is '$current_board', but image is built for '$EXPECTED_BOARD'!"
+				error "Use --force if you know what you are doing."
+				exit 1
+			fi
+		fi
+	fi
+}
+
+check_memory() {
+	local free_kb
+	free_kb=$(df -k /tmp 2>/dev/null | awk '/\/tmp$/ {print $4}')
+	if [ -n "$free_kb" ] && [ "$free_kb" -lt "$MIN_FREE_KB" ]; then
+		if [ "$FORCE" -eq 1 ]; then
+			warn "Low space in /tmp (${free_kb} KB free, required ${MIN_FREE_KB} KB). Continuing due to --force."
+		else
+			error "Insufficient memory in /tmp: ${free_kb} KB available, but ${MIN_FREE_KB} KB required."
+			error "Clean up /tmp before upgrading, or use --force."
+			exit 1
+		fi
+	fi
+}
+
+http_get() {
+	local url="$1"
+	if command -v curl >/dev/null 2>&1; then
+		if [ "$INSECURE" -eq 1 ]; then
+			curl -fsSL -k "$url"
+		else
+			curl -fsSL "$url"
+		fi
+	elif command -v wget >/dev/null 2>&1; then
+		if [ "$INSECURE" -eq 1 ]; then
+			wget -q --no-check-certificate -O- "$url"
+		else
+			wget -q -O- "$url"
+		fi
+	elif command -v uclient-fetch >/dev/null 2>&1; then
+		if [ "$INSECURE" -eq 1 ]; then
+			uclient-fetch --no-check-certificate -q -O- "$url"
+		else
+			uclient-fetch -q -O- "$url"
+		fi
+	else
+		error "Neither curl, wget, nor uclient-fetch found!"
+		exit 1
+	fi
+}
+
+http_download() {
+	local url="$1"
+	local dest="$2"
+	if command -v curl >/dev/null 2>&1; then
+		if [ "$INSECURE" -eq 1 ]; then
+			curl -fL -k -# --connect-timeout 15 -m 300 -o "$dest" "$url"
+		else
+			curl -fL -# --connect-timeout 15 -m 300 -o "$dest" "$url"
+		fi
+	elif command -v wget >/dev/null 2>&1; then
+		if [ "$INSECURE" -eq 1 ]; then
+			wget --no-check-certificate -O "$dest" "$url"
+		else
+			wget -O "$dest" "$url"
+		fi
+	else
+		error "No download utility available (curl or wget required)!"
+		exit 1
+	fi
+}
+
+parse_json_field() {
+	local json="$1"
+	local field="$2"
+	if command -v jsonfilter >/dev/null 2>&1; then
+		jsonfilter -s "$json" -e "@.$field" 2>/dev/null || true
+	elif command -v jq >/dev/null 2>&1; then
+		echo "$json" | jq -r ".$field // empty" 2>/dev/null || true
+	else
+		echo "$json" | sed -n "s/.*\"$field\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p"
+	fi
+}
+
+parse_asset_url() {
+	local json="$1"
+	local asset_name="$2"
+	local url=""
+	if command -v jsonfilter >/dev/null 2>&1; then
+		url=$(jsonfilter -s "$json" -e "@.assets[@.name='$asset_name'].browser_download_url" 2>/dev/null || true)
+	elif command -v jq >/dev/null 2>&1; then
+		url=$(echo "$json" | jq -r --arg name "$asset_name" '(.assets[]? | select(.name == $name) | .browser_download_url) // empty' 2>/dev/null || true)
+	fi
+	# Fallback to standard Gitea asset download URL path if not parsed
+	if [ -z "$url" ] || [ "$url" = "null" ]; then
+		local tag
+		tag=$(parse_json_field "$json" "tag_name")
+		if [ -n "$tag" ]; then
+			local repo_base
+			repo_base=$(echo "$GITEA_API_URL" | sed -E 's|/api/v1/repos/|/|')
+			url="${repo_base}/releases/download/${tag}/${asset_name}"
+		fi
+	fi
+	printf '%s' "$url"
+}
+
+version_compare() {
+	[ "$1" = "$2" ] && return 0
+	local a="${1#v}"
+	local b="${2#v}"
+	local a_clean
+	local b_clean
+	a_clean=$(printf '%s' "$a" | sed -E 's/[-_a-zA-Z]+/./g')
+	b_clean=$(printf '%s' "$b" | sed -E 's/[-_a-zA-Z]+/./g')
+	local i=1
+	while true; do
+		local num_a
+		local num_b
+		num_a=$(printf '%s' "$a_clean" | cut -d. -f$i)
+		num_b=$(printf '%s' "$b_clean" | cut -d. -f$i)
+		[ -z "$num_a" ] && [ -z "$num_b" ] && return 0
+		num_a=${num_a:-0}
+		num_b=${num_b:-0}
+		if [ "$num_a" -gt "$num_b" ] 2>/dev/null; then
+			return 1
+		elif [ "$num_a" -lt "$num_b" ] 2>/dev/null; then
+			return 2
+		fi
+		i=$((i + 1))
+	done
+}
+
+fetch_release_json() {
+	local api_endpoint
+	if [ -n "$TARGET_TAG" ]; then
+		api_endpoint="${GITEA_API_URL}/releases/tags/${TARGET_TAG}"
+	else
+		api_endpoint="${GITEA_API_URL}/releases/latest"
+	fi
+
+	log "Querying release information from ${api_endpoint}..."
+	local json
+	if ! json=$(http_get "$api_endpoint"); then
+		error "Failed to retrieve release information from Gitea."
+		error "Check network connectivity and repository URL."
+		exit 1
+	fi
+	printf '%s' "$json"
+}
+
+cmd_version() {
+	local local_ver
+	local_ver=$(get_local_version)
+	printf 'Current firmware version: %s\n' "$local_ver"
+}
+
+cmd_check() {
+	local local_ver
+	local_ver=$(get_local_version)
+	local json
+	json=$(fetch_release_json)
+
+	local remote_tag
+	remote_tag=$(parse_json_field "$json" "tag_name")
+	local release_name
+	release_name=$(parse_json_field "$json" "name")
+	local published_at
+	published_at=$(parse_json_field "$json" "published_at")
+
+	if [ -z "$remote_tag" ]; then
+		error "Unable to parse tag_name from release JSON."
+		exit 1
+	fi
+
+	printf '\n'
+	printf '==================================================\n'
+	printf 'GL-MG1300 Firmware Status\n'
+	printf '==================================================\n'
+	printf 'Local Version:   %s\n' "$local_ver"
+	printf 'Latest Release:  %s (%s)\n' "$remote_tag" "${release_name:-$remote_tag}"
+	[ -n "$published_at" ] && printf 'Published Date:  %s\n' "$published_at"
+	printf '==================================================\n'
+
+	version_compare "$local_ver" "$remote_tag"
+	local cmp=$?
+
+	if [ "$cmp" -eq 2 ]; then
+		printf '\033[1;32mStatus: Update available! (%s -> %s)\033[0m\n\n' "$local_ver" "$remote_tag"
+		printf 'Run "gl-upgrade flash" to download and install this release.\n'
+	elif [ "$cmp" -eq 0 ]; then
+		printf '\033[1;34mStatus: Firmware is up to date.\033[0m\n\n'
+	else
+		printf '\033[1;33mStatus: Local version is newer than latest remote release (custom/dev build).\033[0m\n\n'
+	fi
+}
+
+cmd_download() {
+	check_board
+	check_memory
+
+	local local_ver
+	local_ver=$(get_local_version)
+	local json
+	json=$(fetch_release_json)
+
+	local remote_tag
+	remote_tag=$(parse_json_field "$json" "tag_name")
+
+	if [ "$FORCE" -ne 1 ] && [ -z "$TARGET_TAG" ]; then
+		version_compare "$local_ver" "$remote_tag"
+		local cmp=$?
+		if [ "$cmp" -eq 0 ]; then
+			log "Firmware is already at version $remote_tag. Nothing to download."
+			log "Use --force to re-download and re-flash this version."
+			exit 0
+		fi
+	fi
+
+	local image_url
+	image_url=$(parse_asset_url "$json" "$IMAGE_ASSET_NAME")
+	local checksum_url
+	checksum_url=$(parse_asset_url "$json" "$CHECKSUM_ASSET_NAME")
+
+	if [ -z "$image_url" ]; then
+		error "Could not determine download URL for $IMAGE_ASSET_NAME!"
+		exit 1
+	fi
+
+	mkdir -p "$DOWNLOAD_DIR"
+	local img_file="${DOWNLOAD_DIR}/${IMAGE_ASSET_NAME}"
+	local chk_file="${DOWNLOAD_DIR}/${CHECKSUM_ASSET_NAME}"
+
+	log "Downloading checksums from $checksum_url..."
+	http_download "$checksum_url" "$chk_file"
+
+	log "Downloading firmware image from $image_url..."
+	http_download "$image_url" "$img_file"
+
+	log "Verifying SHA256 checksum..."
+	local expected_hash
+	expected_hash=$(grep "$IMAGE_ASSET_NAME" "$chk_file" 2>/dev/null | awk '{print $1}')
+	if [ -z "$expected_hash" ]; then
+		error "Could not find checksum for $IMAGE_ASSET_NAME in $chk_file!"
+		exit 1
+	fi
+
+	local actual_hash
+	actual_hash=$(sha256sum "$img_file" | awk '{print $1}')
+	if [ "$expected_hash" != "$actual_hash" ]; then
+		error "Checksum verification FAILED!"
+		error "Expected: $expected_hash"
+		error "Actual:   $actual_hash"
+		rm -f "$img_file" "$chk_file"
+		exit 1
+	fi
+	log "SHA256 checksum OK: $actual_hash"
+
+	if command -v sysupgrade >/dev/null 2>&1; then
+		log "Testing image compatibility with sysupgrade -T..."
+		if ! sysupgrade -T "$img_file"; then
+			error "Image compatibility check failed! Refusing to proceed."
+			exit 1
+		fi
+		log "Image compatibility test passed."
+	fi
+
+	log "Firmware image successfully downloaded and verified at $img_file"
+}
+
+cmd_flash() {
+	cmd_download
+
+	local img_file="${DOWNLOAD_DIR}/${IMAGE_ASSET_NAME}"
+	local flash_opts=""
+	[ "$NO_BACKUP" -eq 1 ] && flash_opts="-n"
+
+	printf '\n'
+	printf '==================================================\n'
+	printf 'Ready to flash firmware image:\n'
+	printf '  File:   %s\n' "$img_file"
+	if [ "$NO_BACKUP" -eq 1 ]; then
+		printf '  Config: \033[1;31mERASE (Clean flash / factory reset)\033[0m\n'
+	else
+		printf '  Config: \033[1;32mPRESERVE (Keep current settings)\033[0m\n'
+	fi
+	printf '==================================================\n'
+
+	if [ "$ASSUME_YES" -ne 1 ]; then
+		printf 'Do you want to proceed with flashing and rebooting? [y/N]: '
+		read -r reply
+		case "$reply" in
+			[yY]|[yY][eE][sS]) ;;
+			*)
+				log "Flashing aborted by user."
+				exit 0
+				;;
+		esac
+	fi
+
+	log "Starting sysupgrade (do not power off the router!)..."
+	if [ -n "$flash_opts" ]; then
+		sysupgrade "$flash_opts" "$img_file"
+	else
+		sysupgrade "$img_file"
+	fi
+}
+
+case "$ACTION" in
+	version)
+		cmd_version
+		;;
+	check)
+		cmd_check
+		;;
+	download)
+		cmd_download
+		;;
+	flash)
+		cmd_flash
+		;;
+	*)
+		usage
+		;;
+esac

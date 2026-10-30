@@ -33,6 +33,20 @@ if [ -d "$ROOT/package" ]; then
 	cp -R "$ROOT/package/." package/
 fi
 
+# Rootfs overlay (e.g. rootfs/usr/sbin/gl-upgrade)
+if [ -d "$ROOT/rootfs" ]; then
+	mkdir -p files
+	cp -R "$ROOT/rootfs/." files/
+fi
+
+# Embed release version into /etc/mg1300_version
+mkdir -p files/etc
+if [ -n "${MG1300_VERSION:-}" ] && [ "$MG1300_VERSION" != "main" ]; then
+	echo "$MG1300_VERSION" > files/etc/mg1300_version
+else
+	echo "${OPENWRT_REF}-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)" > files/etc/mg1300_version
+fi
+
 for patch in "$ROOT"/patches/*.patch; do
 	[ -e "$patch" ] || continue
 	echo "Applying $(basename "$patch")"
@@ -47,6 +61,8 @@ cat > .config <<-EOF
 	CONFIG_TARGET_ramips_mt7621=y
 	CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y
 	CONFIG_PACKAGE_luci=y
+	CONFIG_PACKAGE_ca-bundle=y
+	CONFIG_PACKAGE_curl=y
 EOF
 make defconfig
 

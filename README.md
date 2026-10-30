@@ -56,13 +56,55 @@ The first build compiles the whole toolchain and takes a while; later builds reu
 
 Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.2-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The build job runs inside the image from `docker/Dockerfile` and calls `build.sh` as its `builder` user, since OpenWrt refuses to build as root. The toolchain stays in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm), which the runner has to allow in `container.valid_volumes`.
 
-## Flashing
+## CI & Releases
 
-Not tested on hardware yet. The build produces a `squashfs-sysupgrade.bin` and an `initramfs-kernel.bin`.
+Gitea Actions builds images automatically (`.gitea/workflows/build.yml`):
+- Every push to `main` touching build inputs compiles a development artifact.
+- Tag builds like `v25.12.6-mg1300.1` build against upstream OpenWrt `v25.12.6`, compute SHA256 checksums, and publish a release with the sysupgrade and initramfs binaries attached.
+- The tag watcher workflow (`.gitea/workflows/watch-upstream.yml`) runs nightly at 03:00 UTC to inspect upstream OpenWrt tags (`refs/tags/v25.*`). When a new upstream stable release appears, it automatically creates a corresponding `-mg1300.1` tag on Gitea to trigger the build.
 
-The sysupgrade image carries compat version 1.1 and the same board name as GL's firmware, which also reports 1.1, so it can be flashed from the stock firmware with `sysupgrade -n`. Keep `-n`: the GL config does not carry over. After the flash the AP comes up as plain OpenWrt on `192.168.1.1` with LuCI, so plug a laptop straight into it for the first boot.
+## Flashing & OTA Updates
+
+The build produces a `squashfs-sysupgrade.bin` and an `initramfs-kernel.bin`.
+
+### Initial Flash from GL.iNet Firmware
+
+The sysupgrade image carries compat version 1.1 and the same board name as GL's firmware, which also reports 1.1, so it can be flashed from the stock firmware over SSH with `sysupgrade -n`:
+
+```sh
+sysupgrade -n openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+```
+
+Keep `-n`: the GL config does not carry over. After the flash the AP comes up as plain OpenWrt on `192.168.1.1` with LuCI, so plug a laptop straight into it for the first boot.
 
 Before the first flash, check that GL's U-Boot web recovery works on this unit: hold reset while powering on until the LED flashes, set a static IP on `192.168.1.0/24` and browse to `192.168.1.1`. That is the way back to stock GL firmware if the OpenWrt image does not boot.
+
+### In-Firmware OTA Upgrades (`gl-upgrade`)
+
+Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for seamless upgrades directly from Gitea releases:
+
+```sh
+# Check current version and compare against latest Gitea release
+gl-upgrade check
+
+# Download, verify SHA256 checksum & image compatibility, then flash (preserving config)
+gl-upgrade flash
+
+# Flash clean / factory reset (do not preserve config)
+gl-upgrade flash -n
+
+# Non-interactive upgrade (ideal for automation or remote scripts)
+gl-upgrade flash -y
+
+# Download and verify image only without flashing
+gl-upgrade download
+```
+
+`gl-upgrade` performs safety pre-flight checks:
+- Verifies board identity matches `glinet,gl-mg1300` before writing to flash.
+- Checks that `/tmp` has at least 25 MB free RAM.
+- Verifies image SHA256 integrity against `sha256sums`.
+- Validates the image using `sysupgrade -T` prior to flashing.
 
 ## Status
 

@@ -11,6 +11,7 @@ on:
     paths:
       - build.sh
       - files/**
+      - rootfs/**
       - patches/**
       - package/**
       - docker/**
@@ -22,6 +23,7 @@ on:
 # One build at a time, since they share the build volume
 concurrency:
   group: openwrt-mg1300-build
+  cancel-in-progress: false
 
 jobs:
   # The build job runs in this image, so it has to exist on the runner first.
@@ -74,9 +76,11 @@ jobs:
       - name: Build
         env:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+          MG1300_VERSION: ${{ github.ref_name }}
         run: |
           runuser -u builder -- env HOME=/home/builder OPENWRT_DIR=/build/openwrt \
-            ${OPENWRT_REF:+OPENWRT_REF="$OPENWRT_REF"} ./build.sh -j"$(nproc)"
+            ${OPENWRT_REF:+OPENWRT_REF="$OPENWRT_REF"} \
+            MG1300_VERSION="$MG1300_VERSION" ./build.sh -j"$(nproc)"
 
           # Only this board's images, not the package feed next to them
           mkdir -p out

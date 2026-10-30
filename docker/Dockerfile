@@ -11,8 +11,8 @@
 FROM debian:bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-	build-essential ca-certificates clang file flex bison g++ gawk gettext \
-	git libncurses-dev libssl-dev nodejs python3 python3-dev python3-setuptools \
+	build-essential ca-certificates clang curl file flex bison g++ gawk gettext \
+	git jq libncurses-dev libssl-dev nodejs python3 python3-dev python3-setuptools \
 	python3-pyelftools rsync swig unzip wget zlib1g-dev zstd \
 	&& rm -rf /var/lib/apt/lists/*
 

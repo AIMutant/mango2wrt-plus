@@ -22,6 +22,7 @@ NO_BACKUP=0
 ASSUME_YES=0
 FORCE=0
 INSECURE=0
+OUTPUT_JSON=0
 
 log() {
 	printf '\033[1;32m[*] %s\033[0m\n' "$*" >&2
@@ -52,6 +53,7 @@ Options:
   -k, --insecure Allow insecure SSL connections (skip certificate check)
   --tag <tag>  Target a specific release tag instead of latest
   --url <url>  Override Gitea repository API URL
+  --json       Output result as JSON (for LuCI and automation)
   -h, --help   Show this help message
 EOF
 	exit 0
@@ -89,6 +91,10 @@ while [ $# -gt 0 ]; do
 			[ $# -ge 2 ] || { error "Missing argument for --url"; exit 1; }
 			GITEA_API_URL="$2"
 			shift 2
+			;;
+		--json)
+			OUTPUT_JSON=1
+			shift
 			;;
 		-h|--help)
 			usage
@@ -291,17 +297,37 @@ cmd_check() {
 		exit 1
 	fi
 
-	printf '\n'
-	printf '==================================================\n'
-	printf 'GL-MG1300 Firmware Status\n'
-	printf '==================================================\n'
-	printf 'Local Version:   %s\n' "$local_ver"
-	printf 'Latest Release:  %s (%s)\n' "$remote_tag" "${release_name:-$remote_tag}"
-	[ -n "$published_at" ] && printf 'Published Date:  %s\n' "$published_at"
-	printf '==================================================\n'
+	if [ "$OUTPUT_JSON" -ne 1 ]; then
+		printf '\n'
+		printf '==================================================\n'
+		printf 'GL-MG1300 Firmware Status\n'
+		printf '==================================================\n'
+		printf 'Local Version:   %s\n' "$local_ver"
+		printf 'Latest Release:  %s (%s)\n' "$remote_tag" "${release_name:-$remote_tag}"
+		[ -n "$published_at" ] && printf 'Published Date:  %s\n' "$published_at"
+		printf '==================================================\n'
+	fi
 
 	local cmp=0
 	version_compare "$local_ver" "$remote_tag" || cmp=$?
+
+	if [ "$OUTPUT_JSON" -eq 1 ]; then
+		local is_update=false
+		[ "$cmp" -eq 2 ] && is_update=true
+		local dl_url
+		dl_url=$(parse_asset_url "$json" "$IMAGE_ASSET_NAME")
+		cat <<EOF
+{
+  "local_version": "$local_ver",
+  "remote_version": "$remote_tag",
+  "release_name": "${release_name:-$remote_tag}",
+  "published_at": "${published_at:-}",
+  "update_available": $is_update,
+  "download_url": "$dl_url"
+}
+EOF
+		return 0
+	fi
 
 	if [ "$cmp" -eq 2 ]; then
 		printf '\033[1;32mStatus: Update available! (%s -> %s)\033[0m\n\n' "$local_ver" "$remote_tag"

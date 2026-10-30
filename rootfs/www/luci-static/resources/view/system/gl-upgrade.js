@@ -1,0 +1,205 @@
+'use strict';
+'require view';
+'require rpc';
+'require ui';
+'require dom';
+
+var callStatus = rpc.declare({
+	object: 'gl-upgrade',
+	method: 'status',
+	expect: {}
+});
+
+var callCheck = rpc.declare({
+	object: 'gl-upgrade',
+	method: 'check',
+	expect: {}
+});
+
+var callUpgrade = rpc.declare({
+	object: 'gl-upgrade',
+	method: 'upgrade',
+	params: [ 'keep_settings' ],
+	expect: {}
+});
+
+return view.extend({
+	load: function() {
+		return L.resolveDefault(callStatus(), {});
+	},
+
+	render: function(statusData) {
+		var viewObj = this;
+
+		var localVer = statusData.local_version || 'unknown';
+		var remoteVer = statusData.remote_version || 'unknown';
+		var publishedAt = statusData.published_at || '-';
+		var updateAvailable = !!statusData.update_available;
+
+		var body = E('div', { 'class': 'cbi-map' }, [
+			E('h2', {}, _('GL-MG1300 Online Firmware Upgrade')),
+			E('p', { 'class': 'cbi-map-descr' },
+				_('Check and install firmware releases directly from the Gitea repository.')
+			)
+		]);
+
+		// Status Section
+		var section = E('div', { 'class': 'cbi-section' }, [
+			E('legend', {}, _('Firmware Status'))
+		]);
+
+		var statusBadge;
+		if (remoteVer === 'unknown') {
+			statusBadge = E('span', { 'class': 'badge badge-neutral' }, _('Not checked yet'));
+		} else if (updateAvailable) {
+			statusBadge = E('span', { 'class': 'badge badge-success' }, _('Update Available'));
+		} else {
+			statusBadge = E('span', { 'class': 'badge badge-info' }, _('Up to date'));
+		}
+
+		var table = E('table', { 'class': 'table' }, [
+			E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left', 'width': '33%' }, _('Device Model')),
+				E('td', { 'class': 'td left' }, 'GL.iNet GL-MG1300')
+			]),
+			E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left' }, _('Installed Version')),
+				E('td', { 'class': 'td left', 'id': 'val-local-ver' }, localVer)
+			]),
+			E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left' }, _('Latest Release')),
+				E('td', { 'class': 'td left', 'id': 'val-remote-ver' }, remoteVer)
+			]),
+			E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left' }, _('Published Date')),
+				E('td', { 'class': 'td left', 'id': 'val-published' }, publishedAt)
+			]),
+			E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left' }, _('Status')),
+				E('td', { 'class': 'td left', 'id': 'val-status-badge' }, statusBadge)
+			])
+		]);
+		section.appendChild(table);
+
+		// Action Controls
+		var actionsSection = E('div', { 'class': 'cbi-section' }, [
+			E('legend', {}, _('Actions'))
+		]);
+
+		var keepSettingsCb = E('input', {
+			'type': 'checkbox',
+			'id': 'cb-keep-settings',
+			'checked': 'checked'
+		});
+
+		var checkBtn = E('button', {
+			'class': 'cbi-button cbi-button-action',
+			'click': ui.createHandlerFn(this, function() {
+				checkBtn.setAttribute('disabled', 'disabled');
+				checkBtn.innerText = _('Checking...');
+
+				return callCheck().then(function(res) {
+					checkBtn.removeAttribute('disabled');
+					checkBtn.innerText = _('Check for Updates');
+
+					if (res.error) {
+						ui.addNotification(null, E('p', _('Failed to check for updates: ') + res.error), 'danger');
+						return;
+					}
+
+					dom.byId('val-local-ver').innerText = res.local_version || 'unknown';
+					dom.byId('val-remote-ver').innerText = res.remote_version || 'unknown';
+					dom.byId('val-published').innerText = res.published_at || '-';
+
+					var badgeNode = dom.byId('val-status-badge');
+					dom.content(badgeNode, res.update_available ?
+						E('span', { 'class': 'badge badge-success' }, _('Update Available')) :
+						E('span', { 'class': 'badge badge-info' }, _('Up to date'))
+					);
+
+					var flashBtn = dom.byId('btn-flash-now');
+					if (flashBtn) {
+						if (res.update_available) {
+							flashBtn.removeAttribute('disabled');
+						} else {
+							flashBtn.setAttribute('disabled', 'disabled');
+						}
+					}
+
+					if (res.update_available) {
+						ui.addNotification(null, E('p', _('A new firmware release (%s) is available!').format(res.remote_version)), 'success');
+					} else {
+						ui.addNotification(null, E('p', _('Firmware is already up to date.')), 'info');
+					}
+				}).catch(function(err) {
+					checkBtn.removeAttribute('disabled');
+					checkBtn.innerText = _('Check for Updates');
+					ui.addNotification(null, E('p', err.message || err), 'danger');
+				});
+			})
+		}, _('Check for Updates'));
+
+		var flashBtn = E('button', {
+			'class': 'cbi-button cbi-button-positive important',
+			'id': 'btn-flash-now',
+			'disabled': updateAvailable ? null : 'disabled',
+			'click': ui.createHandlerFn(this, function() {
+				var keep = keepSettingsCb.checked;
+				var targetVer = dom.byId('val-remote-ver').innerText;
+
+				var confirmMsg = keep ?
+					_('Flash firmware %s and keep existing configuration? The device will reboot automatically.').format(targetVer) :
+					_('WARNING: Clean flash selected! All settings will be erased. Proceed?');
+
+				if (!confirm(confirmMsg)) {
+					return;
+				}
+
+				ui.showModal(_('Upgrading Firmware...'), [
+					E('p', { 'class': 'spinning' },
+						_('Downloading release from Gitea, verifying checksums, and flashing. Do NOT power off the router! This will take 2-3 minutes.')
+					)
+				]);
+
+				return callUpgrade(keep).then(function(res) {
+					window.setTimeout(function() {
+						ui.showModal(_('Rebooting...'), [
+							E('p', { 'class': 'spinning' }, _('System is flashing and rebooting. Waiting for connection to resume...'))
+						]);
+					}, 15000);
+
+					ui.awaitReconnect(window.location.host, '192.168.1.1');
+				}).catch(function(err) {
+					ui.hideModal();
+					ui.addNotification(null, E('p', err.message || err), 'danger');
+				});
+			})
+		}, _('Upgrade Firmware'));
+
+		var formGroup = E('div', { 'class': 'cbi-value' }, [
+			E('label', { 'class': 'cbi-value-title', 'for': 'cb-keep-settings' }, _('Keep Settings')),
+			E('div', { 'class': 'cbi-value-field' }, [
+				keepSettingsCb,
+				E('span', { 'class': 'cbi-value-description' }, _(' Preserve current configuration files across upgrade.'))
+			])
+		]);
+
+		var btnGroup = E('div', { 'class': 'cbi-page-actions' }, [
+			checkBtn,
+			' ',
+			flashBtn
+		]);
+
+		actionsSection.appendChild(formGroup);
+		actionsSection.appendChild(btnGroup);
+
+		body.appendChild(section);
+		body.appendChild(actionsSection);
+
+		return body;
+	},
+
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null
+});

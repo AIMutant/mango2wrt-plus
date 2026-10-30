@@ -106,6 +106,15 @@ gl-upgrade download
 - Verifies image SHA256 integrity against `sha256sums`.
 - Validates the image using `sysupgrade -T` prior to flashing.
 
+### LuCI Web Interface Upgrade
+
+Firmware images include a native LuCI web application for browser-based OTA updates:
+- **Status Dashboard (`Status ➔ Overview`)**: Adds a firmware card displaying current version, online status badge, and a shortcut link.
+- **Dedicated Upgrade View (`System ➔ Online Upgrade`)**:
+  - Displays device information, installed version, latest release version, and publish date.
+  - **[ Check for Updates ]**: Queries Gitea releases via RPCD (`/usr/libexec/rpcd/gl-upgrade`).
+  - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
+
 ## Status
 
 - [x] Build and collection scripts

@@ -1,0 +1,79 @@
+#!/bin/sh
+#
+# RPCD script plugin for GL-MG1300 firmware upgrade operations
+# Exposes ubus methods: gl-upgrade status, check, upgrade
+#
+
+UPGRADE_BIN="/usr/sbin/gl-upgrade"
+[ -x "$UPGRADE_BIN" ] || UPGRADE_BIN="$(dirname "$0")/../../sbin/gl-upgrade"
+
+case "$1" in
+	list)
+		cat <<EOF
+{
+	"status": {},
+	"check": {},
+	"upgrade": { "keep_settings": true }
+}
+EOF
+		;;
+	call)
+		case "$2" in
+			status)
+				if [ -f /tmp/gl-upgrade/cached_status.json ]; then
+					cat /tmp/gl-upgrade/cached_status.json
+				else
+					local_ver="unknown"
+					if [ -f /etc/mg1300_version ]; then
+						local_ver=$(head -n 1 /etc/mg1300_version | tr -d '\r\n')
+					elif [ -f /etc/openwrt_release ]; then
+						# shellcheck source=/dev/null
+						. /etc/openwrt_release
+						local_ver="${DISTRIB_RELEASE:-unknown}"
+					fi
+					cat <<EOF
+{
+	"local_version": "$local_ver",
+	"remote_version": "unknown",
+	"update_available": false
+}
+EOF
+				fi
+				;;
+			check)
+				mkdir -p /tmp/gl-upgrade
+				res=$("$UPGRADE_BIN" check --json 2>/dev/null || true)
+				if [ -n "$res" ]; then
+					echo "$res" > /tmp/gl-upgrade/cached_status.json
+					echo "$res"
+				else
+					echo '{"error":"Failed to check for updates"}'
+				fi
+				;;
+			upgrade)
+				read -r input
+				keep=1
+				if echo "$input" | grep -q '"keep_settings"[[:space:]]*:[[:space:]]*false'; then
+					keep=0
+				fi
+
+				mkdir -p /tmp/gl-upgrade
+				if [ "$keep" -eq 1 ]; then
+					"$UPGRADE_BIN" flash -y >/tmp/gl-upgrade.log 2>&1 &
+				else
+					"$UPGRADE_BIN" flash -n -y >/tmp/gl-upgrade.log 2>&1 &
+				fi
+
+				cat <<EOF
+{
+	"success": true,
+	"message": "Firmware upgrade initiated. System will reboot shortly."
+}
+EOF
+				;;
+			*)
+				echo '{"error":"Unsupported method"}'
+				;;
+		esac
+		;;
+esac

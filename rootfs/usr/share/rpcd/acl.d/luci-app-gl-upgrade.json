@@ -1,0 +1,15 @@
+{
+	"luci-app-gl-upgrade": {
+		"description": "Grant access to GL-MG1300 Online Upgrade",
+		"read": {
+			"ubus": {
+				"gl-upgrade": [ "status", "check" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"gl-upgrade": [ "upgrade" ]
+			}
+		}
+	}
+}

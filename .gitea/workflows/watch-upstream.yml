@@ -97,7 +97,13 @@ jobs:
           CREATED_TAG=$(echo "$RESP" | jq -r .name)
           if [ "$CREATED_TAG" = "$NEW_TAG" ]; then
             echo "Successfully created tag $NEW_TAG in Gitea repository."
-            echo "The build workflow will automatically start."
+            echo "Dispatching build workflow for $NEW_TAG..."
+            curl -fsS -X POST \
+              -H "$AUTH_HEADER" \
+              -H "Content-Type: application/json" \
+              -d "{\"ref\": \"refs/tags/$NEW_TAG\"}" \
+              "$API_URL/actions/workflows/build.yml/dispatches"
+            echo "Build workflow successfully dispatched."
           else
             echo "Unexpected API response when creating tag: $RESP"
             exit 1

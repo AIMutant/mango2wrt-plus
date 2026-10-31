@@ -466,10 +466,17 @@ cmd_flash() {
 	fi
 
 	log "Starting sysupgrade (do not power off the router!)..."
+	printf '\n'
+	log "NOTE: OpenWrt is shutting down background daemons to flash NAND safely."
+	log "Any transient 'Connection failed' messages during service shutdown are normal."
+	log "The device will write flash and reboot automatically in ~60 seconds."
+	printf '\n'
+	sleep 1
+
 	if [ -n "$flash_opts" ]; then
-		sysupgrade "$flash_opts" "$img_file"
+		exec sysupgrade "$flash_opts" "$img_file"
 	else
-		sysupgrade "$img_file"
+		exec sysupgrade "$img_file"
 	fi
 }
 

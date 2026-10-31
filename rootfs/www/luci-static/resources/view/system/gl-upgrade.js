@@ -111,17 +111,24 @@ return view.extend({
 						return;
 					}
 
-					dom.byId('val-local-ver').innerText = res.local_version || 'unknown';
-					dom.byId('val-remote-ver').innerText = res.remote_version || 'unknown';
-					dom.byId('val-published').innerText = res.published_at || '-';
+					var elLocal = document.getElementById('val-local-ver');
+					if (elLocal) elLocal.innerText = res.local_version || 'unknown';
 
-					var badgeNode = dom.byId('val-status-badge');
-					dom.content(badgeNode, res.update_available ?
-						E('span', { 'class': 'badge badge-success' }, _('Update Available')) :
-						E('span', { 'class': 'badge badge-info' }, _('Up to date'))
-					);
+					var elRemote = document.getElementById('val-remote-ver');
+					if (elRemote) elRemote.innerText = res.remote_version || 'unknown';
 
-					var flashBtn = dom.byId('btn-flash-now');
+					var elPub = document.getElementById('val-published');
+					if (elPub) elPub.innerText = res.published_at || '-';
+
+					var badgeNode = document.getElementById('val-status-badge');
+					if (badgeNode) {
+						dom.content(badgeNode, res.update_available ?
+							E('span', { 'class': 'badge badge-success' }, _('Update Available')) :
+							E('span', { 'class': 'badge badge-info' }, _('Up to date'))
+						);
+					}
+
+					var flashBtn = document.getElementById('btn-flash-now');
 					if (flashBtn) {
 						if (res.update_available) {
 							flashBtn.removeAttribute('disabled');
@@ -149,7 +156,8 @@ return view.extend({
 			'disabled': updateAvailable ? null : 'disabled',
 			'click': ui.createHandlerFn(this, function() {
 				var keep = keepSettingsCb.checked;
-				var targetVer = dom.byId('val-remote-ver').innerText;
+				var elTarget = document.getElementById('val-remote-ver');
+				var targetVer = elTarget ? elTarget.innerText : (remoteVer || 'latest');
 
 				var confirmMsg = keep ?
 					_('Flash firmware %s and keep existing configuration? The device will reboot automatically.').format(targetVer) :

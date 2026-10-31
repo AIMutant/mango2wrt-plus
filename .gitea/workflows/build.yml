@@ -104,8 +104,13 @@ jobs:
           api="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY"
           auth="Authorization: token $TOKEN"
 
+          # Clean up any existing release (published or draft) for this tag before recreating
+          for id in $(curl -fsS -H "$auth" "$api/releases?limit=100" |
+            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.tag_name == $tag) | .id'); do
+            curl -fsS -X DELETE -H "$auth" "$api/releases/$id"
+          done
           for id in $(curl -fsS -H "$auth" "$api/releases?draft=true&limit=50" |
-            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.draft and .tag_name == $tag) | .id'); do
+            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.tag_name == $tag) | .id'); do
             curl -fsS -X DELETE -H "$auth" "$api/releases/$id"
           done
 

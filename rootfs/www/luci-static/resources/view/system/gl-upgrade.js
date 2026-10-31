@@ -103,7 +103,11 @@ return view.extend({
 					checkBtn.innerText = _('Check for Updates');
 
 					if (res.error) {
-						ui.addNotification(null, E('p', _('Failed to check for updates: ') + res.error), 'danger');
+						var errStr = res.error;
+						if (errStr.indexOf('Failed') === -1 && errStr.indexOf('failed') === -1 && errStr.indexOf('[ERROR]') === -1) {
+							errStr = _('Failed to check for updates: ') + errStr;
+						}
+						ui.addNotification(null, E('p', errStr), 'danger');
 						return;
 					}
 

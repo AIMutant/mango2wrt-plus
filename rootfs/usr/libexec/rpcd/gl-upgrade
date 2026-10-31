@@ -42,12 +42,18 @@ EOF
 				;;
 			check)
 				mkdir -p /tmp/gl-upgrade
-				res=$("$UPGRADE_BIN" check --json 2>/dev/null || true)
+				err_file="/tmp/gl-upgrade/check_err.log"
+				res=$("$UPGRADE_BIN" check --json 2>"$err_file" || true)
 				if [ -n "$res" ]; then
 					echo "$res" > /tmp/gl-upgrade/cached_status.json
 					echo "$res"
 				else
-					echo '{"error":"Failed to check for updates"}'
+					err_msg="Failed to contact update server"
+					if [ -s "$err_file" ]; then
+						err_line=$(grep -E '\[ERROR\]|error' "$err_file" | head -n 1 | sed -E 's/\x1B\[[0-9;]*[mK]//g' | sed 's/^[[:space:]]*//' | sed 's/"/\\"/g')
+						[ -n "$err_line" ] && err_msg="$err_line"
+					fi
+					echo "{\"error\":\"$err_msg\"}"
 				fi
 				;;
 			upgrade)

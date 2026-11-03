@@ -24,9 +24,6 @@ jobs:
     name: Check Upstream OpenWrt Releases
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
       - name: Check and Tag New Upstream Release
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

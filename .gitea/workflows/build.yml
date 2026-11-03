@@ -109,10 +109,6 @@ jobs:
             jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.tag_name == $tag) | .id'); do
             curl -fsS -X DELETE -H "$auth" "$api/releases/$id"
           done
-          for id in $(curl -fsS -H "$auth" "$api/releases?draft=true&limit=50" |
-            jq -r --arg tag "$GITHUB_REF_NAME" '.[] | select(.tag_name == $tag) | .id'); do
-            curl -fsS -X DELETE -H "$auth" "$api/releases/$id"
-          done
 
           release_id=$(jq -n --arg tag "$GITHUB_REF_NAME" '{tag_name: $tag, name: $tag, draft: true}' |
             curl -fsS -X POST -H "$auth" -H "Content-Type: application/json" -d @- "$api/releases" |

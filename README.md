@@ -12,13 +12,13 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 
 ## Layout
 
-`build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.2` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI. Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.
+`build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.2` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI and full `wpad-mbedtls` (802.11k/v/r). Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.
 
 `files/mt7621_glinet_gl-mg1300.dts` is the device tree. `patches/0001-ramips-add-support-for-GL.iNet-GL-MG1300.patch` adds the image definition, the `lan`/`wan` network defaults and the NAND sysupgrade entry. Together they are in the shape upstream expects, so sending them to OpenWrt later is mostly a matter of folding them into one commit.
 
 `package/` is copied over the OpenWrt tree before the build, which is how package patches get in. `package/kernel/mt76/patches/900-mt7615-configurable-txpower-ceiling.patch` is the TX power change described below.
 
-`scripts/collect-dumps.sh` pulls the board details off a running unit over SSH and only reads from it. The text dumps get committed; the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.
+`scripts/collect-dumps.sh` pulls the board details off a running unit over SSH and only reads from it. The text dumps get committed (with unit MACs and SSIDs sanitized); the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.
 
 ## TX power
 
@@ -127,5 +127,5 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 - [ ] Compare Wi-Fi throughput with stock
 - [x] Port the 25 dBm TX power change as a source patch for mt76
 - [x] Check the TX power levels with `iw` on hardware
-- [ ] Switch to full `wpad` for 802.11v (`bss_transition`), which `wpad-basic` does not support
+- [x] Switch to full `wpad` for 802.11v (`bss_transition`), which `wpad-basic` does not support
 - [ ] Find out what GL's `usb-control` GPIO 15 does

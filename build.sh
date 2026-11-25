@@ -63,6 +63,8 @@ cat > .config <<-EOF
 	CONFIG_PACKAGE_luci=y
 	CONFIG_PACKAGE_ca-bundle=y
 	CONFIG_PACKAGE_curl=y
+	# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
+	CONFIG_PACKAGE_wpad-mbedtls=y
 EOF
 make defconfig
 

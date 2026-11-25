@@ -3,12 +3,12 @@
 # Needs a Linux host (or container) with the OpenWrt build prerequisites.
 #
 # Usage: ./build.sh [make args]
-#   OPENWRT_REF=v25.12.2 ./build.sh -j"$(nproc)"
+#   OPENWRT_REF=v25.12.6 ./build.sh -j"$(nproc)"
 #   OPENWRT_DIR=/build/openwrt ./build.sh   (build tree outside the repo)
 
 set -eu
 
-OPENWRT_REF=${OPENWRT_REF:-v25.12.2}
+OPENWRT_REF=${OPENWRT_REF:-v25.12.6}
 OPENWRT_URL=${OPENWRT_URL:-https://git.openwrt.org/openwrt/openwrt.git}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 TREE=${OPENWRT_DIR:-$ROOT/openwrt}

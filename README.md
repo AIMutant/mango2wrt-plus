@@ -1,6 +1,6 @@
 # openwrt-gl-mg1300
 
-Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.2 on kernel 6.12.
+Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.6 on kernel 6.12.
 
 ## The board
 
@@ -12,7 +12,7 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 
 ## Layout
 
-`build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.2` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI and full `wpad-mbedtls` (802.11k/v/r). Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.
+`build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.6` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI and full `wpad-mbedtls` (802.11k/v/r). Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.
 
 `files/mt7621_glinet_gl-mg1300.dts` is the device tree. `patches/0001-ramips-add-support-for-GL.iNet-GL-MG1300.patch` adds the image definition, the `lan`/`wan` network defaults and the NAND sysupgrade entry. Together they are in the shape upstream expects, so sending them to OpenWrt later is mostly a matter of folding them into one commit.
 
@@ -56,7 +56,7 @@ docker run --rm -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
 
 The first build compiles the whole toolchain and takes a while; later builds reuse it from the volume. Images land in `/build/openwrt/bin/targets/ramips/mt7621/` inside the volume.
 
-Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.2-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The build job runs inside the image from `docker/Dockerfile` and calls `build.sh` as its `builder` user, since OpenWrt refuses to build as root. The toolchain stays in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm), which the runner has to allow in `container.valid_volumes`.
+Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.6-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The build job runs inside the image from `docker/Dockerfile` and calls `build.sh` as its `builder` user, since OpenWrt refuses to build as root. The toolchain stays in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm), which the runner has to allow in `container.valid_volumes`.
 
 ## CI & Releases
 
@@ -122,7 +122,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 - [x] Build and collection scripts
 - [x] Board dumps from the stock firmware
 - [x] Device tree and image support patch
-- [x] Image builds against 25.12.2
+- [x] Image builds against 25.12.6
 - [x] Gitea Actions build and release
 - [x] Boot test: boots from GL's U-Boot, both radios up, Wi-Fi MACs from the factory data, USB power on
 - [ ] Check the buttons and the white LED

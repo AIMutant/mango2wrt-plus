@@ -3,9 +3,9 @@ Subject: mt76: mt7615: make the TX power ceiling configurable
 
 mt7615_init_txpower caps every channel at the EEPROM target power, so
 the txpower option can never go above it (17/18 dBm on the GL-MG1300).
-Cap at the regulatory limit and a max_txpower module parameter instead
-(25 dBm by default), so the actual level is picked at runtime with the
-txpower option or iw.
+Add an opt-in max_txpower module parameter (0 by default, which keeps the
+EEPROM limit). When set above 0, the driver caps at the regulatory limit
+and max_txpower instead so the level can be tuned with txpower or iw.
 
 --- a/mt7615/init.c
 +++ b/mt7615/init.c
@@ -13,10 +13,10 @@ txpower option or iw.
  	}
  };
  
-+static int max_txpower = 25;
++static int max_txpower;
 +module_param(max_txpower, int, 0444);
 +MODULE_PARM_DESC(max_txpower,
-+		 "TX power ceiling in dBm, used instead of the EEPROM target power");
++		 "Override EEPROM TX power ceiling in dBm (0 = use EEPROM target power)");
 +
  void mt7615_init_txpower(struct mt7615_dev *dev,
  			 struct ieee80211_supported_band *sband)
@@ -26,7 +26,7 @@ txpower option or iw.
  		target_power = DIV_ROUND_UP(target_power, 2);
  		chan->max_power = min_t(int, chan->max_reg_power,
 -					target_power);
-+					max_txpower);
++					max_txpower > 0 ? max_txpower : target_power);
  		chan->orig_mpwr = target_power;
  	}
  }

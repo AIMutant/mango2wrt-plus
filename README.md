@@ -22,9 +22,11 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 
 ## TX power
 
-Stock mt76 caps every channel at the target power in the factory calibration data, 17 dBm on 2.4 GHz and 18 dBm on 5 GHz on this board, so asking for more with the `txpower` option does nothing. GL's 25 dBm module on the stock firmware works by replacing that one instruction in `mt7615_init_txpower` with a hard 25, which also ignores the regulatory limit. The mt76 patch here caps at the regulatory limit and a `max_txpower` module parameter instead, 25 dBm by default, so the level can be picked at runtime without reloading anything. Only the ceiling changes; the per-rate power offsets from the calibration data still apply on top.
+Stock mt76 caps every channel at the target power in the factory calibration data, 17 dBm on 2.4 GHz and 18 dBm on 5 GHz on this board, so asking for more with the `txpower` option does nothing. GL's 25 dBm module on the stock firmware works by replacing that one instruction in `mt7615_init_txpower` with a hard 25, which also ignores the regulatory limit.
 
-To set it and keep it across reboots (the radio restarts, clients reconnect):
+The mt76 patch here adds an opt-in `max_txpower` module parameter (`0` by default, keeping the stock EEPROM limits so the router stays cool and within USB power budgets out of the box). To raise the ceiling, set `max_txpower=25` on the `mt7615-common` line in `/etc/modules.d/`, add that file to `/etc/sysupgrade.conf` so it survives OTA upgrades, reboot, and check `/sys/module/mt7615_common/parameters/max_txpower`. Regulatory limits still apply, and per-rate power offsets from the calibration data still apply on top.
+
+Once unlocked, set a level and keep it across reboots (the radio restarts, clients reconnect):
 
 ```sh
 uci set wireless.radio1.txpower='20'
@@ -41,7 +43,7 @@ iwinfo phy1-ap0 info | grep Tx-Power
 
 Tested on hardware: 20, 18 and 25 dBm all applied live on 5 GHz.
 
-The ceiling follows the country code, so with `CA` channels 36 to 48 stay lower than 149 to 165. The 25 dBm cap is a module parameter, so moving it should only need a module option and a reboot (`max_txpower=23` on the `mt7615-common` line in `/etc/modules.d/`). That part is untested; check `/sys/module/mt7615_common/parameters/max_txpower` after the reboot.
+The ceiling follows the country code, so with `CA` channels 36 to 48 stay lower than 149 to 165.
 
 ## Building
 

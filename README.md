@@ -1,5 +1,7 @@
 # openwrt-gl-mg1300
 
+> Note: This project was created with AI assistance.
+
 Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.6 on kernel 6.12.
 
 ## The board

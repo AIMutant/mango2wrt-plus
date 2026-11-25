@@ -71,13 +71,16 @@ The build produces a `squashfs-sysupgrade.bin` and an `initramfs-kernel.bin`.
 
 ### Initial Flash from GL.iNet Firmware
 
-The sysupgrade image carries compat version 1.1 and the same board name as GL's firmware, which also reports 1.1, so it can be flashed from the stock firmware over SSH with `sysupgrade -n`:
+The sysupgrade image carries compat version 1.1 and the same board name as GL's firmware, which also reports 1.1, so it can be flashed straight from the stock firmware via the web UI or SSH:
 
-```sh
-sysupgrade -n openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
-```
+- **GL.iNet Web UI:** Open **System ➔ Upgrade ➔ Local Upgrade**, upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`, and **uncheck "Keep Settings"**.
+- **Over SSH:**
 
-Keep `-n`: the GL config does not carry over. After the flash the AP comes up as plain OpenWrt on `192.168.1.1` with LuCI, so plug a laptop straight into it for the first boot.
+  ```sh
+  sysupgrade -n openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+  ```
+
+Do not keep settings on the first flash: GL's config does not carry over. After rebooting, the router comes up as plain OpenWrt on `192.168.1.1` with LuCI, so plug a laptop straight into it for initial setup.
 
 Before the first flash, check that GL's U-Boot web recovery works on this unit: hold reset while powering on until the LED flashes, set a static IP on `192.168.1.0/24` and browse to `192.168.1.1`. That is the way back to stock GL firmware if the OpenWrt image does not boot.
 
@@ -116,6 +119,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
   - Displays device information, installed version, latest release version, and publish date.
   - **[ Check for Updates ]**: Queries Gitea releases via RPCD (`/usr/libexec/rpcd/gl-upgrade`).
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
+- **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
 ## Status
 

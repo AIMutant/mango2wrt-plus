@@ -8,7 +8,7 @@
 # CI uses the same image as its job container; nodejs is only there for the
 # JavaScript actions (checkout, upload-artifact) that run inside it.
 
-FROM debian:bookworm
+FROM debian:trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
 	build-essential ca-certificates clang curl file flex bison g++ gawk gettext \

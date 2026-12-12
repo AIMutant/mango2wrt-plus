@@ -1,0 +1,60 @@
+name: Watch Upstream OpenWrt
+
+# Nightly: look for a new stable OpenWrt v25.x tag. When there is one without a
+# matching -mg1300.N tag here, create it and start the build for it.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+    inputs:
+      upstream_tag:
+        description: 'Specific upstream tag to build (e.g. v25.12.6), or empty for the latest stable'
+        required: false
+        default: ''
+
+concurrency:
+  group: watch-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  check-upstream:
+    name: Check upstream OpenWrt releases
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check and tag a new upstream release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPECIFIC_TAG: ${{ inputs.upstream_tag }}
+        run: |
+          set -euo pipefail
+          UPSTREAM_REPO="https://git.openwrt.org/openwrt/openwrt.git"
+
+          if [ -n "$SPECIFIC_TAG" ]; then
+            TARGET_UPSTREAM="$SPECIFIC_TAG"
+          else
+            TARGET_UPSTREAM=$(git ls-remote --tags "$UPSTREAM_REPO" "refs/tags/v25*" |
+              awk '{print $2}' | sed 's#refs/tags/##; s#\^{}##' | sort -u |
+              grep -E '^v25\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+            if [ -z "$TARGET_UPSTREAM" ]; then
+              echo "No matching upstream tags found."
+              exit 0
+            fi
+          fi
+          echo "Target upstream version: $TARGET_UPSTREAM"
+
+          if gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/${TARGET_UPSTREAM}-mg1300." --jq '.[].ref' | grep -q .; then
+            echo "$TARGET_UPSTREAM is already tagged. Nothing to do."
+            exit 0
+          fi
+
+          NEW_TAG="${TARGET_UPSTREAM}-mg1300.1"
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$NEW_TAG" -f sha="$SHA" >/dev/null
+          echo "Created tag $NEW_TAG"
+
+          # Tags created with GITHUB_TOKEN do not start workflows, so dispatch the build
+          gh workflow run build.yml --ref "$NEW_TAG"

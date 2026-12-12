@@ -88,7 +88,10 @@ jobs:
         env:
           USIGN_SECRET_KEY: ${{ secrets.USIGN_SECRET_KEY }}
         run: |
-          keys=$(ls rootfs/etc/gl-upgrade.d/*.pub 2>/dev/null | wc -l)
+          # bash runs with -e and pipefail: count with a glob, not with ls | wc
+          shopt -s nullglob
+          pubs=(rootfs/etc/gl-upgrade.d/*.pub)
+          keys=${#pubs[@]}
           if [ -z "$USIGN_SECRET_KEY" ]; then
             if [ "$keys" -gt 0 ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
               echo "::error::The image ships a signing key but USIGN_SECRET_KEY is not set"
@@ -106,8 +109,8 @@ jobs:
           printf '%s\n' "$USIGN_SECRET_KEY" > "$key"
           "$USIGN" -S -m out/sha256sums -s "$key" -x out/sha256sums.sig
           ok=0
-          for p in rootfs/etc/gl-upgrade.d/*.pub; do
-            [ -f "$p" ] && "$USIGN" -V -q -m out/sha256sums -p "$p" -x out/sha256sums.sig && ok=1
+          for p in "${pubs[@]}"; do
+            "$USIGN" -V -q -m out/sha256sums -p "$p" -x out/sha256sums.sig && ok=1
           done
           if [ "$keys" -gt 0 ] && [ "$ok" -ne 1 ]; then
             echo "::error::The signature does not match the key shipped in rootfs/etc/gl-upgrade.d"

@@ -1,0 +1,111 @@
+#!/bin/sh
+# Save the settings of a GL.iNet firmware (4.x) into one archive that
+# mg1300-config-import can read on this OpenWrt image. Run it on the router
+# that still runs GL.iNet's firmware (BusyBox ash), as root. Read-only.
+#
+#   sh mg1300-config-export [output.tar.gz]
+#
+# The archive holds passwords, Wi-Fi keys and WireGuard private keys. It is
+# created with mode 600; copy it off the router and keep it private.
+# Not migrated (only listed in report.txt / raw/): guest Wi-Fi, firewall rules,
+# port forwards, GL's VPN provider groups, WireGuard server, Tailscale, root password.
+
+TAB=$(printf '\t')
+OUT=${1:-/tmp/gl-config-export-$(date +%Y%m%d-%H%M%S).tar.gz}
+W=${MG1300_EXPORT_TMP:-/tmp/gl-export.$$}
+ETC=${MG1300_ETC:-/etc}
+
+umask 077
+rm -rf "$W"; mkdir -p "$W/raw" || exit 1
+trap 'rm -rf "$W"' EXIT
+C="$W/export.conf"; R="$W/report.txt"
+
+put() { # key value: skip empty values
+	[ -n "$2" ] && printf '%s\t%s\n' "$1" "$2" >> "$C"
+}
+get() { uci -q get "$1" 2>/dev/null; }
+
+command -v uci >/dev/null 2>&1 || { echo "uci not found: run this on the GL.iNet router" >&2; exit 1; }
+
+printf 'version\t1\n' > "$C"
+{
+	echo "GL.iNet config export, $(date)"
+	echo "firmware: $(cat "$ETC/glversion" 2>/dev/null || echo unknown)"
+	echo "release:  $(sed -n "s/^DISTRIB_DESCRIPTION=//p" "$ETC/openwrt_release" 2>/dev/null)"
+	echo "board:    $(cat /tmp/sysinfo/board_name 2>/dev/null || echo unknown)"
+} > "$R"
+
+# System
+put hostname "$(get system.@system[0].hostname)"
+put timezone "$(get system.@system[0].timezone)"
+put zonename "$(get system.@system[0].zonename)"
+
+# LAN
+put lan.ipaddr  "$(get network.lan.ipaddr)"
+put lan.netmask "$(get network.lan.netmask)"
+put dhcp.start     "$(get dhcp.lan.start)"
+put dhcp.limit     "$(get dhcp.lan.limit)"
+put dhcp.leasetime "$(get dhcp.lan.leasetime)"
+
+# Static DHCP leases
+i=0
+while [ -n "$(get "dhcp.@host[$i]")" ]; do
+	mac=$(get "dhcp.@host[$i].mac"); ip=$(get "dhcp.@host[$i].ip")
+	if [ -n "$mac" ] && [ -n "$ip" ]; then
+		put "lease.$i.name" "$(get "dhcp.@host[$i].name")"
+		put "lease.$i.mac" "$mac"
+		put "lease.$i.ip" "$ip"
+	fi
+	i=$((i + 1))
+done
+
+# Access points: GL names the sections wifi2g and wifi5g
+for b in 2g 5g; do
+	s=wireless.wifi$b
+	[ -n "$(get $s)" ] || continue
+	put "ap.$b.ssid"       "$(get $s.ssid)"
+	put "ap.$b.key"        "$(get $s.key)"
+	put "ap.$b.encryption" "$(get $s.encryption)"
+	put "ap.$b.hidden"     "$(get $s.hidden)"
+	put "ap.$b.disabled"   "$(get $s.disabled)"
+done
+for b in 2g 5g; do
+	[ -n "$(get wireless.guest$b.ssid)" ] && echo "not migrated: guest network guest$b ($(get wireless.guest$b.ssid))" >> "$R"
+done
+
+# Repeater: the network GL is connected to right now
+if [ -n "$(get wireless.sta.ssid)" ]; then
+	put sta.ssid       "$(get wireless.sta.ssid)"
+	put sta.key        "$(get wireless.sta.key)"
+	put sta.encryption "$(get wireless.sta.encryption)"
+	put sta.bssid      "$(get wireless.sta.bssid)"
+	put sta.band       "$(get wireless.sta.band)"
+fi
+
+# WireGuard client profiles: sections of type 'peers' in /etc/config/wireguard
+n=0
+for sec in $(uci -q show wireguard 2>/dev/null | sed -n 's/^wireguard\.\([^.=]*\)=peers$/\1/p'); do
+	[ -n "$(get wireguard.$sec.private_key)" ] || continue
+	for o in name address_v4 address_v6 private_key public_key preshared_key end_point allowed_ips dns mtu persistent_keepalive; do
+		put "wg.$n.$o" "$(get wireguard.$sec.$o)"
+	done
+	n=$((n + 1))
+done
+echo "WireGuard client profiles: $n" >> "$R"
+[ -n "$(get wireguard_server.main_server.private_key)" ] && echo "not migrated: WireGuard server" >> "$R"
+[ -n "$(get firewall.@redirect[0])" ] && echo "not migrated: port forwards (see raw/firewall)" >> "$R"
+[ -x /etc/init.d/tailscale ] && echo "not migrated: Tailscale" >> "$R"
+
+# SSH keys
+[ -s "$ETC/dropbear/authorized_keys" ] && cp "$ETC/dropbear/authorized_keys" "$W/authorized_keys"
+
+# Raw copies for looking things up by hand; the import never reads them
+for f in network wireless dhcp firewall system wireguard glconfig repeater; do
+	[ -f "$ETC/config/$f" ] && cp "$ETC/config/$f" "$W/raw/$f"
+done
+
+tar -C "$W" -czf "$OUT" . || exit 1
+chmod 600 "$OUT"
+echo "written: $OUT"
+echo "WireGuard profiles: $n"
+echo "Copy it off the router (scp) and delete the copy in /tmp. It contains your passwords and keys."

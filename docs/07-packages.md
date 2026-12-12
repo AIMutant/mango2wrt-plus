@@ -8,7 +8,7 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 | WireGuard | `wireguard-tools`, `luci-proto-wireguard` |
 | USB tethering, Android | `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-ncm` |
 | USB tethering, iPhone | `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` |
-| Tools | `screen`, `iperf3`, `htop`, `nano`, `tcpdump` |
+| Tools | `screen`, `iperf3`, `htop`, `nano`, `tcpdump`, `iw` |
 | LuCI look | `luci-theme-footstrap` (default theme on a fresh install), `luci-mod-dashboard` |
 | Encrypted DNS | `https-dns-proxy`, `luci-app-https-dns-proxy` |
 

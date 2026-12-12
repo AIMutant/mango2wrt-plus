@@ -52,6 +52,23 @@ See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your co
 
 Footstrap is the default theme on a fresh install. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
 
+## Control room theme (optional)
+
+A second theme in the image, not active by default. Choose it under **System ➔ System ➔ Language and Style**:
+
+| Name | Mode |
+|---|---|
+| ControlRoom | follows the browser (dark or light) |
+| ControlRoomDark | dark, amber accent |
+| ControlRoomLight | light, for sunlight |
+| ControlRoomMono | grey only; state is shown by words, line weight and dashes |
+
+It builds on Bootstrap (which stays installed) and only changes colours, type and shapes: square corners, monospace type, uppercase labels, status colours green / amber / red. Own pages can use a status plate: `<span class="cr-plate" data-tone="ok|warn|alert">ONLINE<small>wan</small></span>`. Design rules: [#29](../../../issues/29). The screenshots are a static mock-up rendered with the theme's CSS, not taken on the router.
+
+| Dark | Light | Mono |
+|---|---|---|
+| ![dark](images/theme-controlroom-dark.png) | ![light](images/theme-controlroom-light.png) | ![mono](images/theme-controlroom-mono.png) |
+
 ## Encrypted DNS
 
 `https-dns-proxy` is installed. Enable a provider under **Services ➔ HTTPS DNS Proxy**. DoH over port 443 usually passes hotel networks that block other DNS. Behind a captive portal it only works after you have logged in.

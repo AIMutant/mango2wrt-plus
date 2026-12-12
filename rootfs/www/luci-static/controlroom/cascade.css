@@ -1,0 +1,220 @@
+/*
+ * Control room theme for LuCI (mg1300 overlay).
+ * Builds on luci-theme-bootstrap (Apache-2.0) and only overrides its variables and a few rules.
+ * Style rules: issue #29. Own work; no code or values taken from other design systems.
+ */
+@import url("../bootstrap/cascade.css");
+
+/* ---- tokens --------------------------------------------------------- */
+:root {
+	--cr-bg: #f4f2ec;
+	--cr-panel: #ffffff;
+	--cr-line: #b9b4a8;
+	--cr-text: #16181a;
+	--cr-dim: #5b5f63;
+	--cr-primary: #b04a00;
+	--cr-nominal: #18794e;
+	--cr-warn: #8a5a00;
+	--cr-alert: #c4161c;
+	--cr-mono: #16181a;
+	--cr-cut: 10px;
+
+	--background-color-h: 45;
+	--background-color-s: 18%;
+	--background-color-l: 95%;
+	--text-color-h: 210;
+	--text-color-s: 8%;
+	--text-color-l: 9%;
+
+	--primary-color-high: var(--cr-primary);
+	--primary-color-medium: #943e00;
+	--primary-color-low: #7a3300;
+	--error-color-high-rgb: 196, 22, 28;
+	--error-color-medium: #a81217;
+	--error-color-low: #8c0f13;
+	--success-color-high-rgb: 24, 121, 78;
+	--success-color-medium: #146642;
+	--success-color-low: #105235;
+	--warn-color-high: #f0b429;
+	--warn-color-medium: #e0a213;
+	--warn-color-low: #c98f0a;
+
+	--font-sans: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+	--font-mono: var(--font-sans);
+}
+
+:root[data-darkmode="true"] {
+	--cr-bg: #0b0d0c;
+	--cr-panel: #121614;
+	--cr-line: #2f3a34;
+	--cr-text: #dfe6e1;
+	--cr-dim: #8b978f;
+	--cr-primary: #ff8a1f;
+	--cr-nominal: #3ddc84;
+	--cr-warn: #ffc233;
+	--cr-alert: #ff453a;
+	--cr-mono: #dfe6e1;
+
+	--background-color-h: 150;
+	--background-color-s: 8%;
+	--background-color-l: 5%;
+	--text-color-h: 140;
+	--text-color-s: 10%;
+	--text-color-l: 88%;
+
+	--primary-color-high: var(--cr-primary);
+	--primary-color-medium: #e67a14;
+	--primary-color-low: #cc6a0d;
+	--on-primary-color: #0b0d0c;
+	--error-color-high-rgb: 255, 69, 58;
+	--error-color-medium: #e63d33;
+	--error-color-low: #cc362d;
+	--success-color-high-rgb: 61, 220, 132;
+	--success-color-medium: #33c474;
+	--success-color-low: #2aa862;
+	--on-success-color: #0b0d0c;
+	--warn-color-high: var(--cr-warn);
+	--warn-color-medium: #e6ad2a;
+	--warn-color-low: #cc9923;
+	--on-warn-color: #0b0d0c;
+}
+
+/* mono: grey only, state still readable from words and line weight */
+:root[data-cr="mono"] {
+	--cr-primary: var(--cr-text);
+	--cr-nominal: var(--cr-text);
+	--cr-warn: var(--cr-text);
+	--cr-alert: var(--cr-text);
+	--primary-color-high: var(--cr-text);
+	--primary-color-medium: var(--cr-dim);
+	--primary-color-low: var(--cr-dim);
+	--on-primary-color: var(--cr-bg);
+	--error-color-high-rgb: 120, 120, 120;
+	--success-color-high-rgb: 120, 120, 120;
+	--warn-color-high: var(--cr-dim);
+	--on-warn-color: var(--cr-bg);
+}
+
+/* ---- base ----------------------------------------------------------- */
+html, body { background: var(--cr-bg); color: var(--cr-text); }
+body { font-size: 13px; }
+
+.btn, .cbi-button, input, select, textarea, .cbi-dropdown,
+.label, .alert-message, .cbi-section, .tabs > li, .tabs > li > a,
+.cbi-tabmenu > li, .cbi-tabmenu > li > a, .ifacebox, .zonebadge, .modal, header .dropdown-menu {
+	border-radius: 0 !important;
+}
+
+a { color: var(--cr-primary); }
+
+/* uppercase labels; values stay as typed */
+h2, h3, legend, .cbi-value-title, .table .th, .btn, .cbi-button, .label,
+.tabs > li > a, .cbi-tabmenu > li > a, header .nav > li > a {
+	text-transform: uppercase;
+	letter-spacing: .08em;
+}
+h2 { font-size: 18px; border-bottom: 1px solid var(--cr-line); padding-bottom: .4em; }
+h3, legend { font-size: 14px; color: var(--cr-dim); }
+.cbi-value-title { font-size: 11px; color: var(--cr-dim); }
+.cbi-section-descr, .cbi-map-descr, .cbi-value-description { color: var(--cr-dim); }
+
+/* ---- header --------------------------------------------------------- */
+header {
+	background: var(--cr-panel) !important;
+	border-bottom: 2px solid var(--cr-primary);
+	box-shadow: none !important;
+}
+header a, header .brand { color: var(--cr-text) !important; }
+header .brand { letter-spacing: .15em; text-transform: uppercase; }
+header .brand::before { content: "\25A0  "; color: var(--cr-primary); }
+header .nav > li.active > a, header .nav > li > a:hover { color: var(--cr-primary) !important; background: transparent !important; }
+
+/* ---- panels with a cut corner ---------------------------------------
+ * drawn as background, not clip-path: clip-path would also cut off
+ * dropdown lists and tooltips that reach outside the section */
+.cbi-section, .cbi-map > .cbi-section, .cbi-tblsection {
+	background:
+		linear-gradient(225deg, var(--cr-bg) 0 calc(var(--cr-cut) * .7), var(--cr-line) calc(var(--cr-cut) * .7) calc(var(--cr-cut) * .7 + 1px), transparent 0) no-repeat,
+		var(--cr-panel);
+	border: 1px solid var(--cr-line);
+	border-top-right-radius: 0;
+	padding: 12px 14px;
+}
+.cbi-section .cbi-section { background: var(--cr-panel); border-style: dashed; }
+
+/* ---- buttons -------------------------------------------------------- */
+.btn, .cbi-button {
+	background: transparent;
+	color: var(--cr-text);
+	border: 1px solid var(--cr-line);
+	box-shadow: none;
+	font-weight: 600;
+}
+.btn:hover, .cbi-button:hover, .btn:focus, .cbi-button:focus { border-color: var(--cr-primary); color: var(--cr-primary); }
+.btn.primary, .cbi-button-action, .cbi-button-apply, .cbi-button-save, .cbi-button-positive {
+	background: var(--cr-primary); border-color: var(--cr-primary); color: var(--on-primary-color, #fff);
+}
+.cbi-button-negative, .cbi-button-remove, .cbi-button-reset {
+	border-color: var(--cr-alert); color: var(--cr-alert);
+}
+.cbi-button-negative:hover, .cbi-button-remove:hover { background: var(--cr-alert); color: var(--cr-bg); }
+:focus-visible { outline: 2px solid var(--cr-primary) !important; outline-offset: 2px; }
+
+/* ---- inputs --------------------------------------------------------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+select, textarea, .cbi-dropdown {
+	background: var(--cr-bg) !important;
+	color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line) !important;
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--cr-primary); }
+input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: var(--cr-primary) !important; }
+
+/* ---- tables --------------------------------------------------------- */
+.table .th { font-size: 11px; color: var(--cr-dim); border-bottom: 1px solid var(--cr-line); }
+.table .tr:nth-child(2n) .td { background: color-mix(in srgb, var(--cr-panel) 92%, var(--cr-text)); }
+.table .td { font-variant-numeric: tabular-nums; }
+
+/* ---- tabs ----------------------------------------------------------- */
+.tabs, .cbi-tabmenu { border-bottom: 1px solid var(--cr-line); }
+.tabs > li.active > a, .cbi-tabmenu > .cbi-tab > a {
+	border-bottom: 2px solid var(--cr-primary) !important; color: var(--cr-primary) !important;
+}
+
+/* ---- alerts and LuCI labels as status plates ------------------------ */
+.alert-message {
+	background: var(--cr-panel) !important; color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line) !important; border-left-width: 6px !important;
+}
+.alert-message.success, .alert-message.notice { border-left-color: var(--cr-nominal) !important; }
+.alert-message.warning { border-left-color: var(--cr-warn) !important; }
+.alert-message.error, .alert-message.danger { border-left-color: var(--cr-alert) !important; }
+.label { background: transparent !important; border: 1px solid currentColor; padding: 1px 6px; font-size: 11px; }
+.label.success, .label.notice { color: var(--cr-nominal) !important; }
+.label.warning { color: var(--cr-warn) !important; }
+.label.important, .label.danger { background: var(--cr-alert) !important; color: var(--cr-bg) !important; border-color: var(--cr-alert); }
+
+/* own component: <span class="cr-plate" data-tone="ok|warn|alert|neutral">TEXT<small>sub</small></span> */
+.cr-plate {
+	display: inline-flex; align-items: baseline; gap: .6em;
+	border: 1px solid var(--cr-line); color: var(--cr-dim);
+	padding: 2px 8px; font-size: 11px; font-weight: 700;
+	text-transform: uppercase; letter-spacing: .1em;
+}
+.cr-plate small { color: inherit; opacity: .8; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cr-plate[data-tone="ok"]    { border-color: var(--cr-nominal); color: var(--cr-nominal); }
+.cr-plate[data-tone="warn"]  { border-color: var(--cr-warn); color: var(--cr-warn); }
+.cr-plate[data-tone="alert"] { background: var(--cr-alert); border-color: var(--cr-alert); color: var(--cr-bg); }
+:root[data-cr="mono"] .cr-plate[data-tone="alert"] { border-width: 3px; }
+:root[data-cr="mono"] .cr-plate[data-tone="warn"]  { border-style: dashed; }
+
+/* sub-line under section titles: <h3>Wireless <span class="cr-sub">wlan0 · 5 GHz</span></h3> */
+.cr-sub { display: block; font-size: 10px; color: var(--cr-dim); text-transform: none; letter-spacing: .02em; font-weight: 400; }
+
+@media (prefers-reduced-motion: no-preference) {
+	.cr-plate[data-tone="alert"] { animation: cr-pulse 1.6s steps(2, jump-none) infinite; }
+	@keyframes cr-pulse { 50% { opacity: .55; } }
+}
+
+/* ---- footer --------------------------------------------------------- */
+footer { color: var(--cr-dim); border-top: 1px solid var(--cr-line); font-size: 11px; }

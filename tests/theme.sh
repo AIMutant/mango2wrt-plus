@@ -1,0 +1,70 @@
+#!/bin/sh
+# Checks for the control room LuCI theme (#29).
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+W=$ROOT/rootfs/www/luci-static
+U=$ROOT/rootfs/usr/share/ucode/luci/template/themes
+CSS=$W/controlroom/cascade.css
+
+for f in "$CSS" "$W/controlroom/mobile.css" "$W/controlroom/logo.svg" \
+         "$U/controlroom/header.ut" "$U/controlroom/footer.ut" "$U/controlroom/sysauth.ut"; do
+	[ -f "$f" ] && ok "exists ${f#$ROOT/}" || fail "exists ${f#$ROOT/}"
+done
+for m in dark light mono; do
+	[ "$(readlink "$W/controlroom-$m")" = controlroom ] && ok "static link $m" || fail "static link $m"
+	[ "$(readlink "$U/controlroom-$m")" = controlroom ] && ok "template link $m" || fail "template link $m"
+done
+[ "$(readlink "$W/controlroom/logo_48.png")" = ../bootstrap/logo_48.png ] && ok "favicon from bootstrap" || fail "favicon from bootstrap"
+
+head -n 12 "$CSS" | grep -q '^@import url("../bootstrap/cascade.css");' && ok "imports bootstrap first" || fail "imports bootstrap first"
+python3 - "$CSS" <<'PY' && ok "css braces and comments balanced" || fail "css braces and comments balanced"
+import re, sys
+s = open(sys.argv[1]).read()
+if s.count("/*") != s.count("*/"): sys.exit(1)
+s = re.sub(r"/\*.*?\*/", "", s, flags=re.S)
+d = 0
+for c in s:
+    d += (c == "{") - (c == "}")
+    if d < 0: sys.exit(1)
+sys.exit(d != 0)
+PY
+size=$(cat "$W/controlroom/"*.css "$W/controlroom/logo.svg" | wc -c)
+[ "$size" -lt 61440 ] && ok "size $size bytes < 60 kB" || fail "size $size bytes < 60 kB"
+grep -qi "nerv\|magi\|evangelion\|eva-ui\|eu-btn" "$CSS" "$U/controlroom/header.ut" && fail "no third-party names in theme files" || ok "no third-party names in theme files"
+grep -q "url(http\|@font-face" "$CSS" && fail "no web fonts or remote URLs" || ok "no web fonts or remote URLs"
+for k in '--cr-primary' '--cr-nominal' '--cr-warn' '--cr-alert'; do
+	n=$(grep -c -- "$k:" "$CSS"); [ "$n" -ge 3 ] && ok "$k set for light, dark, mono" || fail "$k set for light, dark, mono ($n)"
+done
+grep -v '^\s*\*\|^/\*' "$CSS" | grep -q 'clip-path' && fail "no clip-path (would cut dropdowns)" || ok "no clip-path (would cut dropdowns)"
+grep -q 'not(\[type="checkbox"\])' "$CSS" && ok "checkboxes keep their native look" || fail "checkboxes keep their native look"
+grep -q 'data-darkmode="true"' "$CSS" && ok "dark mode block" || fail "dark mode block"
+grep -q 'prefers-reduced-motion: no-preference' "$CSS" && ok "animation only without reduced motion" || fail "animation only without reduced motion"
+
+H=$U/controlroom/header.ut
+grep -q "theme == 'controlroom-dark'" "$H" && grep -q "theme == 'controlroom-light'" "$H" && ok "header maps dark/light" || fail "header maps dark/light"
+grep -q "data-cr=" "$H" && grep -q "controlroom-mono" "$H" && ok "header sets mono mode" || fail "header sets mono mode"
+grep -q 'aria-live="polite"' "$H" && ok "indicators announced politely" || fail "indicators announced politely"
+grep -q "Apache License 2.0" "$H" && ok "licence header kept" || fail "licence header kept"
+
+# uci-defaults with a fake uci
+UD=$ROOT/rootfs/etc/uci-defaults/60-mg1300-theme-controlroom
+[ -x "$UD" ] && ok "uci-defaults executable" || fail "uci-defaults executable"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+cat > "$T/uci" <<'X'
+#!/bin/sh
+[ "$1" = -q ] && shift
+case $1 in
+get) grep -q "^$2=" "$UCIDB" ;;
+set) echo "$2" >> "$UCIDB" ;;
+commit) ;;
+esac
+X
+chmod +x "$T/uci"; echo "luci.themes.ControlRoomMono=/custom" > "$T/db"
+UCIDB=$T/db PATH=$T:$PATH sh "$UD"
+grep -q "^luci.themes.ControlRoom=/luci-static/controlroom$" "$T/db" && ok "theme registered" || fail "theme registered"
+grep -q "^luci.themes.ControlRoomDark=/luci-static/controlroom-dark$" "$T/db" && ok "dark registered" || fail "dark registered"
+[ "$(grep -c ControlRoomMono "$T/db")" = 1 ] && ok "existing entry kept" || fail "existing entry kept"
+grep -q mediaurlbase "$T/db" && fail "active theme untouched" || ok "active theme untouched"
+exit $FAIL

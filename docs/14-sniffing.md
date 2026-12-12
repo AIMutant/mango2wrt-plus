@@ -4,6 +4,10 @@ The router can record the traffic of the devices on its own Wi-Fi and, in monito
 
 Nothing here is verified on a Mango 2 yet; the commands are standard OpenWrt tools. Please report results in an issue.
 
+## 0. LuCI page
+
+**Services ➔ Capture** starts and stops a capture without SSH: interface, storage (USB stick or RAM), file size and number (ring), time limit, tcpdump filter, a monitor interface for Wi-Fi frames, and a list of recordings to download or delete. A capture also stops when free memory gets low. Behind it is `mg1300-sniffer` (`mg1300-sniffer status|start|stop|list|delete|monitor-add|monitor-del`, JSON output), so the same works from the shell. The page is tested with stand-ins only, not on the router yet ([#27](../../../issues/27)). Everything below shows what happens underneath.
+
 ## 1. Install
 
 `tcpdump` is already in the image. For the rest, with a working uplink:

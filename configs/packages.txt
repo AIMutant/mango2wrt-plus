@@ -32,6 +32,7 @@ nano
 # LuCI look: Footstrap becomes the default theme on a fresh install (System -> Footstrap
 # for colours and dark mode), the dashboard shows clients and traffic
 luci-theme-footstrap
+luci-theme-bootstrap # base of the optional control room theme (also pulled in by luci)
 luci-mod-dashboard
 
 # Encrypted DNS (DoH) for untrusted hotel and airport networks
@@ -40,6 +41,8 @@ luci-app-https-dns-proxy
 
 # Packet capture, small enough for every image (more in configs/packages-sniffer.txt)
 tcpdump
+usign                # verifies signed releases in gl-upgrade (#4)
+iw                   # monitor interface for the capture page
 
 # Not included on purpose, the board has 128 MB RAM:
 #   sqm-scripts luci-app-sqm kmod-sched-cake   bufferbloat control

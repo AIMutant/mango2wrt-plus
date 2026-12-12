@@ -1,0 +1,155 @@
+#!/bin/sh
+# Slide switch of the GL-MG1300: turns a tunnel (WireGuard) on and off.
+#
+#   mg1300-switch watch            daemon, started by /etc/init.d/mg1300-switch
+#   mg1300-switch event <action>   called by /etc/rc.button/BTN_0 (pressed|released)
+#   mg1300-switch status           position, wanted state, tunnel state, uplink
+#
+# The tunnel is only brought up once the router has a working uplink. The
+# switch position is remembered while the router is on; at boot it is read from
+# debugfs (/sys/kernel/debug/gpio) because no button event fires then.
+
+STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
+GPIO_DEBUGFS=${MG1300_GPIO_DEBUGFS:-/sys/kernel/debug/gpio}
+STATE=$STATE_DIR/position   # "on" or "off", after "invert" has been applied
+LAST_MSG=$STATE_DIR/last
+
+log() { logger -t mg1300-switch "$*"; }
+
+cfg() { uci -q get "mg1300.switch.$1" || echo "$2"; }
+
+# Print a message only when it differs from the previous one (the loop runs every few seconds)
+note() {
+	[ "$(cat "$LAST_MSG" 2>/dev/null)" = "$*" ] && return
+	echo "$*" > "$LAST_MSG"
+	log "$*"
+}
+
+# raw: on|off as seen by the button hook or gpio, applies "invert"
+position_from_raw() {
+	if [ "$(cfg invert 0)" = "1" ]; then
+		[ "$1" = "on" ] && echo off || echo on
+	else
+		echo "$1"
+	fi
+}
+
+# Read the switch from debugfs; prints on|off or nothing when it is not readable
+position_from_gpio() {
+	local line lvl want
+	line=$(grep -i -m1 'switch' "$GPIO_DEBUGFS" 2>/dev/null) || return 0
+	lvl=$(echo "$line" | sed -n 's/.*[)|] *\(in\|out\) *\(hi\|lo\).*/\2/p')
+	[ -n "$lvl" ] || return 0
+	want=$(cfg boot_level auto)
+	[ "$want" = "auto" ] && want=hi
+	if [ "$lvl" = "$want" ]; then position_from_raw on; else position_from_raw off; fi
+}
+
+iface_up() {
+	[ "$(ifstatus "$1" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = "true" ]
+}
+
+iface_exists() {
+	[ -n "$(uci -q get "network.$1.proto")" ]
+}
+
+# True when something other than the tunnel gives us internet access
+uplink_ok() {
+	local iface=$1 dev
+	dev=$(ifstatus "$iface" 2>/dev/null | jsonfilter -e '@.l3_device' 2>/dev/null)
+	ip route show default 2>/dev/null | grep -v " dev ${dev:-wg-none}" | grep -q . || return 1
+	ping -c1 -W3 "$(cfg probe_host 1.1.1.1)" >/dev/null 2>&1
+}
+
+want_down() {
+	local iface=$1
+	iface_up "$iface" || return 0
+	log "switch off: ifdown $iface"
+	ifdown "$iface"
+}
+
+reconcile() {
+	local action iface pos
+	action=$(cfg action wireguard)
+	[ "$action" = "wireguard" ] || return 0
+	iface=$(cfg interface wg0)
+	iface_exists "$iface" || { note "interface $iface is not configured yet, waiting"; return 0; }
+
+	pos=$(cat "$STATE" 2>/dev/null)
+	if [ -z "$pos" ]; then
+		note "switch position unknown (no event, debugfs not readable), doing nothing"
+		return 0
+	fi
+
+	if [ "$pos" = "off" ]; then
+		want_down "$iface"
+		note "switch off"
+		return 0
+	fi
+
+	iface_up "$iface" && { note "switch on, $iface is up"; return 0; }
+	if ! uplink_ok "$iface"; then
+		note "switch on, waiting for an uplink before starting $iface"
+		return 0
+	fi
+	sleep "$(cfg settle 3)"
+	# the switch may have been moved while we waited
+	[ "$(cat "$STATE" 2>/dev/null)" = "on" ] || return 0
+	log "switch on and uplink works: ifup $iface"
+	ifup "$iface"
+	note "switch on, $iface started"
+}
+
+# netifd would start the tunnel at boot, before there is an uplink
+disable_auto() {
+	local iface=$1
+	[ "$(cfg disable_auto 1)" = "1" ] || return 0
+	iface_exists "$iface" || return 0
+	[ "$(uci -q get "network.$iface.auto")" = "0" ] && return 0
+	uci -q set "network.$iface.auto=0" && uci -q commit network
+	log "set network.$iface.auto=0, the switch starts the tunnel"
+}
+
+cmd_watch() {
+	mkdir -p "$STATE_DIR"
+	rm -f "$LAST_MSG"
+	if [ ! -s "$STATE" ]; then
+		pos=$(position_from_gpio)
+		[ -n "$pos" ] && echo "$pos" > "$STATE" && log "boot: switch reads $pos"
+	fi
+	while :; do
+		disable_auto "$(cfg interface wg0)"
+		reconcile
+		sleep 3
+	done
+}
+
+cmd_event() {
+	mkdir -p "$STATE_DIR"
+	case "$1" in
+		pressed)  pos=$(position_from_raw on) ;;
+		released) pos=$(position_from_raw off) ;;
+		*) exit 0 ;;
+	esac
+	echo "$pos" > "$STATE"
+	# Switching off must not wait for the loop
+	if [ "$pos" = "off" ] && [ "$(cfg action wireguard)" = "wireguard" ]; then
+		iface_exists "$(cfg interface wg0)" && want_down "$(cfg interface wg0)"
+	fi
+}
+
+cmd_status() {
+	local iface=$(cfg interface wg0)
+	echo "action:      $(cfg action wireguard)"
+	echo "interface:   $iface ($(iface_up "$iface" && echo up || echo down))"
+	echo "position:    $(cat "$STATE" 2>/dev/null || echo unknown)"
+	echo "gpio read:   $(position_from_gpio)"
+	uplink_ok "$iface" && echo "uplink:      ok" || echo "uplink:      none"
+}
+
+case "$1" in
+	watch)  cmd_watch ;;
+	event)  cmd_event "$2" ;;
+	status) cmd_status ;;
+	*) echo "usage: $0 watch|event <pressed|released>|status" >&2; exit 1 ;;
+esac

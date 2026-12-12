@@ -39,7 +39,7 @@ return view.extend({
 		var body = E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('GL-MG1300 Online Firmware Upgrade')),
 			E('p', { 'class': 'cbi-map-descr' },
-				_('Check and install firmware releases directly from the Gitea repository.')
+				_('Check and install firmware releases directly from the project's GitHub releases.')
 			)
 		]);
 
@@ -169,7 +169,7 @@ return view.extend({
 
 				ui.showModal(_('Upgrading Firmware...'), [
 					E('p', { 'class': 'spinning' },
-						_('Downloading release from Gitea, verifying checksums, and flashing. Do NOT power off the router! This will take 2-3 minutes.')
+						_('Downloading release from GitHub, verifying checksums, and flashing. Do NOT power off the router! This will take 2-3 minutes.')
 					)
 				]);
 

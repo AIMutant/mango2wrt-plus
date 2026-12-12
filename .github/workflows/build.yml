@@ -1,0 +1,100 @@
+name: Build
+
+# Builds the GL-MG1300 image on GitHub-hosted runners.
+# Pushes to main that touch the build inputs produce a workflow artifact.
+# A tag like v25.12.6-mg1300.1 builds against that OpenWrt release and
+# publishes a GitHub release with the images and their checksums.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - build.sh
+      - files/**
+      - rootfs/**
+      - patches/**
+      - package/**
+      - .github/workflows/build.yml
+    tags:
+      - "v*-mg1300.*"
+  workflow_dispatch:
+
+# One build at a time
+concurrency:
+  group: openwrt-mg1300-build
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build the image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h / /mnt
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates clang curl file flex bison g++ gawk gettext \
+            git jq libncurses-dev libssl-dev python3 python3-dev python3-setuptools \
+            python3-pyelftools rsync swig unzip wget zlib1g-dev zstd
+
+      - name: Pick the OpenWrt release
+        id: ref
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-mg1300\.[0-9]+$ ]]; then
+              echo "Tag $GITHUB_REF_NAME is not in the form vX.Y.Z-mg1300.N" >&2
+              exit 1
+            fi
+            echo "openwrt_ref=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
+          else
+            echo "openwrt_ref=" >>"$GITHUB_OUTPUT"
+          fi
+
+      # /mnt is a separate, larger disk on GitHub runners
+      - name: Build
+        env:
+          OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+          MG1300_VERSION: ${{ github.ref_name }}
+        run: |
+          sudo mkdir -p /mnt/openwrt-build
+          sudo chown "$USER" /mnt/openwrt-build
+          export OPENWRT_DIR=/mnt/openwrt-build/openwrt
+          [ -n "$OPENWRT_REF" ] || unset OPENWRT_REF
+          ./build.sh -j"$(nproc)"
+
+          mkdir -p out
+          cp "$OPENWRT_DIR"/bin/targets/ramips/mt7621/*gl-mg1300* out/
+          (cd out && sha256sum ./* > sha256sums)
+          ls -l out
+
+      - name: Keep the images
+        uses: actions/upload-artifact@v4
+        with:
+          name: openwrt-gl-mg1300
+          path: out/
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+        run: |
+          # Replace an existing release for this tag, keep the tag itself
+          gh release delete "$GITHUB_REF_NAME" --yes 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" out/* \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "Unofficial community build of OpenWrt $OPENWRT_REF for the GL.iNet GL-MG1300. Verify with sha256sums."

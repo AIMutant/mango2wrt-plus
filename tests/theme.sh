@@ -37,6 +37,8 @@ grep -q "url(http\|@font-face" "$CSS" && fail "no web fonts or remote URLs" || o
 for k in '--cr-primary' '--cr-nominal' '--cr-warn' '--cr-alert'; do
 	n=$(grep -c -- "$k:" "$CSS"); [ "$n" -ge 3 ] && ok "$k set for light, dark, mono" || fail "$k set for light, dark, mono ($n)"
 done
+grep -v '^\s*\*\|^/\*' "$CSS" | grep -q 'clip-path' && fail "no clip-path (would cut dropdowns)" || ok "no clip-path (would cut dropdowns)"
+grep -q 'not(\[type="checkbox"\])' "$CSS" && ok "checkboxes keep their native look" || fail "checkboxes keep their native look"
 grep -q 'data-darkmode="true"' "$CSS" && ok "dark mode block" || fail "dark mode block"
 grep -q 'prefers-reduced-motion: no-preference' "$CSS" && ok "animation only without reduced motion" || fail "animation only without reduced motion"
 

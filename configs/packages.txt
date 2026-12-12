@@ -32,6 +32,7 @@ nano
 # LuCI look: Footstrap becomes the default theme on a fresh install (System -> Footstrap
 # for colours and dark mode), the dashboard shows clients and traffic
 luci-theme-footstrap
+luci-theme-bootstrap # base of the optional control room theme (also pulled in by luci)
 luci-mod-dashboard
 
 # Encrypted DNS (DoH) for untrusted hotel and airport networks

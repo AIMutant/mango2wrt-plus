@@ -129,14 +129,18 @@ header .brand { letter-spacing: .15em; text-transform: uppercase; }
 header .brand::before { content: "\25A0  "; color: var(--cr-primary); }
 header .nav > li.active > a, header .nav > li > a:hover { color: var(--cr-primary) !important; background: transparent !important; }
 
-/* ---- panels with a cut corner --------------------------------------- */
+/* ---- panels with a cut corner ---------------------------------------
+ * drawn as background, not clip-path: clip-path would also cut off
+ * dropdown lists and tooltips that reach outside the section */
 .cbi-section, .cbi-map > .cbi-section, .cbi-tblsection {
-	background: var(--cr-panel);
+	background:
+		linear-gradient(225deg, var(--cr-bg) 0 calc(var(--cr-cut) * .7), var(--cr-line) calc(var(--cr-cut) * .7) calc(var(--cr-cut) * .7 + 1px), transparent 0) no-repeat,
+		var(--cr-panel);
 	border: 1px solid var(--cr-line);
+	border-top-right-radius: 0;
 	padding: 12px 14px;
-	clip-path: polygon(0 0, calc(100% - var(--cr-cut)) 0, 100% var(--cr-cut), 100% 100%, 0 100%);
 }
-.cbi-section .cbi-section { clip-path: none; border-style: dashed; }
+.cbi-section .cbi-section { background: var(--cr-panel); border-style: dashed; }
 
 /* ---- buttons -------------------------------------------------------- */
 .btn, .cbi-button {
@@ -157,11 +161,13 @@ header .nav > li.active > a, header .nav > li > a:hover { color: var(--cr-primar
 :focus-visible { outline: 2px solid var(--cr-primary) !important; outline-offset: 2px; }
 
 /* ---- inputs --------------------------------------------------------- */
-input, select, textarea, .cbi-dropdown {
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+select, textarea, .cbi-dropdown {
 	background: var(--cr-bg) !important;
 	color: var(--cr-text) !important;
 	border: 1px solid var(--cr-line) !important;
 }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--cr-primary); }
 input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: var(--cr-primary) !important; }
 
 /* ---- tables --------------------------------------------------------- */

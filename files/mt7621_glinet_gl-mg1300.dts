@@ -177,11 +177,10 @@
 			nvmem-cell-names = "mac-address";
 		};
 
-		band@1 {
-			reg = <1>;
-			nvmem-cells = <&macaddr_factory_4000 3>;
-			nvmem-cell-names = "mac-address";
-		};
+		/*
+		 * No MAC for band@1 on purpose: mt76 derives the 5 GHz address from
+		 * the EEPROM MAC (locally administered), exactly like GL's firmware.
+		 */
 	};
 };
 

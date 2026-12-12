@@ -1,0 +1,13 @@
+{
+	"admin/services/mg1300-sniffer": {
+		"title": "Capture",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "mg1300/sniffer"
+		},
+		"depends": {
+			"acl": [ "luci-app-mg1300-sniffer" ]
+		}
+	}
+}

@@ -12,6 +12,10 @@ I am very glad I found this. The write-up on [kovasky.me](https://kovasky.me/blo
 
 > This project was created with AI assistance. Open work is tracked in [Issues](../../issues).
 
+## Documentation
+
+Step by step in [`docs/`](docs/README.md): [1. back up the old firmware](docs/01-backup.md), [2. get the new firmware](docs/02-download.md), [3. flash, update, go back](docs/03-flash.md), [4. test it](docs/04-test.md) (with `mg1300-selftest` and `mg1300-hwtest` on the router), [5. FAQ](docs/05-faq.md), [6. tweaks](docs/06-tweaks.md).
+
 Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.6 on kernel 6.12.
 
 ## The board
@@ -302,7 +306,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 - [x] Device tree and image support patch
 - [x] Image builds against 25.12.6
 - [x] Gitea Actions build and release
-- [ ] GitHub Actions build and release ([#2](../../issues/2))
+- [x] GitHub Actions build ([#2](../../issues/2)); the first run built the image in 94 minutes, a tagged release has not been made yet
 - [x] Boot test: boots from GL's U-Boot, both radios up, Wi-Fi MACs from the factory data, USB power on
 - [ ] Check the buttons and the white LED ([#6](../../issues/6))
 - [ ] Compare Wi-Fi throughput with stock ([#9](../../issues/9))
@@ -315,7 +319,6 @@ Planned in this repository:
 
 - [x] OTA updates read this repository's GitHub releases ([#3](../../issues/3)); works only while the repository is public, see [Updating an installed system](#updating-an-installed-system)
 - [ ] Signed releases with `usign` ([#4](../../issues/4))
-- [ ] 5 GHz MAC derived like stock instead of base + 3 ([#5](../../issues/5))
-- [ ] Slide switch toggles WireGuard, white LED shows the tunnel ([#7](../../issues/7))
-- [ ] Travel-router packages in the image: Travelmate, WireGuard, USB tethering ([#10](../../issues/10))
+- [x] Slide switch toggles WireGuard, white LED shows the tunnel ([#7](../../issues/7)); logic tested with stand-ins, not on hardware yet
+- [x] Travel-router packages in the image: Travelmate, WireGuard, USB tethering ([#10](../../issues/10)); built and tested only on the next Actions run, not on hardware
 - [ ] Track the original repository and GL.iNet's upstream OpenWrt PR ([#11](../../issues/11))

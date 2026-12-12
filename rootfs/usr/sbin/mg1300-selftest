@@ -1,0 +1,96 @@
+#!/bin/sh
+# Checks a freshly flashed GL-MG1300. Read-only: changes nothing on the router.
+#
+#   mg1300-selftest              all checks
+#   mg1300-selftest --offline    skip the ping and DNS checks (no uplink yet)
+#
+# Exit status 1 if a check failed, 0 otherwise (warnings do not count).
+# Output is a list of "ok", "WARN" and "FAIL" lines and a summary at the end.
+
+SYSINFO=${MG1300_SYSINFO:-/tmp/sysinfo/board_name}
+PROBE_HOST=${MG1300_PROBE_HOST:-1.1.1.1}
+OFFLINE=0
+[ "$1" = "--offline" ] && OFFLINE=1
+
+PASS=0; WARN=0; FAIL=0
+ok()   { PASS=$((PASS + 1)); printf 'ok    %s\n' "$*"; }
+warn() { WARN=$((WARN + 1)); printf 'WARN  %s\n' "$*"; }
+fail() { FAIL=$((FAIL + 1)); printf 'FAIL  %s\n' "$*"; }
+info() { printf 'info  %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# 1 board
+board=$(cat "$SYSINFO" 2>/dev/null)
+if [ "$board" = "glinet,gl-mg1300" ]; then ok "board: $board"; else fail "board is '${board:-unknown}', expected glinet,gl-mg1300"; fi
+
+# 2 versions
+if [ -r /etc/openwrt_release ]; then
+	desc=$(sed -n "s/^DISTRIB_DESCRIPTION='\(.*\)'/\1/p" /etc/openwrt_release)
+	info "system: ${desc:-unknown}, kernel $(uname -r)"
+fi
+[ -r /etc/mg1300_version ] && info "image: $(head -n 1 /etc/mg1300_version)"
+
+# 3 persistent storage
+if grep -q ' /overlay ' /proc/mounts 2>/dev/null; then
+	ok "overlay is mounted, settings persist"
+else
+	fail "no /overlay: settings would be lost on reboot"
+fi
+
+# 4 free flash and RAM
+free_kb=$(df -k /overlay 2>/dev/null | awk 'NR==2 {print $4}')
+if [ -n "$free_kb" ] && [ "$free_kb" -ge 4096 ] 2>/dev/null; then ok "free flash: $((free_kb / 1024)) MB"; else warn "free flash is low or unknown (${free_kb:-?} KB)"; fi
+mem_kb=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo 2>/dev/null)
+if [ -n "$mem_kb" ] && [ "$mem_kb" -ge 30720 ] 2>/dev/null; then ok "free RAM: $((mem_kb / 1024)) MB"; else warn "free RAM is low or unknown (${mem_kb:-?} KB)"; fi
+
+# 5 radios: the MT7615 shows up as two phys (2.4 and 5 GHz)
+phys=$(ls -d /sys/class/ieee80211/phy* 2>/dev/null | wc -l)
+if [ "$phys" -ge 2 ]; then ok "radios: $phys phys (2.4 and 5 GHz)"; else fail "radios: found $phys phy, expected 2"; fi
+
+# 6 wired network
+if [ "$(cat /sys/class/net/br-lan/operstate 2>/dev/null)" = "up" ]; then ok "br-lan is up"; else warn "br-lan is not up"; fi
+
+# 7 uplink
+if [ "$OFFLINE" -eq 1 ]; then
+	info "uplink checks skipped (--offline)"
+else
+	if ip route show default 2>/dev/null | grep -q .; then ok "default route present"; else warn "no default route"; fi
+	if ping -c1 -W3 "$PROBE_HOST" >/dev/null 2>&1; then ok "ping $PROBE_HOST"; else warn "no answer from $PROBE_HOST"; fi
+	if have nslookup && nslookup openwrt.org >/dev/null 2>&1; then ok "DNS works"; else warn "DNS lookup of openwrt.org failed"; fi
+fi
+
+# 8 clock
+year=$(date +%Y)
+if [ "$year" -ge 2026 ] 2>/dev/null; then ok "clock: $(date '+%F %T')"; else warn "clock is wrong ($(date '+%F')), NTP needs an uplink"; fi
+
+# 9 USB root hub
+if ls /sys/bus/usb/devices/usb1 >/dev/null 2>&1; then ok "USB root hub present"; else warn "no USB root hub"; fi
+
+# 10 LEDs and input devices
+for led in blue:run white:system; do
+	if [ -d "/sys/class/leds/$led" ]; then ok "LED $led"; else warn "LED $led missing"; fi
+done
+if grep -qi 'gpio' /proc/bus/input/devices 2>/dev/null; then ok "gpio-keys input device (switch, reset)"; else warn "no gpio-keys input device"; fi
+
+# 11 packages from configs/packages.txt
+if have apk; then
+	for pkg in wpad-mbedtls travelmate wireguard-tools luci-proto-wireguard screen iperf3; do
+		if apk info -e "$pkg" >/dev/null 2>&1; then ok "package $pkg"; else warn "package $pkg not installed"; fi
+	done
+else
+	warn "apk not found, package checks skipped"
+fi
+
+# 12 slide switch service and upgrade keep list
+if pgrep -f 'mg1300-switch watch' >/dev/null 2>&1; then ok "mg1300-switch is running"; else warn "mg1300-switch is not running"; fi
+if [ -f /lib/upgrade/keep.d/mg1300 ]; then ok "upgrade keep list present"; else warn "no /lib/upgrade/keep.d/mg1300"; fi
+
+# 13 root password
+if awk -F: '$1 == "root" {exit ($2 == "" ? 0 : 1)}' /etc/shadow 2>/dev/null; then
+	warn "root has no password, set one with: passwd"
+else
+	ok "root password is set"
+fi
+
+printf '\nsummary: pass=%s warn=%s fail=%s\n' "$PASS" "$WARN" "$FAIL"
+[ "$FAIL" -eq 0 ]

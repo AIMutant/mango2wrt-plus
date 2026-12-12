@@ -1,0 +1,23 @@
+# Slide switch and USB events of the GL-MG1300, handled by /usr/sbin/mg1300-switch
+
+config switch 'switch'
+	# none | wireguard
+	option action 'wireguard'
+	# netifd interface that the switch controls
+	option interface 'wg0'
+	# 0: switch towards "pressed" (GPIO low, same as GL.iNet) = on
+	# 1: the other way round
+	option invert '0'
+	# Only bring the tunnel up once this host answers a ping through the uplink
+	option probe_host '1.1.1.1'
+	# Seconds to wait after the uplink answers (DNS for the endpoint, captive portal)
+	option settle '3'
+	# Set auto=0 on the controlled interface so netifd does not start it on its own
+	option disable_auto '1'
+	# Level shown by /sys/kernel/debug/gpio for the "on" position, used at boot
+	# when no button event has happened yet. hi | lo | auto (auto: hi). Verify with mg1300-hwtest.
+	option boot_level 'auto'
+
+config usb 'usb'
+	# Log changes of the usb-control GPIO (GPIO 15), see mg1300-hwtest
+	option log '1'

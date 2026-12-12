@@ -2,6 +2,8 @@
 
 > Note: This project was created with AI assistance.
 
+This is a GitHub copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) by Kovasky Buezo (GPL-2.0), with the CI moved to GitHub Actions. Open work is tracked in [Issues](../../issues).
+
 Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.6 on kernel 6.12.
 
 ## The board
@@ -66,14 +68,46 @@ docker run --rm -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
 
 The first build compiles the whole toolchain and takes a while; later builds reuse it from the volume. Images land in `/build/openwrt/bin/targets/ramips/mt7621/` inside the volume.
 
-Gitea Actions builds the same way (`.gitea/workflows/build.yml`). Every push to `main` that touches the build inputs builds the image and keeps it as a workflow artifact. A tag like `v25.12.6-mg1300.1` builds against that OpenWrt release and publishes a release with the images and their checksums. The build job runs inside the image from `docker/Dockerfile` and calls `build.sh` as its `builder` user, since OpenWrt refuses to build as root. The toolchain stays in the `openwrt-mg1300-build` volume on the runner host (about 20 GB once warm), which the runner has to allow in `container.valid_volumes`.
+On a Linux host with the OpenWrt build prerequisites installed (see the package list in `.github/workflows/build.yml`), `build.sh` also runs directly, as a normal user:
 
-## CI & Releases
+```sh
+./build.sh -j"$(nproc)"
+```
 
-Gitea Actions builds images automatically (`.gitea/workflows/build.yml`):
-- Every push to `main` touching build inputs compiles a development artifact.
-- Tag builds like `v25.12.6-mg1300.1` build against upstream OpenWrt `v25.12.6`, compute SHA256 checksums, and publish a release with the sysupgrade and initramfs binaries attached.
-- The tag watcher workflow (`.gitea/workflows/watch-upstream.yml`) runs nightly at 03:00 UTC to inspect upstream OpenWrt tags (`refs/tags/v25.*`). When a new upstream stable release appears, it automatically creates a corresponding `-mg1300.1` tag on Gitea to trigger the build.
+## CI & Releases (GitHub Actions)
+
+GitHub Actions builds the images on GitHub-hosted runners (`.github/workflows/build.yml`), so no own build server is needed:
+
+- **Push to `main`** that touches `build.sh`, `files/`, `rootfs/`, `patches/`, `package/` or the workflow builds the image and keeps it as a workflow artifact (`openwrt-gl-mg1300`), downloadable from the run page for 90 days.
+- **Manual build:** **Actions ➔ Build ➔ Run workflow** builds the selected branch the same way.
+- **Tag build:** a tag like `v25.12.6-mg1300.2` builds against upstream OpenWrt `v25.12.6` (the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade and initramfs images and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release.
+
+  ```sh
+  git tag v25.12.6-mg1300.2
+  git push origin v25.12.6-mg1300.2
+  ```
+
+- **Upstream watcher:** `.github/workflows/watch-upstream.yml` runs nightly at 03:00 UTC (or manually, optionally with a specific tag). When upstream OpenWrt has a new stable `v25.x.y` tag without a matching `-mg1300.N` tag here, it creates `v25.x.y-mg1300.1` on `main` and starts the build for it.
+
+How the runner is set up:
+
+- `ubuntu-24.04` with the build dependencies installed through `apt`; no builder container. `build.sh` runs as the runner user, since OpenWrt refuses to build as root.
+- The build tree lives on `/mnt`, the larger second disk of hosted runners, and some preinstalled SDKs are removed first to free space.
+- There is no persistent toolchain cache, so every run compiles the toolchain from scratch. Expect a few hours per build; the job timeout is 6 hours.
+- Builds run one at a time (`concurrency`), and the workflows only need the built-in `GITHUB_TOKEN` (`contents: write`, plus `actions: write` for the watcher).
+
+The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
+
+### Staying in sync with the original repository
+
+GitHub cannot import from the original Gitea server (it answers HTTP 403), so pull its changes from a machine that can reach it:
+
+```sh
+git remote add upstream https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300.git
+git fetch upstream
+git merge upstream/main
+git push origin main
+```
 
 ## Flashing & OTA Updates
 
@@ -96,10 +130,12 @@ Before the first flash, check that GL's U-Boot web recovery works on this unit: 
 
 ### In-Firmware OTA Upgrades (`gl-upgrade`)
 
-Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for seamless upgrades directly from Gitea releases:
+> **Not yet switched to this repository.** `gl-upgrade` and the LuCI **Online Upgrade** page still query the original author's Gitea releases (`GITEA_API_URL` in `/etc/gl-upgrade.conf`), not the GitHub releases of this repository, so they would offer upstream images instead of the ones built here. Until [#3](../../issues/3) is done, flash images from this repository manually (see below). Releases are checked against `sha256sums` only and are not signed yet ([#4](../../issues/4)).
+
+Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 
 ```sh
-# Check current version and compare against latest Gitea release
+# Check current version and compare against the latest release
 gl-upgrade check
 
 # Download, verify SHA256 checksum & image compatibility, then flash (preserving config)
@@ -127,7 +163,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 - **Status Dashboard (`Status ➔ Overview`)**: Adds a firmware card displaying current version, online status badge, and a shortcut link.
 - **Dedicated Upgrade View (`System ➔ Online Upgrade`)**:
   - Displays device information, installed version, latest release version, and publish date.
-  - **[ Check for Updates ]**: Queries Gitea releases via RPCD (`/usr/libexec/rpcd/gl-upgrade`).
+  - **[ Check for Updates ]**: Queries the configured release server via RPCD (`/usr/libexec/rpcd/gl-upgrade`); currently the original Gitea repository, see [#3](../../issues/3).
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
 - **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
@@ -138,10 +174,20 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 - [x] Device tree and image support patch
 - [x] Image builds against 25.12.6
 - [x] Gitea Actions build and release
+- [ ] GitHub Actions build and release ([#2](../../issues/2))
 - [x] Boot test: boots from GL's U-Boot, both radios up, Wi-Fi MACs from the factory data, USB power on
-- [ ] Check the buttons and the white LED
-- [ ] Compare Wi-Fi throughput with stock
+- [ ] Check the buttons and the white LED ([#6](../../issues/6))
+- [ ] Compare Wi-Fi throughput with stock ([#9](../../issues/9))
 - [x] Port the 25 dBm TX power change as a source patch for mt76
 - [x] Check the TX power levels with `iw` on hardware
 - [x] Switch to full `wpad` for 802.11v (`bss_transition`), which `wpad-basic` does not support
-- [ ] Find out what GL's `usb-control` GPIO 15 does
+- [ ] Find out what GL's `usb-control` GPIO 15 does ([#8](../../issues/8))
+
+Planned in this repository:
+
+- [ ] OTA updates from this repository's GitHub releases ([#3](../../issues/3))
+- [ ] Signed releases with `usign` ([#4](../../issues/4))
+- [ ] 5 GHz MAC derived like stock instead of base + 3 ([#5](../../issues/5))
+- [ ] Slide switch toggles WireGuard, white LED shows the tunnel ([#7](../../issues/7))
+- [ ] Travel-router packages in the image: Travelmate, WireGuard, USB tethering ([#10](../../issues/10))
+- [ ] Track the original repository and GL.iNet's upstream OpenWrt PR ([#11](../../issues/11))

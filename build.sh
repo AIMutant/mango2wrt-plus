@@ -66,7 +66,34 @@ cat > .config <<-EOF
 	# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
 	CONFIG_PACKAGE_wpad-mbedtls=y
 EOF
+
+# Extra packages from configs/packages.txt ('-name' removes a package)
+PACKAGES_FILE=${PACKAGES_FILE:-$ROOT/configs/packages.txt}
+WANTED=""
+if [ -f "$PACKAGES_FILE" ]; then
+	while read -r pkg _; do
+		case "$pkg" in
+			''|'#'*) continue ;;
+			-*) echo "# CONFIG_PACKAGE_${pkg#-} is not set" >> .config ;;
+			*)
+				echo "CONFIG_PACKAGE_$pkg=y" >> .config
+				WANTED="$WANTED $pkg"
+				;;
+		esac
+	done < "$PACKAGES_FILE"
+fi
+
 make defconfig
+
+# defconfig silently drops options it does not know, so check the packages
+MISSING=""
+for pkg in $WANTED; do
+	grep -q "^CONFIG_PACKAGE_$pkg=y" .config || MISSING="$MISSING $pkg"
+done
+if [ -n "$MISSING" ]; then
+	echo "Packages from $PACKAGES_FILE not available in this OpenWrt release:$MISSING" >&2
+	exit 1
+fi
 
 if ! grep -q '^CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y' .config; then
 	echo "glinet_gl-mg1300 is not a known device yet, add its patch first" >&2

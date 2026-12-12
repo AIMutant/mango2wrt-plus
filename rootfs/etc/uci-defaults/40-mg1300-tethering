@@ -1,0 +1,28 @@
+#!/bin/sh
+# Create a DHCP interface for USB tethering on first boot.
+# Android phones in USB tethering mode show up as usb0 (RNDIS). Other
+# adapters (iPhone, CDC NCM) can get an interface of their own in LuCI, see README.
+
+uci -q get network.tether_usb >/dev/null && exit 0
+
+uci -q batch <<'UCI'
+set network.tether_usb=interface
+set network.tether_usb.proto='dhcp'
+set network.tether_usb.device='usb0'
+set network.tether_usb.metric='20'
+UCI
+uci -q commit network
+
+# Put it into the firewall zone called "wan"; look the zone up by name, the
+# index differs between releases
+i=0
+while name=$(uci -q get "firewall.@zone[$i].name"); do
+	if [ "$name" = "wan" ]; then
+		uci -q add_list "firewall.@zone[$i].network=tether_usb"
+		uci -q commit firewall
+		break
+	fi
+	i=$((i + 1))
+done
+
+exit 0

@@ -96,6 +96,15 @@ How the runner is set up:
 - There is no persistent toolchain cache, so every run compiles the toolchain from scratch. Expect a few hours per build; the job timeout is 6 hours.
 - Builds run one at a time (`concurrency`), and the workflows only need the built-in `GITHUB_TOKEN` (`contents: write`, plus `actions: write` for the watcher).
 
+### This repository is private
+
+The repository is kept private, which has consequences worth knowing:
+
+- **Downloads need a GitHub login.** Workflow artifacts and release assets can only be fetched by signed-in users with access to the repository (browser or `gh`), not by the router.
+- **Build minutes count against the account.** Hosted runners are free for public repositories, but private repositories use the account's included Actions minutes (2,000 per month on the Free plan, Linux runners count once; check your plan). A full build from scratch takes a few hours, so only a handful fit into a month. Prefer tag builds over builds for every push, and avoid re-running failed builds blindly.
+- **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
+- **Online upgrade from the router does not work**, see [Updating an installed system](#updating-an-installed-system).
+
 The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
 
 ### Staying in sync with the original repository
@@ -128,9 +137,46 @@ Do not keep settings on the first flash: GL's config does not carry over. After 
 
 Before the first flash, check that GL's U-Boot web recovery works on this unit: hold reset while powering on until the LED flashes, set a static IP on `192.168.1.0/24` and browse to `192.168.1.1`. That is the way back to stock GL firmware if the OpenWrt image does not boot.
 
+### Updating an installed system
+
+Because the repository is private, the router cannot fetch releases itself. Update by hand:
+
+**1. Get the image** (needs a GitHub login with access to the repository)
+
+- From a release (tag builds): **Releases ➔ the version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` and `sha256sums`. With the GitHub CLI:
+
+  ```sh
+  gh release download v25.12.6-mg1300.2 -R AIMutant/mg1300_vanilla-openwrt \
+    -p '*sysupgrade.bin' -p sha256sums
+  ```
+
+- From a workflow run (builds of `main` or manual builds): **Actions ➔ the run ➔ Artifacts ➔ `openwrt-gl-mg1300`**, a zip that contains the same files. With the GitHub CLI: `gh run download <run-id> -R AIMutant/mg1300_vanilla-openwrt -n openwrt-gl-mg1300`.
+
+**2. Check the download**
+
+```sh
+sha256sum -c sha256sums --ignore-missing     # macOS: shasum -a 256 -c sha256sums
+```
+
+`sha256sums` only guards against a damaged download; it comes from the same place as the image and is not a signature ([#4](../../issues/4)).
+
+**3. Flash it**
+
+Either in LuCI under **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**, or over SSH:
+
+```sh
+scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.1.1:/tmp/
+ssh root@192.168.1.1 sysupgrade -T /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+ssh root@192.168.1.1 sysupgrade -v /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+```
+
+`-T` only tests the image. Add `-n` to the last command (or untick **Keep settings** in LuCI) for a clean install. `scp -O` is needed when the router has no SFTP server.
+
+**What survives an upgrade:** the configuration in `/etc/config` and everything listed in `/etc/sysupgrade.conf` (for example `/etc/modules.d/mt7615e` from the TX power section). **Packages you installed with `apk` are not kept**; install them again, or build them into the image ([#10](../../issues/10)). Make a backup first (**System ➔ Backup / Flash Firmware ➔ Generate archive**); it is only meant for restoring onto this firmware, not onto GL's.
+
 ### In-Firmware OTA Upgrades (`gl-upgrade`)
 
-> **Not yet switched to this repository.** `gl-upgrade` and the LuCI **Online Upgrade** page still query the original author's Gitea releases (`GITEA_API_URL` in `/etc/gl-upgrade.conf`), not the GitHub releases of this repository, so they would offer upstream images instead of the ones built here. Until [#3](../../issues/3) is done, flash images from this repository manually (see below). Releases are checked against `sha256sums` only and are not signed yet ([#4](../../issues/4)).
+> **Needs a public repository.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in. For a private repository GitHub answers every such request with "404 Not Found", so `gl-upgrade check` fails with that message and the page shows an error; use [the manual update](#updating-an-installed-system) instead. The feature starts working without a change on the router once the repository is public, or when `RELEASES_API_URL` points at a public repository that carries the releases. Releases are checked against `sha256sums` only and are not signed yet ([#4](../../issues/4)).
 
 Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 
@@ -163,7 +209,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 - **Status Dashboard (`Status ➔ Overview`)**: Adds a firmware card displaying current version, online status badge, and a shortcut link.
 - **Dedicated Upgrade View (`System ➔ Online Upgrade`)**:
   - Displays device information, installed version, latest release version, and publish date.
-  - **[ Check for Updates ]**: Queries the configured release server via RPCD (`/usr/libexec/rpcd/gl-upgrade`); currently the original Gitea repository, see [#3](../../issues/3).
+  - **[ Check for Updates ]**: Queries the releases API from `RELEASES_API_URL` via RPCD (`/usr/libexec/rpcd/gl-upgrade`); works only for a public repository, see above.
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
 - **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
@@ -185,7 +231,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 
 Planned in this repository:
 
-- [ ] OTA updates from this repository's GitHub releases ([#3](../../issues/3))
+- [x] OTA updates read this repository's GitHub releases ([#3](../../issues/3)); works only while the repository is public, see [Updating an installed system](#updating-an-installed-system)
 - [ ] Signed releases with `usign` ([#4](../../issues/4))
 - [ ] 5 GHz MAC derived like stock instead of base + 3 ([#5](../../issues/5))
 - [ ] Slide switch toggles WireGuard, white LED shows the tunnel ([#7](../../issues/7))

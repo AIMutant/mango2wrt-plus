@@ -73,6 +73,20 @@ It builds on Bootstrap (which stays installed) and only changes colours, type an
 
 `https-dns-proxy` is installed. Enable a provider under **Services ➔ HTTPS DNS Proxy**. DoH over port 443 usually passes hotel networks that block other DNS. Behind a captive portal it only works after you have logged in.
 
+## Ad blocking (optional)
+
+`adblock-fast` is installed but **off**. It downloads block lists once, hands them to dnsmasq and exits, so nothing keeps running. Turn it on when you have an uplink:
+
+```sh
+# mg1300-adblock on
+# mg1300-adblock status
+# mg1300-adblock off
+```
+
+The first boot selects only two small lists (AdAway hosts, Yoyo.org hosts), and sets `force_dns` to 0. Without that, adblock-fast redirects DNS on ports 53 and 853 to the router, which can get in the way of hotel DNS and captive portals. More lists, including large ones, are under **Services ➔ AdBlock-Fast**; every list adds RAM use in dnsmasq, and the board has 128 MB. `mg1300-adblock status` shows the available memory, check it after enabling a list.
+
+Not verified on hardware: the download and blocking itself, memory use with the lists, and the interplay with Travelmate and the captive portal login. Report results in [#36](../../../issues/36). If a page behind a hotel login does not load, run `mg1300-adblock off` first.
+
 ## Packet capture
 
 `tcpdump` is installed. On the router, `tcpdump -i br-lan -w /tmp/x.pcap` records what your clients send; from your computer, `ssh root@192.168.1.1 tcpdump -i br-lan -U -w - | wireshark -k -i -` shows it live. More: [chapter 14](14-sniffing.md). Capture only on networks and devices you own or may test.

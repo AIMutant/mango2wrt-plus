@@ -8,7 +8,9 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 | WireGuard | `wireguard-tools`, `luci-proto-wireguard` |
 | USB tethering, Android | `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-ncm` |
 | USB tethering, iPhone | `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` |
-| Tools | `screen`, `iperf3`, `htop`, `nano` |
+| Tools | `screen`, `iperf3`, `htop`, `nano`, `tcpdump` |
+| LuCI look | `luci-theme-footstrap` (default theme on a fresh install), `luci-mod-dashboard` |
+| Encrypted DNS | `https-dns-proxy`, `luci-app-https-dns-proxy` |
 
 Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home. Add them to the list, or install them with `apk` on the router, if you want them. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
 
@@ -23,3 +25,7 @@ On an installed system the same set is installed with `apk add <package>`, but p
 - **Other adapters** (CDC NCM, USB Ethernet) need the same: an interface with the right device name in the `wan` zone.
 
 The package set, the first-boot script and the tethering steps are not tested on hardware yet. The three iPhone steps in particular follow the documentation of the packages and have not been tried here.
+
+## Optional: capture and analysis set
+
+`configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools`, `nlbwmon` and USB storage for pcap files. They are not in the default image. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.

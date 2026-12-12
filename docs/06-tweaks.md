@@ -48,6 +48,22 @@ See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your co
 - Additional files to keep: add one path per line to `/etc/sysupgrade.conf`.
 - `iperf3` and `htop` are installed for measurements.
 
+## Theme and dashboard
+
+Footstrap is the default theme on a fresh install. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
+
+## Encrypted DNS
+
+`https-dns-proxy` is installed. Enable a provider under **Services ➔ HTTPS DNS Proxy**. DoH over port 443 usually passes hotel networks that block other DNS. Behind a captive portal it only works after you have logged in.
+
+## Packet capture
+
+`tcpdump` is installed. On the router, `tcpdump -i br-lan -w /tmp/x.pcap` records what your clients send; from your computer, `ssh root@192.168.1.1 tcpdump -i br-lan -U -w - | wireshark -k -i -` shows it live. More tools: [`configs/packages-sniffer.txt`](07-packages.md#optional-capture-and-analysis-set). Capture only on networks and devices you own or may test.
+
+## Moving your old settings
+
+Wi-Fi names, WireGuard profiles and more can be carried over from GL's firmware: [chapter 13](13-config-migration.md).
+
 ## Packages that are not in the image
 
 `apk update && apk add <package>` works while you have an uplink. Such packages are lost on the next firmware update; for permanent ones add the name to `configs/packages.txt` and build again. Left out on purpose because of the 128 MB RAM: SQM/CAKE, Tailscale, AdGuard Home.

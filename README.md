@@ -4,6 +4,8 @@
 
 All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository is a copy of his project with the CI moved to GitHub Actions and a few additions on top (travelmate/WireGuard/tethering packages, slide-switch handling, upgrade keep list, tests). Without his work there would be no vanilla OpenWrt for the Mango 2.
 
+I am very glad I found this. The write-up on [kovasky.me](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/) is clear, thorough and honest about what works and what does not, and the repository behind it is clean, well documented and easy to build on. Getting a board that upstream OpenWrt ignores onto a current release, with the dumps, the device tree and the reasoning laid out so that others can follow, is generous and excellent work. Thank you, Kovasky!
+
 - Blog post and write-up: [Vanilla OpenWrt on the GL.iNet Mango 2](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/)
 - Original repository: [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) (GPL-2.0)
 - Platform: [OpenWrt](https://openwrt.org/), whose ramips/mt7621 target and mt76 driver this builds on

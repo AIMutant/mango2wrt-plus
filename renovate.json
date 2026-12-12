@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
   ],
   "semanticCommits": "disabled",
   "dependencyDashboard": true,
@@ -24,14 +25,6 @@
       ],
       "matchCurrentVersion": "!/^0/",
       "groupName": "minor and patch updates"
-    },
-    {
-      "description": "Gitea Actions (act_runner) only supports upload-artifact and download-artifact v3 and below",
-      "matchPackageNames": [
-        "actions/upload-artifact",
-        "actions/download-artifact"
-      ],
-      "allowedVersions": "<4"
     }
   ]
 }

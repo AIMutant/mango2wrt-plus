@@ -81,6 +81,40 @@ jobs:
           (cd out && sha256sum ./* > sha256sums)
           ls -l out
 
+      # Signs sha256sums for gl-upgrade (#4) with the usign that OpenWrt builds for itself.
+      # Without the secret nothing is signed; a tag build then fails if the image
+      # already ships a public key, because those routers would refuse the release.
+      - name: Sign the checksums
+        env:
+          USIGN_SECRET_KEY: ${{ secrets.USIGN_SECRET_KEY }}
+        run: |
+          keys=$(ls rootfs/etc/gl-upgrade.d/*.pub 2>/dev/null | wc -l)
+          if [ -z "$USIGN_SECRET_KEY" ]; then
+            if [ "$keys" -gt 0 ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "::error::The image ships a signing key but USIGN_SECRET_KEY is not set"
+              exit 1
+            fi
+            echo "No USIGN_SECRET_KEY: release is not signed"
+            exit 0
+          fi
+          export OPENWRT_DIR=/mnt/openwrt-build/openwrt
+          make -C "$OPENWRT_DIR" package/system/usign/host/compile -j1 >/dev/null
+          USIGN="$OPENWRT_DIR/staging_dir/host/bin/usign"
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$USIGN_SECRET_KEY" > "$key"
+          "$USIGN" -S -m out/sha256sums -s "$key" -x out/sha256sums.sig
+          ok=0
+          for p in rootfs/etc/gl-upgrade.d/*.pub; do
+            [ -f "$p" ] && "$USIGN" -V -q -m out/sha256sums -p "$p" -x out/sha256sums.sig && ok=1
+          done
+          if [ "$keys" -gt 0 ] && [ "$ok" -ne 1 ]; then
+            echo "::error::The signature does not match the key shipped in rootfs/etc/gl-upgrade.d"
+            exit 1
+          fi
+          ls -l out/sha256sums.sig
+
       - name: Keep the images
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

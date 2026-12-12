@@ -1,8 +1,14 @@
 # openwrt-gl-mg1300
 
-> Note: This project was created with AI assistance.
+## Credits
 
-This is a GitHub copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) by Kovasky Buezo (GPL-2.0), with the CI moved to GitHub Actions. Open work is tracked in [Issues](../../issues).
+All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository is a copy of his project with the CI moved to GitHub Actions and a few additions on top (travelmate/WireGuard/tethering packages, slide-switch handling, upgrade keep list, tests). Without his work there would be no vanilla OpenWrt for the Mango 2.
+
+- Blog post and write-up: [Vanilla OpenWrt on the GL.iNet Mango 2](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/)
+- Original repository: [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) (GPL-2.0)
+- Platform: [OpenWrt](https://openwrt.org/), whose ramips/mt7621 target and mt76 driver this builds on
+
+> This project was created with AI assistance. Open work is tracked in [Issues](../../issues).
 
 Vanilla OpenWrt for the GL.iNet GL-MG1300 (Mango 2). Upstream OpenWrt has no image for this board and GL.iNet's firmware is stuck on OpenWrt 22.03.4 (kernel 5.10.176), so this repo carries the device support as a small overlay on top of a pinned OpenWrt release instead of a full fork. The current build targets OpenWrt 25.12.6 on kernel 6.12.
 

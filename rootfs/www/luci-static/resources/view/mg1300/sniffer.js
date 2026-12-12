@@ -54,7 +54,7 @@ return view.extend({
 		var filesBox = E('div', { 'class': 'cbi-section' });
 
 		var iface = E('select', { 'class': 'cbi-input-select' },
-			(ifs.ifaces || []).map(function(n) { return E('option', { value: n, selected: n === 'br-lan' }, n); }));
+			(ifs.ifaces || []).map(function(n) { return E('option', { value: n, selected: n === 'br-lan' ? '' : null }, n); }));
 		var dir = E('select', { 'class': 'cbi-input-select' },
 			(st.dirs || [ '/tmp/sniffer' ]).map(function(d) { return E('option', { value: d },
 				d === '/tmp/sniffer' ? d + ' (RAM, at most 40 MB)' : d); }));
@@ -102,14 +102,13 @@ return view.extend({
 			]),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, _('Wi-Fi monitor interface')),
-				this.monitorForm(ifs, iface)
+				this.monitorForm(ifs)
 			]),
 			E('div', { 'class': 'cbi-section' }, [ E('h3', {}, _('Recordings')), filesBox ])
 		]);
 	},
 
-	monitorForm: function(ifs, ifaceSel) {
-		var self = this;
+	monitorForm: function(ifs) {
 		var phy = E('input', { type: 'text', value: 'phy0', 'class': 'cbi-input-text', style: 'width:6em' });
 		var ch = E('input', { type: 'number', value: 6, min: 1, max: 196, 'class': 'cbi-input-text', style: 'width:6em' });
 		if (!ifs.iw)

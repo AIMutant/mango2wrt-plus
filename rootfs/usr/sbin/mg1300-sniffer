@@ -37,10 +37,19 @@ running_pid() {
 	echo "$p"
 }
 
-# DIR must be /tmp/sniffer or below /mnt, without ..
+# DIR must be /tmp/sniffer or below /mnt, without .., also after resolving links
+in_allowed() {
+	case $1 in "$TMPDIR_CAP"|"$TMPDIR_CAP"/*|"$MNT"/*) return 0 ;; esac
+	return 1
+}
 check_dir() {
 	case $1 in *..*|*[!A-Za-z0-9_./-]*|'') return 1 ;; esac
-	case $1 in "$TMPDIR_CAP"|"$TMPDIR_CAP"/*|"$MNT"/*) return 0 ;; esac
+	in_allowed "$1" || return 1
+	[ -e "$1" ] || return 0
+	r=$(readlink -f "$1" 2>/dev/null) || return 1
+	t=$(readlink -f "$TMPDIR_CAP" 2>/dev/null || echo "$TMPDIR_CAP")
+	m=$(readlink -f "$MNT" 2>/dev/null || echo "$MNT")
+	case $r in "$t"|"$t"/*|"$m"/*) return 0 ;; esac
 	return 1
 }
 
@@ -95,7 +104,7 @@ cmd_start() {
 	f="$dir/cap-$(date +%Y%m%d-%H%M%S).pcap"
 	set -f
 	# shellcheck disable=SC2086
-	"$TCPDUMP" -i "$iface" -n -U -C "$size" -W "$files" -w "$f" -- $filter >"$STATE/tcpdump.log" 2>&1 &
+	"$TCPDUMP" -i "$iface" -n -U -C "$size" -W "$files" -w "$f" -- $filter </dev/null >"$STATE/tcpdump.log" 2>&1 &
 	pid=$!
 	sleep 1
 	kill -0 "$pid" 2>/dev/null || err "tcpdump failed: $(tail -n 1 "$STATE/tcpdump.log")"
@@ -113,7 +122,7 @@ cmd_start() {
 				echo "stopped: low memory" > "$STATE/stopped"; kill "$pid" 2>/dev/null
 			fi
 		done
-	) >/dev/null 2>&1 &
+	) </dev/null >/dev/null 2>&1 &
 	cmd_status
 }
 
@@ -153,9 +162,9 @@ cmd_monitor_add() {
 	case $1 in ''|*[!A-Za-z0-9_-]*) err "bad phy" ;; esac
 	num "$2" || err "bad channel"
 	[ -d "$SYSNET/mon0" ] && err "mon0 exists"
-	"$IW" phy "$1" interface add mon0 type monitor 2>&1 || err "iw failed (is the radio busy with an access point?)"
-	ip link set mon0 up 2>&1 || err "cannot bring mon0 up"
-	"$IW" dev mon0 set channel "$2" 2>&1 || err "cannot set channel (the channel follows the access point on this radio)"
+	"$IW" phy "$1" interface add mon0 type monitor >/dev/null 2>&1 || err "iw failed (is the radio busy with an access point?)"
+	ip link set mon0 up >/dev/null 2>&1 || err "cannot bring mon0 up"
+	"$IW" dev mon0 set channel "$2" >/dev/null 2>&1 || err "cannot set channel (the channel follows the access point on this radio)"
 	echo '{"ok":true,"iface":"mon0"}'
 }
 
@@ -163,7 +172,7 @@ cmd_monitor_del() {
 	[ -d "$SYSNET/mon0" ] || err "no mon0"
 	running_pid >/dev/null && [ "$(sed -n "s/^iface='\(.*\)'/\1/p" "$STATE/meta")" = mon0 ] && err "stop the capture first"
 	ip link set mon0 down 2>/dev/null
-	"$IW" dev mon0 del 2>&1 || err "iw failed"
+	"$IW" dev mon0 del >/dev/null 2>&1 || err "iw failed"
 	echo '{"ok":true}'
 }
 

@@ -1,0 +1,181 @@
+#!/bin/sh
+# Packet capture control for the LuCI page "Services > Capture" (and for the shell).
+# Only for your own devices and networks, or with permission to test.
+#
+#   mg1300-sniffer status
+#   mg1300-sniffer ifaces
+#   mg1300-sniffer start IFACE [DIR] [SIZE_MB] [FILES] [DURATION_S] [FILTER...]
+#   mg1300-sniffer stop
+#   mg1300-sniffer list [DIR]
+#   mg1300-sniffer delete DIR NAME
+#   mg1300-sniffer monitor-add PHY CHANNEL        creates mon0
+#   mg1300-sniffer monitor-del
+#
+# Output is JSON. One capture at a time. It is a ring of FILES files of SIZE_MB each,
+# stopped after DURATION_S seconds (0 = until stopped) or when free memory is low.
+# Files go to a USB stick below /mnt or to /tmp/sniffer (RAM, limited to 40 MB).
+
+STATE=${MG1300_SNIFFER_STATE:-/tmp/mg1300-sniffer-state}
+TMPDIR_CAP=${MG1300_SNIFFER_TMP:-/tmp/sniffer}
+MNT=${MG1300_SNIFFER_MNT:-/mnt}
+TCPDUMP=${MG1300_TCPDUMP:-tcpdump}
+IW=${MG1300_IW:-iw}
+MEMINFO=${MG1300_MEMINFO:-/proc/meminfo}
+SYSNET=${MG1300_SYSNET:-/sys/class/net}
+MINFREE_KB=${MG1300_MINFREE_KB:-15000}
+RAM_LIMIT_MB=40
+
+js() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037'; }
+err() { printf '{"error":"%s"}\n' "$(js "$1")"; exit 1; }
+num() { case $1 in ''|*[!0-9]*) return 1 ;; esac; }
+avail_kb() { sed -n 's/^MemAvailable: *\([0-9]*\) kB.*/\1/p' "$MEMINFO"; }
+
+running_pid() {
+	[ -f "$STATE/pid" ] || return 1
+	p=$(cat "$STATE/pid"); num "$p" || return 1
+	kill -0 "$p" 2>/dev/null || return 1
+	echo "$p"
+}
+
+# DIR must be /tmp/sniffer or below /mnt, without ..
+check_dir() {
+	case $1 in *..*|*[!A-Za-z0-9_./-]*|'') return 1 ;; esac
+	case $1 in "$TMPDIR_CAP"|"$TMPDIR_CAP"/*|"$MNT"/*) return 0 ;; esac
+	return 1
+}
+
+cmd_ifaces() {
+	out=""
+	for d in "$SYSNET"/*; do
+		n=${d##*/}
+		case $n in lo|bonding_masters|ifb*|gre*|ip6*|sit*|teql*) continue ;; esac
+		out="$out${out:+,}\"$(js "$n")\""
+	done
+	has_iw=false; command -v "$IW" >/dev/null 2>&1 && has_iw=true
+	printf '{"ifaces":[%s],"iw":%s}\n' "$out" "$has_iw"
+}
+
+cmd_dirs() {
+	out="\"$TMPDIR_CAP\""
+	for d in "$MNT"/*; do [ -d "$d" ] && out="$out,\"$(js "$d")\""; done
+	echo "$out"
+}
+
+cmd_status() {
+	pid=$(running_pid) && run=true || { run=false; pid=0; }
+	iface=; dir=; started=0; dur=0; filter=
+	[ -f "$STATE/meta" ] && . "$STATE/meta"
+	size=0
+	[ -n "$dir" ] && [ -d "$dir" ] && size=$(du -sk "$dir" 2>/dev/null | cut -f1)
+	now=$(date +%s)
+	[ "$run" = true ] && el=$((now - started)) || el=0
+	printf '{"running":%s,"pid":%s,"iface":"%s","dir":"%s","filter":"%s","elapsed":%s,"duration":%s,"used_kb":%s,"free_kb":%s,"dirs":[%s],"warning":"%s"}\n' \
+		"$run" "$pid" "$(js "$iface")" "$(js "$dir")" "$(js "$filter")" "$el" "${dur:-0}" "${size:-0}" "$(avail_kb)" "$(cmd_dirs)" \
+		"$(js "$(cat "$STATE/stopped" 2>/dev/null)")"
+}
+
+cmd_start() {
+	iface=$1 dir=${2:-$TMPDIR_CAP} size=${3:-10} files=${4:-4} dur=${5:-0}
+	[ $# -ge 6 ] && { shift 5; filter=$*; } || filter=
+	running_pid >/dev/null && err "a capture is already running"
+	[ -d "$SYSNET/$iface" ] || err "unknown interface"
+	case $iface in *[!A-Za-z0-9_.-]*|-*) err "bad interface name" ;; esac
+	check_dir "$dir" || err "directory must be /tmp/sniffer or below /mnt"
+	num "$size" && num "$files" && num "$dur" || err "size, files and duration must be numbers"
+	[ "$size" -ge 1 ] && [ "$size" -le 1000 ] && [ "$files" -ge 1 ] && [ "$files" -le 100 ] || err "size 1-1000 MB, files 1-100"
+	case $dir in "$TMPDIR_CAP"*)
+		[ $((size * files)) -le $RAM_LIMIT_MB ] || err "in RAM at most $RAM_LIMIT_MB MB (size x files)" ;;
+	esac
+	case $filter in -*) err "filter must not start with -" ;; esac
+	printf '%s' "$filter" | grep -q '[^][A-Za-z0-9 .:/()!&|<>=_-]' && err "filter: letters, digits and . : / ( ) ! & | < > = _ [ ] - only"
+	command -v "$TCPDUMP" >/dev/null 2>&1 || err "tcpdump not installed"
+	[ "$(avail_kb)" -gt "$MINFREE_KB" ] 2>/dev/null || err "not enough free memory"
+	mkdir -p "$dir" "$STATE" 2>/dev/null || err "cannot create directory"
+	rm -f "$STATE/stopped"
+	f="$dir/cap-$(date +%Y%m%d-%H%M%S).pcap"
+	set -f
+	# shellcheck disable=SC2086
+	"$TCPDUMP" -i "$iface" -n -U -C "$size" -W "$files" -w "$f" -- $filter >"$STATE/tcpdump.log" 2>&1 &
+	pid=$!
+	sleep 1
+	kill -0 "$pid" 2>/dev/null || err "tcpdump failed: $(tail -n 1 "$STATE/tcpdump.log")"
+	echo "$pid" > "$STATE/pid"
+	{ echo "iface='$iface'"; echo "dir='$dir'"; echo "started=$(date +%s)"; echo "dur=$dur"; echo "filter='$filter'"; } > "$STATE/meta"
+	# watchdog: duration limit and low memory
+	(
+		t0=$(date +%s)
+		while kill -0 "$pid" 2>/dev/null; do
+			sleep "${MG1300_SNIFFER_TICK:-5}"
+			if [ "$dur" -gt 0 ] && [ $(( $(date +%s) - t0 )) -ge "$dur" ]; then
+				echo "duration reached" > "$STATE/stopped"; kill "$pid" 2>/dev/null
+			fi
+			if [ "$(avail_kb)" -lt "$MINFREE_KB" ] 2>/dev/null; then
+				echo "stopped: low memory" > "$STATE/stopped"; kill "$pid" 2>/dev/null
+			fi
+		done
+	) >/dev/null 2>&1 &
+	cmd_status
+}
+
+cmd_stop() {
+	p=$(running_pid) || { cmd_status; return; }
+	kill "$p" 2>/dev/null
+	i=0; while kill -0 "$p" 2>/dev/null && [ $i -lt 20 ]; do sleep 0.2 2>/dev/null || sleep 1; i=$((i + 1)); done
+	cmd_status
+}
+
+cmd_list() {
+	dir=${1:-}
+	out=""
+	for d in ${dir:-$TMPDIR_CAP $MNT/*}; do
+		[ -d "$d" ] || continue
+		check_dir "$d" || continue
+		for f in "$d"/*.pcap "$d"/*.pcap[0-9]*; do
+			[ -f "$f" ] || continue
+			sz=$(wc -c < "$f"); mt=$(date -r "$f" +%s 2>/dev/null || echo 0)
+			out="$out${out:+,}{\"dir\":\"$(js "$d")\",\"name\":\"$(js "${f##*/}")\",\"size\":$sz,\"mtime\":$mt}"
+		done
+	done
+	printf '{"files":[%s]}\n' "$out"
+}
+
+cmd_delete() {
+	check_dir "$1" || err "bad directory"
+	case $2 in */*|''|.*) err "bad name" ;; esac
+	case $2 in *.pcap|*.pcap[0-9]*) ;; *) err "only pcap files" ;; esac
+	[ -f "$1/$2" ] || err "no such file"
+	running_pid >/dev/null && [ "$(sed -n "s/^dir='\(.*\)'/\1/p" "$STATE/meta")" = "$1" ] && err "stop the capture first"
+	rm -f "$1/$2" && echo '{"ok":true}' || err "delete failed"
+}
+
+cmd_monitor_add() {
+	command -v "$IW" >/dev/null 2>&1 || err "iw not installed"
+	case $1 in ''|*[!A-Za-z0-9_-]*) err "bad phy" ;; esac
+	num "$2" || err "bad channel"
+	[ -d "$SYSNET/mon0" ] && err "mon0 exists"
+	"$IW" phy "$1" interface add mon0 type monitor 2>&1 || err "iw failed (is the radio busy with an access point?)"
+	ip link set mon0 up 2>&1 || err "cannot bring mon0 up"
+	"$IW" dev mon0 set channel "$2" 2>&1 || err "cannot set channel (the channel follows the access point on this radio)"
+	echo '{"ok":true,"iface":"mon0"}'
+}
+
+cmd_monitor_del() {
+	[ -d "$SYSNET/mon0" ] || err "no mon0"
+	running_pid >/dev/null && [ "$(sed -n "s/^iface='\(.*\)'/\1/p" "$STATE/meta")" = mon0 ] && err "stop the capture first"
+	ip link set mon0 down 2>/dev/null
+	"$IW" dev mon0 del 2>&1 || err "iw failed"
+	echo '{"ok":true}'
+}
+
+c=$1; [ $# -gt 0 ] && shift
+case $c in
+status) cmd_status ;;
+ifaces) cmd_ifaces ;;
+start) [ -n "$1" ] || err "interface missing"; cmd_start "$@" ;;
+stop) cmd_stop ;;
+list) cmd_list "$@" ;;
+delete) cmd_delete "$1" "$2" ;;
+monitor-add) cmd_monitor_add "$1" "$2" ;;
+monitor-del) cmd_monitor_del ;;
+*) sed -n '2,16p' "$0"; exit 2 ;;
+esac

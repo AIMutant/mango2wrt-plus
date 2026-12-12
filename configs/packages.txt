@@ -40,6 +40,7 @@ luci-app-https-dns-proxy
 
 # Packet capture, small enough for every image (more in configs/packages-sniffer.txt)
 tcpdump
+iw                   # monitor interface for the capture page
 
 # Not included on purpose, the board has 128 MB RAM:
 #   sqm-scripts luci-app-sqm kmod-sched-cake   bufferbloat control

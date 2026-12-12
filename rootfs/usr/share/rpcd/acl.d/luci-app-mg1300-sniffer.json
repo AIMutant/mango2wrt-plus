@@ -1,0 +1,19 @@
+{
+	"luci-app-mg1300-sniffer": {
+		"description": "Grant access to the capture page (Services > Capture)",
+		"read": {
+			"ubus": {
+				"mg1300-sniffer": [ "status", "ifaces", "files" ]
+			},
+			"file": {
+				"/tmp/sniffer/*": [ "read" ],
+				"/mnt/*": [ "read" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-sniffer": [ "start", "stop", "remove", "monitor_add", "monitor_del" ]
+			}
+		}
+	}
+}

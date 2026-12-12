@@ -47,4 +47,8 @@ done
 # usb-control and switch are both described in the DTS
 grep -q 'usb-control' "$ROOT/files/mt7621_glinet_gl-mg1300.dts" && ok "dts usb-control" || fail "dts usb-control"
 
+# every action in the workflows is pinned to a full commit SHA (a tag can be moved)
+unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | grep -v -E 'uses:[[:space:]]*[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)')
+[ -z "$unpinned" ] && ok "actions pinned to SHA" || fail "actions not pinned: $unpinned"
+
 exit $FAIL

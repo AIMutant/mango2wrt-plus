@@ -21,6 +21,25 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 Do not flash images of these devices on the Mango 2.
 
 
+## Comparison with GL.iNet's upstream device tree
+
+GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://github.com/openwrt/openwrt/pull/24886) (compared at commit `e507084`, open, targets OpenWrt `main` with kernel 6.18). Our `files/mt7621_glinet_gl-mg1300.dts` agrees with it on the parts that decide whether the board works, and differs in the details below. Nothing here was tried on hardware.
+
+| Item | This repository | GL.iNet PR | Note |
+|---|---|---|---|
+| Compatible, LEDs, reset and switch key (GPIO 14, 13, 18, 16) | same | same | |
+| MAC layout (base at `factory` 0x4000: WAN +0, LAN +1, 2.4 GHz +2, 5 GHz +3) | same | same | confirms the revert of the 5 GHz MAC change (#15, #22) |
+| NOR layout (u-boot, u-boot-env, factory, log, CFG) and NAND `ubi` | same | same | UBI `reg` is `0x8000000` here, `0x0 0x0` there; both mean the whole chip |
+| USB power, GPIO 12 | `gpio-hog`, output high, not switchable | `gpio-export` named `usb_power`, starts high | upstream's way allows power-cycling the port from a script; candidate to adopt |
+| `usb-control` input, GPIO 15 | logged as `BTN_1` (#8) | not described | only here |
+| SPI-NOR clock | 25 MHz, `num-cs = <2>` | 50 MHz, no `num-cs` | 25 MHz is the conservative value; 50 MHz should be tested before adopting |
+| `log` and `CFG` partitions | read-only | writable | read-only protects GL's data in `CFG` |
+| `IMAGE_SIZE` | 122880k | 129024k | ours leaves more room for bad blocks |
+| Kernel patch for the EON EN25QE16A NOR chip | none | adds a named entry for the chip | the flash is read through its JEDEC/SFDP data without it; not checked whether 6.12 needs the patch |
+| Wi-Fi chip name | MT7615E | "MT7615D" | the same `mt7615e` driver either way |
+
+Open follow-ups are in [#11](../../../issues/11) and [#26](../../../issues/26).
+
 ## Layout
 
 `build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.6` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI and full `wpad-mbedtls` (802.11k/v/r). Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.

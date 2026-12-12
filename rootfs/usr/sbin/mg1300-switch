@@ -5,6 +5,12 @@
 #   mg1300-switch event <action>   called by /etc/rc.button/BTN_0 (pressed|released)
 #   mg1300-switch status           position, wanted state, tunnel state, uplink
 #
+# The switch is the master: "on" starts the tunnel and brings it back if
+# something (for example Travelmate) takes it down. "off" stops it, unless
+# Travelmate is configured to manage the same interface (travelmate.global.trm_vpn=1
+# plus trm_stdvpniface or an uplink with vpn=1 and vpniface); then Travelmate's
+# settings apply. Option mg1300.switch.travelmate_when_off=0 turns that off.
+#
 # The tunnel is only brought up once the router has a working uplink. The
 # switch position is remembered while the router is on; at boot it is read from
 # debugfs (/sys/kernel/debug/gpio) because no button event fires then.
@@ -61,8 +67,28 @@ uplink_ok() {
 	ping -c1 -W3 "$(cfg probe_host 1.1.1.1)" >/dev/null 2>&1
 }
 
+# True when Travelmate is set up to manage this tunnel itself: its VPN handling
+# is on and either the default VPN interface or an uplink's VPN interface is $1.
+# The switch is the master while it is "on"; when it is "off", these settings decide.
+travelmate_manages() {
+	local iface=$1 i=0
+	[ "$(cfg travelmate_when_off 1)" = "1" ] || return 1
+	[ "$(uci -q get travelmate.global.trm_vpn)" = "1" ] || return 1
+	[ "$(uci -q get travelmate.global.trm_stdvpniface)" = "$iface" ] && return 0
+	while [ -n "$(uci -q get "travelmate.@uplink[$i]")" ]; do
+		[ "$(uci -q get "travelmate.@uplink[$i].vpn")" = "1" ] &&
+			[ "$(uci -q get "travelmate.@uplink[$i].vpniface")" = "$iface" ] && return 0
+		i=$((i + 1))
+	done
+	return 1
+}
+
 want_down() {
 	local iface=$1
+	if travelmate_manages "$iface"; then
+		note "switch off, Travelmate manages $iface"
+		return 0
+	fi
 	iface_up "$iface" || return 0
 	log "switch off: ifdown $iface"
 	ifdown "$iface"
@@ -143,6 +169,7 @@ cmd_status() {
 	echo "action:      $(cfg action wireguard)"
 	echo "interface:   $iface ($(iface_up "$iface" && echo up || echo down))"
 	echo "position:    $(cat "$STATE" 2>/dev/null || echo unknown)"
+	travelmate_manages "$iface" && echo "travelmate:  manages $iface when the switch is off" || echo "travelmate:  does not manage $iface"
 	echo "gpio read:   $(position_from_gpio)"
 	uplink_ok "$iface" && echo "uplink:      ok" || echo "uplink:      none"
 }

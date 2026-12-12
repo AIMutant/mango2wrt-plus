@@ -18,6 +18,11 @@ ONLINE_UPGRADE="${ONLINE_UPGRADE:-1}"
 EXPECTED_BOARD="${EXPECTED_BOARD:-glinet,gl-mg1300}"
 IMAGE_ASSET_NAME="${IMAGE_ASSET_NAME:-openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin}"
 CHECKSUM_ASSET_NAME="${CHECKSUM_ASSET_NAME:-sha256sums}"
+SIGNATURE_ASSET_NAME="${SIGNATURE_ASSET_NAME:-sha256sums.sig}"
+# Public keys (usign, *.pub). As soon as one is present, a release must carry a
+# valid signature of its sha256sums, otherwise nothing is flashed (#4).
+KEY_DIR="${KEY_DIR:-/etc/gl-upgrade.d}"
+USIGN="${USIGN:-usign}"
 MIN_FREE_KB="${MIN_FREE_KB:-25600}"
 DOWNLOAD_DIR="${DOWNLOAD_DIR:-/tmp/gl-upgrade}"
 
@@ -383,6 +388,44 @@ EOF
 	fi
 }
 
+have_keys() {
+	for k in "$KEY_DIR"/*.pub; do [ -f "$k" ] && return 0; done
+	return 1
+}
+
+# Checks sha256sums against the signature of the release with every key in KEY_DIR.
+# No key installed: warn and continue (checksums only). Key installed: signature required.
+verify_signature() {
+	local json="$1" chk_file="$2"
+	if ! have_keys; then
+		warn "No signing key in $KEY_DIR: the image is only checked against sha256sums of the same release."
+		return 0
+	fi
+	if ! command -v "$USIGN" >/dev/null 2>&1; then
+		error "A signing key is installed but usign is missing. Refusing to continue."
+		exit 1
+	fi
+	local sig_url sig_file="${DOWNLOAD_DIR}/${SIGNATURE_ASSET_NAME}"
+	sig_url=$(parse_asset_url "$json" "$SIGNATURE_ASSET_NAME")
+	rm -f "$sig_file"
+	log "Downloading signature from $sig_url..."
+	if ! http_download "$sig_url" "$sig_file" || [ ! -s "$sig_file" ]; then
+		error "The release has no signature ($SIGNATURE_ASSET_NAME). Refusing to continue."
+		rm -f "$chk_file" "$sig_file"
+		exit 1
+	fi
+	for k in "$KEY_DIR"/*.pub; do
+		[ -f "$k" ] || continue
+		if "$USIGN" -V -q -m "$chk_file" -p "$k" -x "$sig_file" >/dev/null 2>&1; then
+			log "Signature OK (key ${k##*/})"
+			return 0
+		fi
+	done
+	error "Signature check FAILED: $SIGNATURE_ASSET_NAME does not match any key in $KEY_DIR. Refusing to continue."
+	rm -f "$chk_file" "$sig_file"
+	exit 1
+}
+
 cmd_download() {
 	check_board
 	check_memory
@@ -424,6 +467,8 @@ cmd_download() {
 
 	log "Downloading firmware image from $image_url..."
 	http_download "$image_url" "$img_file"
+
+	verify_signature "$json" "$chk_file"
 
 	log "Verifying SHA256 checksum..."
 	local expected_hash

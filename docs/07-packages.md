@@ -11,8 +11,9 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 | Tools | `screen`, `iperf3`, `htop`, `nano`, `tcpdump`, `iw` |
 | LuCI look | `luci-theme-footstrap` (default theme on a fresh install), `luci-mod-dashboard` |
 | Encrypted DNS | `https-dns-proxy`, `luci-app-https-dns-proxy` |
+| Ad blocking (off by default) | `adblock-fast`, `luci-app-adblock-fast` |
 
-Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home. Add them to the list, or install them with `apk` on the router, if you want them. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
+Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home (the lighter `adblock-fast` is in, switched off, see [Tweaks](06-tweaks.md#ad-blocking-optional)). Add them to the list, or install them with `apk` on the router, if you want them. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
 
 On an installed system the same set is installed with `apk add <package>`, but packages added that way are lost on the next firmware upgrade, which is the reason for building them in.
 

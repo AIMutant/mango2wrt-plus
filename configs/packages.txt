@@ -39,6 +39,10 @@ luci-mod-dashboard
 https-dns-proxy
 luci-app-https-dns-proxy
 
+# DNS ad blocking, off by default; switch with mg1300-adblock on (#36)
+adblock-fast
+luci-app-adblock-fast
+
 # Packet capture, small enough for every image (more in configs/packages-sniffer.txt)
 tcpdump
 usign                # verifies signed releases in gl-upgrade (#4)
@@ -48,3 +52,4 @@ iw                   # monitor interface for the capture page
 #   sqm-scripts luci-app-sqm kmod-sched-cake   bufferbloat control
 #   tailscale                                  needs a lot of RAM and flash
 #   adguardhome                                GL.iNet does not ship it on this model either
+#   (adblock-fast is in, but off by default and with two small lists only)

@@ -83,13 +83,28 @@ The tunnel is started only when the router has a working uplink: a default route
 
 Check what a backup would contain with `sysupgrade -l`, or create one with `sysupgrade -b /tmp/backup.tar.gz`.
 
+## Staying in sync with the original
+
+This repository started as a copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300). GitHub cannot import from that server (HTTP 403), so changes have to be merged by hand from a machine that can reach it:
+
+```sh
+git remote add upstream https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300.git
+git fetch upstream
+git switch -c sync/upstream origin/main
+git merge upstream/main        # resolve conflicts, usually in README.md and the workflows
+sh tests/run.sh
+git push origin sync/upstream  # open a pull request, merge when `test` is green
+```
+
+Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. Things worth looking at on every sync: new device-tree fixes and patches, a newer pinned OpenWrt tag in `build.sh`, and whether GL.iNet's own MG1300 support has been merged into OpenWrt, which could shrink this overlay to the extras (mt76 patch, OTA, packages).
+
 ## Tests
 
 ```sh
 sh tests/run.sh
 ```
 
-`tests/static.sh` checks shell syntax, executable bits, the package list and the keep list; `tests/switch.sh` runs the switch logic against stand-ins. The `test` workflow runs both on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
+`tests/static.sh` checks shell and JavaScript syntax, executable bits, pinned actions, the package list and the keep list; `tests/switch.sh` runs the switch logic against stand-ins; `tests/gl-upgrade.sh` covers the switched-off online upgrade. The `test` workflow runs both on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
 
 ## TX power
 
@@ -243,7 +258,7 @@ ssh root@192.168.1.1 sysupgrade -v /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-s
 
 ### In-Firmware OTA Upgrades (`gl-upgrade`)
 
-> **Needs a public repository.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in. For a private repository GitHub answers every such request with "404 Not Found", so `gl-upgrade check` fails with that message and the page shows an error; use [the manual update](#updating-an-installed-system) instead. The feature starts working without a change on the router once the repository is public, or when `RELEASES_API_URL` points at a public repository that carries the releases. Releases are checked against `sha256sums` only and are not signed yet ([#4](../../issues/4)).
+> **Needs a public repository, switched off by default.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in. For a private repository GitHub answers every such request with "404 Not Found". The image therefore ships with `ONLINE_UPGRADE="0"`: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. Use [the manual update](#updating-an-installed-system) instead. Once the repository is public, set `ONLINE_UPGRADE="1"` in `/etc/gl-upgrade.conf` (or ship it as `1`) and rebuild; `RELEASES_API_URL` can also point at a public repository that carries the releases. Releases are checked against `sha256sums` only and are not signed yet ([#4](../../issues/4)).
 
 Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 

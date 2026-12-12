@@ -4,6 +4,9 @@ name: Build
 # Pushes to main that touch the build inputs produce a workflow artifact.
 # A tag like v25.12.6-mg1300.1 builds against that OpenWrt release and
 # publishes a GitHub release with the images and their checksums.
+# A manual run with "release_tag" does the same without pushing a tag: it
+# checks the tag is new, builds main, publishes a draft, checks the assets
+# and publishes it, which creates the tag on the built commit.
 on:
   push:
     branches:
@@ -19,6 +22,17 @@ on:
     tags:
       - "v*-mg1300.*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish a release with this tag (vX.Y.Z-mg1300.N), run on main only. Empty: build only."
+        required: false
+        default: ""
+        type: string
+      prerelease:
+        description: "Mark the release as a pre-release"
+        required: false
+        default: true
+        type: boolean
 
 # One build at a time
 concurrency:
@@ -53,22 +67,47 @@ jobs:
 
       - name: Pick the OpenWrt release
         id: ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
         run: |
+          tag=""
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            if [[ ! "$GITHUB_REF_NAME" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-mg1300\.[0-9]+$ ]]; then
-              echo "Tag $GITHUB_REF_NAME is not in the form vX.Y.Z-mg1300.N" >&2
+            tag="$GITHUB_REF_NAME"
+          elif [ -n "$RELEASE_TAG_INPUT" ]; then
+            tag="$RELEASE_TAG_INPUT"
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::release_tag works on main only (this run is on $GITHUB_REF)" >&2
+              exit 1
+            fi
+          fi
+          if [ -n "$tag" ]; then
+            if [[ ! "$tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-mg1300\.[0-9]+$ ]]; then
+              echo "::error::Tag $tag is not in the form vX.Y.Z-mg1300.N" >&2
               exit 1
             fi
             echo "openwrt_ref=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
+            if [[ "$GITHUB_REF" == refs/heads/* ]]; then
+              # manual release: the tag must be new, fail before the long build
+              if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+                echo "::error::Tag $tag already exists" >&2
+                exit 1
+              fi
+              if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' | grep -qxF "$tag"; then
+                echo "::error::A release for $tag already exists" >&2
+                exit 1
+              fi
+            fi
           else
             echo "openwrt_ref=" >>"$GITHUB_OUTPUT"
           fi
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
 
       # /mnt is a separate, larger disk on GitHub runners
       - name: Build
         env:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
-          MG1300_VERSION: ${{ github.ref_name }}
+          MG1300_VERSION: ${{ steps.ref.outputs.tag || github.ref_name }}
         run: |
           sudo mkdir -p /mnt/openwrt-build
           sudo chown "$USER" /mnt/openwrt-build
@@ -87,13 +126,14 @@ jobs:
       - name: Sign the checksums
         env:
           USIGN_SECRET_KEY: ${{ secrets.USIGN_SECRET_KEY }}
+          RELEASE_TAG: ${{ steps.ref.outputs.tag }}
         run: |
           # bash runs with -e and pipefail: count with a glob, not with ls | wc
           shopt -s nullglob
           pubs=(rootfs/etc/gl-upgrade.d/*.pub)
           keys=${#pubs[@]}
           if [ -z "$USIGN_SECRET_KEY" ]; then
-            if [ "$keys" -gt 0 ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            if [ "$keys" -gt 0 ] && [ -n "$RELEASE_TAG" ]; then
               echo "::error::The image ships a signing key but USIGN_SECRET_KEY is not set"
               exit 1
             fi
@@ -124,15 +164,44 @@ jobs:
           name: openwrt-gl-mg1300
           path: out/
 
+      # Draft first, check the assets, then publish. A release that is already
+      # published is never replaced; a left-over draft of an earlier failed run is.
       - name: Publish the release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.ref.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+          TAG: ${{ steps.ref.outputs.tag }}
+          PRERELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease }}
         run: |
-          # Replace an existing release for this tag, keep the tag itself
-          gh release delete "$GITHUB_REF_NAME" --yes 2>/dev/null || true
-          gh release create "$GITHUB_REF_NAME" out/* \
-            --verify-tag \
-            --title "$GITHUB_REF_NAME" \
+          api="repos/$GITHUB_REPOSITORY/releases"
+          existing=$(gh api "$api" --paginate --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.id) \(.draft)\"")
+          while read -r id draft; do
+            [ -n "$id" ] || continue
+            if [ "$draft" != true ]; then
+              echo "::error::Release $TAG is already published and is not replaced" >&2
+              exit 1
+            fi
+            gh api -X DELETE "$api/$id"
+          done <<<"$existing"
+
+          flags=()
+          if [ "$GITHUB_REF" = "refs/tags/$TAG" ]; then
+            flags+=(--verify-tag)
+          else
+            flags+=(--target "$GITHUB_SHA")
+          fi
+          [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          gh release create "$TAG" out/* "${flags[@]}" --draft \
+            --title "$TAG" \
             --notes "Unofficial community build of OpenWrt $OPENWRT_REF for the GL.iNet GL-MG1300. Verify with sha256sums."
+
+          # every built file must be attached before the release goes public
+          want=$(cd out && ls | sort)
+          have=$(gh api "$api" --paginate --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .assets[].name" | sort)
+          if [ "$want" != "$have" ]; then
+            echo "::error::Release assets differ from the built files" >&2
+            printf 'built:\n%s\nattached:\n%s\n' "$want" "$have" >&2
+            exit 1
+          fi
+          gh release edit "$TAG" --draft=false

@@ -35,6 +35,9 @@ PATH=$T/bin:$PATH
 S() { sh "$BIN" "$@"; }
 
 o=$(S status);  has "$o" '"running":false' "idle status"
+for c in status ifaces list; do
+	S $c | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "$c answers valid JSON" || fail "$c answers valid JSON"
+done
 o=$(S ifaces);  has "$o" '"br-lan"' "interfaces listed"; hasnt "$o" '"lo"' "lo is hidden"; has "$o" '"iw":true' "iw detected"
 
 # input checks
@@ -81,10 +84,19 @@ S start br-lan "$T/tmpcap" 10 4 0 >/dev/null
 o=$(S delete "$T/tmpcap" cap-1.pcap1); has "$o" 'stop the capture first' "no delete in the running directory"
 S stop >/dev/null
 
+# links below /mnt must not lead outside
+mkdir -p "$T/outside"; echo x > "$T/outside/victim.pcap"; ln -s "$T/outside" "$T/mnt/evil"
+o=$(S delete "$T/mnt/evil" victim.pcap); has "$o" 'bad directory' "delete: link out of /mnt refused"
+[ -f "$T/outside/victim.pcap" ] && ok "file outside kept" || fail "file outside kept"
+o=$(S start br-lan "$T/mnt/evil" 10 4 0); has "$o" 'directory must be' "start: link out of /mnt refused"
+o=$(S list); hasnt "$o" 'victim.pcap' "list: link out of /mnt skipped"
+rm "$T/mnt/evil"
+
 # monitor
 o=$(S monitor-add 'phy0;x' 6); has "$o" 'bad phy' "bad phy name"
 o=$(S monitor-add phy0 x);     has "$o" 'bad channel' "bad channel"
-o=$(S monitor-add phy0 6);     has "$o" '"iface":"mon0"' "mon0 is created"; has "$(cat "$T/args.iw")" 'interface add mon0 type monitor' "iw is called"
+printf '#!/bin/sh\necho "iw $*" >> "$FAKE_ARGS.iw"; echo noise from iw\n' > "$T/bin/iw"
+o=$(S monitor-add phy0 6);     has "$o" '"iface":"mon0"' "mon0 is created"; printf '%s' "$o" | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "monitor-add answers clean JSON" || fail "monitor-add answers clean JSON"; has "$(cat "$T/args.iw")" 'interface add mon0 type monitor' "iw is called"
 mkdir -p "$T/net/mon0"
 o=$(S monitor-add phy0 6);     has "$o" 'mon0 exists' "no second mon0"
 o=$(S monitor-del);            has "$o" '"ok":true' "mon0 is removed"

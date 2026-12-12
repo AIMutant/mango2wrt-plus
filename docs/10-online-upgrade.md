@@ -1,6 +1,6 @@
 # In-Firmware OTA Upgrades (`gl-upgrade`)
 
-> **Needs a public repository, switched off by default.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in. For a private repository GitHub answers every such request with "404 Not Found". The image therefore ships with `ONLINE_UPGRADE="0"`: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. Use [the manual update](03-flash.md#updating-an-installed-system) instead. Once the repository is public, set `ONLINE_UPGRADE="1"` in `/etc/gl-upgrade.conf` (or ship it as `1`) and rebuild; `RELEASES_API_URL` can also point at a public repository that carries the releases. Releases are checked against `sha256sums` only and are not signed yet ([#4](../../../issues/4)).
+> **Needs a public repository, switched off by default.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in. For a private repository GitHub answers every such request with "404 Not Found". The image therefore ships with `ONLINE_UPGRADE="0"`: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. Use [the manual update](03-flash.md#updating-an-installed-system) instead. Once the repository is public, set `ONLINE_UPGRADE="1"` in `/etc/gl-upgrade.conf` (or ship it as `1`) and rebuild; `RELEASES_API_URL` can also point at a public repository that carries the releases. Releases can be signed, see [Signed releases](#signed-releases).
 
 Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 
@@ -25,6 +25,7 @@ gl-upgrade download
 - Verifies board identity matches `glinet,gl-mg1300` before writing to flash.
 - Checks that `/tmp` has at least 25 MB free RAM.
 - Verifies image SHA256 integrity against `sha256sums`.
+- If a public key lies in `/etc/gl-upgrade.d/`, checks `sha256sums.sig` against it first and refuses to continue without a valid signature.
 - Validates the image using `sysupgrade -T` prior to flashing.
 
 # LuCI Web Interface Upgrade
@@ -36,3 +37,36 @@ Firmware images include a native LuCI web application for browser-based OTA upda
   - **[ Check for Updates ]**: Queries the releases API from `RELEASES_API_URL` via RPCD (`/usr/libexec/rpcd/gl-upgrade`); works only for a public repository, see above.
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
 - **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
+
+## Signed releases
+
+`sha256sums` alone only catches broken downloads: it comes from the same release as the image. With a signature, a changed release or a taken-over GitHub account cannot get an image onto the router ([#4](../../../issues/4)).
+
+How it works: the build signs `sha256sums` with `usign` (`sha256sums.sig`, attached to the release). `gl-upgrade` downloads the signature and checks it with every `*.pub` in `/etc/gl-upgrade.d/`.
+
+| Image has a key in `/etc/gl-upgrade.d/` | Release has a valid `sha256sums.sig` | Result |
+|---|---|---|
+| no | any | warning, checksum check only (as before) |
+| yes | yes | flashed after the checksum check |
+| yes | no or wrong key | refused, nothing is flashed |
+
+### Setting it up (owner, once)
+
+1. Make a key pair on your own computer or an OpenWrt router (`usign` is in the image); never on a shared machine:
+   ```sh
+   usign -G -s mg1300.sec -p mg1300.pub -c "mg1300 release key"
+   ```
+2. Keep `mg1300.sec` offline as a backup (password manager, USB stick). Whoever has it can sign images for every router with the key.
+3. Repository ➔ Settings ➔ Secrets and variables ➔ Actions ➔ **New repository secret**: name `USIGN_SECRET_KEY`, value the whole content of `mg1300.sec`. Do not post it anywhere else.
+4. Commit only the public key: `rootfs/etc/gl-upgrade.d/mg1300.pub`.
+5. Tag a release. The build signs and checks the signature against the committed key; a tag build fails if the key is committed but the secret is missing.
+
+Routers get the key with the next image. An image without the key still updates unsigned (with a warning), so the first signed release has to be installed once by hand or through the online upgrade from an unsigned image.
+
+### Changing the key
+
+1. Make a new pair, add the new `*.pub` next to the old one, set the secret to the new private key, release. Routers accept both keys.
+2. In a later release remove the old `*.pub`.
+
+If the private key is lost or leaked: remove its `*.pub`, add a new key, release, and tell users to install that release by hand (a router only trusts the keys it already has).
+

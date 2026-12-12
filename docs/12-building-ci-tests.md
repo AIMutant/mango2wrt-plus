@@ -1,0 +1,101 @@
+# Building, CI, tests and staying in sync
+
+## Building
+
+The OpenWrt build system needs Linux on a case-sensitive filesystem, so on macOS it runs in Docker with the build tree in a named volume:
+
+```sh
+docker build -t openwrt-builder docker/
+docker run --rm -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
+```
+
+The first build compiles the whole toolchain and takes a while; later builds reuse it from the volume. Images land in `/build/openwrt/bin/targets/ramips/mt7621/` inside the volume.
+
+On a Linux host with the OpenWrt build prerequisites installed (see the package list in `.github/workflows/build.yml`), `build.sh` also runs directly, as a normal user:
+
+```sh
+./build.sh -j"$(nproc)"
+```
+
+
+## CI & Releases (GitHub Actions)
+
+GitHub Actions builds the images on GitHub-hosted runners (`.github/workflows/build.yml`), so no own build server is needed:
+
+- **Push to `main`** that touches `build.sh`, `files/`, `rootfs/`, `patches/`, `package/` or the workflow builds the image and keeps it as a workflow artifact (`openwrt-gl-mg1300`), downloadable from the run page for 90 days.
+- **Manual build:** **Actions ➔ Build ➔ Run workflow** builds the selected branch the same way.
+- **Tag build:** a tag like `v25.12.6-mg1300.2` builds against upstream OpenWrt `v25.12.6` (the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade and initramfs images and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release.
+
+  ```sh
+  git tag v25.12.6-mg1300.2
+  git push origin v25.12.6-mg1300.2
+  ```
+
+- **Upstream watcher:** `.github/workflows/watch-upstream.yml` runs nightly at 03:00 UTC (or manually, optionally with a specific tag). When upstream OpenWrt has a new stable `v25.x.y` tag without a matching `-mg1300.N` tag here, it creates `v25.x.y-mg1300.1` on `main` and starts the build for it.
+
+How the runner is set up:
+
+- `ubuntu-24.04` with the build dependencies installed through `apt`; no builder container. `build.sh` runs as the runner user, since OpenWrt refuses to build as root.
+- The build tree lives on `/mnt`, the larger second disk of hosted runners, and some preinstalled SDKs are removed first to free space.
+- There is no persistent toolchain cache, so every run compiles the toolchain from scratch. Expect a few hours per build; the job timeout is 6 hours.
+- Builds run one at a time (`concurrency`), and the workflows only need the built-in `GITHUB_TOKEN` (`contents: write`, plus `actions: write` for the watcher).
+
+### This repository is private
+
+The repository is kept private, which has consequences worth knowing:
+
+- **Downloads need a GitHub login.** Workflow artifacts and release assets can only be fetched by signed-in users with access to the repository (browser or `gh`), not by the router.
+- **Build minutes count against the account.** Hosted runners are free for public repositories, but private repositories use the account's included Actions minutes (2,000 per month on the Free plan, Linux runners count once; check your plan). A full build from scratch takes a few hours, so only a handful fit into a month. Prefer tag builds over builds for every push, and avoid re-running failed builds blindly.
+- **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
+- **Online upgrade from the router does not work**, see [Updating an installed system](03-flash.md#updating-an-installed-system).
+
+The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
+
+### Staying in sync with the original repository
+
+GitHub cannot import from the original Gitea server (it answers HTTP 403), so pull its changes from a machine that can reach it:
+
+```sh
+git remote add upstream https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300.git
+git fetch upstream
+git merge upstream/main
+git push origin main
+```
+
+
+## Tests
+
+```sh
+sh tests/run.sh
+```
+
+`tests/static.sh` checks shell and JavaScript syntax, executable bits, pinned actions, the package list and the keep list; `tests/switch.sh` runs the switch logic against stand-ins; `tests/gl-upgrade.sh` covers the switched-off online upgrade. The `test` workflow runs both on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
+
+
+## Staying in sync with the original
+
+This repository started as a copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300). GitHub cannot import from that server (HTTP 403), so changes have to be merged by hand from a machine that can reach it:
+
+```sh
+git remote add upstream https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300.git
+git fetch upstream
+git switch -c sync/upstream origin/main
+git merge upstream/main        # resolve conflicts, usually in README.md and the workflows
+sh tests/run.sh
+git push origin sync/upstream  # open a pull request, merge when `test` is green
+```
+
+Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. Things worth looking at on every sync: new device-tree fixes and patches, a newer pinned OpenWrt tag in `build.sh`, and whether GL.iNet's own MG1300 support has been merged into OpenWrt, which could shrink this overlay to the extras (mt76 patch, OTA, packages).
+
+## Wiki
+
+The pages in `docs/` are the source. A GitHub wiki is a separate git repository (`<repo>.wiki.git`), and wikis of private repositories need a paid GitHub plan, so the wiki is a copy that is made on demand:
+
+```sh
+git clone https://github.com/AIMutant/mg1300_vanilla-openwrt.wiki.git /tmp/wiki   # after enabling the wiki and creating its first page in the web UI
+python3 scripts/docs-to-wiki.py /tmp/wiki
+cd /tmp/wiki && git add -A && git commit -m "Sync from docs/" && git push
+```
+
+`scripts/docs-to-wiki.py` renames `docs/README.md` to `Home`, writes a `_Sidebar.md`, turns links between pages into wiki links and links to files, the README and issues into absolute GitHub URLs. Edit `docs/`, not the wiki; the next sync overwrites it.
+

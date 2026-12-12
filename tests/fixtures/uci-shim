@@ -1,0 +1,10 @@
+#!/bin/sh
+# Minimal 'uci' for tests: reads "key=value" lines from $UCI_DB.
+# Supports: [-q] get KEY, [-q] show CONFIG
+[ "$1" = -q ] && shift
+case $1 in
+get) awk -v k="$2" 'index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$UCI_DB" ;;
+show) awk -v k="$2." 'index($0, k) == 1' "$UCI_DB" | sed "s/=\(.*\)/='\1'/;s/='\(peers\|host\)'$/=\1/" ;;
+*) exit 1 ;;
+esac
+exit 0

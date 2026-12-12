@@ -1,0 +1,4 @@
+wireless.radio0.band=2g
+wireless.radio1.band=5g
+wireless.default_radio0=wifi-iface
+wireless.default_radio1=wifi-iface

@@ -1,0 +1,46 @@
+# 5. FAQ and troubleshooting
+
+**What are the addresses and passwords after the first flash?**
+`192.168.1.1`, user `root`, no password. Set one at once (**System ➔ Administration** or `passwd`). GL's `192.168.8.1` and its admin password are gone.
+
+**I cannot reach 192.168.1.1.**
+Use a LAN port, not WAN. Set your computer to DHCP or to a fixed `192.168.1.2/24`, turn Wi-Fi off on the computer, and wait five minutes after flashing. If nothing helps: [failsafe or U-Boot recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery).
+
+**No Wi-Fi network is visible.**
+Enable the radios under **Network ➔ Wireless** and set a name and a password.
+
+**Can I use GL's admin interface on OpenWrt?**
+No. It is GL's own product, tied to closed components of their firmware (login service, RPC modules, the cloud client) and built for OpenWrt 22.03. It cannot simply be copied to a newer release, and nothing in the firmware gives a license to copy and redistribute it. LuCI is the interface here; Travelmate, WireGuard and tethering are covered in [tweaks](06-tweaks.md).
+
+**Can I restore the settings backup from GL's firmware?**
+No, never. It would break the OpenWrt configuration. Set things up again; the WireGuard keys and peers you can enter by hand in LuCI.
+
+**Is it safe against the GL.iNet vulnerabilities (GoodCloud and so on)?**
+GL's cloud client and its services are not part of this image. That is a property of the design, not a guarantee: the image is built from OpenWrt 25.12 sources and nothing here has had a security audit. Keep the system updated, set a root password, do not expose SSH/LuCI to the internet.
+
+**The online upgrade page says it is switched off.**
+It needs a releases URL that works without login, i.e. a public repository. Update by hand: [3. Flash](03-flash.md#updating-an-installed-system).
+
+**After an update my packages are gone.**
+Packages installed with `apk` after the build are not kept. Put them into `configs/packages.txt` and rebuild, or install them again. Configuration files and `/root` are kept, see the keep list.
+
+**The slide switch does nothing.**
+Check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist (**Network ➔ Interfaces**, protocol WireGuard VPN, name `wg0`), or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. Both are [still being verified](../../../issues/6).
+
+**The tunnel does not start although the switch is on.**
+The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first. `mg1300-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.
+
+**Travelmate and the switch both control the tunnel.**
+Let only the switch do it: leave Travelmate's VPN option off.
+
+**Can I get 25 dBm like GL's firmware?**
+Opt-in, see [TX power](09-tx-power.md). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
+
+**How do I see which version is installed?**
+`cat /etc/mg1300_version` (release tag or commit), `cat /etc/openwrt_release`.
+
+**The router is bricked / does not boot.**
+[U-Boot web recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) does not depend on the installed firmware. The boot loader and the `factory` data are never written by the OpenWrt image; they are in your [backup](01-backup.md).
+
+**Where do I report problems?**
+[Issues](../../../issues). Include the output of `mg1300-selftest`, `cat /etc/mg1300_version` and the relevant `logread` lines.

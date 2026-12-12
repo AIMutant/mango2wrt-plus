@@ -9,3 +9,4 @@
 /etc/screenrc
 /etc/profile.d/
 /etc/init.d/custom
+/etc/modules.d/mt7615e

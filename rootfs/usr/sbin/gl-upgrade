@@ -1,7 +1,8 @@
 #!/bin/sh
 #
 # gl-upgrade - OTA firmware upgrade tool for GL.iNet GL-MG1300
-# Fetches builds and release assets from Gitea (git.agrajag.cloud)
+# Fetches release assets from the GitHub releases of this repository
+# (any Gitea/Forgejo-compatible releases API works too, see RELEASES_API_URL)
 #
 set -eu
 
@@ -9,7 +10,9 @@ CONF_FILE="/etc/gl-upgrade.conf"
 [ -f "$CONF_FILE" ] && . "$CONF_FILE"
 
 # Defaults
-GITEA_API_URL="${GITEA_API_URL:-https://git.agrajag.cloud/api/v1/repos/Agrajag.cloud/openwrt-gl-mg1300}"
+# GITEA_API_URL is the old name of RELEASES_API_URL and is still honored
+RELEASES_API_URL="${RELEASES_API_URL:-${GITEA_API_URL:-https://api.github.com/repos/AIMutant/mg1300_vanilla-openwrt}}"
+RELEASES_API_URL="${RELEASES_API_URL%/}"
 EXPECTED_BOARD="${EXPECTED_BOARD:-glinet,gl-mg1300}"
 IMAGE_ASSET_NAME="${IMAGE_ASSET_NAME:-openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin}"
 CHECKSUM_ASSET_NAME="${CHECKSUM_ASSET_NAME:-sha256sums}"
@@ -52,7 +55,7 @@ Options:
   -f, --force  Bypass board identity check and version comparison
   -k, --insecure Allow insecure SSL connections (skip certificate check)
   --tag <tag>  Target a specific release tag instead of latest
-  --url <url>  Override Gitea repository API URL
+  --url <url>  Override the releases API URL (e.g. https://api.github.com/repos/<owner>/<repo>)
   --json       Output result as JSON (for LuCI and automation)
   -h, --help   Show this help message
 EOF
@@ -89,7 +92,7 @@ while [ $# -gt 0 ]; do
 			;;
 		--url)
 			[ $# -ge 2 ] || { error "Missing argument for --url"; exit 1; }
-			GITEA_API_URL="$2"
+			RELEASES_API_URL="${2%/}"
 			shift 2
 			;;
 		--json)
@@ -154,17 +157,22 @@ http_get() {
 		local curl_opts="-fsSL --connect-timeout 10"
 		[ "$INSECURE" -eq 1 ] && curl_opts="$curl_opts -k"
 		local out=""
-		if out=$(curl $curl_opts "$url" 2>&1); then
+		local code=0
+		out=$(curl $curl_opts "$url" 2>&1) || code=$?
+		if [ "$code" -eq 0 ]; then
 			printf '%s' "$out"
 			return 0
 		fi
-		local code=$?
 		if [ "$code" -eq 60 ] && [ "$INSECURE" -eq 0 ]; then
 			error "SSL certificate check failed for '$url'. Ensure system clock is synced via NTP, or pass -k / --insecure."
 		elif echo "$out" | grep -qi "Could not resolve host"; then
 			local host
 			host=$(echo "$url" | awk -F/ '{print $3}')
-			error "DNS resolution failed for '$host'. Check gateway/DNS settings (or DNS Rebind Protection if self-hosted on a private IP)."
+			error "DNS resolution failed for '$host'. Check gateway/DNS settings."
+		elif echo "$out" | grep -q "error: 403"; then
+			error "The server refused the request (HTTP 403). GitHub limits unauthenticated API requests per IP address, try again later."
+		elif echo "$out" | grep -q "error: 404"; then
+			error "Not found (HTTP 404). Check the repository URL and that a release has been published."
 		else
 			error "HTTP GET failed: $out"
 		fi
@@ -230,6 +238,19 @@ parse_json_field() {
 	fi
 }
 
+# Web address of the repository, derived from the releases API URL
+repo_web_base() {
+	case "$RELEASES_API_URL" in
+		https://api.github.com/repos/*)
+			printf 'https://github.com/%s' "${RELEASES_API_URL#https://api.github.com/repos/}"
+			;;
+		*)
+			# Gitea/Forgejo: https://host/api/v1/repos/<owner>/<repo>
+			printf '%s' "$RELEASES_API_URL" | sed -E 's|/api/v1/repos/|/|'
+			;;
+	esac
+}
+
 parse_asset_url() {
 	local json="$1"
 	local asset_name="$2"
@@ -239,14 +260,12 @@ parse_asset_url() {
 	elif command -v jq >/dev/null 2>&1; then
 		url=$(echo "$json" | jq -r --arg name "$asset_name" '(.assets[]? | select(.name == $name) | .browser_download_url) // empty' 2>/dev/null || true)
 	fi
-	# Fallback to standard Gitea asset download URL path if not parsed
+	# Fall back to the standard asset download URL if the JSON did not give one
 	if [ -z "$url" ] || [ "$url" = "null" ]; then
 		local tag
 		tag=$(parse_json_field "$json" "tag_name")
 		if [ -n "$tag" ]; then
-			local repo_base
-			repo_base=$(echo "$GITEA_API_URL" | sed -E 's|/api/v1/repos/|/|')
-			url="${repo_base}/releases/download/${tag}/${asset_name}"
+			url="$(repo_web_base)/releases/download/${tag}/${asset_name}"
 		fi
 	fi
 	printf '%s' "$url"
@@ -281,15 +300,15 @@ version_compare() {
 fetch_release_json() {
 	local api_endpoint
 	if [ -n "$TARGET_TAG" ]; then
-		api_endpoint="${GITEA_API_URL}/releases/tags/${TARGET_TAG}"
+		api_endpoint="${RELEASES_API_URL}/releases/tags/${TARGET_TAG}"
 	else
-		api_endpoint="${GITEA_API_URL}/releases/latest"
+		api_endpoint="${RELEASES_API_URL}/releases/latest"
 	fi
 
 	log "Querying release information from ${api_endpoint}..."
 	local json
 	if ! json=$(http_get "$api_endpoint"); then
-		error "Failed to retrieve release information from Gitea."
+		error "Failed to retrieve release information from ${RELEASES_API_URL}."
 		error "Check network connectivity and repository URL."
 		exit 1
 	fi

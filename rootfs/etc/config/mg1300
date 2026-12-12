@@ -17,6 +17,9 @@ config switch 'switch'
 	# Level shown by /sys/kernel/debug/gpio for the "on" position, used at boot
 	# when no button event has happened yet. hi | lo | auto (auto: hi). Verify with mg1300-hwtest.
 	option boot_level 'auto'
+	# 1: with the switch off, Travelmate's VPN settings for this interface apply
+	# (the switch stays master while it is on). 0: off always stops the tunnel.
+	option travelmate_when_off '1'
 
 config usb 'usb'
 	# Log changes of the usb-control GPIO (GPIO 15), see mg1300-hwtest

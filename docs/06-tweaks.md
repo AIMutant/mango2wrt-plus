@@ -16,7 +16,7 @@ Travelmate connects the router to a Wi-Fi network as an uplink, remembers severa
 1. **Services ➔ Travelmate**, **Wireless Stations**: scan, choose the hotel network, add it as an uplink (enter the password if it has one).
 2. Enable Travelmate. Your devices stay connected to the router's own Wi-Fi.
 3. Captive portals: Travelmate detects the redirect. Open any plain `http://` page from a connected device to reach the login page. With the tunnel on the switch, log in first; the tunnel starts after the uplink works.
-4. Leave Travelmate's VPN option off if the slide switch controls WireGuard.
+4. The slide switch is the master for the tunnel: on = tunnel on. With the switch off, Travelmate's own VPN settings for the same interface apply. Leave Travelmate's VPN option off if the switch alone should decide ([details](08-slide-switch.md)).
 
 Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The two bands are separate radios, so you can use one band for the uplink and keep the other one for your devices.
 
@@ -58,7 +58,7 @@ Footstrap is the default theme on a fresh install. Switch with **System ➔ Syst
 
 ## Packet capture
 
-`tcpdump` is installed. On the router, `tcpdump -i br-lan -w /tmp/x.pcap` records what your clients send; from your computer, `ssh root@192.168.1.1 tcpdump -i br-lan -U -w - | wireshark -k -i -` shows it live. More tools: [`configs/packages-sniffer.txt`](07-packages.md#optional-capture-and-analysis-set). Capture only on networks and devices you own or may test.
+`tcpdump` is installed. On the router, `tcpdump -i br-lan -w /tmp/x.pcap` records what your clients send; from your computer, `ssh root@192.168.1.1 tcpdump -i br-lan -U -w - | wireshark -k -i -` shows it live. More: [chapter 14](14-sniffing.md). Capture only on networks and devices you own or may test.
 
 ## Moving your old settings
 

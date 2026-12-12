@@ -17,7 +17,7 @@ cat > "$T/bin/uci" <<'X'
 #!/bin/sh
 [ "$1" = "-q" ] && shift
 case "$1" in
- get) v=$(grep -m1 "^$2=" "$UCIDB" | cut -d= -f2-); [ -n "$v" ] && echo "$v" || exit 1 ;;
+ get) v=$(awk -v k="$2" 'index($0, k "=") == 1 { print substr($0, length(k) + 2); exit }' "$UCIDB"); [ -n "$v" ] && echo "$v" || exit 1 ;;
  set) k=${2%%=*}; v=${2#*=}; grep -v "^$k=" "$UCIDB" > "$UCIDB.n"; echo "$k=$v" >> "$UCIDB.n"; mv "$UCIDB.n" "$UCIDB"; echo "set $2" >> "$CALLS" ;;
  commit) echo "commit $2" >> "$CALLS" ;;
 esac
@@ -114,5 +114,33 @@ printf 'mg1300.switch.boot_level=lo\n' > "$T/uci.db"
 check "boot_level=lo: lo = on" test "$(fn position_from_gpio)" = on
 rm -f "$T/gpio"
 check "no debugfs: empty" test -z "$(fn position_from_gpio)"
+
+# 13 Travelmate and the switch (switch is master)
+tm_base() { printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg0\nmg1300.switch.settle=0\nnetwork.wg0.proto=wireguard\n' > "$T/uci.db"; }
+tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.@uplink[0]=uplink\ntravelmate.@uplink[0].vpn=1\ntravelmate.@uplink[0].vpniface=wg0\n' >> "$T/uci.db"
+touch "$T/wg_up"; echo on > "$T/state/position"; sh "$SCRIPT" event released
+check "travelmate manages wg0 (uplink vpn=1)" fn "travelmate_manages wg0"
+check "switch off + travelmate vpn: tunnel stays up" notcalled "ifdown wg0"
+check "status mentions travelmate" sh -c "sh '$SCRIPT' status | grep -q 'travelmate:  manages wg0'"
+
+tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=wg0\n' >> "$T/uci.db"
+check "travelmate manages wg0 (default interface)" fn "travelmate_manages wg0"
+
+tm_base; printf 'travelmate.global.trm_vpn=0\ntravelmate.@uplink[0]=uplink\ntravelmate.@uplink[0].vpn=1\ntravelmate.@uplink[0].vpniface=wg0\n' >> "$T/uci.db"
+touch "$T/wg_up"; reset; sh "$SCRIPT" event released
+check "travelmate vpn globally off: switch off stops tunnel" called "ifdown wg0"
+
+tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.@uplink[0]=uplink\ntravelmate.@uplink[0].vpn=1\ntravelmate.@uplink[0].vpniface=wg1\n' >> "$T/uci.db"
+touch "$T/wg_up"; reset; sh "$SCRIPT" event released
+check "travelmate manages another interface: tunnel stops" called "ifdown wg0"
+
+tm_base; printf 'mg1300.switch.travelmate_when_off=0\ntravelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=wg0\n' >> "$T/uci.db"
+touch "$T/wg_up"; reset; sh "$SCRIPT" event released
+check "travelmate_when_off=0: tunnel stops" called "ifdown wg0"
+
+# switch on wins: Travelmate took the tunnel down, the switch brings it back
+tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=wg0\n' >> "$T/uci.db"
+rm -f "$T/wg_up"; touch "$T/uplink" "$T/online"; reset; sh "$SCRIPT" event pressed; fn reconcile
+check "switch on + travelmate took tunnel down: switch restarts it" called "ifup wg0"
 
 exit $FAIL

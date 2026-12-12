@@ -26,6 +26,17 @@ The flash is where it differs. The Beryl boots from 32 MB of SPI-NOR, while the 
 
 Every partition on the NOR is marked read-only in the device tree. The image only ever writes to the UBI device, so U-Boot and the factory data stay untouched.
 
+## Related devices and links
+
+| Device | Link | How it relates |
+|---|---|---|
+| **Mango 2 (GL-MG1300)**, this board | [GL.iNet product page](https://www.gl-inet.com/products/gl-mg1300), [GL.iNet user guide](https://docs.gl-inet.com/router/en/4/user_guide/gl-mg1300/) | I found no page for it in the OpenWrt Table of Hardware yet; this repository carries the device support. |
+| **Beryl (GL-MT1300)** | [OpenWrt Table of Hardware: GL-MT1300 v1](https://openwrt.org/toh/gl.inet/gl-mt1300_v1) | Same MT7621A SoC and MT7615 radio, officially supported by OpenWrt. The Mango 2's factory data layout follows it; the flash differs (Beryl: 32 MB NOR, Mango 2: 2 MB NOR plus 128 MB NAND). |
+| **Mango (GL-MT300N-V2)** | [OpenWrt Table of Hardware: GL-MT300N V2](https://openwrt.org/toh/gl.inet/gl-mt300n_v2) | The older Mango that the Mango 2 replaces. Different hardware (MT7628, 2.4 GHz only, 100 Mbit/s Ethernet), so its images do not fit. |
+| **Beryl AX (GL-MT3000)** | [OpenWrt Table of Hardware: GL-MT3000](https://openwrt.org/toh/gl.inet/gl-mt3000) | A different platform (MT7981B), mentioned because it is the usual example of running vanilla OpenWrt on a GL.iNet travel router. |
+
+Do not flash images of these devices on the Mango 2.
+
 ## Layout
 
 `build.sh` clones OpenWrt (into `openwrt/`, or `OPENWRT_DIR` when set), checks out the pinned tag (`v25.12.6` by default, override with `OPENWRT_REF`), copies `files/*.dts` into the ramips target, applies `patches/*.patch` in order and builds the `glinet_gl-mg1300` image with LuCI and full `wpad-mbedtls` (802.11k/v/r). Every run resets the tree to the tag first, so a patch that stops applying after a version bump fails loudly instead of half applying.

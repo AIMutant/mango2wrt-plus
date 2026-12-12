@@ -1,0 +1,68 @@
+# 6. Tweaks
+
+Names of menu items follow LuCI in OpenWrt 25.12 and can differ slightly between versions.
+
+## First things after the flash
+
+- Set a root password (**System ➔ Administration**) and add your SSH public key there; afterwards you can switch off password login for SSH.
+- Set the time zone and host name under **System ➔ System**.
+- Set the Wi-Fi name and password under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
+- Make a settings backup: `sysupgrade -b /tmp/backup.tar.gz`, copy it off the router.
+
+## Travelmate: hotel and airport Wi-Fi
+
+Travelmate connects the router to a Wi-Fi network as an uplink, remembers several of them, picks the best, reconnects and detects captive portals.
+
+1. **Services ➔ Travelmate**, **Wireless Stations**: scan, choose the hotel network, add it as an uplink (enter the password if it has one).
+2. Enable Travelmate. Your devices stay connected to the router's own Wi-Fi.
+3. Captive portals: Travelmate detects the redirect. Open any plain `http://` page from a connected device to reach the login page. With the tunnel on the switch, log in first; the tunnel starts after the uplink works.
+4. Leave Travelmate's VPN option off if the slide switch controls WireGuard.
+
+Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The two bands are separate radios, so you can use one band for the uplink and keep the other one for your devices.
+
+## Slide switch and WireGuard
+
+1. Create the interface: **Network ➔ Interfaces ➔ Add new interface**, name `wg0`, protocol **WireGuard VPN**. Enter your private key, the peer's public key, endpoint, and the allowed IPs (`0.0.0.0/0` and `::/0` for all traffic, with **Route Allowed IPs** on). Put it in the `wan` firewall zone, or in a zone of its own with masquerading.
+2. Leave the default of the switch: it controls `wg0` ([`/etc/config/mg1300`](../rootfs/etc/config/mg1300)).
+3. The switch daemon sets `auto 0` on `wg0` so that netifd does not start the tunnel before there is an uplink.
+
+Behaviour: switch on starts the tunnel once an uplink works, switch off stops it at once, the white LED shows the tunnel state.
+
+| Option in `/etc/config/mg1300` | What it does |
+|---|---|
+| `action` | `wireguard` or `none` |
+| `interface` | interface to control, `wg0` |
+| `invert` | `1` swaps the two positions |
+| `probe_host`, `settle` | host to ping before starting, seconds to wait afterwards |
+| `boot_level` | `hi` or `lo`: level in debugfs for "on", used at boot |
+| `disable_auto` | `1` lets the daemon set `auto 0` on the interface |
+
+Change a value with `uci set mg1300.switch.invert=1; uci commit mg1300; /etc/init.d/mg1300-switch restart`. The defaults are not yet confirmed on hardware, see [4.2](04-test.md#42-hardware-checks-switch-reset-button-leds-gpio-15).
+
+## USB tethering
+
+- **Android:** switch on USB tethering on the phone and connect it. The image has a DHCP interface `tether_usb` on `usb0` in the `wan` zone with a higher metric than the wired WAN, so Ethernet wins when both are connected.
+- **iPhone:** unlock it, tap *Trust*, run `idevicepair pair`. `usbmuxd` starts by itself. The network device has another name than `usb0`: look at `ip -br link`, then add a DHCP interface for it in the `wan` zone. Not verified on hardware.
+
+## Fallback order: wired, tethering, Wi-Fi
+
+Interfaces with a lower metric win. The image sets wired WAN first and tethering second (`metric 20`); give the Travelmate uplink a higher metric (**Network ➔ Interfaces ➔ the interface ➔ Advanced settings ➔ Use gateway metric**) so that it is used last. Use **Network ➔ Interfaces** to check which route is active (`ip route`).
+
+## More range: TX power
+
+See [TX power](../README.md#tx-power). It is opt-in and the regulatory limit of your country still applies.
+
+## Files and sessions that survive updates
+
+- Put your own scripts into `/root/`. They are kept across updates.
+- `screen` is installed: `screen -S work` starts a session, `Ctrl-a d` detaches, `screen -r work` returns; it survives a dropped SSH connection but not a reboot.
+- Additional files to keep: add one path per line to `/etc/sysupgrade.conf`.
+- `iperf3` and `htop` are installed for measurements.
+
+## Packages that are not in the image
+
+`apk update && apk add <package>` works while you have an uplink. Such packages are lost on the next firmware update; for permanent ones add the name to `configs/packages.txt` and build again. Left out on purpose because of the 128 MB RAM: SQM/CAKE, Tailscale, AdGuard Home.
+
+## Updating
+
+See [3. Flash](03-flash.md#updating-an-installed-system). Run [`mg1300-selftest`](04-test.md#41-self-test-one-command) afterwards.

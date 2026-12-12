@@ -11,7 +11,7 @@ for f in $(grep -rIl '^#!/bin/sh' "$ROOT/rootfs" "$ROOT/build.sh" "$ROOT/tests" 
 done
 
 # scripts called by the system must be executable
-for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/gl-upgrade rootfs/usr/sbin/mg1300-hwtest rootfs/etc/init.d/mg1300-switch \
+for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-selftest rootfs/usr/sbin/gl-upgrade rootfs/usr/sbin/mg1300-hwtest rootfs/etc/init.d/mg1300-switch \
          rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
          rootfs/etc/uci-defaults/50-mg1300-switch; do
 	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
@@ -27,6 +27,13 @@ if command -v node >/dev/null 2>&1; then
 	done
 else
 	echo "skip js syntax (node not installed)"
+fi
+
+# links and anchors in README.md and docs/
+if command -v python3 >/dev/null 2>&1; then
+	python3 "$ROOT/tests/links.py" && ok "markdown links" || fail "markdown links"
+else
+	echo "skip markdown links (python3 not installed)"
 fi
 
 # package list: every line is a name, '-name' or comment; the packages we depend on are in it

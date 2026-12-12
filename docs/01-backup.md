@@ -46,7 +46,7 @@ The OpenWrt image only writes to `ubi`; it never touches the NOR. The `factory` 
 
 5. Keep GL's own firmware image for the way back. Download your model's file from [dl.gl-inet.com](https://dl.gl-inet.com/router/mg1300/stable) and keep it next to the dumps.
 
-6. Optional: GL's own settings backup (**System ➔ Backup**). It is only good for GL's firmware. **Do not restore it onto OpenWrt.**
+6. Optional: GL's own settings backup (**System ➔ Backup**). It is only good for GL's firmware. **Do not restore it onto OpenWrt.** To reuse Wi-Fi names, WireGuard profiles and the like, export them with [`mg1300-config-export`](13-config-migration.md) instead.
 
 ## Checksums
 

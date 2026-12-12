@@ -21,6 +21,8 @@ Reference:
 | [10. Online upgrade (`gl-upgrade`)](10-online-upgrade.md) | works only with a public repository |
 | [11. Hardware, related devices, repository layout](11-hardware-and-layout.md) | board facts, links to the OpenWrt Table of Hardware |
 | [12. Building, CI, tests, staying in sync](12-building-ci-tests.md) | for contributors |
+| [13. Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` / `mg1300-config-import` |
+| [14. Capture hotspot: sniffing](14-sniffing.md) | install, tcpdump, monitor mode, what survives updates |
 
 Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.1.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
 

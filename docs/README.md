@@ -11,6 +11,17 @@ How to move a GL.iNet GL-MG1300 (Mango 2) from GL's firmware to this OpenWrt ima
 | 5 | [FAQ and troubleshooting](05-faq.md) |
 | 6 | [Tweaks: Travelmate, WireGuard switch, tethering and more](06-tweaks.md) |
 
+Reference:
+
+| Page | Content |
+|---|---|
+| [7. Packages in the image](07-packages.md) | what is built in, how to change the list, USB tethering details |
+| [8. Slide switch and WireGuard](08-slide-switch.md) | options, behaviour, what is not verified yet |
+| [9. TX power](09-tx-power.md) | the opt-in 25 dBm setting |
+| [10. Online upgrade (`gl-upgrade`)](10-online-upgrade.md) | works only with a public repository |
+| [11. Hardware, related devices, repository layout](11-hardware-and-layout.md) | board facts, links to the OpenWrt Table of Hardware |
+| [12. Building, CI, tests, staying in sync](12-building-ci-tests.md) | for contributors |
+
 Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.1.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
 
 Several things below are marked **not verified on hardware**. They follow documentation or analysis, nobody has tried them on a Mango 2 yet. When you try one, please report the result in the matching [issue](../../../issues).

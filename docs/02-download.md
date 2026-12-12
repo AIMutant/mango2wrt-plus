@@ -43,4 +43,4 @@ It must print `OK` for the `.bin`. This protects against a broken download only.
 
 ## Build it yourself
 
-`sh build.sh` after reading the [README](../README.md#building). A full build takes one to three hours and needs about 30 GB of disk space.
+`sh build.sh` after reading the [README](12-building-ci-tests.md#building). A full build takes one to three hours and needs about 30 GB of disk space.

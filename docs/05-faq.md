@@ -34,7 +34,7 @@ The tunnel waits for a working uplink (default route and a ping to `probe_host`,
 Let only the switch do it: leave Travelmate's VPN option off.
 
 **Can I get 25 dBm like GL's firmware?**
-Opt-in, see [TX power](../README.md#tx-power). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
+Opt-in, see [TX power](09-tx-power.md). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
 
 **How do I see which version is installed?**
 `cat /etc/mg1300_version` (release tag or commit), `cat /etc/openwrt_release`.

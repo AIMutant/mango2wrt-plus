@@ -26,18 +26,7 @@ Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio t
 2. Leave the default of the switch: it controls `wg0` ([`/etc/config/mg1300`](../rootfs/etc/config/mg1300)).
 3. The switch daemon sets `auto 0` on `wg0` so that netifd does not start the tunnel before there is an uplink.
 
-Behaviour: switch on starts the tunnel once an uplink works, switch off stops it at once, the white LED shows the tunnel state.
-
-| Option in `/etc/config/mg1300` | What it does |
-|---|---|
-| `action` | `wireguard` or `none` |
-| `interface` | interface to control, `wg0` |
-| `invert` | `1` swaps the two positions |
-| `probe_host`, `settle` | host to ping before starting, seconds to wait afterwards |
-| `boot_level` | `hi` or `lo`: level in debugfs for "on", used at boot |
-| `disable_auto` | `1` lets the daemon set `auto 0` on the interface |
-
-Change a value with `uci set mg1300.switch.invert=1; uci commit mg1300; /etc/init.d/mg1300-switch restart`. The defaults are not yet confirmed on hardware, see [4.2](04-test.md#42-hardware-checks-switch-reset-button-leds-gpio-15).
+Behaviour: switch on starts the tunnel once an uplink works, switch off stops it at once, the white LED shows the tunnel state. All options (`invert`, `boot_level`, `probe_host`, `settle` and more) are described in [Slide switch and WireGuard](08-slide-switch.md). The defaults are not yet confirmed on hardware, see [4.2](04-test.md#42-hardware-checks-switch-reset-button-leds-gpio-15).
 
 ## USB tethering
 
@@ -50,7 +39,7 @@ Interfaces with a lower metric win. The image sets wired WAN first and tethering
 
 ## More range: TX power
 
-See [TX power](../README.md#tx-power). It is opt-in and the regulatory limit of your country still applies.
+See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your country still applies.
 
 ## Files and sessions that survive updates
 

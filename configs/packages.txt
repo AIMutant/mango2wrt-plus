@@ -23,6 +23,12 @@ kmod-usb-net-ipheth
 usbmuxd
 libimobiledevice-utils
 
+# Tools for working on the road
+screen        # terminal multiplexer, keeps sessions alive over SSH drops
+iperf3        # throughput tests (see the Wi-Fi comparison with stock firmware)
+htop
+nano
+
 # Not included on purpose, the board has 128 MB RAM:
 #   sqm-scripts luci-app-sqm kmod-sched-cake   bufferbloat control
 #   tailscale                                  needs a lot of RAM and flash

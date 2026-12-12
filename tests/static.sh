@@ -1,0 +1,41 @@
+#!/bin/sh
+# Static checks: shell syntax, package list, files that must exist and be executable.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+FAIL=0
+fail() { echo "FAIL $1"; FAIL=1; }
+ok()   { echo "ok   $1"; }
+
+# shell syntax of everything that ships on the router
+for f in $(grep -rIl '^#!/bin/sh' "$ROOT/rootfs" "$ROOT/build.sh" "$ROOT/tests" 2>/dev/null); do
+	if sh -n "$f" 2>/dev/null; then ok "syntax $f"; else fail "syntax $f"; fi
+done
+
+# scripts called by the system must be executable
+for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-hwtest rootfs/etc/init.d/mg1300-switch \
+         rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
+         rootfs/etc/uci-defaults/50-mg1300-switch; do
+	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
+done
+
+# the init script is enabled through a symlink
+[ "$(readlink "$ROOT/rootfs/etc/rc.d/S99mg1300-switch")" = "../init.d/mg1300-switch" ] && ok "rc.d link" || fail "rc.d link"
+
+# package list: every line is a name, '-name' or comment; the packages we depend on are in it
+PK=$ROOT/configs/packages.txt
+bad=$(grep -v -E '^[[:space:]]*(#.*)?$|^-?[a-z0-9][a-z0-9.+_-]*([[:space:]]+#.*)?$' "$PK")
+[ -z "$bad" ] && ok "packages.txt format" || fail "packages.txt format: $bad"
+for p in travelmate luci-app-travelmate wireguard-tools luci-proto-wireguard screen; do
+	grep -q -E "^$p([[:space:]]|\$)" "$PK" && ok "package $p listed" || fail "package $p missing"
+done
+
+# keep list: absolute paths only
+bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")
+[ -z "$bad" ] && ok "keep.d paths absolute" || fail "keep.d: $bad"
+for p in /root/ /etc/wireguard/ /etc/travelmate/; do
+	grep -qx "$p" "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "keep $p" || fail "keep $p missing"
+done
+
+# usb-control and switch are both described in the DTS
+grep -q 'usb-control' "$ROOT/files/mt7621_glinet_gl-mg1300.dts" && ok "dts usb-control" || fail "dts usb-control"
+
+exit $FAIL

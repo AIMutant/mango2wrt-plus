@@ -37,6 +37,16 @@
 			linux,code = <BTN_0>;
 			linux,input-type = <EV_SW>;
 		};
+
+		/* GL's "usb-control": input with interrupt, meaning unknown (issue #8).
+		 * Reported as an event only, see /etc/rc.button/BTN_1. */
+		usb-control {
+			label = "usb-control";
+			gpios = <&gpio 15 GPIO_ACTIVE_LOW>;
+			linux,code = <BTN_1>;
+			linux,input-type = <EV_SW>;
+			debounce-interval = <100>;
+		};
 	};
 
 	leds {

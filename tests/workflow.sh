@@ -1,0 +1,113 @@
+#!/bin/bash
+# Tests for the release logic in .github/workflows/build.yml: the "Pick" and "Publish"
+# steps are cut out of the workflow and run with fake gh and git (no network).
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WF=$ROOT/.github/workflows/build.yml
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+
+# run: | block of the step with the given name
+extract() {
+	python3 - "$WF" "$1" <<'PY'
+import sys, re
+lines = open(sys.argv[1]).read().split("\n")
+out, i = [], 0
+while i < len(lines) and ("- name: " + sys.argv[2]) not in lines[i]:
+    i += 1
+while i < len(lines) and not re.match(r"\s+run: \|", lines[i]):
+    i += 1
+i += 1
+while i < len(lines) and (lines[i].startswith(" " * 10) or not lines[i].strip()):
+    out.append(lines[i][10:]); i += 1
+print("\n".join(out))
+PY
+}
+extract "Pick the OpenWrt release" > "$T/pick.sh"
+extract "Publish the release" > "$T/publish.sh"
+[ -s "$T/pick.sh" ] && [ -s "$T/publish.sh" ] && ok "steps found in the workflow" || fail "steps found in the workflow"
+
+mkdir "$T/bin" "$T/out"
+cat > "$T/bin/gh" <<'SH'
+#!/bin/bash
+echo "gh $*" >> "$T/log"
+case "$*" in
+*"-X DELETE"*) ;;
+*'assets[].name'*) cat "$T/assets" ;;
+*'\(.id)'*) [ -s "$T/draft" ] && cat "$T/draft" ;;
+*'.[].tag_name'*) cat "$T/releases" 2>/dev/null ;;
+esac
+exit 0
+SH
+cat > "$T/bin/git" <<'SH'
+#!/bin/bash
+[ "$1" = ls-remote ] && [ -n "$EXISTING_TAG" ] && [ "${!#}" = "refs/tags/$EXISTING_TAG" ] && exit 0
+exit 2
+SH
+chmod +x "$T/bin/gh" "$T/bin/git"
+export PATH=$T/bin:$PATH T GITHUB_REPOSITORY=o/r
+
+pick() { # ref input -> sets rc and $T/gho
+	: > "$T/gho"; rm -f "$T/releases"
+	GITHUB_REF=$1 GITHUB_REF_NAME=${1##*/} RELEASE_TAG_INPUT=$2 GITHUB_OUTPUT=$T/gho \
+		bash -e -o pipefail "$T/pick.sh" >/dev/null 2>"$T/err"; rc=$?
+}
+has() { grep -qx "$1" "$T/gho"; }
+
+pick refs/tags/v25.12.6-mg1300.2 ""
+[ $rc = 0 ] && has "openwrt_ref=v25.12.6" && has "tag=v25.12.6-mg1300.2" && ok "tag push: release tag taken from the ref" || fail "tag push"
+pick refs/tags/v25.12.6-bad ""
+[ $rc != 0 ] && ok "tag push: bad tag rejected" || fail "tag push: bad tag rejected"
+pick refs/heads/main ""
+[ $rc = 0 ] && has "tag=" && has "openwrt_ref=" && ok "plain build: no release" || fail "plain build: no release"
+pick refs/heads/main "v25.12.6-mg1300.3"
+[ $rc = 0 ] && has "tag=v25.12.6-mg1300.3" && has "openwrt_ref=v25.12.6" && ok "manual release on main" || fail "manual release on main"
+pick refs/heads/feat/x "v25.12.6-mg1300.3"
+[ $rc != 0 ] && ok "manual release off main rejected" || fail "manual release off main rejected"
+pick refs/heads/main "v25.12.6"
+[ $rc != 0 ] && ok "manual release: bad tag rejected" || fail "manual release: bad tag rejected"
+pick refs/heads/main 'v25.12.6-mg1300.3"; echo pwned; "'
+[ $rc != 0 ] && ok "manual release: shell metacharacters rejected" || fail "manual release: shell metacharacters rejected"
+EXISTING_TAG=v25.12.6-mg1300.3 pick refs/heads/main "v25.12.6-mg1300.3"
+[ $rc != 0 ] && ok "manual release: existing tag rejected" || fail "manual release: existing tag rejected"
+echo v25.12.6-mg1300.3 > "$T/releases"
+: > "$T/gho"; GITHUB_REF=refs/heads/main GITHUB_REF_NAME=main RELEASE_TAG_INPUT=v25.12.6-mg1300.3 GITHUB_OUTPUT=$T/gho \
+	bash -e -o pipefail "$T/pick.sh" >/dev/null 2>&1 && fail "manual release: existing release rejected" || ok "manual release: existing release rejected"
+
+publish() { # ref event prerelease
+	: > "$T/log"
+	GITHUB_REF=$1 GITHUB_SHA=abc123 TAG=v25.12.6-mg1300.3 OPENWRT_REF=v25.12.6 PRERELEASE=$2 \
+		bash -e -o pipefail "$T/publish.sh" >/dev/null 2>"$T/err"; rc=$?
+}
+printf 'a.bin\nsha256sums\n' > "$T/assets"; touch "$T/out/a.bin" "$T/out/sha256sums"; : > "$T/draft"
+cd "$T"
+publish refs/heads/main true
+[ $rc = 0 ] && ok "publish: complete draft is published" || fail "publish: complete draft is published"
+grep -q 'release create .*--draft' "$T/log" && ok "publish: created as draft" || fail "publish: created as draft"
+grep -q -- '--target abc123' "$T/log" && ok "publish: tag goes on the built commit" || fail "publish: tag goes on the built commit"
+grep -q -- '--prerelease' "$T/log" && ok "publish: pre-release flag" || fail "publish: pre-release flag"
+grep -q 'release edit .*--draft=false' "$T/log" && ok "publish: draft turned public" || fail "publish: draft turned public"
+publish refs/heads/main false
+grep -q -- '--prerelease' "$T/log" && fail "publish: no pre-release flag when off" || ok "publish: no pre-release flag when off"
+publish refs/tags/v25.12.6-mg1300.3 false
+grep -q -- '--verify-tag' "$T/log" && ! grep -q -- '--target' "$T/log" && ok "publish: tag build verifies the tag" || fail "publish: tag build verifies the tag"
+
+printf 'a.bin\n' > "$T/assets"
+publish refs/heads/main true
+[ $rc != 0 ] && ! grep -q 'release edit' "$T/log" && ok "publish: missing asset stops before publishing" || fail "publish: missing asset stops before publishing"
+printf 'a.bin\nsha256sums\n' > "$T/assets"
+
+# column 2 is the draft flag: true = left-over draft, false = published
+echo "77 true" > "$T/draft"
+publish refs/heads/main true
+[ $rc = 0 ] && grep -q 'X DELETE.*releases/77' "$T/log" && ok "publish: left-over draft is replaced" || fail "publish: left-over draft is replaced"
+echo "78 false" > "$T/draft"
+publish refs/heads/main true
+[ $rc != 0 ] && ok "publish: published release is not replaced" || fail "publish: published release is not replaced"
+grep -q 'X DELETE' "$T/log" && fail "publish: published release not deleted" || ok "publish: published release not deleted"
+grep -q 'release create' "$T/log" && fail "publish: nothing created over a published release" || ok "publish: nothing created over a published release"
+
+grep -q 'gh release delete' "$WF" && fail "workflow no longer deletes releases with gh release delete" || ok "workflow no longer deletes releases with gh release delete"
+grep -q '\${{ inputs\.' <(grep -v '^ *[A-Z_]*: \${{' "$WF" | grep -v '^ *#') && fail "inputs only reach scripts through env" || ok "inputs only reach scripts through env"
+exit $FAIL

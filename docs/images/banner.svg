@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" role="img" aria-label="OpenWrt for the GL.iNet GL-MG1300 (Mango 2)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e3a5f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="260" rx="18" fill="url(#bg)"/>
+  <g transform="translate(70 70)" fill="none" stroke="#38bdf8" stroke-width="7" stroke-linecap="round">
+    <rect x="0" y="62" width="150" height="58" rx="12"/>
+    <path d="M30 62 L16 14 M120 62 L134 14"/>
+    <circle cx="30" cy="91" r="6" fill="#38bdf8" stroke="none"/>
+    <circle cx="52" cy="91" r="6" fill="#38bdf8" stroke="none"/>
+    <path d="M52 -10 q23 -22 46 0 M62 4 q13 -12 26 0"/>
+  </g>
+  <text x="270" y="118" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="#f8fafc">OpenWrt for the GL-MG1300</text>
+  <text x="272" y="168" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#94a3b8">GL.iNet Mango 2 · vanilla 25.12 · Travelmate · WireGuard · slide switch</text>
+</svg>

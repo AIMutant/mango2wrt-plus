@@ -21,7 +21,9 @@ return baseclass.extend({
 		var remoteVer = data.remote_version || '';
 
 		var statusNode;
-		if (updateAvailable) {
+		if (data.disabled || data.online_upgrade === false) {
+			statusNode = E('span', { 'style': 'color: #888;' }, _('Online upgrade is switched off'));
+		} else if (updateAvailable) {
 			statusNode = E('span', { 'class': 'badge badge-success' },
 				_('Update Available: ') + remoteVer
 			);

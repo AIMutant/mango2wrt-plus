@@ -36,12 +36,20 @@ return view.extend({
 		var publishedAt = statusData.published_at || '-';
 		var updateAvailable = !!statusData.update_available;
 
+		var disabled = !!statusData.disabled || statusData.online_upgrade === false;
+
 		var body = E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('GL-MG1300 Online Firmware Upgrade')),
 			E('p', { 'class': 'cbi-map-descr' },
-				_('Check and install firmware releases directly from the project's GitHub releases.')
+				_('Check and install firmware releases directly from the GitHub releases of this project.')
 			)
 		]);
+
+		if (disabled) {
+			body.appendChild(E('div', { 'class': 'alert-message warning' }, [
+				E('p', {}, _('Online upgrade is switched off. It needs a public releases URL; set ONLINE_UPGRADE="1" in /etc/gl-upgrade.conf once the repository is public, or update manually (see README).'))
+			]));
+		}
 
 		// Status Section
 		var section = E('div', { 'class': 'cbi-section' }, [
@@ -101,6 +109,11 @@ return view.extend({
 				return callCheck().then(function(res) {
 					checkBtn.removeAttribute('disabled');
 					checkBtn.innerText = _('Check for Updates');
+
+					if (res.disabled) {
+						ui.addNotification(null, E('p', _('Online upgrade is switched off in /etc/gl-upgrade.conf.')), 'info');
+						return;
+					}
 
 					if (res.error) {
 						var errStr = res.error;

@@ -6,13 +6,15 @@
 #
 set -eu
 
-CONF_FILE="/etc/gl-upgrade.conf"
+CONF_FILE="${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}"
 [ -f "$CONF_FILE" ] && . "$CONF_FILE"
 
 # Defaults
 # GITEA_API_URL is the old name of RELEASES_API_URL and is still honored
 RELEASES_API_URL="${RELEASES_API_URL:-${GITEA_API_URL:-https://api.github.com/repos/AIMutant/mg1300_vanilla-openwrt}}"
 RELEASES_API_URL="${RELEASES_API_URL%/}"
+# 0 = online upgrade is switched off (private repository, see README)
+ONLINE_UPGRADE="${ONLINE_UPGRADE:-1}"
 EXPECTED_BOARD="${EXPECTED_BOARD:-glinet,gl-mg1300}"
 IMAGE_ASSET_NAME="${IMAGE_ASSET_NAME:-openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin}"
 CHECKSUM_ASSET_NAME="${CHECKSUM_ASSET_NAME:-sha256sums}"
@@ -498,6 +500,37 @@ cmd_flash() {
 		exec sysupgrade "$img_file"
 	fi
 }
+
+# Online upgrade is off: say so instead of failing with a confusing HTTP 404
+online_disabled() {
+	if [ "$OUTPUT_JSON" -eq 1 ]; then
+		cat <<EOF
+{
+  "disabled": true,
+  "local_version": "$(get_local_version)",
+  "remote_version": "unknown",
+  "update_available": false,
+  "message": "Online upgrade is switched off (ONLINE_UPGRADE=0 in $CONF_FILE)"
+}
+EOF
+	else
+		warn "Online upgrade is switched off (ONLINE_UPGRADE=0 in $CONF_FILE)."
+		warn "It needs a releases URL that works without login, i.e. a public repository. Update manually, see the README."
+	fi
+}
+
+if [ "$ONLINE_UPGRADE" != "1" ]; then
+	case "$ACTION" in
+		check)
+			online_disabled
+			exit 0
+			;;
+		download|flash)
+			online_disabled
+			exit 1
+			;;
+	esac
+fi
 
 case "$ACTION" in
 	version)

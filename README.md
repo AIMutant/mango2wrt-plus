@@ -24,7 +24,7 @@ I am very glad I found this. The write-up on [kovasky.me](https://kovasky.me/blo
 
 ## Documentation
 
-All pages are in [`docs/`](docs/README.md): the five steps above, the FAQ and tweaks, and reference pages for [packages](docs/07-packages.md), the [slide switch](docs/08-slide-switch.md), [TX power](docs/09-tx-power.md), the [online upgrade](docs/10-online-upgrade.md), [hardware and related devices](docs/11-hardware-and-layout.md) (with links to the OpenWrt Table of Hardware), [building, CI and tests](docs/12-building-ci-tests.md) and [moving your GL.iNet settings](docs/13-config-migration.md).
+All pages are in [`docs/`](docs/README.md): the five steps above, the FAQ and tweaks, and reference pages for [packages](docs/07-packages.md), the [slide switch](docs/08-slide-switch.md), [TX power](docs/09-tx-power.md), the [online upgrade](docs/10-online-upgrade.md), [hardware and related devices](docs/11-hardware-and-layout.md) (with links to the OpenWrt Table of Hardware), [building, CI and tests](docs/12-building-ci-tests.md) [moving your GL.iNet settings](docs/13-config-migration.md) and the [capture hotspot](docs/14-sniffing.md).
 
 ## Status
 

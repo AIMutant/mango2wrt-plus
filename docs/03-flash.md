@@ -37,7 +37,7 @@ Or in LuCI: **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**.
 
 What is kept: everything in `/etc/config` (WireGuard keys and peers are in `/etc/config/network`), the files listed in `/lib/upgrade/keep.d/mg1300` (`/root/`, `/etc/wireguard/`, `/etc/travelmate/`, crontabs, `rc.local`, `hosts`, `screenrc`, `profile.d`) and the OpenWrt defaults (SSH keys, passwords). **Not kept:** packages you installed afterwards with `apk` (add them to `configs/packages.txt` and rebuild instead). The list belongs to the image that is running, so new entries apply from the next upgrade on. Make a settings backup first: `sysupgrade -b /tmp/backup.tar.gz` and copy it off the router. Use it only on OpenWrt, never on GL's firmware.
 
-The online upgrade in LuCI is switched off while the repository is private (see the [README](../README.md#in-firmware-ota-upgrades-gl-upgrade)).
+The online upgrade in LuCI is switched off while the repository is private (see the [README](10-online-upgrade.md)).
 
 ## If the router does not boot: U-Boot web recovery
 

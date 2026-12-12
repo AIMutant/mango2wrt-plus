@@ -1,0 +1,19 @@
+#!/bin/sh
+# White LED shows the state of the tunnel that the slide switch controls.
+# Created once; the interface name is taken from /etc/config/mg1300.
+
+uci -q get system.led_tunnel >/dev/null && exit 0
+
+IFACE=$(uci -q get mg1300.switch.interface)
+IFACE=${IFACE:-wg0}
+
+uci -q batch <<UCI
+set system.led_tunnel=led
+set system.led_tunnel.name='Tunnel'
+set system.led_tunnel.sysfs='white:system'
+set system.led_tunnel.trigger='netdev'
+set system.led_tunnel.dev='$IFACE'
+set system.led_tunnel.mode='link'
+UCI
+uci -q commit system
+exit 0

@@ -1,0 +1,35 @@
+# Packages built into the image, one per line.
+#   - '#' starts a comment
+#   - a leading '-' removes a package that is selected by default
+# build.sh turns every line into a CONFIG_PACKAGE_* option and stops if a
+# requested package does not exist or was dropped by dependency resolution.
+# Everything else (LuCI, curl, full wpad-mbedtls) is set in build.sh.
+
+# Wi-Fi uplink manager with captive portal detection and VPN hook
+travelmate
+luci-app-travelmate
+
+# WireGuard (the LuCI protocol package pulls in wireguard-tools and the kernel module)
+wireguard-tools
+luci-proto-wireguard
+
+# USB tethering, Android: RNDIS and CDC
+kmod-usb-net-rndis
+kmod-usb-net-cdc-ether
+kmod-usb-net-cdc-ncm
+
+# USB tethering, iPhone: ipheth needs usbmuxd and the pairing tools
+kmod-usb-net-ipheth
+usbmuxd
+libimobiledevice-utils
+
+# Tools for working on the road
+screen        # terminal multiplexer, keeps sessions alive over SSH drops
+iperf3        # throughput tests (see the Wi-Fi comparison with stock firmware)
+htop
+nano
+
+# Not included on purpose, the board has 128 MB RAM:
+#   sqm-scripts luci-app-sqm kmod-sched-cake   bufferbloat control
+#   tailscale                                  needs a lot of RAM and flash
+#   adguardhome                                GL.iNet does not ship it on this model either

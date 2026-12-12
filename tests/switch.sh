@@ -1,0 +1,118 @@
+#!/bin/sh
+# Tests for rootfs/usr/sbin/mg1300-switch with stand-ins for uci, ifup, ping etc.
+# Runs anywhere with a POSIX sh; no router needed.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SCRIPT=$ROOT/rootfs/usr/sbin/mg1300-switch
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir "$T/bin" "$T/state"
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+check() { # name, command...
+	n=$1; shift
+	if "$@"; then ok "$n"; else fail "$n"; fi
+}
+
+cat > "$T/bin/uci" <<'X'
+#!/bin/sh
+[ "$1" = "-q" ] && shift
+case "$1" in
+ get) v=$(grep -m1 "^$2=" "$UCIDB" | cut -d= -f2-); [ -n "$v" ] && echo "$v" || exit 1 ;;
+ set) k=${2%%=*}; v=${2#*=}; grep -v "^$k=" "$UCIDB" > "$UCIDB.n"; echo "$k=$v" >> "$UCIDB.n"; mv "$UCIDB.n" "$UCIDB"; echo "set $2" >> "$CALLS" ;;
+ commit) echo "commit $2" >> "$CALLS" ;;
+esac
+X
+cat > "$T/bin/ifstatus" <<'X'
+#!/bin/sh
+if [ -f "$TESTDIR/wg_up" ]; then echo '{"up":true,"l3_device":"wg0"}'; else echo '{"up":false,"l3_device":"wg0"}'; fi
+X
+cat > "$T/bin/jsonfilter" <<'X'
+#!/bin/sh
+in=$(cat); case "$2" in
+ '@.up') echo "$in" | sed -n 's/.*"up":\([a-z]*\).*/\1/p';;
+ '@.l3_device') echo "$in" | sed -n 's/.*"l3_device":"\([^"]*\)".*/\1/p';; esac
+X
+printf '#!/bin/sh\necho "ifup $1" >> "$CALLS"; touch "$TESTDIR/wg_up"\n' > "$T/bin/ifup"
+printf '#!/bin/sh\necho "ifdown $1" >> "$CALLS"; rm -f "$TESTDIR/wg_up"\n' > "$T/bin/ifdown"
+printf '#!/bin/sh\n[ -f "$TESTDIR/uplink" ] && echo "default via 192.168.8.1 dev usb0"\nexit 0\n' > "$T/bin/ip"
+printf '#!/bin/sh\n[ -f "$TESTDIR/online" ]\n' > "$T/bin/ping"
+printf '#!/bin/sh\nshift 2; echo "log: $*" >> "$CALLS"\n' > "$T/bin/logger"
+chmod +x "$T"/bin/*
+
+export TESTDIR=$T CALLS=$T/calls UCIDB=$T/uci.db MG1300_STATE_DIR=$T/state MG1300_GPIO_DEBUGFS=$T/gpio PATH=$T/bin:$PATH
+: > "$CALLS"
+printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg0\nmg1300.switch.settle=0\nnetwork.wg0.proto=wireguard\nnetwork.wg0.auto=1\n' > "$T/uci.db"
+
+# functions only, without the command dispatch at the end
+sed '/^case "\$1" in$/,$d' "$SCRIPT" > "$T/lib.sh"
+fn() { sh -c ". '$T/lib.sh'; $1"; }
+called() { grep -q "^$1\$" "$CALLS"; }
+notcalled() { ! grep -q "^$1\$" "$CALLS"; }
+reset() { : > "$CALLS"; rm -f "$T/state/last"; }
+
+# 1 unknown position: nothing happens, no ifup
+reset; fn reconcile
+check "unknown position does nothing" notcalled "ifup wg0"
+
+# 2 disable_auto sets auto=0 once
+reset; fn "disable_auto wg0"
+check "auto=0 is set" called "set network.wg0.auto=0"
+reset; fn "disable_auto wg0"
+check "auto=0 not set twice" notcalled "set network.wg0.auto=0"
+
+# 3 switch on, no uplink: no ifup
+reset; sh "$SCRIPT" event pressed
+check "pressed stores on" test "$(cat "$T/state/position")" = on
+fn reconcile
+check "no uplink: no ifup" notcalled "ifup wg0"
+
+# 4 default route but ping fails (captive portal): no ifup
+touch "$T/uplink"; reset; fn reconcile
+check "captive portal (ping fails): no ifup" notcalled "ifup wg0"
+
+# 5 uplink works: ifup
+touch "$T/online"; reset; fn reconcile
+check "uplink ok: ifup" called "ifup wg0"
+
+# 6 already up: no second ifup
+reset; fn reconcile
+check "already up: no second ifup" notcalled "ifup wg0"
+
+# 7 released: ifdown immediately
+reset; sh "$SCRIPT" event released
+check "released stores off" test "$(cat "$T/state/position")" = off
+check "released: ifdown" called "ifdown wg0"
+
+# 8 switch moved while waiting for settle: no ifup
+rm -f "$T/wg_up"; sh "$SCRIPT" event pressed
+sed -i 's/^mg1300.switch.settle=.*/mg1300.switch.settle=0/' "$T/uci.db"
+reset; sh -c ". '$T/lib.sh'; sleep() { echo off > '$T/state/position'; }; reconcile"
+check "switched off during settle: no ifup" notcalled "ifup wg0"
+
+# 9 tunnel interface not configured: nothing
+printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg9\n' > "$T/uci.db"
+sh "$SCRIPT" event pressed; reset; fn reconcile
+check "unconfigured interface: nothing" notcalled "ifup wg9"
+
+# 10 action none: nothing, even with switch on
+printf 'mg1300.switch.action=none\nmg1300.switch.interface=wg0\nnetwork.wg0.proto=wireguard\n' > "$T/uci.db"
+rm -f "$T/wg_up"; reset; fn reconcile
+check "action none: nothing" notcalled "ifup wg0"
+
+# 11 invert
+printf 'mg1300.switch.invert=1\n' > "$T/uci.db"
+sh "$SCRIPT" event pressed
+check "invert: pressed means off" test "$(cat "$T/state/position")" = off
+
+# 12 boot position from debugfs
+printf 'mg1300.switch.boot_level=auto\n' > "$T/uci.db"
+echo " gpio-528 (switch              |switch              ) in  hi IRQ ACTIVE LOW" > "$T/gpio"
+check "gpio hi = on"  test "$(fn position_from_gpio)" = on
+echo " gpio-528 (switch              |switch              ) in  lo IRQ ACTIVE LOW" > "$T/gpio"
+check "gpio lo = off" test "$(fn position_from_gpio)" = off
+printf 'mg1300.switch.boot_level=lo\n' > "$T/uci.db"
+check "boot_level=lo: lo = on" test "$(fn position_from_gpio)" = on
+rm -f "$T/gpio"
+check "no debugfs: empty" test -z "$(fn position_from_gpio)"
+
+exit $FAIL

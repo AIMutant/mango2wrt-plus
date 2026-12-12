@@ -1,0 +1,11 @@
+# Kept across sysupgrade in addition to /etc/config and the OpenWrt defaults.
+# This file belongs to the running image, so new entries apply from the next upgrade on.
+/root/
+/etc/wireguard/
+/etc/travelmate/
+/etc/crontabs/
+/etc/rc.local
+/etc/hosts
+/etc/screenrc
+/etc/profile.d/
+/etc/init.d/custom

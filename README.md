@@ -24,6 +24,65 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 
 `scripts/collect-dumps.sh` pulls the board details off a running unit over SSH and only reads from it. The text dumps get committed (with unit MACs and SSIDs sanitized); the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.
 
+## Packages in the image
+
+Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). `build.sh` turns it into `CONFIG_PACKAGE_*` options and stops with an error if a listed package does not exist in the OpenWrt release or was dropped by dependency resolution; `defconfig` would otherwise ignore it silently. Changing the file triggers a build.
+
+| Purpose | Packages |
+|---|---|
+| Wi-Fi uplink, captive portals | `travelmate`, `luci-app-travelmate` |
+| WireGuard | `wireguard-tools`, `luci-proto-wireguard` |
+| USB tethering, Android | `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-ncm` |
+| USB tethering, iPhone | `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` |
+| Tools | `screen`, `iperf3`, `htop`, `nano` |
+
+Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home. Add them to the list, or install them with `apk` on the router, if you want them. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
+
+On an installed system the same set is installed with `apk add <package>`, but packages added that way are lost on the next firmware upgrade, which is the reason for building them in.
+
+### USB tethering
+
+`rootfs/etc/uci-defaults/40-mg1300-tethering` runs on the first boot of a new image and creates a DHCP interface `tether_usb` on `usb0` in the `wan` firewall zone, with a higher metric than the wired WAN so that Ethernet wins when both are up. It does nothing if the interface already exists, and it finds the zone by name.
+
+- **Android:** plug in the phone and switch on *USB tethering*. RNDIS shows up as `usb0` and gets an address through DHCP. Check with `ip -br link` and `ip -br addr`.
+- **iPhone:** unlock the phone, tap *Trust*, then pair it with `idevicepair pair`; `usbmuxd` is started by a hotplug handler. The network device gets a different name than `usb0`; look it up with `ip -br link` and add a DHCP interface for it in LuCI under **Network ➔ Interfaces**, in the `wan` zone.
+- **Other adapters** (CDC NCM, USB Ethernet) need the same: an interface with the right device name in the `wan` zone.
+
+The package set, the first-boot script and the tethering steps are not tested on hardware yet. The three iPhone steps in particular follow the documentation of the packages and have not been tried here.
+
+## Slide switch and WireGuard
+
+The slide switch controls a tunnel, by default the interface `wg0`. Configuration is in `/etc/config/mg1300`:
+
+| Option | Meaning |
+|---|---|
+| `action` | `wireguard` or `none` |
+| `interface` | netifd interface that the switch controls |
+| `invert` | `1` swaps the two positions (default: GPIO low = "on", as on GL.iNet's firmware) |
+| `probe_host`, `settle` | host that has to answer a ping through the uplink, and seconds to wait afterwards |
+| `disable_auto` | sets `auto=0` on the interface so netifd does not start it before the uplink exists |
+| `boot_level` | level that `/sys/kernel/debug/gpio` shows in the "on" position (`hi`, `lo`, `auto` = `hi`) |
+
+The tunnel is started only when the router has a working uplink: a default route that does not go through the tunnel and a successful ping to `probe_host`. A hotel network with a captive portal therefore counts as "no uplink" until you are logged in, for example through Travelmate. Moving the switch to "off" stops the tunnel immediately. At boot the position is read from debugfs; if that is not possible, the daemon waits for the first switch event. The white LED shows the tunnel (`netdev` trigger on the interface, created once in `50-mg1300-switch`). Do not let Travelmate start the same tunnel (leave its VPN option off), otherwise two things fight over it.
+
+`mg1300-switch status` prints position, wanted state, tunnel and uplink. GPIO 15 (`usb-control` on GL's firmware) is described in the device tree and logged with `logread -e mg1300-usb`; what it means is still open in #8.
+
+**Not tested on hardware.** Which switch position reads `hi`, and whether debugfs shows the switch at all, has to be checked on the device with `mg1300-hwtest gpio` (issue #6) before `boot_level` and `invert` can be trusted. The logic is covered by `tests/switch.sh`, which uses stand-ins for `uci`, `ifup` and `ping`.
+
+## What survives a firmware upgrade
+
+`sysupgrade` keeps `/etc/config/*` (WireGuard keys and peers are in `/etc/config/network`, Travelmate and the switch have their own files) plus the OpenWrt defaults (SSH keys, passwords). The image adds `/lib/upgrade/keep.d/mg1300`: `/root/` (your scripts), `/etc/wireguard/`, `/etc/travelmate/`, `/etc/crontabs/`, `/etc/rc.local`, `/etc/hosts`, `/etc/screenrc`, `/etc/profile.d/`. The list belongs to the running image, so entries added later apply from the upgrade after next. Packages installed with `apk` afterwards are not kept; add them to `configs/packages.txt`.
+
+Check what a backup would contain with `sysupgrade -l`, or create one with `sysupgrade -b /tmp/backup.tar.gz`.
+
+## Tests
+
+```sh
+sh tests/run.sh
+```
+
+`tests/static.sh` checks shell syntax, executable bits, the package list and the keep list; `tests/switch.sh` runs the switch logic against stand-ins. The `test` workflow runs both on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
+
 ## TX power
 
 Stock mt76 caps every channel at the target power in the factory calibration data, 17 dBm on 2.4 GHz and 18 dBm on 5 GHz on this board, so asking for more with the `txpower` option does nothing. GL's 25 dBm module on the stock firmware works by replacing that one instruction in `mt7615_init_txpower` with a hard 25, which also ignores the regulatory limit.

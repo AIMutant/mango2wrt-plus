@@ -1,0 +1,25 @@
+name: test
+
+# Fast checks (about a minute). The full firmware build is far too long for
+# pull requests and runs from build.yml on main, tags and by hand.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dash and shellcheck
+        run: sudo apt-get install -y --no-install-recommends dash shellcheck
+      - name: Tests
+        run: sh tests/run.sh
+      - name: shellcheck (warnings only for now)
+        run: shellcheck -s sh -S error rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-hwtest rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 || true

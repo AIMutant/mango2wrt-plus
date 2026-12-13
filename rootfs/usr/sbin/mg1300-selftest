@@ -70,7 +70,8 @@ if ls /sys/bus/usb/devices/usb1 >/dev/null 2>&1; then ok "USB root hub present";
 for led in blue:run white:system; do
 	if [ -d "/sys/class/leds/$led" ]; then ok "LED $led"; else warn "LED $led missing"; fi
 done
-if grep -qi 'gpio' /proc/bus/input/devices 2>/dev/null; then ok "gpio-keys input device (switch, reset)"; else warn "no gpio-keys input device"; fi
+# OpenWrt handles the buttons with the gpio_button_hotplug module, not with the input subsystem
+if grep -q '^gpio_button_hotplug ' /proc/modules 2>/dev/null || grep -qi 'gpio' /proc/bus/input/devices 2>/dev/null; then ok "gpio buttons (switch, reset)"; else warn "no gpio button driver (gpio_button_hotplug)"; fi
 
 # 11 packages from configs/packages.txt
 if have apk; then

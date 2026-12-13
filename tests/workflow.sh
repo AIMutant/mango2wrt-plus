@@ -63,6 +63,12 @@ pick refs/heads/main ""
 [ $rc = 0 ] && has "tag=" && has "openwrt_ref=" && ok "plain build: no release" || fail "plain build: no release"
 pick refs/heads/main "v25.12.6-mg1300.3"
 [ $rc = 0 ] && has "tag=v25.12.6-mg1300.3" && has "openwrt_ref=v25.12.6" && ok "manual release on main" || fail "manual release on main"
+pick refs/heads/main "v25.12.6-mg1300.3-rc1"
+[ $rc = 0 ] && has "tag=v25.12.6-mg1300.3-rc1" && has "openwrt_ref=v25.12.6" && ok "manual release candidate on main" || fail "manual release candidate on main"
+pick refs/heads/main "v25.12.6-mg1300.3-rc"
+[ $rc != 0 ] && ok "manual release: rc without number rejected" || fail "manual release: rc without number rejected"
+pick refs/heads/main "v25.12.6-mg1300.3-beta1"
+[ $rc != 0 ] && ok "manual release: other suffix rejected" || fail "manual release: other suffix rejected"
 pick refs/heads/feat/x "v25.12.6-mg1300.3"
 [ $rc != 0 ] && ok "manual release off main rejected" || fail "manual release off main rejected"
 pick refs/heads/main "v25.12.6"
@@ -77,7 +83,7 @@ echo v25.12.6-mg1300.3 > "$T/releases"
 
 publish() { # ref event prerelease
 	: > "$T/log"
-	GITHUB_REF=$1 GITHUB_SHA=abc123 TAG=v25.12.6-mg1300.3 OPENWRT_REF=v25.12.6 PRERELEASE=$2 \
+	GITHUB_REF=$1 GITHUB_SHA=abc123 TAG=${TAG_FOR_TEST:-v25.12.6-mg1300.3} OPENWRT_REF=v25.12.6 PRERELEASE=$2 \
 		bash -e -o pipefail "$T/publish.sh" >/dev/null 2>"$T/err"; rc=$?
 }
 printf 'a.bin\nsha256sums\n' > "$T/assets"; touch "$T/out/a.bin" "$T/out/sha256sums"; : > "$T/draft"
@@ -90,6 +96,8 @@ grep -q -- '--prerelease' "$T/log" && ok "publish: pre-release flag" || fail "pu
 grep -q 'release edit .*--draft=false' "$T/log" && ok "publish: draft turned public" || fail "publish: draft turned public"
 publish refs/heads/main false
 grep -q -- '--prerelease' "$T/log" && fail "publish: no pre-release flag when off" || ok "publish: no pre-release flag when off"
+TAG_FOR_TEST=v25.12.6-mg1300.3-rc1 publish refs/heads/main false
+grep -q -- '--prerelease' "$T/log" && ok "publish: rc tag is always a pre-release" || fail "publish: rc tag is always a pre-release"
 publish refs/tags/v25.12.6-mg1300.3 false
 grep -q -- '--verify-tag' "$T/log" && ! grep -q -- '--target' "$T/log" && ok "publish: tag build verifies the tag" || fail "publish: tag build verifies the tag"
 

@@ -4,7 +4,7 @@ Images are built by GitHub Actions from this repository. The repository is publi
 
 ## From a release (recommended)
 
-Releases exist for tagged builds (`v25.12.6-mg1300.N`) and contain the images, a checksum file and, from the first signed release on, the signature of that file:
+Releases exist for tagged builds (`v25.12.6-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
 
 - Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`, `sha256sums` and `sha256sums.sig`.
 - GitHub CLI:
@@ -51,7 +51,7 @@ RWTqUSSM/wwU802H3oYStX7slHWwHzjRqAOumSXYorpagiblX9wpsdlV
 $ usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig && echo signature OK
 ```
 
-Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)). A first install over GL's firmware or over an older image is always done by hand, because older images do not know the key yet.
+Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
 
 ## Which file?
 

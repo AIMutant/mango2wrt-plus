@@ -118,4 +118,50 @@ has "$(cat "$T/args.rpc")" 'start br-lan /tmp/sniffer 10 4 60 port 53' "rpcd pas
 echo '{"dir":"/mnt/sda1","name":"a.pcap"}' | sh "$RPC" call remove >/dev/null
 has "$(cat "$T/args.rpc")" 'delete /mnt/sda1 a.pcap' "rpcd passes remove"
 has "$(sh "$RPC" list)" '"monitor_add"' "rpcd lists its methods"
+# ---- scan: networks around the router (#27) ---------------------------------------------
+FIX=$ROOT/tests/fixtures/iw-scan.txt
+cat > "$T/bin/iw-scan" <<X
+#!/bin/sh
+case "\$*" in
+	"dev") printf 'phy#1\\n\\tInterface phy1-ap0\\n\\t\\ttype AP\\nphy#0\\n\\tInterface phy0-ap0\\n\\t\\ttype AP\\n' ;;
+	"dev phy1-ap0 scan") ;;
+	"dev phy0-ap0 scan") cat "$FIX" ;;
+	*) echo "unexpected: \$*" >&2; exit 1 ;;
+esac
+X
+chmod +x "$T/bin/iw-scan"
+mkdir -p "$T/net/wlan9"; echo "AA:BB:CC:00:00:01" > "$T/net/wlan9/address"
+scan() { MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=${AGE:-0} sh "$BIN" scan "$@"; }
+rm -rf "$T/scanstate"
+OUT=$(scan)
+has "$OUT" '"iface":"phy1-ap0 phy0-ap0"' "scan: all Wi-Fi interfaces are scanned"
+if command -v python3 >/dev/null 2>&1; then
+	chk() { printf '%s' "$OUT" | python3 -c "import json,sys; d=json.load(sys.stdin); n=d['networks']; $1" 2>/dev/null && ok "$2" || fail "$2"; }
+	chk "assert len(n)==7" "scan: valid JSON with 7 networks"
+	chk "s=[x['signal'] for x in n]; assert s==sorted(s,reverse=True)" "scan: strongest signal first"
+	chk "x=[a for a in n if a['bssid']=='aa:bb:cc:00:00:01'][0]; assert x['own'] and x['channel']==6 and x['width']==40 and x['security']=='WPA2'" "scan: own network marked, channel, width and WPA2"
+	chk "x=[a for a in n if a['ssid']=='CoffeeShop Guest'][0]; assert x['security']=='Open' and x['channel']==1 and x['width']==20 and not x['own']" "scan: open network"
+	chk "x=[a for a in n if a['ssid']=='OldRouter'][0]; assert x['security']=='WEP'" "scan: WEP from the Privacy bit without RSN or WPA"
+	chk "x=[a for a in n if a['hidden']][0]; assert x['ssid']=='' and x['security']=='WPA/WPA2' and x['wps']" "scan: hidden SSID, WPA plus WPA2, WPS"
+	chk "x=[a for a in n if a['bssid']=='44:55:66:77:88:99'][0]; assert x['security']=='WPA3' and x['band']=='5' and x['channel']==36 and x['width']==80 and 'quoted' in x['ssid']" "scan: WPA3 (SAE only), 5 GHz, VHT80, quotes kept in the SSID"
+	chk "x=[a for a in n if a['ssid']=='Office'][0]; assert x['security']=='WPA2-Enterprise' and x['channel']==100" "scan: enterprise, channel 100 from 5500 MHz"
+	chk "x=[a for a in n if a['ssid']=='Transitional'][0]; assert x['security']=='WPA2/WPA3' and x['width']==160" "scan: WPA2/WPA3 transition, 160 MHz"
+fi
+# cached for a few seconds, a different interface list is not served from the cache
+rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; sed -i 's/^iface=.*/iface=other/' "$T/scanstate/scan.meta"
+AGE=60 scan | grep -q '"networks"' && ok "scan: cache of another interface list is ignored" || fail "scan: cache of another interface list is ignored"
+rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; : > "$T/bin/iw-scan.calls"
+printf '#!/bin/sh\necho called >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-scan" "$@"\n' "$T" "$T" > "$T/bin/iw-count"; chmod +x "$T/bin/iw-count"
+MG1300_IW="$T/bin/iw-count" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan >/dev/null
+[ "$(grep -c scan "$T/bin/iw-scan.calls" 2>/dev/null)" -eq 0 ] && ok "scan: fresh result is served without scanning again" || fail "scan: cache not used"
+# errors
+OUT=$(MG1300_IW="$T/bin/nothing-here" sh "$BIN" scan); has "$OUT" '"error"' "scan: no iw gives an error"
+printf '#!/bin/sh\n[ "$1 $2" = "dev phy0-ap0" ] && { echo "command failed: Resource busy (-16)" >&2; exit 240; }\nexit 0\n' > "$T/bin/iw-busy"; chmod +x "$T/bin/iw-busy"
+OUT=$(MG1300_IW="$T/bin/iw-busy" MG1300_SNIFFER_STATE="$T/s2" MG1300_SYSNET="$T/net" sh "$BIN" scan phy0-ap0); has "$OUT" 'scan failed' "scan: a busy radio is reported"
+OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
+# rpcd and ACL
+OUT=$(MG1300_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"
+grep -q '"scan"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300-sniffer.json" && ok "ACL allows scan" || fail "ACL allows scan"
+grep -q "callScan" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/sniffer.js" && grep -q "useSelection" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/sniffer.js" && ok "view has scan and selection" || fail "view has scan and selection"
+
 exit $FAIL

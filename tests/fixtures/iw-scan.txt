@@ -1,0 +1,99 @@
+BSS aa:bb:cc:00:00:01(on phy0-ap0)
+	TSF: 1 usec
+	freq: 2437
+	beacon interval: 100 TUs
+	capability: ESS Privacy ShortSlotTime (0x0431)
+	signal: -38.00 dBm
+	last seen: 120 ms ago
+	SSID: OwnNet
+	DS Parameter set: channel 6
+	HT operation:
+		 * primary channel: 6
+		 * secondary channel offset: above
+		 * STA channel width: any
+	RSN:	 * Version: 1
+		 * Group cipher: CCMP
+		 * Pairwise ciphers: CCMP
+		 * Authentication suites: PSK
+BSS 11:22:33:44:55:66(on phy0-ap0)
+	TSF: 2 usec
+	freq: 2412
+	capability: ESS ShortSlotTime (0x0401)
+	signal: -71.00 dBm
+	last seen: 800 ms ago
+	SSID: CoffeeShop Guest
+	DS Parameter set: channel 1
+	HT operation:
+		 * primary channel: 1
+		 * secondary channel offset: no secondary
+		 * STA channel width: 20 MHz
+BSS 22:33:44:55:66:77(on phy0-ap0)
+	TSF: 3 usec
+	freq: 2462
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	signal: -80.00 dBm
+	last seen: 2000 ms ago
+	SSID: OldRouter
+	DS Parameter set: channel 11
+BSS 33:44:55:66:77:88(on phy0-ap0)
+	TSF: 4 usec
+	freq: 2437
+	capability: ESS Privacy ShortSlotTime (0x0411)
+	signal: -62.00 dBm
+	last seen: 300 ms ago
+	SSID: \x00\x00\x00\x00
+	DS Parameter set: channel 6
+	WPA:	 * Version: 1
+		 * Group cipher: TKIP
+		 * Pairwise ciphers: TKIP CCMP
+		 * Authentication suites: PSK
+	RSN:	 * Version: 1
+		 * Group cipher: CCMP
+		 * Pairwise ciphers: CCMP
+		 * Authentication suites: PSK
+	WPS:	 * Version: 1.0
+		 * Wi-Fi Protected Setup State: 2 (Configured)
+BSS 44:55:66:77:88:99(on phy1-ap0)
+	TSF: 5 usec
+	freq: 5180
+	capability: ESS Privacy SpectrumMgmt (0x0111)
+	signal: -45.50 dBm
+	last seen: 50 ms ago
+	SSID: Home-5G "quoted"
+	HT operation:
+		 * primary channel: 36
+		 * secondary channel offset: above
+		 * STA channel width: any
+	RSN:	 * Version: 1
+		 * Group cipher: CCMP
+		 * Pairwise ciphers: CCMP
+		 * Authentication suites: SAE
+	VHT operation:
+		 * channel width: 1 (80 MHz)
+		 * center freq segment 1: 42
+BSS 55:66:77:88:99:aa(on phy1-ap0)
+	TSF: 6 usec
+	freq: 5500
+	capability: ESS Privacy SpectrumMgmt (0x0111)
+	signal: -58.00 dBm
+	last seen: 700 ms ago
+	SSID: Office
+	RSN:	 * Version: 1
+		 * Group cipher: CCMP
+		 * Pairwise ciphers: CCMP
+		 * Authentication suites: IEEE 802.1X
+	VHT operation:
+		 * channel width: 1 (80 MHz)
+BSS 66:77:88:99:aa:bb(on phy1-ap0)
+	TSF: 7 usec
+	freq: 5240
+	capability: ESS Privacy SpectrumMgmt (0x0111)
+	signal: -66.00 dBm
+	last seen: 900 ms ago
+	SSID: Transitional
+	RSN:	 * Version: 1
+		 * Group cipher: CCMP
+		 * Pairwise ciphers: CCMP
+		 * Authentication suites: PSK SAE
+	VHT operation:
+		 * channel width: 2 (160 MHz)

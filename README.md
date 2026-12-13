@@ -47,7 +47,7 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 
 1. [Back up the old firmware](docs/01-backup.md) (MTD dump, keep the `factory` partition).
 2. [Download the image and check it](docs/02-download.md).
-3. [Flash it](docs/03-flash.md), the first time from GL's firmware, later as an update.
+3. [Flash it](docs/03-flash.md), the first time from GL's firmware, later as an update: in LuCI tick **Keep settings** for an update, leave the other two boxes unticked unless you installed extra packages ([which box does what](docs/03-flash.md#updating-an-installed-system)).
 4. Test it on the router:
 
    ```sh

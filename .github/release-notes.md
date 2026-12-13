@@ -20,7 +20,12 @@ Unofficial community build of OpenWrt @OPENWRT_REF@ for the GL.iNet GL-MG1300 (M
    ```
 
    Do not power off for three to five minutes. The router comes back on **`192.168.8.1` without a root password**: set one first.
+   In LuCI instead: **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**, compare the SHA256 shown with `sha256sums`; untick *Keep settings* for this first flash.
 4. **Test it** with `mg1300-selftest` and [4. Test it](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/04-test.md).
+
+## Updating from an earlier build of this image
+
+**System ➔ Backup / Flash Firmware ➔ Flash new firmware image** (or `sysupgrade` without `-n`). Compare the SHA256 that LuCI shows with `sha256sums`, then: **tick** *Keep settings*, leave *Skip from backup files that are equal to those in /rom* unticked, tick *Include … installed packages* only if you added packages with `apk` (reinstall them from `/etc/backup/installed_packages.txt` afterwards). Details: [3. Flash it](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/03-flash.md#updating-an-installed-system).
 
 **If something goes wrong:** [U-Boot web recovery and the way back to GL's firmware](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) (hold reset while powering on, page at `192.168.1.1`).
 

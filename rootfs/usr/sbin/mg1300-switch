@@ -47,7 +47,7 @@ position_from_gpio() {
 	lvl=$(echo "$line" | sed -n 's/.*[)|] *\(in\|out\) *\(hi\|lo\).*/\2/p')
 	[ -n "$lvl" ] || return 0
 	want=$(cfg boot_level auto)
-	[ "$want" = "auto" ] && want=hi
+	[ "$want" = "auto" ] && want=lo
 	if [ "$lvl" = "$want" ]; then position_from_raw on; else position_from_raw off; fi
 }
 

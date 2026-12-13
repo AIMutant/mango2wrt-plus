@@ -26,7 +26,7 @@ Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio t
 2. Leave the default of the switch: it controls `wg0` ([`/etc/config/mg1300`](../rootfs/etc/config/mg1300)).
 3. The switch daemon sets `auto 0` on `wg0` so that netifd does not start the tunnel before there is an uplink.
 
-Behaviour: switch on starts the tunnel once an uplink works, switch off stops it at once, the white LED shows the tunnel state. All options (`invert`, `boot_level`, `probe_host`, `settle` and more) are described in [Slide switch and WireGuard](08-slide-switch.md). The defaults are not yet confirmed on hardware, see [4.2](04-test.md#42-hardware-checks-switch-reset-button-leds-gpio-15).
+Behaviour: switch on starts the tunnel once an uplink works, switch off stops it at once, the white LED shows the tunnel state. All options (`invert`, `boot_level`, `probe_host`, `settle` and more) are described in [Slide switch and WireGuard](08-slide-switch.md). The polarity matches what was measured on GL's firmware; the vanilla image itself is not tested yet, see [4.2](04-test.md#42-hardware-checks-switch-reset-button-leds-gpio-15).
 
 ## USB tethering
 

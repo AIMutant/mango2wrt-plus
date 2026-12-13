@@ -38,7 +38,9 @@
 			linux,input-type = <EV_SW>;
 		};
 
-		/* GL's "usb-control": input with interrupt, meaning unknown (issue #8).
+		/* GL's "usb-control": input with interrupt. On GL's firmware it reads low while
+		 * something is plugged in and high when not, and GL's driver then switches
+		 * the port power (GPIO 12) on or off (issue #8).
 		 * Reported as an event only, see /etc/rc.button/BTN_1. */
 		usb-control {
 			label = "usb-control";

@@ -106,12 +106,12 @@ check "invert: pressed means off" test "$(cat "$T/state/position")" = off
 
 # 12 boot position from debugfs
 printf 'mg1300.switch.boot_level=auto\n' > "$T/uci.db"
-echo " gpio-528 (switch              |switch              ) in  hi IRQ ACTIVE LOW" > "$T/gpio"
-check "gpio hi = on"  test "$(fn position_from_gpio)" = on
 echo " gpio-528 (switch              |switch              ) in  lo IRQ ACTIVE LOW" > "$T/gpio"
-check "gpio lo = off" test "$(fn position_from_gpio)" = off
-printf 'mg1300.switch.boot_level=lo\n' > "$T/uci.db"
-check "boot_level=lo: lo = on" test "$(fn position_from_gpio)" = on
+check "gpio lo = on (as on GL's firmware)"  test "$(fn position_from_gpio)" = on
+echo " gpio-528 (switch              |switch              ) in  hi IRQ ACTIVE LOW" > "$T/gpio"
+check "gpio hi = off" test "$(fn position_from_gpio)" = off
+printf 'mg1300.switch.boot_level=hi\n' > "$T/uci.db"
+check "boot_level=hi: hi = on" test "$(fn position_from_gpio)" = on
 rm -f "$T/gpio"
 check "no debugfs: empty" test -z "$(fn position_from_gpio)"
 

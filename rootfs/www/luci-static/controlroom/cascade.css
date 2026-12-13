@@ -17,6 +17,7 @@
 	--cr-warn: #8a5a00;
 	--cr-alert: #c4161c;
 	--cr-mono: #16181a;
+	--cr-on-primary: #ffffff;
 	--cr-cut: 10px;
 
 	--background-color-h: 45;
@@ -54,6 +55,7 @@
 	--cr-warn: #ffc233;
 	--cr-alert: #ff453a;
 	--cr-mono: #dfe6e1;
+	--cr-on-primary: #0b0d0c;
 
 	--background-color-h: 150;
 	--background-color-s: 8%;
@@ -89,6 +91,7 @@
 	--primary-color-medium: var(--cr-dim);
 	--primary-color-low: var(--cr-dim);
 	--on-primary-color: var(--cr-bg);
+	--cr-on-primary: var(--cr-bg);
 	--error-color-high-rgb: 120, 120, 120;
 	--success-color-high-rgb: 120, 120, 120;
 	--warn-color-high: var(--cr-dim);
@@ -142,22 +145,39 @@ header .nav > li.active > a, header .nav > li > a:hover { color: var(--cr-primar
 }
 .cbi-section .cbi-section { background: var(--cr-panel); border-style: dashed; }
 
-/* ---- buttons -------------------------------------------------------- */
+/* ---- buttons --------------------------------------------------------
+ * The base theme colours Save/Apply/Reset with rules of higher specificity
+ * (".cbi-page-actions .cbi-button-apply + .cbi-button-save" and the like) that set a
+ * dark gradient and its own text colour. !important keeps text and fill readable
+ * in every state and in dark mode: outlined by default, Apply filled. */
 .btn, .cbi-button {
-	background: transparent;
-	color: var(--cr-text);
+	background: transparent !important;
+	color: var(--cr-text) !important;
 	border: 1px solid var(--cr-line);
 	box-shadow: none;
 	font-weight: 600;
 }
-.btn:hover, .cbi-button:hover, .btn:focus, .cbi-button:focus { border-color: var(--cr-primary); color: var(--cr-primary); }
-.btn.primary, .cbi-button-action, .cbi-button-apply, .cbi-button-save, .cbi-button-positive {
-	background: var(--cr-primary); border-color: var(--cr-primary); color: var(--on-primary-color, #fff);
+.btn:hover, .cbi-button:hover, .btn:focus, .cbi-button:focus { border-color: var(--cr-primary) !important; color: var(--cr-primary) !important; }
+
+.btn.primary, .cbi-button-action, .cbi-button-apply, .cbi-button-reload, .cbi-button-edit {
+	background: var(--cr-primary) !important; border-color: var(--cr-primary) !important; color: var(--cr-on-primary) !important;
 }
-.cbi-button-negative, .cbi-button-remove, .cbi-button-reset {
-	border-color: var(--cr-alert); color: var(--cr-alert);
+.btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover, .cbi-button-reload:hover, .cbi-button-edit:hover,
+.btn.primary:focus, .cbi-button-action:focus, .cbi-button-apply:focus, .cbi-button-reload:focus, .cbi-button-edit:focus {
+	color: var(--cr-on-primary) !important; filter: brightness(1.12);
 }
-.cbi-button-negative:hover, .cbi-button-remove:hover { background: var(--cr-alert); color: var(--cr-bg); }
+
+.cbi-button-save, .cbi-button-positive, .cbi-button-add, .cbi-button-fieldadd { border-color: var(--cr-nominal) !important; color: var(--cr-nominal) !important; }
+.cbi-button-save:hover, .cbi-button-positive:hover, .cbi-button-add:hover, .cbi-button-fieldadd:hover,
+.cbi-button-save:focus, .cbi-button-positive:focus, .cbi-button-add:focus, .cbi-button-fieldadd:focus {
+	background: var(--cr-nominal) !important; border-color: var(--cr-nominal) !important; color: var(--cr-bg) !important;
+}
+
+.cbi-button-negative, .cbi-button-remove, .cbi-button-reset, .cbi-section-remove .cbi-button { border-color: var(--cr-alert) !important; color: var(--cr-alert) !important; }
+.cbi-button-negative:hover, .cbi-button-remove:hover, .cbi-button-reset:hover, .cbi-section-remove .cbi-button:hover,
+.cbi-button-negative:focus, .cbi-button-remove:focus, .cbi-button-reset:focus, .cbi-section-remove .cbi-button:focus {
+	background: var(--cr-alert) !important; border-color: var(--cr-alert) !important; color: var(--cr-bg) !important;
+}
 :focus-visible { outline: 2px solid var(--cr-primary) !important; outline-offset: 2px; }
 
 /* ---- inputs --------------------------------------------------------- */

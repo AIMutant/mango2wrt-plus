@@ -56,7 +56,7 @@ cat > "$T/uci" <<'X'
 #!/bin/sh
 [ "$1" = -q ] && shift
 case $1 in
-get) grep -q "^$2=" "$UCIDB" ;;
+get) v=$(grep "^$2=" "$UCIDB" | head -1); [ -n "$v" ] && echo "${v#*=}" ;;
 set) echo "$2" >> "$UCIDB" ;;
 commit) ;;
 esac
@@ -66,5 +66,12 @@ UCIDB=$T/db PATH=$T:$PATH sh "$UD"
 grep -q "^luci.themes.ControlRoom=/luci-static/controlroom$" "$T/db" && ok "theme registered" || fail "theme registered"
 grep -q "^luci.themes.ControlRoomDark=/luci-static/controlroom-dark$" "$T/db" && ok "dark registered" || fail "dark registered"
 [ "$(grep -c ControlRoomMono "$T/db")" = 1 ] && ok "existing entry kept" || fail "existing entry kept"
-grep -q mediaurlbase "$T/db" && fail "active theme untouched" || ok "active theme untouched"
+grep -q "^luci.main.mediaurlbase=/luci-static/controlroom$" "$T/db" && ok "control room is the default theme" || fail "control room is the default theme"
+echo "luci.main.mediaurlbase=/luci-static/openwrt2020" > "$T/db2"
+UCIDB=$T/db2 PATH=$T:$PATH sh "$UD"
+[ "$(grep -c mediaurlbase "$T/db2")" = 1 ] && ok "another chosen theme is kept" || fail "another chosen theme is kept"
+echo "luci.main.mediaurlbase=/luci-static/bootstrap" > "$T/db3"
+UCIDB=$T/db3 PATH=$T:$PATH sh "$UD"
+grep -q "^luci.main.mediaurlbase=/luci-static/controlroom$" "$T/db3" && ok "stock theme is replaced" || fail "stock theme is replaced"
+grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "button rules cover save/reset readable" || fail "button rules"
 exit $FAIL

@@ -52,9 +52,9 @@ See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your co
 
 Footstrap is the default theme on a fresh install. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
 
-## Control room theme (optional)
+## Control room theme
 
-A second theme in the image, not active by default. Choose it under **System ➔ System ➔ Language and Style**:
+The default theme of the image (a router that keeps an older configuration keeps its theme). Bootstrap is still installed. Change it under **System ➔ System ➔ Language and Style**:
 
 | Name | Mode |
 |---|---|

@@ -19,7 +19,7 @@ $ ssh root@192.168.8.1
 
 `-T` only tests the image and must print nothing. `-n` throws GL's settings away, which is what you want: they do not carry over. `scp -O` is needed because the router has no SFTP server.
 
-**After flashing:** wait three to five minutes. The router comes back on **`192.168.1.1`** as plain OpenWrt. Set your computer to DHCP and open `http://192.168.1.1` (LuCI), or `ssh root@192.168.1.1`. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password** (Wi-Fi is off by default, so this means whoever is on the cable): set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login. If Wi-Fi is not visible, enable it under **Network ➔ Wireless**.
+**After flashing:** wait three to five minutes. The router comes back on **`192.168.8.1`** as plain OpenWrt. Set your computer to DHCP and open `http://192.168.8.1` (LuCI), or `ssh root@192.168.8.1`. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password** (Wi-Fi is off by default, so this means whoever is on the cable): set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login. If Wi-Fi is not visible, enable it under **Network ➔ Wireless**.
 
 **LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. The white LED stays off until a WireGuard tunnel is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
 
@@ -28,8 +28,8 @@ Then continue with [4. Test it](04-test.md).
 ## Updating an installed system
 
 ```sh
-$ scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.1.1:/tmp/
-$ ssh root@192.168.1.1
+$ scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.8.1:/tmp/
+$ ssh root@192.168.8.1
 # sysupgrade -T /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
 # sysupgrade -l | head -30                 # what will be kept
 # sysupgrade -v /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
@@ -60,7 +60,7 @@ If the web page does not show, try another cable or LAN port, wait a few seconds
 
 ## OpenWrt's own failsafe mode
 
-If OpenWrt boots but a wrong setting locks you out: power on and press the reset button while the blue LED blinks fast. The router then starts with default settings and an SSH/telnet shell on `192.168.1.1`, without loading `/etc/config`. Repair the setting, or run `firstboot -y && reboot` to reset to defaults (this erases your settings).
+If OpenWrt boots but a wrong setting locks you out: power on and press the reset button while the blue LED blinks fast. The router then starts with default settings and an SSH/telnet shell on `192.168.1.1` (failsafe always uses this address, not the one above), without loading `/etc/config`. Repair the setting, or run `firstboot -y && reboot` to reset to defaults (this erases your settings).
 
 ## Going back to GL's firmware
 

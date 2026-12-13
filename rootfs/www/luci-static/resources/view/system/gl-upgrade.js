@@ -206,7 +206,7 @@ return view.extend({
 						]);
 					}, 15000);
 
-					ui.awaitReconnect(window.location.host, '192.168.1.1');
+					ui.awaitReconnect(window.location.host, '192.168.8.1');
 				}).catch(function(err) {
 					ui.hideModal();
 					ui.addNotification(null, E('p', err.message || err), 'danger');

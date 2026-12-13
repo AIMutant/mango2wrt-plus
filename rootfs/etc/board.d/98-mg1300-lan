@@ -1,0 +1,18 @@
+#!/bin/sh
+# Default LAN address 192.168.8.1 instead of OpenWrt's 192.168.1.1, which many home
+# routers (often another OpenWrt) already use. Runs on the first boot, after 02_network,
+# and only sets the address while none is set. Settings kept across an upgrade are not touched.
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+json_is_a network object || exit 0
+json_select network
+json_select lan 2>/dev/null || exit 0
+json_get_var current ipaddr
+[ -n "$current" ] && exit 0
+json_select ..
+json_select ..
+
+ucidef_set_interface lan ipaddr 192.168.8.1
+board_config_flush
+exit 0

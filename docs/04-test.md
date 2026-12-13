@@ -54,7 +54,7 @@ GL's firmware also runs a LED daemon (`gl_led`) that rewrites the LEDs every two
 # iw dev | grep -E 'Interface|ssid|channel'
 ```
 
-Throughput against GL's firmware ([#9](../../../issues/9)): on the router run `iperf3 -s`, on a computer in the same Wi-Fi run `iperf3 -c 192.168.1.1 -t 30` and again with `-R` (router sends), at the same spot and on the same band. Reference values from GL's firmware 4.11.2 (laptop 1 m from the router, about -35 dBm, 30 s runs, server on a wired host behind the router): 2.4 GHz channel 6 HT40 about 190 to 200 Mbit/s each way; 5 GHz channel 36 VHT80 between 200 and 410 Mbit/s for single runs and 350 to 510 Mbit/s with `-P 4`. The 5 GHz single runs vary a lot, so repeat them and use `-P 4` ([#9](../../../issues/9)). Post your numbers next to these. Distance, band and channel width change the result a lot, so write them down.
+Throughput against GL's firmware ([#9](../../../issues/9)): on the router run `iperf3 -s`, on a computer in the same Wi-Fi run `iperf3 -c 192.168.8.1 -t 30` and again with `-R` (router sends), at the same spot and on the same band. Reference values from GL's firmware 4.11.2 (laptop 1 m from the router, about -35 dBm, 30 s runs, server on a wired host behind the router): 2.4 GHz channel 6 HT40 about 190 to 200 Mbit/s each way; 5 GHz channel 36 VHT80 between 200 and 410 Mbit/s for single runs and 350 to 510 Mbit/s with `-P 4`. The 5 GHz single runs vary a lot, so repeat them and use `-P 4` ([#9](../../../issues/9)). Post your numbers next to these. Distance, band and channel width change the result a lot, so write them down.
 
 ## 4.4 Uplinks
 

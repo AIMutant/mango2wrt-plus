@@ -19,7 +19,7 @@ Both are plain `sh` and need nothing but `uci`, `tar` and BusyBox.
 | the Wi-Fi network GL is connected to (repeater) | a [Travelmate](06-tweaks.md) uplink |
 | WireGuard client profiles (`/etc/config/wireguard`) | `wg0`, `wg1`, ... with `auto=0`, joined to the `wan` firewall zone; `wg0` is the one the [slide switch](08-slide-switch.md) controls |
 | SSH public keys | appended to `/etc/dropbear/authorized_keys` |
-| LAN address | only with `--lan` (GL uses `192.168.8.1`, this image `192.168.1.1`; changing it ends your SSH session) |
+| LAN address | only with `--lan` (both GL and this image use `192.168.8.1` by default; changing it ends your SSH session) |
 
 Not carried over, only listed in `report.txt` and kept as copies in `raw/` for looking things up: root password, guest Wi-Fi, firewall rules and port forwards, GL's VPN provider groups, WireGuard server, Tailscale, cloud and GL-specific settings.
 
@@ -42,7 +42,7 @@ The archive holds Wi-Fi keys and WireGuard private keys. Keep it private and do 
 ## 2. Import on this image
 
 ```sh
-$ scp gl-config-export-*.tar.gz root@192.168.1.1:/tmp/
+$ scp gl-config-export-*.tar.gz root@192.168.8.1:/tmp/
 # mg1300-config-import /tmp/gl-config-export-*.tar.gz
 ```
 

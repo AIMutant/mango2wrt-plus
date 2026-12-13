@@ -24,7 +24,7 @@ Reference:
 | [13. Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` / `mg1300-config-import` |
 | [14. Capture hotspot: sniffing](14-sniffing.md) | install, tcpdump, monitor mode, what survives updates |
 
-Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.1.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
+Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.8.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
 
 Several things below are marked **not verified on hardware**. They follow documentation or analysis, nobody has tried them on a Mango 2 yet. When you try one, please report the result in the matching [issue](../../../issues).
 

@@ -15,7 +15,7 @@ for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-selftest rootfs/us
          rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
          rootfs/etc/uci-defaults/50-mg1300-switch rootfs/usr/sbin/mg1300-sniffer rootfs/usr/libexec/rpcd/mg1300-sniffer \
          rootfs/usr/sbin/mg1300-config-export rootfs/usr/sbin/mg1300-config-import \
-         rootfs/usr/sbin/mg1300-adblock rootfs/etc/uci-defaults/95-mg1300-adblock; do
+         rootfs/usr/sbin/mg1300-adblock rootfs/etc/uci-defaults/95-mg1300-adblock rootfs/etc/board.d/98-mg1300-lan; do
 	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
 done
 
@@ -59,5 +59,9 @@ grep -q 'usb-control' "$ROOT/files/mt7621_glinet_gl-mg1300.dts" && ok "dts usb-c
 # every action in the workflows is pinned to a full commit SHA (a tag can be moved)
 unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | grep -v -E 'uses:[[:space:]]*[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)')
 [ -z "$unpinned" ] && ok "actions pinned to SHA" || fail "actions not pinned: $unpinned"
+
+# default LAN address: 192.168.8.1 (not OpenWrt's 192.168.1.1), set by a board.d script
+[ -x "$ROOT/rootfs/etc/board.d/98-mg1300-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-mg1300-lan" \
+	&& ok "default LAN address 192.168.8.1" || fail "default LAN address script"
 
 exit $FAIL

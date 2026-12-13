@@ -34,7 +34,7 @@ Everything your devices send through the router passes `br-lan`:
 
 ```sh
 # tcpdump -i br-lan -w /mnt/sda1/all.pcap
-# tcpdump -i br-lan -n host 192.168.1.123 -w /mnt/sda1/phone.pcap
+# tcpdump -i br-lan -n host 192.168.8.123 -w /mnt/sda1/phone.pcap
 # tcpdump -i br-lan -n ether host aa:bb:cc:dd:ee:ff
 # tcpdump -i br-lan -n port 53
 # tcpdump -i br-lan -C 50 -W 10 -w /mnt/sda1/ring.pcap
@@ -43,7 +43,7 @@ Everything your devices send through the router passes `br-lan`:
 The last line writes ten files of 50 MB in a ring. Stop with Ctrl-C. Live view on your computer instead of a file:
 
 ```sh
-$ ssh root@192.168.1.1 tcpdump -i br-lan -U -w - | wireshark -k -i -
+$ ssh root@192.168.8.1 tcpdump -i br-lan -U -w - | wireshark -k -i -
 ```
 
 Traffic inside a WireGuard tunnel is encrypted; record on `wg0` to see it before encryption, and on the uplink (`wlan` or `usb0`) to see what leaves the router. Find the names with `ip -br link`.

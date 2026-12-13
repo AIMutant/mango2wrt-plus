@@ -83,9 +83,9 @@ Waiting for a test on the device:
 | Topic | Issue |
 |---|---|
 | Slide switch, WireGuard and Travelmate working together | [#7](../../issues/7) |
-| Buttons and white LED | [#6](../../issues/6) |
-| `usb-control` GPIO 15 | [#8](../../issues/8) |
-| Wi-Fi throughput compared with stock | [#9](../../issues/9) |
+| Buttons and white LED (reference measured on GL's firmware) | [#6](../../issues/6) |
+| `usb-control` GPIO 15 (a presence signal on GL's firmware; load test open) | [#8](../../issues/8) |
+| Wi-Fi throughput compared with stock (stock numbers measured) | [#9](../../issues/9) |
 | Capture page and monitor mode next to the access point | [#27](../../issues/27) |
 | *controlroom* theme on real LuCI pages | [#29](../../issues/29) |
 

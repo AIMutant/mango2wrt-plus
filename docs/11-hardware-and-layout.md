@@ -31,7 +31,7 @@ GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://
 | MAC layout (base at `factory` 0x4000: WAN +0, LAN +1, 2.4 GHz +2, 5 GHz +3) | same | same | confirms the revert of the 5 GHz MAC change (#15, #22) |
 | NOR layout (u-boot, u-boot-env, factory, log, CFG) and NAND `ubi` | same | same | UBI `reg` is `0x8000000` here, `0x0 0x0` there; both mean the whole chip |
 | USB power, GPIO 12 | `gpio-hog`, output high, not switchable | `gpio-export` named `usb_power`, starts high | upstream's way allows power-cycling the port from a script; candidate to adopt |
-| `usb-control` input, GPIO 15 | logged as `BTN_1` (#8) | not described | only here |
+| `usb-control` input, GPIO 15 | logged as `BTN_1`; on GL's firmware it signals "device plugged in" (#8) | not described | only here |
 | SPI-NOR clock | 25 MHz, `num-cs = <2>` | 50 MHz, no `num-cs` | 25 MHz is the conservative value; 50 MHz should be tested before adopting |
 | `log` and `CFG` partitions | read-only | writable | read-only protects GL's data in `CFG` |
 | `IMAGE_SIZE` | 122880k | 129024k | ours leaves more room for bad blocks |
@@ -39,6 +39,12 @@ GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://
 | Wi-Fi chip name | MT7615E | "MT7615D" | the same `mt7615e` driver either way |
 
 Open follow-ups are in [#11](../../../issues/11) and [#26](../../../issues/26).
+
+## USB port power and GPIO 15
+
+Measured on GL's firmware 4.11.2 ([#8](../../../issues/8)): GPIO 15 (`usb-control`, input, active low) reads `hi` with nothing plugged in and `lo` as soon as something is connected. That includes a cable that only carries power (no USB device shows up in the USB tree). GL's `usb-control` driver reacts to the edge: it sets the power GPIO 12 (`usb_power`) to 0 right after the unplug and back to 1 about four seconds after the plug-in, and a hotplug script then reloads the USB 3 setting. It is a presence signal, not an over-current flag.
+
+This image keeps GPIO 12 high all the time and only logs GPIO 15 as `BTN_1`. Not measured yet: how a high load behaves (the first attempts were made with a weak power source and a bad cable, which caused unrelated reboots). If you power an NVMe case or a similar load from the port, use a proper power supply.
 
 ## Layout
 

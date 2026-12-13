@@ -15,7 +15,8 @@ config switch 'switch'
 	# Set auto=0 on the controlled interface so netifd does not start it on its own
 	option disable_auto '1'
 	# Level shown by /sys/kernel/debug/gpio for the "on" position, used at boot
-	# when no button event has happened yet. hi | lo | auto (auto: hi). Verify with mg1300-hwtest.
+	# when no button event has happened yet. hi | lo | auto (auto: lo, as measured on GL's firmware:
+	# switch on = pin low). Verify with mg1300-hwtest.
 	option boot_level 'auto'
 	# 1: with the switch off, Travelmate's VPN settings for this interface apply
 	# (the switch stays master while it is on). 0: off always stops the tunnel.

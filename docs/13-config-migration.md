@@ -15,7 +15,7 @@ Both are plain `sh` and need nothing but `uci`, `tar` and BusyBox.
 |---|---|
 | host name, time zone | `system.@system[0]` |
 | DHCP range, lease time, static leases | `dhcp.lan`, `dhcp.lease_gl<N>` |
-| Wi-Fi name, key, encryption, hidden flag, 2.4 and 5 GHz | the default Wi-Fi sections, matched by band (`radio0`/`radio1` are looked up through `wireless.radioN.band`) |
+| Wi-Fi name, key, encryption, hidden flag, 2.4 and 5 GHz | the default Wi-Fi sections, matched by band (the radio is looked up through its `band` option, whatever it is called: `radio_2g`/`radio_5g` in this image, `radio0`/`radio1` in older builds) |
 | the Wi-Fi network GL is connected to (repeater) | a [Travelmate](06-tweaks.md) uplink |
 | WireGuard client profiles (`/etc/config/wireguard`) | `wg0`, `wg1`, ... with `auto=0`, joined to the `wan` firewall zone; `wg0` is the one the [slide switch](08-slide-switch.md) controls |
 | SSH public keys | appended to `/etc/dropbear/authorized_keys` |

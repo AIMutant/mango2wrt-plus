@@ -1,0 +1,39 @@
+#!/bin/sh
+# Name the Wi-Fi radios after their band (#64): radio_2g and radio_5g instead of radio0/radio1,
+# in LuCI, Travelmate and the config. OpenWrt runs "wifi config" before these scripts and finds
+# existing radios by their hardware path, not by their name, so a renamed radio is not added
+# again. Runs at every flash; does nothing once the names are set.
+
+changed=0
+for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
+	band=$(uci -q get "wireless.$dev.band")
+	case $band in 2g|5g|6g|60g) ;; *) continue ;; esac
+	new=radio_$band
+	[ "$dev" = "$new" ] && continue
+	# two radios on one band, or the name is taken: leave it
+	uci -q get "wireless.$new" >/dev/null && continue
+	uci rename "wireless.$dev=$new"
+	# access points and stations on this radio
+	for s in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.device='$dev'$/\1/p"); do
+		uci set "wireless.$s.device=$new"
+	done
+	if uci -q get "wireless.default_$dev" >/dev/null && ! uci -q get "wireless.default_$new" >/dev/null; then
+		uci rename "wireless.default_$dev=default_$new"
+	fi
+	# Travelmate: its uplinks and its radio filter
+	for s in $(uci -q show travelmate | sed -n "s/^\(travelmate\.[^=]*\)\.device='$dev'$/\1/p"); do
+		uci set "$s.device=$new"
+	done
+	r=$(uci -q get travelmate.global.trm_radio)
+	case " $r " in
+		*" $dev "*) uci set "travelmate.global.trm_radio=$(echo " $r " | sed "s/ $dev / $new /; s/^ //; s/ $//")" ;;
+	esac
+	logger -t mg1300 "Wi-Fi radio $dev is now $new" 2>/dev/null
+	changed=1
+done
+
+if [ "$changed" = 1 ]; then
+	uci commit wireless
+	uci -q commit travelmate
+fi
+exit 0

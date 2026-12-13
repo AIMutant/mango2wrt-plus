@@ -15,7 +15,7 @@ After rebooting, verify `/sys/module/mt7615_common/parameters/max_txpower` print
 Once unlocked (and a country code is set), the higher levels appear in LuCI under **Network ➔ Wireless ➔ Edit ➔ Advanced Settings ➔ Maximum transmit power**, or you can set a level via UCI and keep it across reboots (the radio restarts, clients reconnect):
 
 ```sh
-uci set wireless.radio1.txpower='20'
+uci set wireless.radio_5g.txpower='20'
 uci commit wireless
 wifi reload
 ```

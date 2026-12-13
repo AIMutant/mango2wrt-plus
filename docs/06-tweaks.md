@@ -76,6 +76,12 @@ The Control Room theme (see [below](#control-room-theme)) is the default on a fr
 - *VPN*: slide switch, tunnel, kill switch, and the hotel login button.
 - *Finish setup*: shown only while the password or the Wi-Fi is missing. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
 
+## Start page and easy view
+
+After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
+
+With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
+
 ## Control room theme
 
 The default theme of the image (a router that keeps an older configuration keeps its theme). Bootstrap is still installed. Change it under **System ➔ System ➔ Language and Style**:

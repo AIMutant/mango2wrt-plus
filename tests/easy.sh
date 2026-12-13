@@ -1,0 +1,77 @@
+#!/bin/sh
+# Tests for the start page and the easy/advanced view (#72), and for the menus and ACLs of
+# every LuCI page of the image.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+
+U=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom
+R=$ROOT/rootfs/www/luci-static/resources
+grep -q 'L.require(easy ? .menu-mg1300-easy. : .menu-bootstrap.)' "$U/footer.ut" && ok "footer loads the easy or the full menu" || fail "footer loads the easy or the full menu"
+grep -q "localStorage.getItem('mg1300-mode') || 'easy'" "$U/footer.ut" && ok "easy view by default, remembered per browser" || fail "easy view by default"
+grep -q 'id="mg1300-mode"' "$U/header.ut" && ok "header has the view switch" || fail "header has the view switch"
+grep -q "sprintf('%J'" "$U/footer.ut" && ok "texts in the footer script are JSON-quoted" || fail "texts in the footer script are JSON-quoted"
+[ -f "$R/menu-mg1300-easy.js" ] && ok "easy menu renderer" || fail "easy menu renderer"
+
+# every page of the easy menu exists: in a menu file of the image or in LuCI itself
+known="admin/system/gl-upgrade admin/logout"
+for p in $(sed -n "s/^[[:space:]]*\['\(admin\/[^']*\)'.*/\1/p" "$R/menu-mg1300-easy.js"); do
+	if grep -q "\"$p\"" "$ROOT"/rootfs/usr/share/luci/menu.d/*.json || case " $known " in *" $p "*) true ;; *) false ;; esac; then
+		ok "easy menu: $p exists"
+	else
+		fail "easy menu: $p exists"
+	fi
+done
+
+# the start page comes first after the login (dashboard has order 1)
+python3 - "$ROOT/rootfs/usr/share/luci/menu.d/luci-app-mg1300.json" <<'PY' && ok "start page is the landing page (order 0)" || fail "start page is the landing page"
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m["admin/home"]["order"] < 1 and m["admin/home"]["action"]["path"] == "mg1300/home"
+PY
+
+# every menu entry of the image: its view exists and its ACL group is defined
+python3 - "$ROOT" <<'PY'
+import json, glob, os, sys
+root = sys.argv[1]
+acls = {}
+for f in glob.glob(root + "/rootfs/usr/share/rpcd/acl.d/*.json"):
+    acls.update(json.load(open(f)))
+bad = 0
+for f in glob.glob(root + "/rootfs/usr/share/luci/menu.d/*.json"):
+    for path, node in json.load(open(f)).items():
+        view = node.get("action", {}).get("path")
+        if node.get("action", {}).get("type") == "view" and not os.path.exists(f"{root}/rootfs/www/luci-static/resources/view/{view}.js"):
+            print(f"FAIL menu {path}: view {view}.js missing"); bad = 1
+        for g in node.get("depends", {}).get("acl", []):
+            if g not in acls:
+                print(f"FAIL menu {path}: ACL group {g} not defined"); bad = 1
+        if not bad:
+            print(f"ok   menu {path}: view and ACL")
+sys.exit(bad)
+PY
+[ $? -eq 0 ] || FAIL=1
+
+# ubus objects used by the pages are granted in an ACL
+for v in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js; do
+	for o in $(sed -n "s/.*object: *'\([a-z0-9.-]*\)'.*/\1/p" "$v" | sort -u); do
+		grep -q "\"$o\"" "$ROOT"/rootfs/usr/share/rpcd/acl.d/*.json && ok "${v##*/}: ubus $o granted" || fail "${v##*/}: ubus $o granted"
+	done
+done
+
+# QR code text for the Wi-Fi (needs Node.js; the CI has it)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const m = (new Function("window", "document", "L", "baseclass", src))({}, {}, {}, { extend: o => o });
+		console.log([m.wifiText("Home", "pa;ss", "psk2"), m.wifiText("C:a,f\"e", "x\\y", "sae"), m.wifiText("Open", "", "none"), m.wifiText("H", "password1", "psk2", true)].join("|"));
+	' "$R/mg1300/qrcode.js")
+	want='WIFI:T:WPA;S:Home;P:pa\;ss;;|WIFI:T:SAE;S:C\:a\,f\"e;P:x\\y;;|WIFI:T:nopass;S:Open;;|WIFI:T:WPA;S:H;P:password1;H:true;;'
+	[ "$out" = "$want" ] && ok "Wi-Fi QR text: escaping, WPA/SAE/open, hidden" || fail "Wi-Fi QR text (got '$out')"
+else
+	echo "skip Wi-Fi QR text (no node)"
+fi
+grep -q "Kazuhiko Arase" "$R/mg1300/qrcode.js" && grep -q "MIT license" "$R/mg1300/qrcode.js" && ok "QR library keeps its MIT notice" || fail "QR library keeps its MIT notice"
+
+exit $FAIL

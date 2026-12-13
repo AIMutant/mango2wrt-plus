@@ -64,7 +64,7 @@ After the first boot the router answers on `192.168.8.1`, the same address as on
 |---|---|
 | **Install** | [Backup](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) |
 | **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) |
-| **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) |
+| **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) · [LTE modem](docs/15-lte-modem.md) |
 | **Develop** | [Hardware and layout](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [Contributing](CONTRIBUTING.md) |
 
 The complete index is in [`docs/README.md`](docs/README.md).

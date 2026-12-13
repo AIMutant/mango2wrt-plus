@@ -73,4 +73,15 @@ grep -q 'board-base.json' "$ROOT/patches/0100-base-files-board-json-in-tmpfs.pat
 grep -q 'board-base.json' "$ROOT/build.sh" && ok "build.sh checks that the backport is in the tree" || fail "build.sh checks the backport"
 ! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
 
+# modules that are built but not installed (#33, #34)
+grep -q 'configs/modules.txt\|MODULES_FILE' "$ROOT/build.sh" && grep -q '=m' "$ROOT/build.sh" && ok "build.sh builds the listed modules as =m" || fail "build.sh modules"
+n=$(grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -c '^kmod-')
+[ "$n" -ge 8 ] && ok "modules.txt lists $n kernel modules" || fail "modules.txt is too short"
+! grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -v '^kmod-' | grep -q . && ok "modules.txt holds only kmod- packages" || fail "modules.txt has other entries"
+for m in kmod-usb-net-qmi-wwan kmod-usb-net-cdc-mbim kmod-usb-serial-option; do
+	grep -q "^$m" "$ROOT/configs/modules.txt" && ok "modem module $m listed" || fail "modem module $m missing"
+done
+grep -q '^modemmanager' "$ROOT/configs/packages-modem.txt" && ok "packages-modem.txt names modemmanager" || fail "packages-modem.txt"
+grep -q 'modules.txt' "$ROOT/docs/15-lte-modem.md" && grep -q '15-lte-modem' "$ROOT/docs/README.md" && ok "LTE doc is linked" || fail "LTE doc link"
+
 exit $FAIL

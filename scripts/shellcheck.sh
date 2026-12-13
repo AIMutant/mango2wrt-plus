@@ -1,5 +1,5 @@
 #!/bin/sh
-# shellcheck over every shell script of the repository, as the CI runs it.
+# Runs ShellCheck over every shell script of the repository, as the CI runs it.
 # Warnings fail; settings in .shellcheckrc. Needs shellcheck 0.11 (release binary, see .github/workflows/test.yml, or pip install shellcheck-py==0.11.0.1).
 cd "$(dirname "$0")/.." || exit 1
 list=$(mktemp); trap 'rm -f "$list"' EXIT

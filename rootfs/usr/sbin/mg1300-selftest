@@ -111,6 +111,11 @@ elif [ -d /var/run/mwan3track ]; then
 else
 	warn "failover (mwan3) is not running: /etc/init.d/mwan3 start"
 fi
+# kill switch (#67): rules loaded whenever the switch asks for them
+if [ -x /usr/sbin/mg1300-killswitch ]; then
+	ks=$(/usr/sbin/mg1300-killswitch status)
+	case $ks in *"not loaded"*) warn "$ks" ;; *) ok "$ks" ;; esac
+fi
 # Wi-Fi radios named after their band (#64)
 for r in radio_2g radio_5g; do
 	if [ "$(uci -q get "wireless.$r")" = wifi-device ]; then ok "Wi-Fi radio $r"; else warn "no Wi-Fi radio $r (see /etc/uci-defaults/10-mg1300-radio-names)"; fi

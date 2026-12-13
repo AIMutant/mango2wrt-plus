@@ -1,10 +1,10 @@
 # 3. Flash it
 
-Before you start: the [backup](01-backup.md) is done, the image is [downloaded and checked](02-download.md), and your computer is connected to a **LAN port** of the router by cable (not Wi-Fi). Do not power the router off while it flashes.
+Before you start: the [backup](01-backup.md) is done, the image is [downloaded and checked](02-download.md) (checksum **and** signature), and your computer is connected to a **LAN port** of the router by cable (not Wi-Fi). Do not power the router off while it flashes.
 
 ## First flash from GL's firmware
 
-The image has the same board name and compatibility version as GL's firmware, so GL's own upgrade function accepts it. This path is described by the original project; it has not been repeated for this repository's images yet.
+The image has the same board name and compatibility version as GL's firmware, so GL's own upgrade function accepts it. This is the way every unit gets its first image: all releases of this repository are signed and already contain the signing key, so nothing has to be prepared on the router. This path is described by the original project; it has not been repeated for this repository's images yet.
 
 **Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`, **untick "Keep Settings"**, start.
 
@@ -33,11 +33,11 @@ $ ssh root@192.168.1.1
 # sysupgrade -v /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
 ```
 
-Or in LuCI: **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**.
+Or in LuCI: **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**. Check checksum and signature of the download first, as on the [download page](02-download.md#check-the-download); `sysupgrade` itself does not check the signature.
 
 What is kept: everything in `/etc/config` (WireGuard keys and peers are in `/etc/config/network`), the files listed in `/lib/upgrade/keep.d/mg1300` (`/root/`, `/etc/wireguard/`, `/etc/travelmate/`, crontabs, `rc.local`, `hosts`, `screenrc`, `profile.d`) and the OpenWrt defaults (SSH keys, passwords). **Not kept:** packages you installed afterwards with `apk` (add them to `configs/packages.txt` and rebuild instead). The list belongs to the image that is running, so new entries apply from the next upgrade on. Make a settings backup first: `sysupgrade -b /tmp/backup.tar.gz` and copy it off the router. Use it only on OpenWrt, never on GL's firmware.
 
-The online upgrade in LuCI is switched off while the repository is private (see the [README](10-online-upgrade.md)).
+The online upgrade in LuCI (**System ➔ Online Upgrade**) is switched off in the image by default; how to switch it on and how it checks the signature is described in [in-firmware upgrades](10-online-upgrade.md).
 
 ## If the router does not boot: U-Boot web recovery
 

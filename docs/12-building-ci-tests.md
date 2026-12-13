@@ -43,14 +43,14 @@ How the runner is set up:
 - There is no persistent toolchain cache, so every run compiles the toolchain from scratch. Expect a few hours per build; the job timeout is 6 hours.
 - Builds run one at a time (`concurrency`), and the workflows only need the built-in `GITHUB_TOKEN` (`contents: write`, plus `actions: write` for the watcher).
 
-### This repository is private
+### This repository is public
 
-The repository is kept private, which has consequences worth knowing:
+What that means for builds and downloads:
 
-- **Downloads need a GitHub login.** Workflow artifacts and release assets can only be fetched by signed-in users with access to the repository (browser or `gh`), not by the router.
-- **Build minutes count against the account.** Hosted runners are free for public repositories, but private repositories use the account's included Actions minutes (2,000 per month on the Free plan, Linux runners count once; check your plan). A full build from scratch takes a few hours, so only a handful fit into a month. Prefer tag builds over builds for every push, and avoid re-running failed builds blindly.
+- **Downloads need no login.** Release assets can be fetched by anyone, also by the router (online upgrade, [in-firmware upgrades](10-online-upgrade.md)). Workflow artifacts still need a GitHub login.
+- **Build minutes are free.** Hosted runners cost nothing for public repositories. A full build from scratch still takes a few hours, so avoid re-running failed builds blindly.
 - **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
-- **Online upgrade from the router does not work**, see [Updating an installed system](03-flash.md#updating-an-installed-system).
+- **Only the owner can push.** `main` is protected (pull request and the `test` check required, no force push), release tags `v*` cannot be moved or deleted, and workflows from outside contributors need approval before they run.
 
 The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
 

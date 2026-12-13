@@ -1,6 +1,6 @@
 # In-Firmware OTA Upgrades (`gl-upgrade`)
 
-> **Needs a public repository, switched off by default.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in. For a private repository GitHub answers every such request with "404 Not Found". The image therefore ships with `ONLINE_UPGRADE="0"`: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. Use [the manual update](03-flash.md#updating-an-installed-system) instead. Once the repository is public, set `ONLINE_UPGRADE="1"` in `/etc/gl-upgrade.conf` (or ship it as `1`) and rebuild; `RELEASES_API_URL` can also point at a public repository that carries the releases. Releases can be signed, see [Signed releases](#signed-releases).
+> **Switched off by default.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, set `ONLINE_UPGRADE="1"` in `/etc/gl-upgrade.conf` on the router. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
 
 Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 
@@ -61,7 +61,7 @@ How it works: the build signs `sha256sums` with `usign` (`sha256sums.sig`, attac
 4. Commit only the public key: `rootfs/etc/gl-upgrade.d/mg1300.pub`.
 5. Tag a release. The build signs and checks the signature against the committed key; a tag build fails if the key is committed but the secret is missing.
 
-Routers get the key with the next image. An image without the key still updates unsigned (with a warning), so the first signed release has to be installed once by hand or through the online upgrade from an unsigned image.
+Every image of this repository ships the key from its very first release on, so each router checks the signature and refuses a release without a valid one. A router without a key (a self-built image without `rootfs/etc/gl-upgrade.d/*.pub`) only warns and checks the checksum.
 
 ### Changing the key
 

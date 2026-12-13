@@ -1,0 +1,34 @@
+#!/bin/sh
+# 'uci' stand-in for tests: the database is a file of "config.section[.option]=value" lines in
+# $UCI_DB (list options: one line per value). commit and the init calls go to $UCI_LOG.
+# Supports [-q] get | set | add_list | del_list | delete | rename | show | commit | batch.
+[ "$1" = -q ] && shift
+DB=$UCI_DB; touch "$DB"
+one() {
+	case $1 in
+	get) awk -v k="$2" 'index($0, k "=") == 1 { v = v (n++ ? " " : "") substr($0, length(k) + 2) } END { if (!n) exit 1; print v }' "$DB" ;;
+	set) k=${2%%=*}; v=${2#*=}; v=${v#\'}; v=${v%\'}
+		awk -v k="$k" 'index($0, k "=") != 1' "$DB" > "$DB.n"; mv "$DB.n" "$DB"; echo "$k=$v" >> "$DB" ;;
+	add_list) k=${2%%=*}; v=${2#*=}; v=${v#\'}; v=${v%\'}; echo "$k=$v" >> "$DB" ;;
+	del_list) k=${2%%=*}; v=${2#*=}; v=${v#\'}; v=${v%\'}
+		awk -v l="$k=$v" '$0 != l' "$DB" > "$DB.n"; mv "$DB.n" "$DB" ;;
+	delete) awk -v k="$2" 'index($0, k "=") != 1 && index($0, k ".") != 1' "$DB" > "$DB.n"; mv "$DB.n" "$DB" ;;
+	rename) o=${2%%=*}; n=${o%.*}.${2#*=}
+		awk -v o="$o" -v n="$n" '{ if (index($0, o "=") == 1 || index($0, o ".") == 1) $0 = n substr($0, length(o) + 1); print }' "$DB" > "$DB.n"; mv "$DB.n" "$DB" ;;
+	# like uci: section types bare (wireless.radio0=wifi-device), option values quoted
+	show) awk -v k="$2" 'k == "" || index($0, k "=") == 1 || index($0, k ".") == 1 {
+		e = index($0, "="); key = substr($0, 1, e - 1)
+		if (gsub(/\./, ".", key) == 1) print; else print key "='"'"'" substr($0, e + 1) "'"'"'" }' "$DB" ;;
+	commit) echo "commit $2" >> "$UCI_LOG" ;;
+	*) return 1 ;;
+	esac
+}
+if [ "$1" = batch ]; then
+	rc=0
+	while read -r cmd arg; do
+		[ -n "$cmd" ] || continue
+		one "$cmd" "$arg" || rc=1
+	done
+	exit $rc
+fi
+one "$@"

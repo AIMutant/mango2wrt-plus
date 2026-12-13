@@ -41,16 +41,20 @@ The online upgrade in LuCI (**System ➔ Online Upgrade**) is switched off in th
 
 ## If the router does not boot: U-Boot web recovery
 
-GL's boot loader has a built-in recovery web page. It does not depend on the firmware, so it also works with an empty flash.
+GL's boot loader (U-Boot 2025.04-rc3 on the unit that was tested) has a built-in recovery web page. It does not depend on the firmware, so it also works with an empty flash. Reaching the page was tried on a Mango 2 with GL's firmware 4.11.2; **nothing was uploaded**, so the flashing step itself is not verified.
 
-1. Unplug the power. Hold the **reset** button.
-2. Plug the power in, keep holding until the LED pattern changes (on the MG1300: the blue LED blinks seven times, then the white LED stays on), then let go.
-3. Set your computer to a fixed address, e.g. `192.168.1.2/255.255.255.0`, cable in a LAN port.
-4. Open `http://192.168.1.1` and upload the file.
+1. Set your computer to a fixed address, e.g. `192.168.1.2/255.255.255.0`, cable in a LAN port, Wi-Fi on the computer off.
+2. Unplug the power. Hold the **reset** button.
+3. Plug the power in, keep holding until the LED pattern changes (the blue LED blinks, then the white LED stays on), then let go. On the tested unit the white LED was on and the page answered; the blue blinking was seen but not counted, so the "seven times" of the original project is not confirmed.
+4. Open `http://192.168.1.1`. The page is titled **Firmware update**: choose the file, click **Upload**, then the page shows the **size and MD5** of what it received, and an **Update** button starts the flashing.
 
-Which file the page accepts: GL's own firmware image works by design. Whether it accepts this project's `sysupgrade.bin` has **not been verified on hardware**; try it, GL's boot loader checks the file and refuses a wrong one.
+**Check the MD5.** Compare it with `md5sum` of your file before you click **Update**. The page itself says "you can upload whatever you want, so be sure that you choose proper firmware image for your device": it does not check that the file is for this router, so choose the file carefully. The boot loader gives no DHCP address; the fixed one is needed.
 
-If the web page does not show, try another cable or LAN port, wait a few seconds longer before releasing reset, and make sure Wi-Fi on the computer is off.
+**Check that you really talk to the router.** When the router loses power, the Ethernet port goes down briefly, and a network manager may then drop your fixed address and fall back to DHCP. `192.168.1.1` can then be answered by another device in your network (a different router at the same address) through your default route. Look at `ip -br addr` (or your system's network panel) after the power-up: the fixed address must still be there, and `ip route get 192.168.1.1` must name the cable port. The recovery page is the right one only if its title is *Firmware update* and `http://192.168.1.1/version` prints a U-Boot version.
+
+Which file to upload: GL's own firmware image works by design. This project's `sysupgrade.bin` has **not been verified on hardware** with this page.
+
+If the web page does not show, try another cable or LAN port, wait a few seconds longer before releasing reset, and make sure Wi-Fi on the computer is off. To leave the recovery without flashing, unplug the power and plug it in again without holding reset; the router starts normally.
 
 ## OpenWrt's own failsafe mode
 

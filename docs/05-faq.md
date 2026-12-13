@@ -6,6 +6,9 @@
 **I cannot reach 192.168.8.1.**
 Use a LAN port, not WAN. Set your computer to DHCP or to a fixed `192.168.8.2/24`, turn Wi-Fi off on the computer, and wait five minutes after flashing. If nothing helps: [failsafe or U-Boot recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery).
 
+**I changed the LAN address and now nothing answers.**
+In OpenWrt 25.12 the address needs its prefix: `uci set network.lan.ipaddr=192.168.9.1/24`. There is no `netmask` option any more, and a bare address means `/32`, which no device in the LAN can reach (the router still answers over IPv6 link-local, and in failsafe mode on `192.168.1.1`). Set the address in LuCI (**Network ➔ Interfaces ➔ lan**) and it is written correctly.
+
 **No Wi-Fi network is visible.**
 Enable the radios under **Network ➔ Wireless** and set a name and a password.
 

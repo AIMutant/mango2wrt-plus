@@ -42,6 +42,8 @@ printf '#!/bin/sh\nshift 2; echo "log: $*" >> "$CALLS"\n' > "$T/bin/logger"
 chmod +x "$T"/bin/*
 
 export TESTDIR=$T CALLS=$T/calls UCIDB=$T/uci.db MG1300_STATE_DIR=$T/state MG1300_GPIO_DEBUGFS=$T/gpio PATH=$T/bin:$PATH
+# the clock counts as synced unless a test removes this file
+export MG1300_TIME_VALID=$T/time-valid; touch "$T/time-valid"
 : > "$CALLS"
 printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg0\nmg1300.switch.settle=0\nnetwork.wg0.proto=wireguard\nnetwork.wg0.auto=1\n' > "$T/uci.db"
 
@@ -162,4 +164,32 @@ tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=
 rm -f "$T/wg_up"; touch "$T/uplink" "$T/online"; reset; sh "$SCRIPT" event pressed; fn reconcile
 check "switch on + travelmate took tunnel down: switch restarts it" called "ifup wg0"
 
+# ---- clock (rc3: after a power cut the clock was behind, the peer dropped every handshake) ----
+setup_on() { rm -f "$T/wg_up" "$T/wg_pending" "$T/state/uplink-since"; sh "$SCRIPT" event pressed; touch "$T/uplink" "$T/online"; reset; }
+setup_on; rm -f "$T/time-valid"
+fn reconcile
+check "clock not synced: no ifup" notcalled "ifup wg0"
+check "clock not synced: says it waits for NTP" grep -q "waiting for the clock" "$CALLS"
+reset; fn reconcile
+check "clock not synced, before the timeout: still no ifup" notcalled "ifup wg0"
+echo 0 > "$T/state/uplink-since"; sed -i '/ntp_timeout/d' "$T/uci.db"; echo "mg1300.switch.ntp_timeout=1" >> "$T/uci.db"
+reset; fn reconcile
+check "no NTP within ntp_timeout: starts anyway" called "ifup wg0"
+check "no NTP within ntp_timeout: logs why" grep -q "starting the tunnel anyway" "$CALLS"
+sed -i '/ntp_timeout/d' "$T/uci.db"
+setup_on; rm -f "$T/time-valid"; echo "mg1300.switch.wait_ntp=0" >> "$T/uci.db"
+fn reconcile
+check "wait_ntp=0: starts without NTP" called "ifup wg0"
+sed -i '/wait_ntp/d' "$T/uci.db"
+setup_on; rm -f "$T/time-valid" "$T/online"
+fn reconcile; check "uplink lost: timer reset" test ! -f "$T/state/uplink-since"
+touch "$T/online"
+# ntp hotplug handler
+H=$ROOT/rootfs/etc/hotplug.d/ntp/30-mg1300-switch
+rm -f "$T/time-valid"; ACTION=stratum stratum=16 sh "$H"; check "hotplug: stratum 16 is not a sync" test ! -f "$T/time-valid"
+ACTION=stratum stratum=x sh "$H"; check "hotplug: bad stratum ignored" test ! -f "$T/time-valid"
+ACTION=periodic stratum=2 sh "$H"; check "hotplug: other actions ignored" test ! -f "$T/time-valid"
+ACTION=stratum stratum=2 sh "$H"; check "hotplug: stratum 2 marks the clock as synced" test -f "$T/time-valid"
+setup_on; fn reconcile
+check "after the sync: ifup" called "ifup wg0"
 exit $FAIL

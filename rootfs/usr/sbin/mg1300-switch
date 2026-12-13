@@ -11,7 +11,11 @@
 # plus trm_stdvpniface or an uplink with vpn=1 and vpniface); then Travelmate's
 # settings apply. Option mg1300.switch.travelmate_when_off=0 turns that off.
 #
-# The tunnel is only brought up once the router has a working uplink. The
+# The tunnel is only brought up once the router has a working uplink and its clock
+# is set by NTP (WireGuard peers drop handshakes whose timestamp is older than the last
+# one they saw; after a power cut the clock restarts at the last saved time, and with the
+# default route already in the dead tunnel NTP could never fix it). Without NTP (blocked
+# in some hotels) the tunnel starts anyway after ntp_timeout seconds of working uplink. The
 # switch position is remembered while the router is on; at boot it is read from
 # debugfs (/sys/kernel/debug/gpio) because no button event fires then.
 
@@ -19,6 +23,8 @@ STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
 GPIO_DEBUGFS=${MG1300_GPIO_DEBUGFS:-/sys/kernel/debug/gpio}
 STATE=$STATE_DIR/position   # "on" or "off", after "invert" has been applied
 LAST_MSG=$STATE_DIR/last
+TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}   # written by /etc/hotplug.d/ntp/30-mg1300-switch
+UPLINK_SINCE=$STATE_DIR/uplink-since
 
 log() { logger -t mg1300-switch "$*"; }
 
@@ -61,6 +67,22 @@ iface_busy() {
 	st=$(ifstatus "$1" 2>/dev/null)
 	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = "true" ] ||
 		[ "$(printf '%s' "$st" | jsonfilter -e '@.pending' 2>/dev/null)" = "true" ]
+}
+
+# The clock is trustworthy: synced by NTP since boot, or waiting is switched off, or the
+# uplink has worked for ntp_timeout seconds without a sync (NTP blocked)
+time_ok() {
+	local now since
+	[ -f "$TIME_VALID" ] && return 0
+	[ "$(cfg wait_ntp 1)" = "0" ] && return 0
+	now=$(cut -d. -f1 /proc/uptime 2>/dev/null || date +%s)
+	since=$(cat "$UPLINK_SINCE" 2>/dev/null)
+	if [ -z "$since" ]; then echo "$now" > "$UPLINK_SINCE"; return 1; fi
+	if [ $((now - since)) -ge "$(cfg ntp_timeout 120)" ]; then
+		note "no NTP time after $(cfg ntp_timeout 120) s of uplink, starting the tunnel anyway (handshakes may fail while the clock is behind)"
+		return 0
+	fi
+	return 1
 }
 
 iface_exists() {
@@ -123,7 +145,12 @@ reconcile() {
 
 	iface_busy "$iface" && { note "switch on, $iface is up or starting"; return 0; }
 	if ! uplink_ok "$iface"; then
+		rm -f "$UPLINK_SINCE"
 		note "switch on, waiting for an uplink before starting $iface"
+		return 0
+	fi
+	if ! time_ok; then
+		note "switch on, uplink works, waiting for the clock (NTP) before starting $iface"
 		return 0
 	fi
 	sleep "$(cfg settle 3)"
@@ -194,6 +221,7 @@ cmd_status() {
 	travelmate_manages "$iface" && echo "travelmate:  manages $iface when the switch is off" || echo "travelmate:  does not manage $iface"
 	echo "gpio read:   $(position_from_gpio)"
 	uplink_ok "$iface" && echo "uplink:      ok" || echo "uplink:      none"
+	[ -f "$TIME_VALID" ] && echo "clock:       synced by NTP" || echo "clock:       not synced yet (tunnel waits up to $(cfg ntp_timeout 120) s of uplink)"
 }
 
 case "$1" in

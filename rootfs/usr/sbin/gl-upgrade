@@ -7,10 +7,12 @@
 set -eu
 
 CONF_FILE="${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}"
+# shellcheck source=rootfs/etc/gl-upgrade.conf
 [ -f "$CONF_FILE" ] && . "$CONF_FILE"
 # Your own choice (gl-upgrade enable|disable, or the button in LuCI). It lives in its own file
 # because /etc/gl-upgrade.conf belongs to the image; this one is kept across sysupgrade.
 LOCAL_FILE="${GL_UPGRADE_LOCAL:-/etc/gl-upgrade.local}"
+# shellcheck source=/dev/null # written by "gl-upgrade enable|disable|channel"
 [ -f "$LOCAL_FILE" ] && . "$LOCAL_FILE"
 
 # Defaults
@@ -187,6 +189,7 @@ http_get() {
 		[ "$INSECURE" -eq 1 ] && curl_opts="$curl_opts -k"
 		local out=""
 		local code=0
+		# shellcheck disable=SC2086 # the options are a list of words on purpose
 		out=$(curl $curl_opts "$url" 2>&1) || code=$?
 		if [ "$code" -eq 0 ]; then
 			printf '%s' "$out"
@@ -210,6 +213,7 @@ http_get() {
 		local wget_opts="-q -O-"
 		[ "$INSECURE" -eq 1 ] && wget_opts="$wget_opts --no-check-certificate"
 		local out=""
+		# shellcheck disable=SC2086 # the options are a list of words on purpose
 		if out=$(wget $wget_opts "$url" 2>&1); then
 			printf '%s' "$out"
 			return 0
@@ -220,6 +224,7 @@ http_get() {
 		local uf_opts="-q -O-"
 		[ "$INSECURE" -eq 1 ] && uf_opts="$uf_opts --no-check-certificate"
 		local out=""
+		# shellcheck disable=SC2086 # the options are a list of words on purpose
 		if out=$(uclient-fetch $uf_opts "$url" 2>&1); then
 			printf '%s' "$out"
 			return 0
@@ -238,6 +243,7 @@ http_download() {
 	if command -v curl >/dev/null 2>&1; then
 		local curl_opts="-fL -# --connect-timeout 15 -m 300 -o $dest"
 		[ "$INSECURE" -eq 1 ] && curl_opts="$curl_opts -k"
+		# shellcheck disable=SC2086 # the options are a list of words on purpose
 		if ! curl $curl_opts "$url"; then
 			error "Download failed: $url"
 			return 1
@@ -245,6 +251,7 @@ http_download() {
 	elif command -v wget >/dev/null 2>&1; then
 		local wget_opts="-O $dest"
 		[ "$INSECURE" -eq 1 ] && wget_opts="$wget_opts --no-check-certificate"
+		# shellcheck disable=SC2086 # the options are a list of words on purpose
 		if ! wget $wget_opts "$url"; then
 			error "Download failed: $url"
 			return 1

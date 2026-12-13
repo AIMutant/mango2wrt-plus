@@ -246,7 +246,8 @@ return view.extend({
 		var sel = Object.keys(this.selected).map(function(k) { return this.selected[k]; }, this);
 		if (!sel.length) return;
 		var first = sel[0];
-		if (this.monPhy) this.monPhy.value = (first.band === '5') ? 'phy1' : 'phy0';
+		/* the radio that heard the network; older backends without "phy": guess from the band */
+		if (this.monPhy) this.monPhy.value = first.phy || ((first.band === '5') ? 'phy1' : 'phy0');
 		if (this.monChannel) this.monChannel.value = first.channel;
 		var parts = sel.map(function(n) { return 'wlan addr1 %s or wlan addr2 %s or wlan addr3 %s'.format(n.bssid, n.bssid, n.bssid); });
 		this.filterInput.value = parts.length > 1 ? parts.map(function(p) { return '(' + p + ')'; }).join(' or ') : parts[0];

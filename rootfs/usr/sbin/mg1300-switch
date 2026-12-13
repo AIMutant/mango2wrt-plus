@@ -214,7 +214,8 @@ cmd_event() {
 }
 
 cmd_status() {
-	local iface=$(cfg interface wg0)
+	local iface
+	iface=$(cfg interface wg0)
 	echo "action:      $(cfg action wireguard)"
 	echo "interface:   $iface ($(iface_up "$iface" && echo up || echo down))"
 	echo "position:    $(cat "$STATE" 2>/dev/null || echo unknown)"

@@ -18,9 +18,11 @@ case $TAG in
 	*) printf 'Unofficial community build of OpenWrt %s for the GL.iNet GL-MG1300 (Mango 2). What is verified on a unit and what is still open is in the [status list](%s#status) and the [open issues](%s/issues).\n\n' "$REF" "$REPO_URL" "$REPO_URL" ;;
 esac
 
+# temporary files: change list, file table, filled template
+C=$(mktemp); F=$(mktemp); trap 'rm -f "$C" "$F" "$F.t"' EXIT
+
 if [ -n "$PREV" ]; then
 	printf '## Changes since %s\n\n' "$PREV"
-	n=0
 	# one line per merged pull request: its title and number; other commits on main by their subject
 	git log --first-parent --reverse --format='%H%x09%s' "$PREV..HEAD" | while IFS="$(printf '\t')" read -r h s; do
 		case $s in
@@ -31,16 +33,16 @@ if [ -n "$PREV" ]; then
 				printf -- '- %s ([#%s](%s/pull/%s))\n' "$title" "$num" "$REPO_URL" "$num" ;;
 			*) printf -- '- %s\n' "$s" ;;
 		esac
-	done > "${TMPDIR:-/tmp}/rn-changes.$$"
-	if [ -s "${TMPDIR:-/tmp}/rn-changes.$$" ]; then cat "${TMPDIR:-/tmp}/rn-changes.$$"; else echo "- No changes to the code since $PREV."; fi
-	rm -f "${TMPDIR:-/tmp}/rn-changes.$$"
+	done > "$C"
+	if [ -s "$C" ]; then cat "$C"; else echo "- No changes to the code since $PREV."; fi
 	printf '\n[Full diff](%s/compare/%s...%s)\n\n' "$REPO_URL" "$PREV" "$TAG"
 fi
 
 # files of this release, described by their name
-F=$(mktemp); trap 'rm -f "$F" "$F.t"' EXIT
 printf '| File | Use |\n|---|---|\n' > "$F"
-for f in $(ls "$OUT" 2>/dev/null | sort); do
+for p in "$OUT"/*; do
+	[ -f "$p" ] || continue
+	f=${p##*/}
 	case $f in
 		*squashfs-sysupgrade.bin) d='**flash this** (first flash and updates)' ;;
 		*initramfs-kernel.bin) d='kernel that runs from RAM, for developers' ;;

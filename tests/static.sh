@@ -24,9 +24,12 @@ done
 
 # LuCI views must at least parse (a stray apostrophe in a string breaks the whole page)
 if command -v node >/dev/null 2>&1; then
-	for f in $(find "$ROOT/rootfs/www" -name '*.js'); do
-		if node --check "$f" 2>/dev/null; then ok "js syntax ${f#$ROOT/}"; else fail "js syntax ${f#$ROOT/}"; fi
-	done
+	js=$(mktemp)
+	find "$ROOT/rootfs/www" -name '*.js' > "$js"
+	while IFS= read -r f; do
+		if node --check "$f" 2>/dev/null; then ok "js syntax ${f#"$ROOT"/}"; else fail "js syntax ${f#"$ROOT"/}"; fi
+	done < "$js"
+	rm -f "$js"
 else
 	echo "skip js syntax (node not installed)"
 fi

@@ -69,10 +69,11 @@ git push origin main
 ## Tests
 
 ```sh
-sh tests/run.sh
+sh tests/run.sh             # every tests/*.sh, found by name
+sh scripts/shellcheck.sh    # shellcheck 0.11 over every shell script, warnings fail
 ```
 
-`tests/static.sh` checks shell and JavaScript syntax, executable bits, pinned actions, the package list and the keep list; `tests/switch.sh` runs the switch logic against stand-ins; `tests/gl-upgrade.sh` covers the switched-off online upgrade. The `test` workflow runs both on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
+`tests/run.sh` runs every script in `tests/`: for example `static.sh` (shell and JavaScript syntax, executable bits, pinned actions, package and keep lists), `switch.sh` (switch logic against stand-ins), `gl-upgrade.sh`, `sniffer.sh`, and `commands.sh`, which stops scripts in the image from calling commands that BusyBox on the router lacks (`paste` once emptied the Wi-Fi scan on the device while every test on the PC passed). `.shellcheckrc` sets the BusyBox dialect. The `test` workflow runs both, with a pinned shellcheck binary, on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
 
 
 ## Staying in sync with the original

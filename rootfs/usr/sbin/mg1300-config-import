@@ -105,7 +105,7 @@ done
 ap_section() { # band
 	r=$(radio_for "$1")
 	[ -n "$r" ] || { note "no radio found for $1, skipped"; return 1; }
-	if [ -n "$(ug wireless.default_$r)" ]; then S=default_$r
+	if [ -n "$(ug "wireless.default_$r")" ]; then S=default_$r
 	else S=ap_$1; raw "set wireless.$S=wifi-iface"; emit "set wireless.$S.device=" "$r"
 		raw "set wireless.$S.mode='ap'"; raw "set wireless.$S.network='lan'"; fi
 }

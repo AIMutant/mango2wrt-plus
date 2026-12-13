@@ -1,0 +1,106 @@
+'use strict';
+'require view';
+'require rpc';
+'require ui';
+
+/* System ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
+
+const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callApply = rpc.declare({ object: 'mg1300-setup', method: 'apply', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'zonename', 'timezone', 'wpa3'], expect: { '': {} } });
+const callTimezones = rpc.declare({ object: 'luci', method: 'getTimezones', expect: { '': {} } });
+
+const COUNTRIES = ['DE', 'AT', 'CH', 'NL', 'BE', 'LU', 'FR', 'IT', 'ES', 'PT', 'GB', 'IE', 'DK', 'SE', 'NO', 'FI', 'PL', 'CZ', 'HU', 'HR', 'GR', 'TR', 'US', 'CA', 'AU', 'NZ', 'JP', 'TH'];
+
+function field(label, input, help) {
+	return E('div', { 'class': 'cbi-value' }, [
+		E('label', { 'class': 'cbi-value-title' }, [label]),
+		E('div', { 'class': 'cbi-value-field' }, [input, help ? E('div', { 'class': 'cbi-value-description' }, [help]) : ''])
+	]);
+}
+
+return view.extend({
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
+
+	load() {
+		return Promise.all([L.resolveDefault(callState(), {}), L.resolveDefault(callTimezones(), {})]);
+	},
+
+	render([st, zones]) {
+		const pw1 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
+		const pw2 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
+		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': (st.ssid && st.ssid !== 'OpenWrt') ? st.ssid : '' , 'placeholder': 'MG1300' });
+		const same = E('input', { 'type': 'checkbox', 'checked': (!st.ssid5 || st.ssid5 === st.ssid) ? '' : null });
+		const ssid5 = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': st.ssid5 || '' });
+		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'maxlength': 63, 'autocomplete': 'new-password' });
+		const show = E('input', { 'type': 'checkbox', 'change': ev => { key.type = ev.target.checked ? 'text' : 'password'; } });
+		const wpa3 = E('input', { 'type': 'checkbox' });
+		const country = E('select', { 'class': 'cbi-input-select' },
+			COUNTRIES.concat(st.country && !COUNTRIES.includes(st.country) ? [st.country] : []).map(c =>
+				E('option', { 'value': c, 'selected': c === (st.country || 'DE') ? '' : null }, [c])));
+		const names = Object.keys(zones || {}).sort();
+		const guess = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+		const current = (st.zonename && st.zonename !== 'UTC') ? st.zonename.replace(/ /g, '_') : (names.includes(guess) ? guess : 'UTC');
+		const zone = E('select', { 'class': 'cbi-input-select' }, ['UTC'].concat(names.filter(n => n !== 'UTC')).map(z =>
+			E('option', { 'value': z, 'selected': z === current ? '' : null }, [z.replace(/_/g, ' ')])));
+		const row5 = field(_('5 GHz name'), ssid5);
+		row5.style.display = same.checked ? 'none' : '';
+		same.addEventListener('change', () => { row5.style.display = same.checked ? 'none' : ''; });
+
+		const missing = [];
+		if (!st.password_set) missing.push(_('an admin password'));
+		if (!st.wifi_on) missing.push(_('Wi-Fi is off'));
+		else if (!st.wifi_key) missing.push(_('Wi-Fi without password'));
+
+		const submit = () => {
+			if (pw1.value !== pw2.value)
+				return ui.addNotification(null, E('p', {}, [_('The two admin passwords differ.')]), 'error');
+			const z = zone.value;
+			const tz = z === 'UTC' ? 'UTC0' : ((zones[z] || {}).tzstring || 'UTC0');
+			return callApply(pw1.value, key.value, ssid.value || 'MG1300', same.checked ? '' : ssid5.value,
+				country.value, z, tz, wpa3.checked ? 1 : 0).then(res => {
+				if (res.error)
+					return ui.addNotification(null, E('p', {}, [res.error]), 'error');
+				ui.showModal(_('Done'), [
+					E('p', {}, [_('The settings are saved. The Wi-Fi restarts now: if you are connected over Wi-Fi, connect again to "%s" with the new password.').format(ssid.value || 'MG1300')]),
+					E('ul', {}, [
+						E('li', {}, [E('a', { 'href': L.url('admin/network/mg1300-uplink') }, [_('Wi-Fi uplink')]), ' – ', _('hotel, airport or phone hotspot as internet')]),
+						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
+						E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Online upgrade')]), ' – ', _('updates from GitHub')])
+					]),
+					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/dashboard') }, [_('To the dashboard')])])
+				]);
+			});
+		};
+
+		return E('div', {}, [
+			E('h2', {}, [_('Setup assistant')]),
+			E('p', { 'class': 'cbi-map-descr' }, [
+				missing.length ? _('Still missing: %s.').format(missing.join(', ')) : _('Everything is set up. You can change the basics here at any time.')
+			]),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, ['1. ' + _('Admin password')]),
+				field(_('Password'), pw1, st.password_set ? _('Leave empty to keep the current one.') : _('For this web interface and SSH (user root). At least 6 characters.')),
+				field(_('Repeat'), pw2)
+			]),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, ['2. ' + _('Wi-Fi')]),
+				field(_('Name'), ssid),
+				field(_('Same name on 2.4 and 5 GHz'), same),
+				row5,
+				field(_('Password'), E('span', {}, [key, ' ', E('label', {}, [show, ' ', _('show')])]),
+					st.wifi_key ? _('Leave empty to keep the current one.') : _('8 to 63 characters.')),
+				field(_('WPA3'), wpa3, _('WPA2/WPA3 mixed. Leave it off if older devices cannot connect.')),
+				field(_('Country'), country, _('Sets the allowed channels and transmit power.'))
+			]),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, ['3. ' + _('Time zone')]),
+				field(_('Time zone'), zone)
+			]),
+			E('div', { 'class': 'cbi-page-actions' }, [
+				E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, submit) }, [_('Save and apply')])
+			])
+		]);
+	}
+});

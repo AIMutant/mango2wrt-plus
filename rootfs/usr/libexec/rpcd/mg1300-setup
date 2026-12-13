@@ -1,0 +1,26 @@
+#!/bin/sh
+# rpcd plugin: ubus object "mg1300-setup", the setup assistant (#70)
+BIN=${MG1300_SETUP_BIN:-/usr/sbin/mg1300-setup}
+
+arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"state": {},
+	"apply": { "password": "x", "ssid": "x", "ssid5": "x", "key": "x", "country": "x", "zonename": "x", "timezone": "x", "wpa3": 1 }
+}
+JSON
+	;;
+call)
+	read -r input
+	case $2 in
+	state) "$BIN" state ;;
+	# the passwords go through stdin, not the command line
+	apply) { printf '%s\n' "$(arg password)"; printf '%s\n' "$(arg key)"; } |
+		"$BIN" apply "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg zonename)" "$(arg timezone)" "$(arg wpa3)" ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

@@ -59,6 +59,7 @@ cat > "$T/bin/curl" <<'X'
 #!/bin/sh
 out=; for a; do case $prev in -o) out=$a ;; esac; prev=$a; url=$a; done
 f=$FAKE_REL/${url##*/}; [ "${url##*/}" = latest ] && f=$FAKE_REL/latest.json
+case ${url##*/} in releases\?*) f=$FAKE_REL/list.json; echo "$url" >> $FAKE_REL/urls ;; esac; [ "${url##*/}" = latest ] && echo "$url" >> $FAKE_REL/urls
 [ -f "$f" ] || exit 22
 if [ -n "$out" ]; then cp "$f" "$out"; else cat "$f"; fi
 X
@@ -135,5 +136,43 @@ check "switch: rpcd set_enabled false" sh -c "echo '$out' | grep -q '\"online_up
 check "switch: the local file is on the keep list" grep -qx '/etc/gl-upgrade.local' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300"
 check "switch: LuCI may call set_enabled" grep -q 'set_enabled' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-gl-upgrade.json"
 rm -f "$T/local.conf"
+
+# ---- release candidates (online upgrade found no release, only pre-releases exist) -----------
+cat > "$T/bin/jsonfilter" <<'X'
+#!/usr/bin/env python3
+import json,sys
+a=sys.argv; j=json.loads(a[a.index('-s')+1]); e=a[a.index('-e')+1]
+if e=='@[0]': print(json.dumps(j[0])); sys.exit(0)
+if e.startswith('@.assets['):
+    n=e.split("'")[1]
+    for x in j['assets']:
+        if x['name']==n: print(x['browser_download_url'])
+    sys.exit(0)
+v=j.get(e[2:]); print(v) if v is not None else sys.exit(1)
+X
+chmod +x "$T/bin/jsonfilter"
+cat > "$R/list.json" <<J
+[{"tag_name":"v99.0-mg1300.2-rc2","prerelease":true,"assets":[]},{"tag_name":"v99.0-mg1300.2-rc1","prerelease":true,"assets":[]}]
+J
+mv "$R/latest.json" "$R/latest.json.off"
+chk() { : > "$R/urls"; FAKE_REL=$R PATH="$T/bin:$PATH" GL_UPGRADE_CONF=$T/sig.conf VERSION_FILE=$T/ver "$@"; }
+echo v99.0-mg1300.2-rc1 > "$T/ver"
+out=$(chk sh "$GL" check --json 2>/dev/null)
+check "rc installed: asks the release list, not latest" sh -c "grep -q 'releases?per_page' '$R/urls' && ! grep -q '/latest' '$R/urls'"
+check "rc installed: newest candidate is offered" sh -c "echo '$out' | grep -q 'v99.0-mg1300.2-rc2'"
+echo v99.0-mg1300.1 > "$T/ver"
+chk sh "$GL" check --json >/dev/null 2>"$T/e"; rc=$?
+check "stable installed: asks latest" grep -q '/latest' "$R/urls"
+check "stable installed, no stable release: error with a hint" sh -c "[ $rc -ne 0 ] && grep -q 'release candidate' '$T/e'"
+chk sh "$GL" check --json --prerelease 2>/dev/null | grep -q 'v99.0-mg1300.2-rc2'; check "--prerelease offers candidates" test $? -eq 0
+mv "$R/latest.json.off" "$R/latest.json"
+# order: candidate < final of the same number, higher candidate wins
+vc() { sh -c ". /dev/stdin; version_compare \"\$1\" \"\$2\"; echo \$?" _ "$1" "$2" < "$T/vc.sh"; }
+sed -n '/^version_compare() {/,/^}/p' "$GL" > "$T/vc.sh"
+check "version: rc1 < rc2" test "$(vc v25.12.6-mg1300.2-rc1 v25.12.6-mg1300.2-rc2)" = 2
+check "version: rc2 < final .2" test "$(vc v25.12.6-mg1300.2-rc2 v25.12.6-mg1300.2)" = 2
+check "version: final .2 > rc3 of .2 is newer" test "$(vc v25.12.6-mg1300.2 v25.12.6-mg1300.2-rc3)" = 1
+check "version: .1 < .2-rc1" test "$(vc v25.12.6-mg1300.1 v25.12.6-mg1300.2-rc1)" = 2
+check "version: equal" test "$(vc v25.12.6-mg1300.2-rc2 v25.12.6-mg1300.2-rc2)" = 0
 
 exit $FAIL

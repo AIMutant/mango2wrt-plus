@@ -50,6 +50,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # full history and tags: the release notes list the changes since the last release
 
       - name: Free disk space
         run: |
@@ -201,11 +203,7 @@ jobs:
           [[ "$TAG" == *-rc* ]] && PRERELEASE=true
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
           notes=$(mktemp)
-          if [ -f .github/release-notes.md ]; then
-            sed -e "s|@TAG@|$TAG|g" -e "s|@OPENWRT_REF@|$OPENWRT_REF|g" .github/release-notes.md >"$notes"
-          else
-            echo "Unofficial community build of OpenWrt $OPENWRT_REF for the GL.iNet GL-MG1300. Verify with sha256sums." >"$notes"
-          fi
+          sh scripts/release-notes.sh "$TAG" "$OPENWRT_REF" out >"$notes"
           gh release create "$TAG" out/* "${flags[@]}" --draft \
             --title "$TAG" \
             --notes-file "$notes"

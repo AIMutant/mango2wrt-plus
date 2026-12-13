@@ -1,7 +1,5 @@
 Unofficial community build of OpenWrt @OPENWRT_REF@ for the GL.iNet GL-MG1300 (Mango 2). Flashing replaces the firmware of your router and you do it at your own risk.
 
-What is verified on a real unit and what is still open is kept up to date in the [status list of the README](https://github.com/AIMutant/mg1300_vanilla-openwrt#status) and in the [open issues](https://github.com/AIMutant/mg1300_vanilla-openwrt/issues).
-
 ## Quick how-to (first flash from GL's firmware)
 
 1. **Back up first**, in particular the `factory` partition (Wi-Fi calibration and MAC addresses, it cannot be recreated): [1. Backup](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/01-backup.md). Keep GL's own firmware image for the way back.
@@ -28,13 +26,6 @@ What is verified on a real unit and what is still open is kept up to date in the
 
 ## Files
 
-| File | Use |
-|---|---|
-| `…-squashfs-sysupgrade.bin` | **flash this** (first flash and updates) |
-| `…-initramfs-kernel.bin` | kernel that runs from RAM, for developers |
-| `….manifest` | list of the packages in the image |
-| `sha256sums`, `sha256sums.sig` | checksums of every file here and their signature (usign) |
-| `kmods-@TAG@.tar.gz` | the kernel modules and packages of this build, for drivers that are not in the image. They only fit this image's own kernel; the official feed's modules do not. Install: see the `README.txt` inside |
-| `build-info-@TAG@.tar.gz` | how this build was made: OpenWrt commit and feeds, configuration, patches with checksums, package lists |
+@FILES@
 
 Everything is documented in the [README](https://github.com/AIMutant/mg1300_vanilla-openwrt#readme) and the [docs](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/README.md).

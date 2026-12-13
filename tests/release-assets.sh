@@ -39,9 +39,9 @@ MAX_ASSET_MB=0 sh "$S" "$TAG" "$TREE" "$T/out4" >/dev/null 2>&1; check "size lim
 W=$ROOT/.github/workflows/build.yml
 check "workflow calls the script for tag builds" sh -c "grep -q 'scripts/release-assets.sh' '$W' && grep -q 'RELEASE_TAG' '$W'"
 check "workflow builds the assets before the checksums" sh -c "[ \$(grep -n 'release-assets.sh' '$W' | head -1 | cut -d: -f1) -lt \$(grep -n 'sha256sum ./\\*' '$W' | head -1 | cut -d: -f1) ]"
-check "workflow uses the notes template" sh -c "grep -q 'release-notes.md' '$W' && grep -q -- '--notes-file' '$W'"
+check "workflow writes the notes with the generator" sh -c "grep -q 'scripts/release-notes.sh' '$W' && grep -q -- '--notes-file' '$W' && grep -q 'fetch-depth: 0' '$W'"
 N=$ROOT/.github/release-notes.md
 check "template has the placeholders" sh -c "grep -q '@TAG@' '$N' && grep -q '@OPENWRT_REF@' '$N'"
-check "template names the new files" sh -c "grep -q 'kmods-@TAG@' '$N' && grep -q 'build-info-@TAG@' '$N'"
+check "notes generator describes the new files" sh -c "grep -q 'kmods-\*' '$ROOT/scripts/release-notes.sh' && grep -q 'build-info-\*' '$ROOT/scripts/release-notes.sh' && grep -q '@FILES@' '$N'"
 check "template uses the new default address" sh -c "grep -q '192.168.8.1' '$N' && ! grep -q 'root@192.168.1.1' '$N'"
 exit $FAIL

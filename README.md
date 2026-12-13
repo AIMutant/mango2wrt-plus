@@ -34,12 +34,12 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 | **Vanilla OpenWrt 25.12** | pinned release, upstream kernel and packages, `apk` package manager |
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md) for hotel and airport networks, captive portal handling |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state ([docs](docs/08-slide-switch.md)) |
-| **USB tethering** | phone tethering as an uplink ([docs](docs/07-packages.md)) |
-| **Settings survive updates** | sysupgrade keep list, [online upgrade](docs/10-online-upgrade.md) from GitHub releases |
+| **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
+| **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
-| **LuCI themes** | Footstrap by default, plus the optional *controlroom* themes ([docs](docs/06-tweaks.md)) |
+| **LuCI themes** | the *Control Room* theme by default (dark, light, mono), Footstrap and Bootstrap too ([docs](docs/06-tweaks.md)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
 | **Tested build** | shell tests on every pull request, reproducible build in CI |
 
@@ -71,25 +71,30 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-Done and tested in CI:
+Tested on a real GL-MG1300 (image `v25.12.6-mg1300.2-rc1`, flashed from GL's firmware):
 
-- [x] Image builds against OpenWrt 25.12.6 in GitHub Actions; first release published
-- [x] Boot test on hardware: both radios up, Wi-Fi MACs from the factory data, USB power on
+- [x] Image builds against OpenWrt 25.12.6 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
+- [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, selftest passes
+- [x] Slide switch: events in both directions and the position read at boot (with the switch on and off)
+- [x] Reset button (short press restarts), blue and white LEDs, U-Boot web recovery page reached
+- [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS
 - [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
 - [x] Config migration, capture page, themes, online upgrade: logic covered by tests with stand-ins
 
-Waiting for a test on the device:
+Fixed after that image, so only in the next release: the USB storage drivers (the official kernel modules do not fit this image's own kernel), the default LAN address `192.168.8.1` (it was `192.168.1.1`), the online upgrade switch, the Control Room theme as default with readable buttons and fixed dashboard tabs, and a false warning in `mg1300-selftest`.
+
+Still open on the device:
 
 | Topic | Issue |
 |---|---|
 | Slide switch, WireGuard and Travelmate working together | [#7](../../issues/7) |
-| Buttons and white LED (reference measured on GL's firmware) | [#6](../../issues/6) |
-| `usb-control` GPIO 15 (a presence signal on GL's firmware; load test open) | [#8](../../issues/8) |
+| Long reset press and OpenWrt failsafe; white LED with a running tunnel | [#6](../../issues/6) |
+| USB: an NVMe adapter is detected; disk access and the load test with the 100 W supply | [#8](../../issues/8) |
 | Wi-Fi throughput compared with stock (stock numbers measured) | [#9](../../issues/9) |
 | Capture page and monitor mode next to the access point | [#27](../../issues/27) |
 | *controlroom* theme on real LuCI pages | [#29](../../issues/29) |
 
-Planned: [signed releases](../../issues/4) with `usign`, a [backport](../../issues/32) of the upstream fix for Wi-Fi settings lost after a power cut, [release improvements](../../issues/34), an optional [LTE profile](../../issues/33) and the follow-ups to GL.iNet's [upstream pull request](../../issues/26). All open work is in the [issue tracker](../../issues).
+Planned: a [backport](../../issues/32) of the upstream fix for Wi-Fi settings lost after a power cut, [release improvements](../../issues/34) (kernel modules for other drivers, build information), an optional [LTE profile](../../issues/33) and the follow-ups to GL.iNet's [upstream pull request](../../issues/26). All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

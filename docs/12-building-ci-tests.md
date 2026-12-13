@@ -24,7 +24,7 @@ GitHub Actions builds the images on GitHub-hosted runners (`.github/workflows/bu
 
 - **Push to `main`** that touches `build.sh`, `files/`, `rootfs/`, `patches/`, `package/` or the workflow builds the image and keeps it as a workflow artifact (`openwrt-gl-mg1300`), downloadable from the run page for 90 days.
 - **Manual build:** **Actions ➔ Build ➔ Run workflow** builds the selected branch the same way.
-- **Tag build:** a tag like `v25.12.6-mg1300.2` builds against upstream OpenWrt `v25.12.6` (the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade and initramfs images and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release.
+- **Tag build:** a tag like `v25.12.6-mg1300.2` builds against upstream OpenWrt `v25.12.6` (the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade and initramfs images and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release. Every release also carries `kmods-<tag>.tar.gz` (the kernel modules and packages built with the image's own kernel, plus the build's public apk key; the modules of the official feed do not fit this kernel) and `build-info-<tag>.tar.gz` (OpenWrt and feed commits, the configuration diff, patch checksums, package lists, the file list of `rootfs/`). Both are made by `scripts/release-assets.sh` before the checksums, so the signed `sha256sums` covers them. The release text comes from `.github/release-notes.md` (`@TAG@` and `@OPENWRT_REF@` are replaced); keep it free of statements that go out of date, the status lives in the README.
 
   ```sh
   git tag v25.12.6-mg1300.2

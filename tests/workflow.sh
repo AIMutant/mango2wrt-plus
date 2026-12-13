@@ -86,6 +86,7 @@ publish() { # ref event prerelease
 	GITHUB_REF=$1 GITHUB_SHA=abc123 TAG=${TAG_FOR_TEST:-v25.12.6-mg1300.3} OPENWRT_REF=v25.12.6 PRERELEASE=$2 \
 		bash -e -o pipefail "$T/publish.sh" >/dev/null 2>"$T/err"; rc=$?
 }
+mkdir -p "$T/scripts"; printf '#!/bin/sh\necho notes for $1\n' > "$T/scripts/release-notes.sh"
 printf 'a.bin\nsha256sums\n' > "$T/assets"; touch "$T/out/a.bin" "$T/out/sha256sums"; : > "$T/draft"
 cd "$T"
 publish refs/heads/main true

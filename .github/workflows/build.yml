@@ -50,6 +50,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # full history and tags: the release notes list the changes since the last release
 
       - name: Free disk space
         run: |
@@ -108,6 +110,7 @@ jobs:
         env:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
           MG1300_VERSION: ${{ steps.ref.outputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ steps.ref.outputs.tag }}
         run: |
           sudo mkdir -p /mnt/openwrt-build
           sudo chown "$USER" /mnt/openwrt-build
@@ -117,6 +120,10 @@ jobs:
 
           mkdir -p out
           cp "$OPENWRT_DIR"/bin/targets/ramips/mt7621/*gl-mg1300* out/
+          # kernel modules and build information go into the release, covered by sha256sums (#34)
+          if [ -n "$RELEASE_TAG" ]; then
+            ./scripts/release-assets.sh "$RELEASE_TAG" "$OPENWRT_DIR" out
+          fi
           (cd out && sha256sum ./* > sha256sums)
           ls -l out
 
@@ -195,9 +202,11 @@ jobs:
           # online upgrade) never points at one
           [[ "$TAG" == *-rc* ]] && PRERELEASE=true
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          notes=$(mktemp)
+          sh scripts/release-notes.sh "$TAG" "$OPENWRT_REF" out >"$notes"
           gh release create "$TAG" out/* "${flags[@]}" --draft \
             --title "$TAG" \
-            --notes "Unofficial community build of OpenWrt $OPENWRT_REF for the GL.iNet GL-MG1300. Verify with sha256sums."
+            --notes-file "$notes"
 
           # every built file must be attached before the release goes public
           want=$(cd out && ls | sort)

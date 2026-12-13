@@ -56,7 +56,7 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 
 5. Read the [tweaks](docs/06-tweaks.md) and the [FAQ](docs/05-faq.md).
 
-After the first boot the router answers on `192.168.1.1`; on GL's firmware it was `192.168.8.1`.
+After the first boot the router answers on `192.168.8.1`, the same address as on GL's firmware (plain OpenWrt would use `192.168.1.1`, which many networks already use).
 
 ## Documentation
 

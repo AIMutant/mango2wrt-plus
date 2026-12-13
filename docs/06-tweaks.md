@@ -89,7 +89,7 @@ Not verified on hardware: the download and blocking itself, memory use with the 
 
 ## Packet capture
 
-`tcpdump` is installed. On the router, `tcpdump -i br-lan -w /tmp/x.pcap` records what your clients send; from your computer, `ssh root@192.168.1.1 tcpdump -i br-lan -U -w - | wireshark -k -i -` shows it live. More: [chapter 14](14-sniffing.md). Capture only on networks and devices you own or may test.
+`tcpdump` is installed. On the router, `tcpdump -i br-lan -w /tmp/x.pcap` records what your clients send; from your computer, `ssh root@192.168.8.1 tcpdump -i br-lan -U -w - | wireshark -k -i -` shows it live. More: [chapter 14](14-sniffing.md). Capture only on networks and devices you own or may test.
 
 ## Moving your old settings
 

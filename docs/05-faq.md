@@ -1,10 +1,10 @@
 # 5. FAQ and troubleshooting
 
 **What are the addresses and passwords after the first flash?**
-`192.168.1.1`, user `root`, no password. Set one at once (**System ➔ Administration** or `passwd`). GL's `192.168.8.1` and its admin password are gone.
+`192.168.8.1` (the same as on GL's firmware; plain OpenWrt would use `192.168.1.1`), user `root`, no password. Set one at once (**System ➔ Administration** or `passwd`). GL's admin password is gone.
 
-**I cannot reach 192.168.1.1.**
-Use a LAN port, not WAN. Set your computer to DHCP or to a fixed `192.168.1.2/24`, turn Wi-Fi off on the computer, and wait five minutes after flashing. If nothing helps: [failsafe or U-Boot recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery).
+**I cannot reach 192.168.8.1.**
+Use a LAN port, not WAN. Set your computer to DHCP or to a fixed `192.168.8.2/24`, turn Wi-Fi off on the computer, and wait five minutes after flashing. If nothing helps: [failsafe or U-Boot recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery).
 
 **No Wi-Fi network is visible.**
 Enable the radios under **Network ➔ Wireless** and set a name and a password.

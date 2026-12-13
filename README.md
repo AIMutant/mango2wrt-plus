@@ -78,6 +78,7 @@ Tested on a real GL-MG1300 (image `v25.12.6-mg1300.2-rc1`, flashed from GL's fir
 - [x] Slide switch: events in both directions and the position read at boot (with the switch on and off)
 - [x] Reset button (short press restarts), blue and white LEDs, U-Boot web recovery page reached
 - [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS
+- [x] Wi-Fi throughput compared with GL's stock firmware: the same on 2.4 GHz (about 200 Mbit/s), clearly faster on 5 GHz (about 675 against 350 to 510 Mbit/s, [#9](../../issues/9))
 - [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
 - [x] Config migration, capture page, themes, online upgrade: logic covered by tests with stand-ins
 
@@ -90,7 +91,6 @@ Still open on the device:
 | Slide switch, WireGuard and Travelmate working together | [#7](../../issues/7) |
 | Long reset press and OpenWrt failsafe; white LED with a running tunnel | [#6](../../issues/6) |
 | USB: an NVMe adapter is detected; disk access and the load test with the 100 W supply | [#8](../../issues/8) |
-| Wi-Fi throughput compared with stock (stock numbers measured) | [#9](../../issues/9) |
 | Capture page and monitor mode next to the access point | [#27](../../issues/27) |
 | *controlroom* theme on real LuCI pages | [#29](../../issues/29) |
 

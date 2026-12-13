@@ -54,7 +54,15 @@ GL's firmware also runs a LED daemon (`gl_led`) that rewrites the LEDs every two
 # iw dev | grep -E 'Interface|ssid|channel'
 ```
 
-Throughput against GL's firmware ([#9](../../../issues/9)): on the router run `iperf3 -s`, on a computer in the same Wi-Fi run `iperf3 -c 192.168.8.1 -t 30` and again with `-R` (router sends), at the same spot and on the same band. Reference values from GL's firmware 4.11.2 (laptop 1 m from the router, about -35 dBm, 30 s runs, server on a wired host behind the router): 2.4 GHz channel 6 HT40 about 190 to 200 Mbit/s each way; 5 GHz channel 36 VHT80 between 200 and 410 Mbit/s for single runs and 350 to 510 Mbit/s with `-P 4`. The 5 GHz single runs vary a lot, so repeat them and use `-P 4` ([#9](../../../issues/9)). Post your numbers next to these. Distance, band and channel width change the result a lot, so write them down.
+Throughput against GL's firmware ([#9](../../../issues/9), measured and closed): on the router run `iperf3 -s`, on a computer in the same Wi-Fi run `iperf3 -c 192.168.8.1 -t 30` and again with `-R` (router sends), at the same spot and on the same band. For a fair test of a wired path put the server on a wired host behind the router, not on the router, and force 40 MHz on 2.4 GHz (`option noscan '1'` on the radio): with neighbouring networks OpenWrt drops to 20 MHz by itself. Measured with the same laptop at the same spot (1 m, 30 s runs, 3 runs per direction plus `-P 4`):
+
+| Band | GL stock 4.11.2 | This image (rc1) |
+|---|---|---|
+| 2.4 GHz, channel 6, HT40 | 190 to 200 Mbit/s each way | 194 to 201 Mbit/s each way, link rate 300 Mbit/s |
+| 5 GHz, channel 36, VHT80, single runs | 207 to 408 Mbit/s | 374 to 675 Mbit/s |
+| 5 GHz, `-P 4` down / up | 514 / 348 Mbit/s | 673 / 677 Mbit/s, link rate 867 Mbit/s |
+
+No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt default (17 and 18 dBm). The 5 GHz single runs vary a lot, so repeat them and use `-P 4`. Post your own numbers in the issue; distance, band and channel width change the result a lot, so write them down.
 
 ## 4.4 Uplinks
 
@@ -85,4 +93,4 @@ After the update, `mg1300-selftest` must still work, and files in `/root` and th
 
 ## Report
 
-Post the results in the issues: [#6](../../../issues/6) (switch, buttons, LEDs), [#8](../../../issues/8) (GPIO 15), [#9](../../../issues/9) (Wi-Fi), [#7](../../../issues/7) (switch and WireGuard). Black out serial numbers and real MAC addresses if the repository is public.
+Post the results in the issues: [#6](../../../issues/6) (switch, buttons, LEDs), [#8](../../../issues/8) (GPIO 15), [#9](../../../issues/9) (Wi-Fi, done), [#7](../../../issues/7) (switch and WireGuard). Black out serial numbers and real MAC addresses if the repository is public.

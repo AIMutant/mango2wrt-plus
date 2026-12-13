@@ -66,14 +66,17 @@
 			gpios = <&gpio 13 GPIO_ACTIVE_LOW>;
 		};
 	};
-};
 
-&gpio {
-	usb-power-hog {
-		gpio-hog;
-		gpios = <12 GPIO_ACTIVE_HIGH>;
-		output-high;
-		line-name = "usb-power";
+	/* USB port power (GPIO 12), on at boot. Exported as /sys/class/gpio/usb_power like in
+	 * GL.iNet's upstream submission, so the port can be power-cycled (mg1300-usb-power, #26). */
+	gpio-export {
+		compatible = "gpio-export";
+
+		usb_power {
+			gpio-export,name = "usb_power";
+			gpio-export,output = <1>;
+			gpios = <&gpio 12 GPIO_ACTIVE_HIGH>;
+		};
 	};
 };
 

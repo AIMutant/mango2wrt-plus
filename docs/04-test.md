@@ -69,6 +69,7 @@ No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt 
 - **Wired WAN:** plug the internet cable into the WAN port; `ping -c3 1.1.1.1` and `nslookup openwrt.org` on the router.
 - **Phone tethering (Android):** USB tethering on, cable into the router's USB port, then `ip -br addr show usb0` shows an address. iPhone: see [tweaks](06-tweaks.md#usb-tethering).
 - **Wi-Fi uplink:** Travelmate, see [tweaks](06-tweaks.md#travelmate-hotel-and-airport-wi-fi).
+- **USB port power:** with a USB stick plugged in, `mg1300-usb-power cycle 3`: the stick disappears from `lsusb` and `dmesg` shows it again after a few seconds; `mg1300-usb-power status` says `on` afterwards.
 
 ## 4.5 Slide switch and WireGuard
 

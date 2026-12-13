@@ -77,6 +77,12 @@ if [ "$year" -ge 2026 ] 2>/dev/null; then ok "clock: $(date '+%F %T')"; else war
 
 # 9 USB root hub
 if ls /sys/bus/usb/devices/usb1 >/dev/null 2>&1; then ok "USB root hub present"; else warn "no USB root hub"; fi
+USB_POWER=${MG1300_USB_POWER:-/sys/class/gpio/usb_power/value}
+case $(cat "$USB_POWER" 2>/dev/null) in
+	1) ok "USB port power on (usb_power)" ;;
+	0) warn "USB port power is off, switch it on with: mg1300-usb-power on" ;;
+	*) warn "usb_power GPIO not exported, the port cannot be switched" ;;
+esac
 
 # 10 LEDs and input devices
 for led in blue:run white:system; do

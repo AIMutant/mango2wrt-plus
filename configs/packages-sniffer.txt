@@ -18,6 +18,5 @@ tcpreplay       # replay pcap files
 conntrack-tools # list and watch connections
 nlbwmon         # traffic accounting per client
 luci-app-nlbwmon
-kmod-usb-storage        # write pcap files to a USB stick
-block-mount
-kmod-fs-ext4
+# USB storage for pcap files is in the default image (configs/packages.txt):
+# kernel modules from the official feed do not fit this image's own kernel

@@ -9,7 +9,7 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 | USB tethering, Android | `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-ncm` |
 | USB tethering, iPhone | `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` |
 | Tools | `screen`, `iperf3`, `htop`, `nano`, `tcpdump`, `iw` |
-| LuCI look | `luci-theme-footstrap` (default theme on a fresh install), `luci-mod-dashboard` |
+| LuCI look | `luci-theme-footstrap`, `luci-mod-dashboard` (the default theme is the built-in Control Room theme) |
 | Encrypted DNS | `https-dns-proxy`, `luci-app-https-dns-proxy` |
 | Ad blocking (off by default) | `adblock-fast`, `luci-app-adblock-fast` |
 
@@ -29,4 +29,4 @@ The package set, the first-boot script and the tethering steps are not tested on
 
 ## Optional: capture and analysis set
 
-`configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools`, `nlbwmon` and USB storage for pcap files. They are not in the default image. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.
+`configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools`, `nlbwmon` and nothing more for USB storage (its drivers are in the default image). They are not in the default image. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.

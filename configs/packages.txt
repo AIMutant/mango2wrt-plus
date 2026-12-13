@@ -29,7 +29,7 @@ iperf3        # throughput tests (see the Wi-Fi comparison with stock firmware)
 htop
 nano
 
-# LuCI look: Footstrap becomes the default theme on a fresh install (System -> Footstrap
+# LuCI look: Footstrap is installed (System -> Footstrap
 # for colours and dark mode), the dashboard shows clients and traffic
 luci-theme-footstrap
 luci-theme-bootstrap # base of the optional control room theme (also pulled in by luci)
@@ -42,6 +42,19 @@ luci-app-https-dns-proxy
 # DNS ad blocking, off by default; switch with mg1300-adblock on (#36)
 adblock-fast
 luci-app-adblock-fast
+
+# USB storage (stick, SSD, NVMe adapter). Built in on purpose: the image has its own kernel, so
+# kernel modules (kmod-*) of the official feed cannot be installed afterwards with apk (#34).
+kmod-usb-storage
+kmod-usb-storage-uas
+block-mount
+blkid
+kmod-fs-ext4
+kmod-fs-vfat
+kmod-fs-exfat
+kmod-nls-utf8
+kmod-nls-cp437
+kmod-nls-iso8859-1
 
 # Packet capture, small enough for every image (more in configs/packages-sniffer.txt)
 tcpdump

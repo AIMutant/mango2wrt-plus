@@ -13,6 +13,7 @@ case "$1" in
 {
 	"status": {},
 	"check": {},
+	"set_enabled": { "enabled": true },
 	"upgrade": { "keep_settings": true }
 }
 EOF
@@ -21,7 +22,8 @@ EOF
 		case "$2" in
 			status)
 				conf="${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}"
-				online=$(unset ONLINE_UPGRADE; [ -f "$conf" ] && . "$conf"; echo "${ONLINE_UPGRADE:-1}")
+				local_conf="${GL_UPGRADE_LOCAL:-/etc/gl-upgrade.local}"
+				online=$(unset ONLINE_UPGRADE; [ -f "$conf" ] && . "$conf"; [ -f "$local_conf" ] && . "$local_conf"; echo "${ONLINE_UPGRADE:-1}")
 				if [ "$online" != "1" ]; then
 					"$UPGRADE_BIN" check --json 2>/dev/null
 				elif [ -f /tmp/gl-upgrade/cached_status.json ]; then
@@ -58,6 +60,15 @@ EOF
 						[ -n "$err_line" ] && err_msg="$err_line"
 					fi
 					echo "{\"error\":\"$err_msg\"}"
+				fi
+				;;
+			set_enabled)
+				read -r input
+				rm -f /tmp/gl-upgrade/cached_status.json
+				if echo "$input" | grep -q '"enabled"[[:space:]]*:[[:space:]]*true'; then
+					"$UPGRADE_BIN" enable --json
+				else
+					"$UPGRADE_BIN" disable --json
 				fi
 				;;
 			upgrade)

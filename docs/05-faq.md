@@ -19,7 +19,7 @@ No, never. It would break the OpenWrt configuration. Set things up again; the Wi
 GL's cloud client and its services are not part of this image. That is a property of the design, not a guarantee: the image is built from OpenWrt 25.12 sources and nothing here has had a security audit. Keep the system updated, set a root password, do not expose SSH/LuCI to the internet.
 
 **The online upgrade page says it is switched off.**
-It is switched off in the image by default. Set `ONLINE_UPGRADE="1"` in `/etc/gl-upgrade.conf` to use it ([details](10-online-upgrade.md)), or update by hand: [3. Flash](03-flash.md#updating-an-installed-system).
+It is switched off in the image on purpose, so that a fresh router does not contact GitHub by itself. Press **Switch on online upgrade** on that page, or run `gl-upgrade enable` on the router ([details](10-online-upgrade.md)), or update by hand: [3. Flash](03-flash.md#updating-an-installed-system).
 
 **After an update my packages are gone.**
 Packages installed with `apk` after the build are not kept. Put them into `configs/packages.txt` and rebuild, or install them again. Configuration files and `/root` are kept, see the keep list.

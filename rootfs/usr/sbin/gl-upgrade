@@ -8,12 +8,16 @@ set -eu
 
 CONF_FILE="${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}"
 [ -f "$CONF_FILE" ] && . "$CONF_FILE"
+# Your own choice (gl-upgrade enable|disable, or the button in LuCI). It lives in its own file
+# because /etc/gl-upgrade.conf belongs to the image; this one is kept across sysupgrade.
+LOCAL_FILE="${GL_UPGRADE_LOCAL:-/etc/gl-upgrade.local}"
+[ -f "$LOCAL_FILE" ] && . "$LOCAL_FILE"
 
 # Defaults
 # GITEA_API_URL is the old name of RELEASES_API_URL and is still honored
 RELEASES_API_URL="${RELEASES_API_URL:-${GITEA_API_URL:-https://api.github.com/repos/AIMutant/mg1300_vanilla-openwrt}}"
 RELEASES_API_URL="${RELEASES_API_URL%/}"
-# 0 = online upgrade is switched off (private repository, see README)
+# 0 = online upgrade is switched off (the default of the image: the router does not contact GitHub by itself)
 ONLINE_UPGRADE="${ONLINE_UPGRADE:-1}"
 EXPECTED_BOARD="${EXPECTED_BOARD:-glinet,gl-mg1300}"
 IMAGE_ASSET_NAME="${IMAGE_ASSET_NAME:-openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin}"
@@ -55,6 +59,8 @@ Commands:
   download     Download and verify latest image without flashing
   flash        Download, verify, and flash firmware image
   version      Show current local firmware version
+  enable       Switch the online upgrade on (kept across upgrades)
+  disable      Switch the online upgrade off
 
 Options:
   -n           Do not preserve existing configuration across upgrade
@@ -72,7 +78,7 @@ EOF
 # Parse command line arguments
 while [ $# -gt 0 ]; do
 	case "$1" in
-		check|download|flash|version)
+		check|download|flash|version|enable|disable)
 			ACTION="$1"
 			shift
 			;;
@@ -559,10 +565,27 @@ online_disabled() {
 }
 EOF
 	else
-		warn "Online upgrade is switched off (ONLINE_UPGRADE=0 in $CONF_FILE)."
-		warn "It needs a releases URL that works without login, i.e. a public repository. Update manually, see the README."
+		warn "Online upgrade is switched off (ONLINE_UPGRADE=0), on purpose: the router does not contact GitHub by itself."
+		warn "Switch it on with 'gl-upgrade enable', or update manually, see the README."
 	fi
 }
+
+# Switch the online upgrade on or off; works in both states
+set_online() {
+	local value=$1 word=off
+	[ "$value" = 1 ] && word=on
+	printf '# written by "gl-upgrade enable|disable"\nONLINE_UPGRADE="%s"\n' "$value" > "$LOCAL_FILE"
+	if [ "$OUTPUT_JSON" -eq 1 ]; then
+		printf '{\n  "success": true,\n  "online_upgrade": %s\n}\n' "$([ "$value" = 1 ] && echo true || echo false)"
+	else
+		log "Online upgrade is switched $word ($LOCAL_FILE)."
+	fi
+}
+
+case "$ACTION" in
+	enable)  set_online 1; exit 0 ;;
+	disable) set_online 0; exit 0 ;;
+esac
 
 if [ "$ONLINE_UPGRADE" != "1" ]; then
 	case "$ACTION" in

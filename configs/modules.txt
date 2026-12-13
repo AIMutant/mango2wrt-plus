@@ -1,0 +1,23 @@
+# Kernel modules that are BUILT with the image's own kernel but NOT put into the image. They are
+# shipped in kmods-<tag>.tar.gz of every release (see docs/12 and docs/15). One per line, '#' starts
+# a comment. build.sh stops if one does not exist in the pinned OpenWrt release.
+#
+# Why: the kernel modules of the official OpenWrt feed do not fit this image's own kernel, so
+# "apk add kmod-..." cannot work on the router. Everything listed here can be installed from the
+# archive instead.
+
+# USB LTE/4G modems (#33)
+kmod-usb-net-qmi-wwan     # Qualcomm based modems in QMI mode
+kmod-usb-net-cdc-mbim     # modems in MBIM mode
+kmod-usb-wdm              # the control channel (cdc-wdm) of QMI and MBIM
+kmod-usb-serial           # base of the serial drivers below
+kmod-usb-serial-option    # AT command ports of many modems
+kmod-usb-serial-wwan
+kmod-usb-serial-qualcomm
+kmod-usb-acm              # modems and devices that present a CDC ACM port
+
+# USB serial adapters (console cables, GPS, power meters)
+kmod-usb-serial-ftdi
+kmod-usb-serial-pl2303
+kmod-usb-serial-cp210x
+kmod-usb-serial-ch341

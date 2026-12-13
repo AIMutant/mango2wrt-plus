@@ -54,6 +54,13 @@ reset() { : > "$CALLS"; rm -f "$T/state/last"; }
 reset; fn reconcile
 check "unknown position does nothing" notcalled "ifup wg0"
 
+# the tunnel gets a metric lower than the uplink's, once
+reset; fn "ensure_metric wg0"
+check "metric=1 is set" called "set network.wg0.metric=1"
+printf 'network.wg0.proto=wireguard\nnetwork.wg0.metric=5\n' >> "$T/uci.db"
+reset; fn "ensure_metric wg0"
+check "an existing metric is kept" notcalled "set network.wg0.metric=1"
+
 # 2 disable_auto sets auto=0 once
 reset; fn "disable_auto wg0"
 check "auto=0 is set" called "set network.wg0.auto=0"

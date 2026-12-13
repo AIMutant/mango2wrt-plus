@@ -136,6 +136,17 @@ disable_auto() {
 	log "set network.$iface.auto=0, the switch starts the tunnel"
 }
 
+# A tunnel that routes 0.0.0.0/0 would replace the uplink's default route when both have the same
+# metric, and netifd does not bring the uplink's route back when the tunnel goes down: no internet
+# after the switch is moved off. A lower metric on the tunnel keeps both routes (found on the device).
+ensure_metric() {
+	local iface=$1
+	iface_exists "$iface" || return 0
+	[ -n "$(uci -q get "network.$iface.metric")" ] && return 0
+	uci -q set "network.$iface.metric=1" && uci -q commit network
+	log "set network.$iface.metric=1, so the tunnel does not replace the uplink's default route"
+}
+
 cmd_watch() {
 	mkdir -p "$STATE_DIR"
 	rm -f "$LAST_MSG"
@@ -145,6 +156,7 @@ cmd_watch() {
 	fi
 	while :; do
 		disable_auto "$(cfg interface wg0)"
+		ensure_metric "$(cfg interface wg0)"
 		reconcile
 		sleep 3
 	done

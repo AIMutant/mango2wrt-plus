@@ -114,6 +114,7 @@ if [ "$WG" = 1 ]; then
 		raw "set network.$I=interface"
 		raw "set network.$I.proto='wireguard'"
 		raw "set network.$I.auto='0'"
+		raw "set network.$I.metric='1'"   # lower than the uplink (see mg1300-switch)
 		emit "set network.$I.private_key=" "$(val wg.$n.private_key)" secret
 		for a in $(val wg.$n.address_v4) $(val wg.$n.address_v6); do
 			case $a in */*) ;; *:*) a=$a/128 ;; *) a=$a/32 ;; esac

@@ -13,7 +13,7 @@ done
 # scripts called by the system must be executable
 for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-selftest rootfs/usr/sbin/gl-upgrade rootfs/usr/sbin/mg1300-hwtest rootfs/etc/init.d/mg1300-switch \
          rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
-         rootfs/etc/uci-defaults/50-mg1300-switch rootfs/usr/sbin/mg1300-sniffer rootfs/usr/libexec/rpcd/mg1300-sniffer \
+         rootfs/etc/uci-defaults/50-mg1300-switch rootfs/etc/uci-defaults/45-mg1300-wan-metric rootfs/usr/sbin/mg1300-sniffer rootfs/usr/libexec/rpcd/mg1300-sniffer \
          rootfs/usr/sbin/mg1300-config-export rootfs/usr/sbin/mg1300-config-import \
          rootfs/usr/sbin/mg1300-adblock rootfs/etc/uci-defaults/95-mg1300-adblock rootfs/etc/board.d/98-mg1300-lan; do
 	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"

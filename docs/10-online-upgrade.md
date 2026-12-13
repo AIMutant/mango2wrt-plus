@@ -70,6 +70,14 @@ Every image of this repository ships the key from its very first release on, so 
 
 If the private key is lost or leaked: remove its `*.pub`, add a new key, release, and tell users to install that release by hand (a router only trusts the keys it already has).
 
-## Release candidates
+## Which releases are accepted
 
-GitHub's "latest release" never contains pre-releases, so a project that has published only release candidates has no "latest" yet (the check then answers *Not found, HTTP 404*). While a release candidate (`-rcN`) is installed, the check therefore looks at the list of releases and offers the newest entry, candidates included. With a stable version installed only stable releases are offered; `gl-upgrade check --prerelease` or `INCLUDE_PRERELEASE="1"` in `/etc/gl-upgrade.conf` changes that. A candidate counts as older than the final release with the same number.
+GitHub's "latest release" never contains pre-releases, so a project that has published only release candidates has no "latest" yet (the check then used to answer *Not found, HTTP 404*). You choose what the router accepts, on the page (**Accepted releases**) or with `gl-upgrade channel`:
+
+| Choice | `gl-upgrade channel` | Behaviour |
+|---|---|---|
+| Final releases only | `stable` | uses GitHub's "latest"; candidates are never offered |
+| Also release candidates | `prerelease` | looks at the list of releases and offers the newest entry, candidates included |
+| Automatic (default) | `auto` | like *also candidates* while a release candidate (`-rcN`) is installed, otherwise final only |
+
+The choice is stored in `/etc/gl-upgrade.local` and kept across upgrades. `gl-upgrade check --prerelease` looks at candidates once. A candidate counts as older than the final release with the same number. Candidates are test versions: read their release notes first.

@@ -32,6 +32,7 @@ DOWNLOAD_DIR="${DOWNLOAD_DIR:-/tmp/gl-upgrade}"
 
 ACTION="check"
 TARGET_TAG=""
+CHANNEL_ARG=""
 # 1 = also offer pre-releases (release candidates); auto = only when a release candidate is installed
 INCLUDE_PRERELEASE="${INCLUDE_PRERELEASE:-auto}"
 NO_BACKUP=0
@@ -62,6 +63,9 @@ Commands:
   flash        Download, verify, and flash firmware image
   version      Show current local firmware version
   enable       Switch the online upgrade on (kept across upgrades)
+  channel [stable|prerelease|auto]
+               Which releases to accept: final releases only, also release candidates, or
+               automatic (candidates only while one is installed). Without value: show it
   disable      Switch the online upgrade off
 
 Options:
@@ -84,6 +88,11 @@ while [ $# -gt 0 ]; do
 		check|download|flash|version|enable|disable)
 			ACTION="$1"
 			shift
+			;;
+		channel)
+			ACTION="channel"
+			shift
+			case "${1:-}" in stable|prerelease|auto) CHANNEL_ARG="$1"; shift ;; esac
 			;;
 		-n)
 			NO_BACKUP=1
@@ -597,11 +606,29 @@ EOF
 	fi
 }
 
+# Your choices, kept across upgrades: online upgrade on/off and which releases are accepted
+write_local() { # online prerelease
+	printf '# written by "gl-upgrade enable|disable|channel"\nONLINE_UPGRADE="%s"\nINCLUDE_PRERELEASE="%s"\n' "$1" "$2" > "$LOCAL_FILE"
+}
+
+channel_name() {
+	case "$INCLUDE_PRERELEASE" in 1) echo prerelease ;; 0) echo stable ;; *) echo auto ;; esac
+}
+
+set_channel() {
+	case "$1" in
+		stable) INCLUDE_PRERELEASE=0 ;;
+		prerelease) INCLUDE_PRERELEASE=1 ;;
+		auto) INCLUDE_PRERELEASE=auto ;;
+	esac
+	write_local "$ONLINE_UPGRADE" "$INCLUDE_PRERELEASE"
+}
+
 # Switch the online upgrade on or off; works in both states
 set_online() {
 	local value=$1 word=off
 	[ "$value" = 1 ] && word=on
-	printf '# written by "gl-upgrade enable|disable"\nONLINE_UPGRADE="%s"\n' "$value" > "$LOCAL_FILE"
+	write_local "$value" "$INCLUDE_PRERELEASE"
 	if [ "$OUTPUT_JSON" -eq 1 ]; then
 		printf '{\n  "success": true,\n  "online_upgrade": %s\n}\n' "$([ "$value" = 1 ] && echo true || echo false)"
 	else
@@ -610,6 +637,11 @@ set_online() {
 }
 
 case "$ACTION" in
+	channel)
+		[ -n "$CHANNEL_ARG" ] && set_channel "$CHANNEL_ARG"
+		if [ "$OUTPUT_JSON" -eq 1 ]; then printf '{\n  "channel": "%s"\n}\n' "$(channel_name)"
+		else printf 'Accepted releases: %s\n' "$(channel_name)"; fi
+		exit 0 ;;
 	enable)  set_online 1; exit 0 ;;
 	disable) set_online 0; exit 0 ;;
 esac

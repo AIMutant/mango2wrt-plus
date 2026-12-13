@@ -23,6 +23,19 @@ var callSetEnabled = rpc.declare({
 	expect: {}
 });
 
+var callGetChannel = rpc.declare({
+	object: 'gl-upgrade',
+	method: 'get_channel',
+	expect: {}
+});
+
+var callSetChannel = rpc.declare({
+	object: 'gl-upgrade',
+	method: 'set_channel',
+	params: [ 'channel' ],
+	expect: {}
+});
+
 var callUpgrade = rpc.declare({
 	object: 'gl-upgrade',
 	method: 'upgrade',
@@ -32,11 +45,13 @@ var callUpgrade = rpc.declare({
 
 return view.extend({
 	load: function() {
-		return L.resolveDefault(callStatus(), {});
+		return Promise.all([ L.resolveDefault(callStatus(), {}), L.resolveDefault(callGetChannel(), {}) ]);
 	},
 
-	render: function(statusData) {
+	render: function(data) {
 		var viewObj = this;
+		var statusData = data[0] || {};
+		var channel = (data[1] && data[1].channel) || 'auto';
 
 		var localVer = statusData.local_version || 'unknown';
 		var remoteVer = statusData.remote_version || 'unknown';
@@ -222,6 +237,24 @@ return view.extend({
 			])
 		]);
 
+		var channelSel = E('select', { 'class': 'cbi-input-select', 'id': 'sel-channel', 'change': function(ev) {
+			return callSetChannel(ev.target.value).then(function() {
+				ui.addNotification(null, E('p', {}, _('Saved. Press "Check for Updates" to look again.')), 'info');
+			});
+		} }, [
+			[ 'stable', _('Final releases only') ],
+			[ 'prerelease', _('Also release candidates (pre-releases)') ],
+			[ 'auto', _('Automatic: candidates only while a candidate is installed') ]
+		].map(function(o) { return E('option', { 'value': o[0], 'selected': o[0] === channel ? 'selected' : null }, o[1]); }));
+
+		var channelGroup = E('div', { 'class': 'cbi-value' }, [
+			E('label', { 'class': 'cbi-value-title', 'for': 'sel-channel' }, _('Accepted releases')),
+			E('div', { 'class': 'cbi-value-field' }, [
+				channelSel,
+				E('div', { 'class': 'cbi-value-description' }, _('Release candidates are test versions and may contain errors. The choice is kept across upgrades.'))
+			])
+		]);
+
 		var btnGroup = E('div', { 'class': 'cbi-page-actions' }, [
 			checkBtn,
 			' ',
@@ -238,6 +271,7 @@ return view.extend({
 		]);
 
 		actionsSection.appendChild(formGroup);
+		actionsSection.appendChild(channelGroup);
 		actionsSection.appendChild(btnGroup);
 
 		body.appendChild(section);

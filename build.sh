@@ -53,6 +53,13 @@ for patch in "$ROOT"/patches/*.patch; do
 	git apply --index "$patch"
 done
 
+# The board.json backport (#32) must not get lost silently: an image without it rewrites
+# /etc/board.json on flash at every boot and can lose its Wi-Fi after a power cut
+grep -q 'board-base.json' package/base-files/files/bin/board_detect || {
+	echo "the board.json backport (patches/0100, 0101) is not in the tree" >&2
+	exit 1
+}
+
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
@@ -83,6 +90,22 @@ if [ -f "$PACKAGES_FILE" ]; then
 	done < "$PACKAGES_FILE"
 fi
 
+# Kernel modules that are built but not put into the image (configs/modules.txt). They end up in
+# kmods-<tag>.tar.gz of the release: the modules of the official feed do not fit our kernel (#34)
+MODULES_FILE=${MODULES_FILE:-$ROOT/configs/modules.txt}
+MODULES=""
+if [ -f "$MODULES_FILE" ]; then
+	while read -r mod _; do
+		case "$mod" in
+			''|'#'*) continue ;;
+			*)
+				echo "CONFIG_PACKAGE_$mod=m" >> .config
+				MODULES="$MODULES $mod"
+				;;
+		esac
+	done < "$MODULES_FILE"
+fi
+
 make defconfig
 
 # defconfig silently drops options it does not know, so check the packages
@@ -92,6 +115,15 @@ for pkg in $WANTED; do
 done
 if [ -n "$MISSING" ]; then
 	echo "Packages from $PACKAGES_FILE not available in this OpenWrt release:$MISSING" >&2
+	exit 1
+fi
+
+MISSING=""
+for mod in $MODULES; do
+	grep -q "^CONFIG_PACKAGE_$mod=[ym]" .config || MISSING="$MISSING $mod"
+done
+if [ -n "$MISSING" ]; then
+	echo "Modules from $MODULES_FILE not available in this OpenWrt release:$MISSING" >&2
 	exit 1
 fi
 

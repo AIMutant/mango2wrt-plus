@@ -1,5 +1,8 @@
 # 5. FAQ and troubleshooting
 
+**Wi-Fi was gone after I pulled the plug.**
+Older OpenWrt could leave an empty `/etc/board.json` when power was lost during boot. This image keeps that file in RAM ([why](11-hardware-and-layout.md#boardjson-in-ram)). If it still happens, `mg1300-selftest` shows whether `board.json` is a link to RAM; please open an issue with its output before you reset anything (`firstboot -y && reboot` erases all settings).
+
 **What are the addresses and passwords after the first flash?**
 `192.168.8.1` (the same as on GL's firmware; plain OpenWrt would use `192.168.1.1`), user `root`, no password. Set one at once (**System ➔ Administration** or `passwd`). GL's admin password is gone.
 

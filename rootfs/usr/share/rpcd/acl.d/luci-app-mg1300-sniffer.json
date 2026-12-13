@@ -3,7 +3,7 @@
 		"description": "Grant access to the capture page (Services > Capture)",
 		"read": {
 			"ubus": {
-				"mg1300-sniffer": [ "status", "ifaces", "files" ]
+				"mg1300-sniffer": [ "status", "ifaces", "files", "scan" ]
 			},
 			"file": {
 				"/tmp/sniffer/*": [ "read" ],

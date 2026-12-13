@@ -20,6 +20,7 @@ show) awk -v k="$2." 'index($0, k) == 1' "$UCI_DB" | sed "s/=\(.*\)/='\1'/" ;;
 set) k=${2%%=*}; v=${2#*=}
 	awk -v k="$k" 'index($0, k "=") != 1' "$UCI_DB" > "$UCI_DB.n"; mv "$UCI_DB.n" "$UCI_DB"
 	echo "$k=$v" >> "$UCI_DB" ;;
+delete) awk -v k="$2" 'index($0, k "=") != 1' "$UCI_DB" > "$UCI_DB.n"; mv "$UCI_DB.n" "$UCI_DB" ;;
 commit) echo "commit $2" >> "$UCI_LOG" ;;
 *) exit 1 ;;
 esac
@@ -35,7 +36,8 @@ chmod +x "$T/initd"
 printf 'MemTotal: 120000 kB\nMemAvailable: 65536 kB\n' > "$T/meminfo"
 
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log INITD_LOG=$T/init
-export MG1300_ADBLOCK_INITD=$T/initd MG1300_MEMINFO=$T/meminfo
+printf '#!/bin/sh\necho "dnsmasq $1" >> "$INITD_LOG"\n' > "$T/dnsmasq"; chmod +x "$T/dnsmasq"
+export MG1300_ADBLOCK_INITD=$T/initd MG1300_MEMINFO=$T/meminfo MG1300_DNSMASQ_INITD=$T/dnsmasq
 fresh() { cp "$ROOT/tests/fixtures/adblock.uci" "$UCI_DB"; : > "$UCI_LOG"; : > "$INITD_LOG"; }
 get() { uci -q get "$1"; }
 
@@ -96,4 +98,19 @@ grep -q '^adblock-fast$' "$ROOT/configs/packages.txt" && ok "package listed" || 
 grep -q '^luci-app-adblock-fast$' "$ROOT/configs/packages.txt" && ok "LuCI app listed" || fail "LuCI app listed"
 grep -q 'mg1300-adblock' "$ROOT/docs/06-tweaks.md" && ok "documented in docs/06" || fail "documented in docs/06"
 
+# a left-over servers file of adblock-fast is removed while blocking is off (seen on rc3)
+fresh; echo "dhcp.@dnsmasq[0].serversfile=/var/run/adblock-fast/dnsmasq.servers" >> "$UCI_DB"
+sh "$SCRIPT" off
+eq "$(get 'dhcp.@dnsmasq[0].serversfile')" "" "off: left-over dnsmasq servers file removed"
+grep -q "dnsmasq restart" "$INITD_LOG" && ok "off: dnsmasq restarted" || fail "off: dnsmasq restarted"
+fresh; echo "dhcp.@dnsmasq[0].serversfile=/var/run/adblock-fast/dnsmasq.servers" >> "$UCI_DB"
+sh "$SCRIPT" cleanup
+eq "$(get 'dhcp.@dnsmasq[0].serversfile')" "" "cleanup: removed while off"
+fresh; echo "dhcp.@dnsmasq[0].serversfile=/var/run/adblock-fast/dnsmasq.servers" >> "$UCI_DB"; uci set adblock-fast.config.enabled=1
+sh "$SCRIPT" cleanup
+eq "$(get 'dhcp.@dnsmasq[0].serversfile')" "/var/run/adblock-fast/dnsmasq.servers" "cleanup: kept while blocking is on"
+fresh; echo "dhcp.@dnsmasq[0].serversfile=/etc/my-servers" >> "$UCI_DB"
+sh "$SCRIPT" cleanup
+eq "$(get 'dhcp.@dnsmasq[0].serversfile')" "/etc/my-servers" "cleanup: a servers file of your own is kept"
+grep -q '"$BIN" cleanup' "$ROOT/rootfs/etc/uci-defaults/95-mg1300-adblock" && ok "uci-defaults runs cleanup at every flash" || fail "uci-defaults runs cleanup"
 exit $FAIL

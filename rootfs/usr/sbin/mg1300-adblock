@@ -5,15 +5,32 @@
 #   mg1300-adblock off        stop and disable it
 #   mg1300-adblock status     state, selected lists, free memory
 #   mg1300-adblock defaults   select the small default lists, force_dns off (run once at first boot)
+#   mg1300-adblock cleanup    while off: drop a left-over adblock-fast servers file from dnsmasq
 
 PKG=adblock-fast
 INITD=${MG1300_ADBLOCK_INITD:-/etc/init.d/adblock-fast}
 MEMINFO=${MG1300_MEMINFO:-/proc/meminfo}
+DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
 # Lists switched on by "defaults", by the name used in /etc/config/adblock-fast
 DEFAULT_LISTS="AdAway - Hosts
 Yoyo.org - Hosts"
 
-usage() { echo "usage: mg1300-adblock on|off|status|defaults" >&2; exit 2; }
+usage() { echo "usage: mg1300-adblock on|off|status|defaults|cleanup" >&2; exit 2; }
+
+# adblock-fast points dnsmasq at its servers file while it runs, and stopping it can leave that
+# setting behind: dnsmasq then logs "cannot read /var/run/adblock-fast/dnsmasq.servers" at
+# every start. Remove it while blocking is off.
+clean_dnsmasq() {
+	f=$(uci -q get 'dhcp.@dnsmasq[0].serversfile')
+	case $f in
+		/var/run/adblock-fast/*|/tmp/run/adblock-fast/*)
+			uci -q delete 'dhcp.@dnsmasq[0].serversfile'
+			uci commit dhcp
+			[ -x "$DNSMASQ_INITD" ] && "$DNSMASQ_INITD" restart
+			;;
+	esac
+	return 0
+}
 
 installed() { [ -x "$INITD" ] && uci -q get "$PKG.config" >/dev/null 2>&1; }
 
@@ -58,6 +75,10 @@ off)
 	"$INITD" stop
 	"$INITD" disable
 	uci set "$PKG.config.enabled=0"; uci commit "$PKG"
+	clean_dnsmasq
+	;;
+cleanup)
+	[ "$(uci -q get "$PKG.config.enabled")" = 1 ] || clean_dnsmasq
 	;;
 defaults)
 	installed || exit 0

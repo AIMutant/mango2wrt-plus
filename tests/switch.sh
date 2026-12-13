@@ -24,13 +24,15 @@ esac
 X
 cat > "$T/bin/ifstatus" <<'X'
 #!/bin/sh
-if [ -f "$TESTDIR/wg_up" ]; then echo '{"up":true,"l3_device":"wg0"}'; else echo '{"up":false,"l3_device":"wg0"}'; fi
+p=false; [ -f "$TESTDIR/wg_pending" ] && p=true
+if [ -f "$TESTDIR/wg_up" ]; then echo '{"up":true,"pending":false,"l3_device":"wg0"}'; else echo '{"up":false,"pending":'$p',"l3_device":"wg0"}'; fi
 X
 cat > "$T/bin/jsonfilter" <<'X'
 #!/bin/sh
 in=$(cat); case "$2" in
  '@.up') echo "$in" | sed -n 's/.*"up":\([a-z]*\).*/\1/p';;
- '@.l3_device') echo "$in" | sed -n 's/.*"l3_device":"\([^"]*\)".*/\1/p';; esac
+ '@.l3_device') echo "$in" | sed -n 's/.*"l3_device":"\([^"]*\)".*/\1/p';;
+ '@.pending') echo "$in" | sed -n 's/.*"pending":\([a-z]*\).*/\1/p';; esac
 X
 printf '#!/bin/sh\necho "ifup $1" >> "$CALLS"; touch "$TESTDIR/wg_up"\n' > "$T/bin/ifup"
 printf '#!/bin/sh\necho "ifdown $1" >> "$CALLS"; rm -f "$TESTDIR/wg_up"\n' > "$T/bin/ifdown"
@@ -95,6 +97,16 @@ rm -f "$T/wg_up"; sh "$SCRIPT" event pressed
 sed -i 's/^mg1300.switch.settle=.*/mg1300.switch.settle=0/' "$T/uci.db"
 reset; sh -c ". '$T/lib.sh'; sleep() { echo off > '$T/state/position'; }; reconcile"
 check "switched off during settle: no ifup" notcalled "ifup wg0"
+
+# 8b the tunnel comes up while waiting for settle (rc3 boot log): no second ifup
+rm -f "$T/wg_up" "$T/wg_pending"; sh "$SCRIPT" event pressed; touch "$T/online"
+reset; sh -c ". '$T/lib.sh'; sleep() { touch '$T/wg_up'; }; reconcile"
+check "came up during settle: no second ifup" notcalled "ifup wg0"
+# 8c netifd still sets the tunnel up after an earlier ifup: no second ifup
+rm -f "$T/wg_up"; touch "$T/wg_pending"
+reset; fn reconcile
+check "still being set up (pending): no second ifup" notcalled "ifup wg0"
+rm -f "$T/wg_pending"
 
 # 9 tunnel interface not configured: nothing
 printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg9\n' > "$T/uci.db"

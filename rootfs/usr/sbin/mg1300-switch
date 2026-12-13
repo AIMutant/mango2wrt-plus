@@ -55,6 +55,14 @@ iface_up() {
 	[ "$(ifstatus "$1" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = "true" ]
 }
 
+# Up, or still being set up by netifd after an earlier ifup: a second ifup would restart it
+iface_busy() {
+	local st
+	st=$(ifstatus "$1" 2>/dev/null)
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = "true" ] ||
+		[ "$(printf '%s' "$st" | jsonfilter -e '@.pending' 2>/dev/null)" = "true" ]
+}
+
 iface_exists() {
 	[ -n "$(uci -q get "network.$1.proto")" ]
 }
@@ -113,7 +121,7 @@ reconcile() {
 		return 0
 	fi
 
-	iface_up "$iface" && { note "switch on, $iface is up"; return 0; }
+	iface_busy "$iface" && { note "switch on, $iface is up or starting"; return 0; }
 	if ! uplink_ok "$iface"; then
 		note "switch on, waiting for an uplink before starting $iface"
 		return 0
@@ -121,6 +129,8 @@ reconcile() {
 	sleep "$(cfg settle 3)"
 	# the switch may have been moved while we waited
 	[ "$(cat "$STATE" 2>/dev/null)" = "on" ] || return 0
+	# and the tunnel may have come up meanwhile (seen on rc3: a second ifup restarted it)
+	iface_busy "$iface" && return 0
 	log "switch on and uplink works: ifup $iface"
 	ifup "$iface"
 	note "switch on, $iface started"

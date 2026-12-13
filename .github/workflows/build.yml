@@ -24,12 +24,12 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Publish a release with this tag (vX.Y.Z-mg1300.N), run on main only. Empty: build only."
+        description: "Publish a release with this tag (vX.Y.Z-mg1300.N or vX.Y.Z-mg1300.N-rcM), run on main only. Empty: build only."
         required: false
         default: ""
         type: string
       prerelease:
-        description: "Mark the release as a pre-release"
+        description: "Mark the release as a pre-release (always on for -rcM tags)"
         required: false
         default: true
         type: boolean
@@ -82,8 +82,8 @@ jobs:
             fi
           fi
           if [ -n "$tag" ]; then
-            if [[ ! "$tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-mg1300\.[0-9]+$ ]]; then
-              echo "::error::Tag $tag is not in the form vX.Y.Z-mg1300.N" >&2
+            if [[ ! "$tag" =~ ^(v[0-9]+\.[0-9]+\.[0-9]+)-mg1300\.[0-9]+(-rc[0-9]+)?$ ]]; then
+              echo "::error::Tag $tag is not in the form vX.Y.Z-mg1300.N or vX.Y.Z-mg1300.N-rcM" >&2
               exit 1
             fi
             echo "openwrt_ref=${BASH_REMATCH[1]}" >>"$GITHUB_OUTPUT"
@@ -191,6 +191,9 @@ jobs:
           else
             flags+=(--target "$GITHUB_SHA")
           fi
+          # release candidates are always pre-releases, so "latest" (used by the
+          # online upgrade) never points at one
+          [[ "$TAG" == *-rc* ]] && PRERELEASE=true
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
           gh release create "$TAG" out/* "${flags[@]}" --draft \
             --title "$TAG" \

@@ -25,6 +25,7 @@ EOF
 			status)
 				conf="${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}"
 				local_conf="${GL_UPGRADE_LOCAL:-/etc/gl-upgrade.local}"
+				# shellcheck source=/dev/null # the two config files of gl-upgrade, see /usr/sbin/gl-upgrade
 				online=$(unset ONLINE_UPGRADE; [ -f "$conf" ] && . "$conf"; [ -f "$local_conf" ] && . "$local_conf"; echo "${ONLINE_UPGRADE:-1}")
 				if [ "$online" != "1" ]; then
 					"$UPGRADE_BIN" check --json 2>/dev/null

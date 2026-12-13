@@ -206,10 +206,16 @@ $r"; okn=$((okn + 1))
 	for d in "$SYSNET"/*; do
 		[ -f "$d/address" ] && own="$own,$(tr 'A-Z' 'a-z' < "$d/address")"
 	done
-	list=$(printf '%s\n' "$raw" | awk -v own="$own" '
+	# radio of every scanned interface ("phy0-ap0=phy0,..."), so the page can pick the right one
+	phys=""
+	for i in $iface; do
+		phys="$phys,$i=$(cat "$SYSNET/$i/phy80211/name" 2>/dev/null)"
+	done
+	list=$(printf '%s\n' "$raw" | awk -v own="$own" -v phys="$phys," '
 	function esc(x) { gsub(/\\/, "\\\\", x); gsub(/"/, "\\\"", x); gsub(/[\001-\037]/, "", x); return x }
 	function band(f) { return f < 3000 ? "2.4" : (f < 5900 ? "5" : "6") }
 	function chan(f) { return f == 2484 ? 14 : (f < 3000 ? (f - 2407) / 5 : (f < 5900 ? (f - 5000) / 5 : (f - 5950) / 5)) }
+	function phy_of(i,   p) { p = index(phys, "," i "="); if (!p) return ""; p = substr(phys, p + length(i) + 2); return substr(p, 1, index(p, ",") - 1) }
 	function flush(   sec, w, hid, ssid) {
 		if (bssid == "") return
 		if (rsn != "") {
@@ -227,9 +233,9 @@ $r"; okn=$((okn + 1))
 		if (vht == 2) w = 160
 		ssid = name; hid = (ssid == "" || ssid ~ /^(\\x00)+$/) ? "true" : "false"
 		if (hid == "true") ssid = ""
-		printf "%s\t{\"bssid\":\"%s\",\"ssid\":\"%s\",\"hidden\":%s,\"freq\":%d,\"band\":\"%s\",\"channel\":%d,\"width\":%d,\"signal\":%s,\"security\":\"%s\",\"wps\":%s,\"seen_ms\":%d,\"own\":%s}\n", signal, bssid, esc(ssid), hid, freq, band(freq), chan(freq), w, signal, sec, (wps ? "true" : "false"), seen, (index("," own, "," tolower(bssid)) || index(own, tolower(bssid)) ? "true" : "false")
+		printf "%s\t{\"bssid\":\"%s\",\"ssid\":\"%s\",\"hidden\":%s,\"freq\":%d,\"band\":\"%s\",\"channel\":%d,\"width\":%d,\"signal\":%s,\"security\":\"%s\",\"wps\":%s,\"seen_ms\":%d,\"phy\":\"%s\",\"own\":%s}\n", signal, bssid, esc(ssid), hid, freq, band(freq), chan(freq), w, signal, sec, (wps ? "true" : "false"), seen, phy_of(heard), (index("," own, "," tolower(bssid)) || index(own, tolower(bssid)) ? "true" : "false")
 	}
-	/^BSS / { flush(); bssid = $2; sub(/\(.*/, "", bssid); freq = 0; signal = "-100"; name = ""; rsn = ""; haswpa = 0; priv = 0; ht40 = 0; vht = 0; wps = 0; seen = 0; sec = ""; next }
+	/^BSS / { flush(); bssid = $2; sub(/\(.*/, "", bssid); heard = $0; sub(/.*\(on /, "", heard); sub(/\).*/, "", heard); freq = 0; signal = "-100"; name = ""; rsn = ""; haswpa = 0; priv = 0; ht40 = 0; vht = 0; wps = 0; seen = 0; sec = ""; next }
 	/^\t[A-Za-z]/ { sec = ""; if ($0 ~ /^\tRSN:/) sec = "rsn"; else if ($0 ~ /^\tWPA:/) { sec = "wpa"; haswpa = 1 } else if ($0 ~ /^\tWPS:/) wps = 1 }
 	/^\tfreq:/ { freq = $2 + 0 }
 	/^\tsignal:/ { signal = sprintf("%.1f", $2) }
@@ -240,7 +246,7 @@ $r"; okn=$((okn + 1))
 	/channel width: [12] \(/ { vht = ($0 ~ /: 2 /) ? 2 : 1 }
 	/Authentication suites:/ { if (sec == "rsn") rsn = rsn " " $0 }
 	END { flush() }
-	' | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | paste -sd, -)
+	' | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | awk 'NR > 1 { printf "," } { printf "%s", $0 }')
 	out=$(printf '{"iface":"%s","time":%s,"networks":[%s]}' "$(js "$iface")" "$now" "$list")
 	printf '%s\n' "$out" > "$STATE/scan.json"
 	printf 'iface=%s\ntime=%s\n' "$iface" "$now" > "$STATE/scan.meta"

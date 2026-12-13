@@ -10,7 +10,8 @@ command -v python3 >/dev/null 2>&1 || { echo "skip wiki (python3 not installed)"
 python3 "$ROOT/scripts/docs-to-wiki.py" "$T/w" https://github.com/example/repo >/dev/null 2>&1 && ok "converter runs" || fail "converter runs"
 [ -f "$T/w/Home.md" ] && ok "Home.md" || fail "Home.md"
 [ -f "$T/w/_Sidebar.md" ] && ok "_Sidebar.md" || fail "_Sidebar.md"
-n=$(ls "$ROOT"/docs/*.md | wc -l); m=$(ls "$T"/w/*.md | grep -v _Sidebar | wc -l)
+n=0; for f in "$ROOT"/docs/*.md; do n=$((n + 1)); done
+m=0; for f in "$T"/w/*.md; do [ "${f##*/}" = _Sidebar.md ] || m=$((m + 1)); done
 [ "$n" = "$m" ] && ok "every doc page is converted ($n)" || fail "page count $n vs $m"
 grep -q '](03-flash#' "$T/w/05-faq.md" && ok "page links lose .md" || fail "page links lose .md"
 ! grep -E '\]\([0-9A-Za-z_./-]*\.md' "$T"/w/*.md >/dev/null && ok "no .md links left" || fail "no .md links left"

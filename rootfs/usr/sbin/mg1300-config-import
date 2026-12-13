@@ -105,7 +105,7 @@ done
 ap_section() { # band
 	r=$(radio_for "$1")
 	[ -n "$r" ] || { note "no radio found for $1, skipped"; return 1; }
-	if [ -n "$(ug wireless.default_$r)" ]; then S=default_$r
+	if [ -n "$(ug "wireless.default_$r")" ]; then S=default_$r
 	else S=ap_$1; raw "set wireless.$S=wifi-iface"; emit "set wireless.$S.device=" "$r"
 		raw "set wireless.$S.mode='ap'"; raw "set wireless.$S.network='lan'"; fi
 }
@@ -184,7 +184,7 @@ if [ "$UPLINK" = 1 ] && [ -n "$(val sta.ssid)" ]; then
 		raw "set travelmate.global.trm_iface='trm_wwan'"
 		raw "set network.trm_wwan=interface"
 		raw "set network.trm_wwan.proto='dhcp'"
-		raw "set network.trm_wwan.metric='100'"
+		raw "set network.trm_wwan.metric='30'"
 		note "Uplink '$(val sta.ssid)' added to Travelmate. GL keeps one saved network only; add others in LuCI."
 		note "Travelmate section names follow its source (device/ssid/enabled); not verified on hardware."
 	fi

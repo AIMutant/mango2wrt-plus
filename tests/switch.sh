@@ -24,13 +24,15 @@ esac
 X
 cat > "$T/bin/ifstatus" <<'X'
 #!/bin/sh
-if [ -f "$TESTDIR/wg_up" ]; then echo '{"up":true,"l3_device":"wg0"}'; else echo '{"up":false,"l3_device":"wg0"}'; fi
+p=false; [ -f "$TESTDIR/wg_pending" ] && p=true
+if [ -f "$TESTDIR/wg_up" ]; then echo '{"up":true,"pending":false,"l3_device":"wg0"}'; else echo '{"up":false,"pending":'$p',"l3_device":"wg0"}'; fi
 X
 cat > "$T/bin/jsonfilter" <<'X'
 #!/bin/sh
 in=$(cat); case "$2" in
  '@.up') echo "$in" | sed -n 's/.*"up":\([a-z]*\).*/\1/p';;
- '@.l3_device') echo "$in" | sed -n 's/.*"l3_device":"\([^"]*\)".*/\1/p';; esac
+ '@.l3_device') echo "$in" | sed -n 's/.*"l3_device":"\([^"]*\)".*/\1/p';;
+ '@.pending') echo "$in" | sed -n 's/.*"pending":\([a-z]*\).*/\1/p';; esac
 X
 printf '#!/bin/sh\necho "ifup $1" >> "$CALLS"; touch "$TESTDIR/wg_up"\n' > "$T/bin/ifup"
 printf '#!/bin/sh\necho "ifdown $1" >> "$CALLS"; rm -f "$TESTDIR/wg_up"\n' > "$T/bin/ifdown"
@@ -40,6 +42,8 @@ printf '#!/bin/sh\nshift 2; echo "log: $*" >> "$CALLS"\n' > "$T/bin/logger"
 chmod +x "$T"/bin/*
 
 export TESTDIR=$T CALLS=$T/calls UCIDB=$T/uci.db MG1300_STATE_DIR=$T/state MG1300_GPIO_DEBUGFS=$T/gpio PATH=$T/bin:$PATH
+# the clock counts as synced unless a test removes this file
+export MG1300_TIME_VALID=$T/time-valid; touch "$T/time-valid"
 : > "$CALLS"
 printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg0\nmg1300.switch.settle=0\nnetwork.wg0.proto=wireguard\nnetwork.wg0.auto=1\n' > "$T/uci.db"
 
@@ -96,6 +100,16 @@ sed -i 's/^mg1300.switch.settle=.*/mg1300.switch.settle=0/' "$T/uci.db"
 reset; sh -c ". '$T/lib.sh'; sleep() { echo off > '$T/state/position'; }; reconcile"
 check "switched off during settle: no ifup" notcalled "ifup wg0"
 
+# 8b the tunnel comes up while waiting for settle (rc3 boot log): no second ifup
+rm -f "$T/wg_up" "$T/wg_pending"; sh "$SCRIPT" event pressed; touch "$T/online"
+reset; sh -c ". '$T/lib.sh'; sleep() { touch '$T/wg_up'; }; reconcile"
+check "came up during settle: no second ifup" notcalled "ifup wg0"
+# 8c netifd still sets the tunnel up after an earlier ifup: no second ifup
+rm -f "$T/wg_up"; touch "$T/wg_pending"
+reset; fn reconcile
+check "still being set up (pending): no second ifup" notcalled "ifup wg0"
+rm -f "$T/wg_pending"
+
 # 9 tunnel interface not configured: nothing
 printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg9\n' > "$T/uci.db"
 sh "$SCRIPT" event pressed; reset; fn reconcile
@@ -150,4 +164,32 @@ tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=
 rm -f "$T/wg_up"; touch "$T/uplink" "$T/online"; reset; sh "$SCRIPT" event pressed; fn reconcile
 check "switch on + travelmate took tunnel down: switch restarts it" called "ifup wg0"
 
+# ---- clock (rc3: after a power cut the clock was behind, the peer dropped every handshake) ----
+setup_on() { rm -f "$T/wg_up" "$T/wg_pending" "$T/state/uplink-since"; sh "$SCRIPT" event pressed; touch "$T/uplink" "$T/online"; reset; }
+setup_on; rm -f "$T/time-valid"
+fn reconcile
+check "clock not synced: no ifup" notcalled "ifup wg0"
+check "clock not synced: says it waits for NTP" grep -q "waiting for the clock" "$CALLS"
+reset; fn reconcile
+check "clock not synced, before the timeout: still no ifup" notcalled "ifup wg0"
+echo 0 > "$T/state/uplink-since"; sed -i '/ntp_timeout/d' "$T/uci.db"; echo "mg1300.switch.ntp_timeout=1" >> "$T/uci.db"
+reset; fn reconcile
+check "no NTP within ntp_timeout: starts anyway" called "ifup wg0"
+check "no NTP within ntp_timeout: logs why" grep -q "starting the tunnel anyway" "$CALLS"
+sed -i '/ntp_timeout/d' "$T/uci.db"
+setup_on; rm -f "$T/time-valid"; echo "mg1300.switch.wait_ntp=0" >> "$T/uci.db"
+fn reconcile
+check "wait_ntp=0: starts without NTP" called "ifup wg0"
+sed -i '/wait_ntp/d' "$T/uci.db"
+setup_on; rm -f "$T/time-valid" "$T/online"
+fn reconcile; check "uplink lost: timer reset" test ! -f "$T/state/uplink-since"
+touch "$T/online"
+# ntp hotplug handler
+H=$ROOT/rootfs/etc/hotplug.d/ntp/30-mg1300-switch
+rm -f "$T/time-valid"; ACTION=stratum stratum=16 sh "$H"; check "hotplug: stratum 16 is not a sync" test ! -f "$T/time-valid"
+ACTION=stratum stratum=x sh "$H"; check "hotplug: bad stratum ignored" test ! -f "$T/time-valid"
+ACTION=periodic stratum=2 sh "$H"; check "hotplug: other actions ignored" test ! -f "$T/time-valid"
+ACTION=stratum stratum=2 sh "$H"; check "hotplug: stratum 2 marks the clock as synced" test -f "$T/time-valid"
+setup_on; fn reconcile
+check "after the sync: ifup" called "ifup wg0"
 exit $FAIL

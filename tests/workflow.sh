@@ -88,7 +88,7 @@ publish() { # ref event prerelease
 }
 mkdir -p "$T/scripts"; printf '#!/bin/sh\necho notes for $1\n' > "$T/scripts/release-notes.sh"
 printf 'a.bin\nsha256sums\n' > "$T/assets"; touch "$T/out/a.bin" "$T/out/sha256sums"; : > "$T/draft"
-cd "$T"
+cd "$T" || exit 1
 publish refs/heads/main true
 [ $rc = 0 ] && ok "publish: complete draft is published" || fail "publish: complete draft is published"
 grep -q 'release create .*--draft' "$T/log" && ok "publish: created as draft" || fail "publish: created as draft"

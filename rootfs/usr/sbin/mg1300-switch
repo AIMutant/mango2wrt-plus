@@ -11,7 +11,11 @@
 # plus trm_stdvpniface or an uplink with vpn=1 and vpniface); then Travelmate's
 # settings apply. Option mg1300.switch.travelmate_when_off=0 turns that off.
 #
-# The tunnel is only brought up once the router has a working uplink. The
+# The tunnel is only brought up once the router has a working uplink and its clock
+# is set by NTP (WireGuard peers drop handshakes whose timestamp is older than the last
+# one they saw; after a power cut the clock restarts at the last saved time, and with the
+# default route already in the dead tunnel NTP could never fix it). Without NTP (blocked
+# in some hotels) the tunnel starts anyway after ntp_timeout seconds of working uplink. The
 # switch position is remembered while the router is on; at boot it is read from
 # debugfs (/sys/kernel/debug/gpio) because no button event fires then.
 
@@ -19,10 +23,16 @@ STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
 GPIO_DEBUGFS=${MG1300_GPIO_DEBUGFS:-/sys/kernel/debug/gpio}
 STATE=$STATE_DIR/position   # "on" or "off", after "invert" has been applied
 LAST_MSG=$STATE_DIR/last
+TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}   # written by /etc/hotplug.d/ntp/30-mg1300-switch
+UPLINK_SINCE=$STATE_DIR/uplink-since
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}   # #67
 
 log() { logger -t mg1300-switch "$*"; }
 
 cfg() { uci -q get "mg1300.switch.$1" || echo "$2"; }
+
+# Kill switch (#67): blocks the clients' direct way out while the switch is on
+killswitch() { [ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply; }
 
 # Print a message only when it differs from the previous one (the loop runs every few seconds)
 note() {
@@ -53,6 +63,30 @@ position_from_gpio() {
 
 iface_up() {
 	[ "$(ifstatus "$1" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = "true" ]
+}
+
+# Up, or still being set up by netifd after an earlier ifup: a second ifup would restart it
+iface_busy() {
+	local st
+	st=$(ifstatus "$1" 2>/dev/null)
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = "true" ] ||
+		[ "$(printf '%s' "$st" | jsonfilter -e '@.pending' 2>/dev/null)" = "true" ]
+}
+
+# The clock is trustworthy: synced by NTP since boot, or waiting is switched off, or the
+# uplink has worked for ntp_timeout seconds without a sync (NTP blocked)
+time_ok() {
+	local now since
+	[ -f "$TIME_VALID" ] && return 0
+	[ "$(cfg wait_ntp 1)" = "0" ] && return 0
+	now=$(cut -d. -f1 /proc/uptime 2>/dev/null || date +%s)
+	since=$(cat "$UPLINK_SINCE" 2>/dev/null)
+	if [ -z "$since" ]; then echo "$now" > "$UPLINK_SINCE"; return 1; fi
+	if [ $((now - since)) -ge "$(cfg ntp_timeout 120)" ]; then
+		note "no NTP time after $(cfg ntp_timeout 120) s of uplink, starting the tunnel anyway (handshakes may fail while the clock is behind)"
+		return 0
+	fi
+	return 1
 }
 
 iface_exists() {
@@ -113,14 +147,21 @@ reconcile() {
 		return 0
 	fi
 
-	iface_up "$iface" && { note "switch on, $iface is up"; return 0; }
+	iface_busy "$iface" && { note "switch on, $iface is up or starting"; return 0; }
 	if ! uplink_ok "$iface"; then
+		rm -f "$UPLINK_SINCE"
 		note "switch on, waiting for an uplink before starting $iface"
+		return 0
+	fi
+	if ! time_ok; then
+		note "switch on, uplink works, waiting for the clock (NTP) before starting $iface"
 		return 0
 	fi
 	sleep "$(cfg settle 3)"
 	# the switch may have been moved while we waited
 	[ "$(cat "$STATE" 2>/dev/null)" = "on" ] || return 0
+	# and the tunnel may have come up meanwhile (seen on rc3: a second ifup restarted it)
+	iface_busy "$iface" && return 0
 	log "switch on and uplink works: ifup $iface"
 	ifup "$iface"
 	note "switch on, $iface started"
@@ -158,6 +199,7 @@ cmd_watch() {
 		disable_auto "$(cfg interface wg0)"
 		ensure_metric "$(cfg interface wg0)"
 		reconcile
+		killswitch
 		sleep 3
 	done
 }
@@ -170,6 +212,8 @@ cmd_event() {
 		*) exit 0 ;;
 	esac
 	echo "$pos" > "$STATE"
+	# the kill switch closes at once when the switch goes on, and opens when it goes off
+	killswitch
 	# Switching off must not wait for the loop
 	if [ "$pos" = "off" ] && [ "$(cfg action wireguard)" = "wireguard" ]; then
 		iface_exists "$(cfg interface wg0)" && want_down "$(cfg interface wg0)"
@@ -177,13 +221,16 @@ cmd_event() {
 }
 
 cmd_status() {
-	local iface=$(cfg interface wg0)
+	local iface
+	iface=$(cfg interface wg0)
 	echo "action:      $(cfg action wireguard)"
 	echo "interface:   $iface ($(iface_up "$iface" && echo up || echo down))"
 	echo "position:    $(cat "$STATE" 2>/dev/null || echo unknown)"
 	travelmate_manages "$iface" && echo "travelmate:  manages $iface when the switch is off" || echo "travelmate:  does not manage $iface"
 	echo "gpio read:   $(position_from_gpio)"
 	uplink_ok "$iface" && echo "uplink:      ok" || echo "uplink:      none"
+	[ -x "$KILLSWITCH" ] && echo "killswitch:  $("$KILLSWITCH" status | sed 's/^kill switch: //')"
+	[ -f "$TIME_VALID" ] && echo "clock:       synced by NTP" || echo "clock:       not synced yet (tunnel waits up to $(cfg ntp_timeout 120) s of uplink)"
 }
 
 case "$1" in

@@ -1,0 +1,89 @@
+#!/bin/sh
+# Tests for the radio names after the band (#64): uci-defaults 10-mg1300-radio-names.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SCRIPT=$ROOT/rootfs/etc/uci-defaults/10-mg1300-radio-names
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+eq()   { [ "$1" = "$2" ] && ok "$3" || fail "$3 (got '$1', want '$2')"; }
+
+mkdir "$T/bin"
+cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
+printf '#!/bin/sh\n:\n' > "$T/bin/logger"
+chmod +x "$T/bin/uci" "$T/bin/logger"
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log
+get() { uci -q get "$1"; }
+run() { : > "$UCI_LOG"; sh "$SCRIPT"; }
+
+# an update from rc3: default names, Travelmate uplinks on both radios
+cat > "$UCI_DB" <<'DB'
+wireless.radio0=wifi-device
+wireless.radio0.band=2g
+wireless.radio0.path=1e140000.pcie/pci0000:00/0000:00:00.0/0000:01:00.0
+wireless.default_radio0=wifi-iface
+wireless.default_radio0.device=radio0
+wireless.default_radio0.ssid=Home
+wireless.radio1=wifi-device
+wireless.radio1.band=5g
+wireless.default_radio1=wifi-iface
+wireless.default_radio1.device=radio1
+wireless.trm_uplink3=wifi-iface
+wireless.trm_uplink3.device=radio0
+wireless.trm_uplink4=wifi-iface
+wireless.trm_uplink4.device=radio1
+travelmate.global=travelmate
+travelmate.global.trm_radio=radio1 radio0
+travelmate.@uplink[0]=uplink
+travelmate.@uplink[0].device=radio0
+travelmate.@uplink[1]=uplink
+travelmate.@uplink[1].device=radio1
+DB
+run
+eq "$(get wireless.radio_2g)" "wifi-device" "2.4 GHz radio is radio_2g"
+eq "$(get wireless.radio_5g)" "wifi-device" "5 GHz radio is radio_5g"
+eq "$(get wireless.radio_2g.path)" "1e140000.pcie/pci0000:00/0000:00:00.0/0000:01:00.0" "options move with the radio"
+get wireless.radio0 >/dev/null && fail "radio0 is gone" || ok "radio0 is gone"
+eq "$(get wireless.default_radio_2g.device)" "radio_2g" "access point renamed and on radio_2g"
+eq "$(get wireless.default_radio_2g.ssid)" "Home" "access point keeps its settings"
+eq "$(get wireless.default_radio_5g.device)" "radio_5g" "5 GHz access point on radio_5g"
+eq "$(get wireless.trm_uplink3.device)" "radio_2g" "Wi-Fi uplink follows the radio"
+eq "$(get wireless.trm_uplink4.device)" "radio_5g" "second Wi-Fi uplink follows the radio"
+eq "$(get 'travelmate.@uplink[0].device')" "radio_2g" "Travelmate uplink follows the radio"
+eq "$(get 'travelmate.@uplink[1].device')" "radio_5g" "second Travelmate uplink follows the radio"
+eq "$(get travelmate.global.trm_radio)" "radio_5g radio_2g" "Travelmate radio filter follows"
+grep -q "commit wireless" "$UCI_LOG" && ok "wireless committed" || fail "wireless committed"
+grep -q "radio[01]" "$UCI_DB" && fail "no old name left ($(grep 'radio[01]' "$UCI_DB" | head -1))" || ok "no old name left"
+
+cp "$UCI_DB" "$T/before"
+run
+cmp -s "$UCI_DB" "$T/before" && ok "second run changes nothing" || fail "second run changes nothing"
+[ -s "$UCI_LOG" ] && fail "second run commits nothing" || ok "second run commits nothing"
+
+# fresh flash, no Travelmate config yet; a radio without band is left alone
+cat > "$UCI_DB" <<'DB'
+wireless.radio0=wifi-device
+wireless.radio0.band=2g
+wireless.default_radio0=wifi-iface
+wireless.default_radio0.device=radio0
+wireless.radio9=wifi-device
+DB
+run
+eq "$(get wireless.default_radio_2g.device)" "radio_2g" "fresh flash: renamed"
+eq "$(get wireless.radio9)" "wifi-device" "radio without band keeps its name"
+
+# two radios on the same band: the second keeps its name
+cat > "$UCI_DB" <<'DB'
+wireless.radio0=wifi-device
+wireless.radio0.band=5g
+wireless.radio1=wifi-device
+wireless.radio1.band=5g
+wireless.x=wifi-iface
+wireless.x.device=radio1
+DB
+run
+eq "$(get wireless.radio_5g)" "wifi-device" "first 5 GHz radio renamed"
+eq "$(get wireless.radio1)" "wifi-device" "second radio on the same band keeps its name"
+eq "$(get wireless.x.device)" "radio1" "its access point is untouched"
+
+exit $FAIL

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Switch the power of the USB port (GPIO 12, exported as usb_power by the device tree, #26).
+#   mg1300-usb-power status        on, off or missing
+#   mg1300-usb-power on|off
+#   mg1300-usb-power cycle [SECONDS]  off, wait (default 3), on: resets a hung USB device
+# Everything on the port loses power: unmount USB storage first.
+GPIO=${MG1300_USB_POWER:-/sys/class/gpio/usb_power/value}
+
+get() {
+	[ -r "$GPIO" ] || { echo missing; return 1; }
+	case $(cat "$GPIO") in 1) echo on ;; 0) echo off ;; *) echo unknown; return 1 ;; esac
+}
+
+set_to() {
+	[ -w "$GPIO" ] || { echo "usb_power is not exported ($GPIO)" >&2; exit 1; }
+	echo "$1" > "$GPIO"
+	logger -t mg1300-usb-power "USB port power $( [ "$1" = 1 ] && echo on || echo off)" 2>/dev/null
+}
+
+case $1 in
+	status|'') get ;;
+	on) set_to 1; get ;;
+	off) set_to 0; get ;;
+	cycle)
+		s=${2:-3}
+		case $s in ''|*[!0-9]*) echo "seconds must be a number" >&2; exit 2 ;; esac
+		set_to 0; sleep "$s"; set_to 1; get ;;
+	*) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

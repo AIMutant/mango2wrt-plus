@@ -77,6 +77,12 @@ if [ "$year" -ge 2026 ] 2>/dev/null; then ok "clock: $(date '+%F %T')"; else war
 
 # 9 USB root hub
 if ls /sys/bus/usb/devices/usb1 >/dev/null 2>&1; then ok "USB root hub present"; else warn "no USB root hub"; fi
+USB_POWER=${MG1300_USB_POWER:-/sys/class/gpio/usb_power/value}
+case $(cat "$USB_POWER" 2>/dev/null) in
+	1) ok "USB port power on (usb_power)" ;;
+	0) warn "USB port power is off, switch it on with: mg1300-usb-power on" ;;
+	*) warn "usb_power GPIO not exported, the port cannot be switched" ;;
+esac
 
 # 10 LEDs and input devices
 for led in blue:run white:system; do
@@ -87,7 +93,7 @@ if grep -q '^gpio_button_hotplug ' /proc/modules 2>/dev/null || grep -qi 'gpio' 
 
 # 11 packages from configs/packages.txt
 if have apk; then
-	for pkg in wpad-mbedtls travelmate wireguard-tools luci-proto-wireguard screen iperf3; do
+	for pkg in wpad-mbedtls travelmate mwan3 wireguard-tools luci-proto-wireguard screen iperf3; do
 		if apk info -e "$pkg" >/dev/null 2>&1; then ok "package $pkg"; else warn "package $pkg not installed"; fi
 	done
 else
@@ -97,6 +103,23 @@ fi
 # 12 slide switch service and upgrade keep list
 if pgrep -f 'mg1300-switch watch' >/dev/null 2>&1; then ok "mg1300-switch is running"; else warn "mg1300-switch is not running"; fi
 if [ -f /lib/upgrade/keep.d/mg1300 ]; then ok "upgrade keep list present"; else warn "no /lib/upgrade/keep.d/mg1300"; fi
+# uplink failover (#63): mwan3 watches the uplinks; switched off on purpose with mg1300-failover off
+if [ "$(uci -q get mg1300.failover.enabled)" = 0 ]; then
+	ok "failover switched off (mg1300-failover on)"
+elif [ -d /var/run/mwan3track ]; then
+	ok "failover (mwan3) is running"
+else
+	warn "failover (mwan3) is not running: /etc/init.d/mwan3 start"
+fi
+# kill switch (#67): rules loaded whenever the switch asks for them
+if [ -x /usr/sbin/mg1300-killswitch ]; then
+	ks=$(/usr/sbin/mg1300-killswitch status)
+	case $ks in *"not loaded"*) warn "$ks" ;; *) ok "$ks" ;; esac
+fi
+# Wi-Fi radios named after their band (#64)
+for r in radio_2g radio_5g; do
+	if [ "$(uci -q get "wireless.$r")" = wifi-device ]; then ok "Wi-Fi radio $r"; else warn "no Wi-Fi radio $r (see /etc/uci-defaults/10-mg1300-radio-names)"; fi
+done
 
 # 13 root password
 if awk -F: '$1 == "root" {exit ($2 == "" ? 0 : 1)}' /etc/shadow 2>/dev/null; then

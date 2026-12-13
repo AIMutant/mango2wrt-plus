@@ -131,6 +131,8 @@ esac
 X
 chmod +x "$T/bin/iw-scan"
 mkdir -p "$T/net/wlan9"; echo "AA:BB:CC:00:00:01" > "$T/net/wlan9/address"
+mkdir -p "$T/net/phy0-ap0/phy80211" "$T/net/phy1-ap0/phy80211"; echo phy0 > "$T/net/phy0-ap0/phy80211/name"; echo phy1 > "$T/net/phy1-ap0/phy80211/name"
+# shellcheck disable=SC2120 # called with and without an interface name
 scan() { MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=${AGE:-0} sh "$BIN" scan "$@"; }
 rm -rf "$T/scanstate"
 OUT=$(scan)
@@ -146,6 +148,7 @@ if command -v python3 >/dev/null 2>&1; then
 	chk "x=[a for a in n if a['bssid']=='44:55:66:77:88:99'][0]; assert x['security']=='WPA3' and x['band']=='5' and x['channel']==36 and x['width']==80 and 'quoted' in x['ssid']" "scan: WPA3 (SAE only), 5 GHz, VHT80, quotes kept in the SSID"
 	chk "x=[a for a in n if a['ssid']=='Office'][0]; assert x['security']=='WPA2-Enterprise' and x['channel']==100" "scan: enterprise, channel 100 from 5500 MHz"
 	chk "x=[a for a in n if a['ssid']=='Transitional'][0]; assert x['security']=='WPA2/WPA3' and x['width']==160" "scan: WPA2/WPA3 transition, 160 MHz"
+	chk "x=[a for a in n if a['ssid']=='OwnNet'][0]; y=[a for a in n if a['ssid']=='Office'][0]; assert x['phy']=='phy0' and y['phy']=='phy1'" "scan: every network names the radio that heard it"
 fi
 # cached for a few seconds, a different interface list is not served from the cache
 rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; sed -i 's/^iface=.*/iface=other/' "$T/scanstate/scan.meta"

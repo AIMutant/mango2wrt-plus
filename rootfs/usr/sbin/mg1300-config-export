@@ -10,7 +10,6 @@
 # Not migrated (only listed in report.txt / raw/): guest Wi-Fi, firewall rules,
 # port forwards, GL's VPN provider groups, WireGuard server, Tailscale, root password.
 
-TAB=$(printf '\t')
 OUT=${1:-/tmp/gl-config-export-$(date +%Y%m%d-%H%M%S).tar.gz}
 W=${MG1300_EXPORT_TMP:-/tmp/gl-export.$$}
 ETC=${MG1300_ETC:-/etc}
@@ -85,9 +84,9 @@ fi
 # WireGuard client profiles: sections of type 'peers' in /etc/config/wireguard
 n=0
 for sec in $(uci -q show wireguard 2>/dev/null | sed -n 's/^wireguard\.\([^.=]*\)=peers$/\1/p'); do
-	[ -n "$(get wireguard.$sec.private_key)" ] || continue
+	[ -n "$(get "wireguard.$sec.private_key")" ] || continue
 	for o in name address_v4 address_v6 private_key public_key preshared_key end_point allowed_ips dns mtu persistent_keepalive; do
-		put "wg.$n.$o" "$(get wireguard.$sec.$o)"
+		put "wg.$n.$o" "$(get "wireguard.$sec.$o")"
 	done
 	n=$((n + 1))
 done

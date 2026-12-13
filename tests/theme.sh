@@ -76,4 +76,6 @@ grep -q "^luci.main.mediaurlbase=/luci-static/controlroom$" "$T/db3" && ok "stoc
 grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "button rules cover save/reset readable" || fail "button rules"
 # hidden tab pages must not take room (padding/border/margin of .cbi-section), see the dashboard tabs
 grep -q 'data-tab-title\]:not(\[data-tab-active="true"\])' "$CSS" && ok "hidden tab pages take no room" || fail "hidden tab pages take no room"
+# checkbox labels with class btn (flash dialog) must wrap: bootstrap sets white-space: pre on .btn
+awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkbox labels in the flash dialog wrap" || fail "checkbox labels in the flash dialog wrap"
 exit $FAIL

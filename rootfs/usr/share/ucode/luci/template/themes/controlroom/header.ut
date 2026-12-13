@@ -52,6 +52,7 @@
 		<header>
 			<a class="brand" href="/">{{ striptags(boardinfo.hostname ?? '?') }}</a>
 			<ul class="nav" id="topmenu" style="display:none"></ul>
+			<a id="mg1300-mode" class="mg1300-mode pull-right" href="#" style="display:none"></a>
 			<div id="indicators" class="pull-right" aria-live="polite"></div>
 		</header>
 

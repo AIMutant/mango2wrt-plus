@@ -244,3 +244,37 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 
 /* ---- footer --------------------------------------------------------- */
 footer { color: var(--cr-dim); border-top: 1px solid var(--cr-line); font-size: 11px; }
+
+/* Checkboxes that LuCI wraps in <label class="btn"> (the flash dialog: "Keep settings",
+ * "Skip from backup ...", "Include in backup a list of ... packages"): bootstrap gives .btn
+ * white-space: pre, so long texts ran out of the dialog. Wrap them like normal text. */
+label.btn {
+	display: block;
+	max-width: 100%;
+	box-sizing: border-box;
+	white-space: normal !important;
+	height: auto;
+	line-height: 1.4;
+	padding: .45em .7em;
+	text-align: left;
+	text-transform: none;
+	letter-spacing: normal;
+	font-weight: 400;
+}
+label.btn > input[type="checkbox"] { margin-right: .4em; vertical-align: -2px; }
+
+/* easy/advanced view switch in the top bar (#72) */
+header .mg1300-mode {
+	margin: 0 .8em;
+	padding: .25em .7em;
+	border: 1px solid currentColor;
+	border-radius: 1em;
+	font-size: .85em;
+	line-height: 1.6;
+	opacity: .8;
+	text-decoration: none;
+	align-self: center;
+	white-space: nowrap;
+}
+header .mg1300-mode:hover { opacity: 1; }
+

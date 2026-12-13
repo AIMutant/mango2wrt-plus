@@ -240,7 +240,7 @@ $r"; okn=$((okn + 1))
 	/channel width: [12] \(/ { vht = ($0 ~ /: 2 /) ? 2 : 1 }
 	/Authentication suites:/ { if (sec == "rsn") rsn = rsn " " $0 }
 	END { flush() }
-	' | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | paste -sd, -)
+	' | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | awk 'NR > 1 { printf "," } { printf "%s", $0 }')
 	out=$(printf '{"iface":"%s","time":%s,"networks":[%s]}' "$(js "$iface")" "$now" "$list")
 	printf '%s\n' "$out" > "$STATE/scan.json"
 	printf 'iface=%s\ntime=%s\n' "$iface" "$now" > "$STATE/scan.meta"

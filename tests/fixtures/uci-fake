@@ -4,7 +4,19 @@
 # Supports [-q] get | set | add_list | del_list | delete | rename | show | commit | batch.
 [ "$1" = -q ] && shift
 DB=$UCI_DB; touch "$DB"
+# config.@type[-1].x -> config.@type[N].x (the last one)
+last() {
+	case $1 in
+	*"[-1]"*) local pre t n; pre=${1%%\[-1\]*}; t=${pre#*.@}
+		n=$(grep -c "^${pre%%.*}\.@$t\[[0-9]*\]=" "$DB"); echo "${pre}[$((n - 1))]${1#*\[-1\]}" ;;
+	*) echo "$1" ;;
+	esac
+}
 one() {
+	if [ -n "$2" ]; then
+		local c=$1 k
+		k=$(last "$2"); shift 2; set -- "$c" "$k" "$@"
+	fi
 	case $1 in
 	get) awk -v k="$2" 'index($0, k "=") == 1 { v = v (n++ ? " " : "") substr($0, length(k) + 2) } END { if (!n) exit 1; print v }' "$DB" ;;
 	set) k=${2%%=*}; v=${2#*=}; v=${v#\'}; v=${v%\'}
@@ -19,6 +31,26 @@ one() {
 	show) awk -v k="$2" 'k == "" || index($0, k "=") == 1 || index($0, k ".") == 1 {
 		e = index($0, "="); key = substr($0, 1, e - 1)
 		if (gsub(/\./, ".", key) == 1) print; else print key "='"'"'" substr($0, e + 1) "'"'"'" }' "$DB" ;;
+	# reorder config.section=N: move the section to position N (from 0) among its config's sections
+	reorder) c=${2%%.*}; o=${2#*.}; o=${o%%=*}; pos=${2#*=}
+		awk -v c="$c" -v o="$o" -v pos="$pos" '
+			index($0, c ".") != 1 { other[++no] = $0; next }
+			{ r = substr($0, length(c) + 2); sec = r; sub(/[.=].*/, "", sec)
+			  if (!(sec in seen)) { seen[sec] = 1; order[++ns] = sec }
+			  lines[sec] = lines[sec] $0 "\n" }
+			END {
+				for (i = 1; i <= no; i++) print other[i]
+				n = 0
+				for (i = 1; i <= ns; i++) if (order[i] != o) rest[++n] = order[i]
+				k = 0
+				for (i = 1; i <= n + 1; i++) {
+					if (k == pos) { printf "%s", lines[o]; k++ }
+					if (i <= n) { printf "%s", lines[rest[i]]; k++ }
+				}
+				if (pos >= n + 1) printf "%s", lines[o]
+			}' "$DB" > "$DB.n"; mv "$DB.n" "$DB" ;;
+	# add config type: an anonymous section, reachable as config.@type[-1] (and [N])
+	add) n=$(grep -c "^$2\.@$3\[[0-9]*\]=" "$DB"); echo "$2.@$3[$n]=$3" >> "$DB"; echo "cfg$n" ;;
 	commit) echo "commit $2" >> "$UCI_LOG" ;;
 	*) return 1 ;;
 	esac

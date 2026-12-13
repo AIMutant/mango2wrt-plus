@@ -14,7 +14,27 @@
 			</span>
 			<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
 		</footer>
-		<script>L.require('menu-bootstrap')</script>
+		<script>
+			/* easy view (#72): a short menu with the pages that matter on the road; advanced: the full
+			   LuCI menu. Remembered per browser; only the menu changes, not what can be opened. */
+			(function() {
+				var mode = 'easy';
+				try { mode = window.localStorage.getItem('mg1300-mode') || 'easy'; } catch (e) {}
+				var easy = (mode !== 'advanced');
+				document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
+				L.require(easy ? 'menu-mg1300-easy' : 'menu-bootstrap');
+				var a = document.getElementById('mg1300-mode');
+				if (!a) return;
+				a.textContent = easy ? {{ sprintf('%J', _('Advanced view')) }} : {{ sprintf('%J', _('Easy view')) }};
+				a.title = easy ? {{ sprintf('%J', _('Show the full menu')) }} : {{ sprintf('%J', _('Show only the main pages')) }};
+				a.style.display = '';
+				a.addEventListener('click', function(ev) {
+					ev.preventDefault();
+					try { window.localStorage.setItem('mg1300-mode', easy ? 'advanced' : 'easy'); } catch (e) {}
+					location.href = easy ? L.url('admin/dashboard') : L.url('admin/home');
+				});
+			})();
+		</script>
 		{% endif %}
 	</body>
 </html>

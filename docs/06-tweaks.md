@@ -4,18 +4,18 @@ Names of menu items follow LuCI in OpenWrt 25.12 and can differ slightly between
 
 ## First things after the flash
 
-- Set a root password (**System ➔ Administration**) and add your SSH public key there; afterwards you can switch off password login for SSH.
-- Set the time zone and host name under **System ➔ System**.
-- Set the Wi-Fi name and password under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
+- **System ➔ Setup assistant** sets the admin password, the Wi-Fi (name, password, country, both bands on) and the time zone in one step. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
+- Add your SSH public key under **System ➔ Administration**; afterwards you can switch off password login for SSH.
+- Host name and more under **System ➔ System**, the Wi-Fi in detail under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
 - Make a settings backup: `sysupgrade -b /tmp/backup.tar.gz`, copy it off the router.
 
 ## Travelmate: hotel and airport Wi-Fi
 
 Travelmate connects the router to a Wi-Fi network as an uplink, remembers several of them, picks the best, reconnects and detects captive portals. The image sets it up ready to use: Travelmate is on, uses the **2.4 GHz radio** (`radio_2g`) for the uplink, checks for captive portals and for working internet, and adds no open networks on its own. Its interface `trm_wwan` is in the `wan` zone with metric 30. Until you enter a network it does nothing.
 
-1. **Services ➔ Travelmate**, **Wireless Stations** (or the **Wi-Fi uplink** button on the dashboard card *Uplinks*): scan, choose the hotel network, add it as an uplink (enter the password if it has one). Several networks can be saved, also at home and the phone's hotspot; Travelmate tries them in order.
+1. **Network ➔ Wi-Fi uplink**: **Scan**, tap the network, enter the password, done. The page lists the saved networks in the order Travelmate tries them (move them up and down, switch them off, forget them). Several can be saved: the hotel, home, the phone's hotspot. The page also has *Hidden network…* and the options to switch to a better saved network on its own and to use 5 GHz networks too. **Services ➔ Travelmate** has the same networks with every detail (Enterprise, WEP, VPN per network).
 2. Your devices stay connected to the router's own Wi-Fi.
-3. Captive portals: Travelmate detects the redirect. Open any plain `http://` page from a connected device to reach the login page. With the tunnel on the switch, log in first; the tunnel starts after the uplink works.
+3. Captive portals: Travelmate detects the redirect. Open any plain `http://` page from a connected device to reach the login page. With the switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the dashboard card *VPN* first ([details](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
 4. The slide switch is the master for the tunnel: on = tunnel on. With the switch off, Travelmate's own VPN settings for the same interface apply. Leave Travelmate's VPN option off if the switch alone should decide ([details](08-slide-switch.md)).
 
 Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The two bands are separate radios: the uplink is on 2.4 GHz (more range in hotels), the 5 GHz Wi-Fi stays as it is for your devices. To allow uplinks on 5 GHz too: **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
@@ -71,7 +71,16 @@ See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your co
 
 ## Theme and dashboard
 
-The Control Room theme (see [below](#control-room-theme)) is the default on a fresh install; Footstrap and Bootstrap are installed too. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic, and the card *Uplinks*: which way the traffic leaves the router, the state of every uplink (internet ok or not, from the failover) and buttons to the Travelmate and failover settings. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
+The Control Room theme (see [below](#control-room-theme)) is the default on a fresh install; Footstrap and Bootstrap are installed too. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic, and three cards of this image:
+- *Uplinks*: which way the traffic leaves the router, the state of every uplink (internet ok or not, from the failover), and buttons to the Travelmate and failover settings.
+- *VPN*: slide switch, tunnel, kill switch, and the hotel login button.
+- *Finish setup*: shown only while the password or the Wi-Fi is missing. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
+
+## Start page and easy view
+
+After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
+
+With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
 
 ## Control room theme
 

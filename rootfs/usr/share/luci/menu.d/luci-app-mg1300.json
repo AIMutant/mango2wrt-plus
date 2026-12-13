@@ -1,0 +1,54 @@
+{
+	"admin/home": {
+		"title": "Start",
+		"order": 0,
+		"action": {
+			"type": "view",
+			"path": "mg1300/home"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-home"
+			]
+		}
+	},
+	"admin/network/mg1300-uplink": {
+		"title": "Wi-Fi uplink",
+		"order": 25,
+		"action": {
+			"type": "view",
+			"path": "mg1300/uplink"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-uplink"
+			]
+		}
+	},
+	"admin/system/mg1300-switch": {
+		"title": "Slide switch",
+		"order": 15,
+		"action": {
+			"type": "view",
+			"path": "mg1300/switch"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-switch"
+			]
+		}
+	},
+	"admin/system/mg1300-setup": {
+		"title": "Setup assistant",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "mg1300/setup"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-setup"
+			]
+		}
+	}
+}

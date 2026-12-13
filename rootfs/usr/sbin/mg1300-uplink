@@ -1,0 +1,226 @@
+#!/bin/sh
+# Wi-Fi uplink (#68): the backend of the page Network ➔ Wi-Fi uplink. It writes the same
+# sections as Travelmate's own page (a station "trm_uplinkN" in /etc/config/wireless and an
+# "uplink" in /etc/config/travelmate), so both pages can be used side by side. Travelmate tries
+# the networks in the order of the stations in /etc/config/wireless.
+#
+#   mg1300-uplink status                  JSON: Travelmate, the connected network, known networks
+#   mg1300-uplink scan                    JSON: networks in range (mg1300-sniffer scan)
+#   mg1300-uplink add SSID SECURITY BAND  adds or updates a network; the key is read from stdin
+#   mg1300-uplink remove ID | move ID up|down | enable ID 0|1
+#   mg1300-uplink connect                 restart Travelmate: try the networks now
+#   mg1300-uplink proactive 0|1           switch to a better saved network on its own
+#   mg1300-uplink band5 0|1               also use the 5 GHz radio for uplinks
+#
+# SECURITY: a name from the scan (Open, WPA2, WPA/WPA2, WPA3, WPA2/WPA3, OWE, WPA) or an OpenWrt
+# encryption (none, psk, psk2, psk-mixed, sae, sae-mixed, owe). BAND: 2g or 5g.
+
+TRM_INITD=${MG1300_TRM_INITD:-/etc/init.d/travelmate}
+SNIFFER=${MG1300_SNIFFER_BIN:-/usr/sbin/mg1300-sniffer}
+RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
+
+die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
+js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+tf() { [ "$1" = 1 ] && echo true || echo false; }
+get() { uci -q get "$1"; }
+
+trm_iface() { local v; v=$(get travelmate.global.trm_iface); echo "${v:-trm_wwan}"; }
+
+# radio of a band: the wifi-device with that band option
+radio_of() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.band='$1'$/\1/p" | head -n 1; }
+
+# all wireless sections, in order; the stations of the uplink among them
+sections() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"; }
+stations() {
+	local s net
+	net=$(trm_iface)
+	for s in $(sections); do
+		[ "$(get "wireless.$s.mode")" = sta ] && [ "$(get "wireless.$s.network")" = "$net" ] && echo "$s"
+	done
+}
+is_station() { stations | grep -qx "$1"; }
+valid_id() { case $1 in ''|*[!A-Za-z0-9_]*) return 1 ;; esac; is_station "$1"; }
+
+# travelmate "uplink" sections for a station: "@uplink[i]" lines
+trm_of() { # device ssid
+	local i=0
+	while [ -n "$(get "travelmate.@uplink[$i]")" ]; do
+		[ "$(get "travelmate.@uplink[$i].device")" = "$1" ] && [ "$(get "travelmate.@uplink[$i].ssid")" = "$2" ] && echo "@uplink[$i]"
+		i=$((i + 1))
+	done
+}
+
+encryption_of() {
+	case $1 in
+		Open|none) echo none ;;
+		OWE|owe) echo owe ;;
+		WPA|psk) echo psk ;;
+		WPA2|psk2) echo psk2 ;;
+		WPA/WPA2|psk-mixed) echo psk-mixed ;;
+		WPA3|sae) echo sae ;;
+		WPA2/WPA3|sae-mixed) echo sae-mixed ;;
+		*) return 1 ;;
+	esac
+}
+
+rt() { # field of Travelmate's runtime file (older versions without the "data" object too)
+	local v
+	v=$(jsonfilter -i "$RUNTIME" -e "@.data.$1" 2>/dev/null)
+	[ -n "$v" ] || v=$(jsonfilter -i "$RUNTIME" -e "@.$1" 2>/dev/null)
+	echo "$v"
+}
+
+cmd_status() {
+	local st sid ssid dev band enc en active first=1 cur_radio cur_ssid r5
+	st=$(rt travelmate_status)
+	sid=$(rt station_id)
+	cur_radio=${sid%%/*}; cur_ssid=${sid#*/}; cur_ssid=${cur_ssid%/*}
+	case $st in connected*) ;; *) cur_ssid="" ;; esac
+	[ "$cur_ssid" = "-" ] && cur_ssid=""
+	r5=$(radio_of 5g)
+	printf '{"enabled":%s,"proactive":%s,"band5":%s,"status":%s,"ssid":%s,"radio_2g":%s,"radio_5g":%s,"known":[' \
+		"$(tf "$(get travelmate.global.trm_enabled)")" "$(tf "$(get travelmate.global.trm_proactive)")" \
+		"$(case " $(get travelmate.global.trm_radio) " in "  ") echo true ;; *" $r5 "*) [ -n "$r5" ] && echo true || echo false ;; *) echo false ;; esac)" \
+		"$(js "$st")" "$(js "$cur_ssid")" "$(js "$(radio_of 2g)")" "$(js "$r5")"
+	for s in $(stations); do
+		ssid=$(get "wireless.$s.ssid"); dev=$(get "wireless.$s.device")
+		band=$(get "wireless.$dev.band"); enc=$(get "wireless.$s.encryption")
+		en=1
+		for t in $(trm_of "$dev" "$ssid"); do [ "$(get "travelmate.$t.enabled")" = 0 ] && en=0; done
+		active=0; [ -n "$cur_ssid" ] && [ "$ssid" = "$cur_ssid" ] && [ "$dev" = "$cur_radio" ] && active=1
+		[ $first = 1 ] || printf ','
+		first=0
+		printf '{"id":%s,"ssid":%s,"band":%s,"encryption":%s,"enabled":%s,"active":%s}' \
+			"$(js "$s")" "$(js "$ssid")" "$(js "$band")" "$(js "${enc:-none}")" "$(tf $en)" "$(tf $active)"
+	done
+	printf ']}\n'
+}
+
+cmd_add() { # ssid security band; key on stdin
+	local ssid=$1 enc band=$3 dev key s n t
+	key=$(head -c 200)
+	case $ssid in *[[:cntrl:]]*) die "network name with control characters" ;; esac
+	[ -n "$ssid" ] && [ "$(printf '%s' "$ssid" | wc -c)" -le 32 ] || die "network name: 1 to 32 bytes"
+	enc=$(encryption_of "$2") || die "security '$2' is not supported here (WEP, Enterprise: use Services ➔ Travelmate)"
+	case $band in 2g|5g) ;; *) die "band: 2g or 5g" ;; esac
+	dev=$(radio_of "$band"); [ -n "$dev" ] || die "no radio for $band"
+	case $enc in
+		none|owe) key="" ;;
+		*)
+			case $key in *[[:cntrl:]]*) die "password with control characters" ;; esac
+			n=$(printf '%s' "$key" | wc -c)
+			if [ "$n" -eq 64 ]; then
+				case $key in *[!0-9A-Fa-f]*) die "a 64 character password must be hexadecimal" ;; esac
+			elif [ "$n" -lt 8 ] || [ "$n" -gt 63 ]; then
+				die "password: 8 to 63 characters"
+			fi ;;
+	esac
+	# the same network on the same radio: update it
+	s=""
+	for t in $(stations); do
+		[ "$(get "wireless.$t.device")" = "$dev" ] && [ "$(get "wireless.$t.ssid")" = "$ssid" ] && s=$t
+	done
+	if [ -z "$s" ]; then
+		n=$(stations | wc -l)
+		while :; do n=$((n + 1)); [ -n "$(get "wireless.trm_uplink$n")" ] || break; done
+		s=trm_uplink$n
+		uci set "wireless.$s=wifi-iface"
+		uci set "wireless.$s.device=$dev"
+		uci set "wireless.$s.mode=sta"
+		uci set "wireless.$s.network=$(trm_iface)"
+		uci set "wireless.$s.ssid=$ssid"
+		uci set "wireless.$s.disabled=1"
+	fi
+	uci set "wireless.$s.encryption=$enc"
+	if [ -n "$key" ]; then uci set "wireless.$s.key=$key"; else uci -q delete "wireless.$s.key"; fi
+	t=$(trm_of "$dev" "$ssid" | head -n 1)
+	if [ -z "$t" ]; then
+		uci add travelmate uplink >/dev/null
+		t="@uplink[-1]"
+		uci set "travelmate.$t.device=$dev"
+		uci set "travelmate.$t.ssid=$ssid"
+	fi
+	uci set "travelmate.$t.enabled=1"
+	uci commit wireless
+	uci commit travelmate
+	printf '{"ok":true,"id":%s}\n' "$(js "$s")"
+}
+
+cmd_remove() {
+	local dev ssid t
+	valid_id "$1" || die "unknown network"
+	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
+	# from the last one, so the indexes of the others stay valid
+	for t in $(trm_of "$dev" "$ssid" | sort -r); do uci delete "travelmate.$t"; done
+	uci delete "wireless.$1"
+	uci commit wireless
+	uci commit travelmate
+	echo '{"ok":true}'
+}
+
+cmd_move() {
+	local list prev="" next="" found=0 s pos
+	valid_id "$1" || die "unknown network"
+	list=$(stations)
+	for s in $list; do
+		if [ "$found" = 1 ] && [ -z "$next" ]; then next=$s; fi
+		[ "$s" = "$1" ] && found=1
+		[ "$found" = 0 ] && prev=$s
+	done
+	case $2 in
+		up) s=$prev ;;
+		down) s=$next ;;
+		*) die "direction: up or down" ;;
+	esac
+	[ -n "$s" ] || { echo '{"ok":true}'; return; }
+	# position of the neighbour among all sections of /etc/config/wireless (radios too), from 0
+	pos=$(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=.*/\1/p" | grep -nx "$s" | cut -d: -f1)
+	uci reorder "wireless.$1=$((pos - 1))"
+	uci commit wireless
+	echo '{"ok":true}'
+}
+
+cmd_enable() {
+	local dev ssid t
+	valid_id "$1" || die "unknown network"
+	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
+	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
+	for t in $(trm_of "$dev" "$ssid"); do uci set "travelmate.$t.enabled=$2"; done
+	uci commit travelmate
+	echo '{"ok":true}'
+}
+
+cmd_flag() { # option 0|1
+	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
+	uci set "travelmate.global.$1=$2"
+	uci commit travelmate
+	echo '{"ok":true}'
+}
+
+cmd_band5() {
+	local r2 r5
+	case $1 in 0|1) ;; *) die "0 or 1" ;; esac
+	r2=$(radio_of 2g); r5=$(radio_of 5g)
+	[ -n "$r5" ] || die "no 5 GHz radio"
+	if [ "$1" = 1 ]; then uci set "travelmate.global.trm_radio=$(echo "$r2 $r5")"
+	else uci set "travelmate.global.trm_radio=$r2"; fi
+	uci commit travelmate
+	echo '{"ok":true}'
+}
+
+case $1 in
+	status) cmd_status ;;
+	scan) "$SNIFFER" scan ;;
+	add) cmd_add "$2" "$3" "$4" ;;
+	remove) cmd_remove "$2" ;;
+	move) cmd_move "$2" "$3" ;;
+	enable) cmd_enable "$2" "$3" ;;
+	proactive) cmd_flag trm_proactive "$2" ;;
+	band5) cmd_band5 "$2" ;;
+	connect)
+		uci set travelmate.global.trm_enabled=1; uci commit travelmate
+		"$TRM_INITD" enable >/dev/null 2>&1
+		"$TRM_INITD" restart >/dev/null 2>&1 &
+		echo '{"ok":true}' ;;
+	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5" >&2; exit 2 ;;
+esac

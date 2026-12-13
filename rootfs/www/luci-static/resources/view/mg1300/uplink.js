@@ -1,0 +1,197 @@
+'use strict';
+'require view';
+'require rpc';
+'require ui';
+'require poll';
+
+/*
+ * Network ➔ Wi-Fi uplink (#68): connect the router to a hotel, airport or phone Wi-Fi with a few
+ * taps. Travelmate does the work; its own pages (Services ➔ Travelmate) stay for the details.
+ */
+
+const callStatus = rpc.declare({ object: 'mg1300-uplink', method: 'status', expect: { '': {} } });
+const callScan = rpc.declare({ object: 'mg1300-uplink', method: 'scan', expect: { '': {} } });
+const callAdd = rpc.declare({ object: 'mg1300-uplink', method: 'add', params: ['ssid', 'security', 'band', 'key'], expect: { '': {} } });
+const callRemove = rpc.declare({ object: 'mg1300-uplink', method: 'remove', params: ['id'], expect: { '': {} } });
+const callMove = rpc.declare({ object: 'mg1300-uplink', method: 'move', params: ['id', 'dir'], expect: { '': {} } });
+const callEnable = rpc.declare({ object: 'mg1300-uplink', method: 'enable', params: ['id', 'on'], expect: { '': {} } });
+const callConnect = rpc.declare({ object: 'mg1300-uplink', method: 'connect', expect: { '': {} } });
+const callProactive = rpc.declare({ object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
+const callBand5 = rpc.declare({ object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
+
+const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
+const ENC_NAME = { 'none': _('open'), 'owe': 'OWE', 'psk': 'WPA', 'psk2': 'WPA2', 'psk-mixed': 'WPA/WPA2', 'sae': 'WPA3', 'sae-mixed': 'WPA2/WPA3' };
+
+function bandName(b) { return b === '5g' ? '5 GHz' : (b === '2g' ? '2.4 GHz' : (b || '-')); }
+
+function check(res) {
+	if (res && res.error) {
+		ui.addNotification(null, E('p', {}, [res.error]), 'error');
+		return Promise.reject(new Error(res.error));
+	}
+	return res;
+}
+
+function bars(signal) {
+	const s = Number(signal);
+	const n = s >= -55 ? 4 : s >= -67 ? 3 : s >= -75 ? 2 : s >= -85 ? 1 : 0;
+	return '▂▄▆█'.slice(0, n).padEnd(4, '·') + ' ' + s + ' dBm';
+}
+
+return view.extend({
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
+
+	load() {
+		return L.resolveDefault(callStatus(), {});
+	},
+
+	statusText(st) {
+		const s = st.status || '';
+		if (!st.enabled) return _('Travelmate is off. Connecting to a network turns it on.');
+		if (/^connected/.test(s)) return _('Connected to %s').format(st.ssid || '?') + (/net ok/.test(s) ? ', ' + _('internet works') : (/net cp/.test(s) ? ', ' + _('login page (captive portal): open any http:// page on a device') : ''));
+		if (/^running|^starting/.test(s)) return _('Looking for a saved network…');
+		if (!st.known || !st.known.length) return _('No network saved yet. Scan below and tap a network.');
+		return _('Not connected') + (s ? ' (' + s + ')' : '');
+	},
+
+	refresh() {
+		return L.resolveDefault(callStatus(), null).then(st => {
+			if (!st) return;
+			this.status = st;
+			const old = document.getElementById('mg1300-uplink-top');
+			if (old) old.replaceWith(this.renderTop(st));
+		});
+	},
+
+	act(p) {
+		return p.then(check).then(() => this.refresh()).catch(() => {});
+	},
+
+	renderTop(st) {
+		const known = st.known || [];
+		const rows = known.map((k, i) => E('tr', { 'class': 'tr' + (k.enabled ? '' : ' mg1300-off'), 'style': k.enabled ? '' : 'opacity:.55' }, [
+			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [k.ssid]), k.active ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('connected')]) : '']),
+			E('td', { 'class': 'td', 'data-title': _('Band') }, [bandName(k.band)]),
+			E('td', { 'class': 'td', 'data-title': _('Security') }, [ENC_NAME[k.encryption] || k.encryption]),
+			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
+				E('button', { 'class': 'btn cbi-button', 'title': _('Try earlier'), 'disabled': i === 0 ? '' : null,
+					'click': ui.createHandlerFn(this, () => this.act(callMove(k.id, 'up'))) }, ['↑']),
+				E('button', { 'class': 'btn cbi-button', 'title': _('Try later'), 'disabled': i === known.length - 1 ? '' : null,
+					'click': ui.createHandlerFn(this, () => this.act(callMove(k.id, 'down'))) }, ['↓']),
+				E('button', { 'class': 'btn cbi-button',
+					'click': ui.createHandlerFn(this, () => this.act(callEnable(k.id, k.enabled ? 0 : 1))) }, [k.enabled ? _('Off') : _('On')]),
+				E('button', { 'class': 'btn cbi-button cbi-button-remove',
+					'click': ui.createHandlerFn(this, () => { if (confirm(_('Forget %s?').format(k.ssid))) return this.act(callRemove(k.id)); }) }, [_('Forget')])
+			])])
+		]));
+
+		const flag = (label, on, fn, help) => E('label', { 'style': 'display:block;margin:.3em 0', 'title': help || '' }, [
+			E('input', { 'type': 'checkbox', 'checked': on ? '' : null, 'change': ev => this.act(fn(ev.target.checked ? 1 : 0)) }), ' ', label
+		]);
+
+		return E('div', { 'id': 'mg1300-uplink-top' }, [
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [_('Now')]),
+				E('p', {}, [this.statusText(st)]),
+				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.act(callConnect()).then(() => ui.addNotification(null, E('p', {}, [_('Travelmate is trying the saved networks, this takes up to a minute.')]), 'info'))) }, [_('Connect now')])
+			]),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [_('Saved networks')]),
+				E('p', { 'class': 'cbi-section-descr' }, [_('Tried from top to bottom.')]),
+				known.length ? E('table', { 'class': 'table' }, [
+					E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
+				].concat(rows)) : E('em', {}, [_('None yet.')]),
+				flag(_('Switch to a better saved network on its own'), st.proactive, callProactive,
+					_('Travelmate leaves a working network when a saved one higher up in the list is in range.')),
+				st.radio_5g ? flag(_('Also use 5 GHz networks for the uplink'), st.band5, callBand5,
+					_('The router\'s own 5 GHz Wi-Fi then follows the channel of the uplink.')) : ''
+			])
+		]);
+	},
+
+	connectDialog(net) {
+		const open = (net.security === 'Open' || net.security === 'OWE');
+		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'style': 'width:100%', 'placeholder': _('Password') });
+		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'value': net.ssid || '', 'placeholder': _('Network name') });
+		const sec = E('select', { 'class': 'cbi-input-select' }, SECURITY.map(s => E('option', { 'value': s, 'selected': s === (net.security || 'WPA2') ? '' : null }, [s])));
+		const band = E('select', { 'class': 'cbi-input-select' }, [
+			E('option', { 'value': '2g', 'selected': net.band !== '5' ? '' : null }, ['2.4 GHz']),
+			E('option', { 'value': '5g', 'selected': net.band === '5' ? '' : null }, ['5 GHz'])
+		]);
+		const manual = !net.ssid;
+		const field = (label, el) => E('div', { 'class': 'cbi-value' }, [E('label', { 'class': 'cbi-value-title' }, [label]), E('div', { 'class': 'cbi-value-field' }, [el])]);
+
+		ui.showModal(manual ? _('Hidden network') : _('Connect to %s').format(net.ssid), [
+			manual ? field(_('Network name'), ssid) : '',
+			manual ? field(_('Security'), sec) : '',
+			manual ? field(_('Band'), band) : '',
+			(open && !manual) ? E('p', {}, [_('Open network: anyone nearby can read what is not encrypted. With the slide switch on, your devices go through the tunnel.')]) : field(_('Password'), key),
+			E('div', { 'class': 'right' }, [
+				E('button', { 'class': 'btn', 'click': ui.hideModal }, [_('Cancel')]), ' ',
+				E('button', {
+					'class': 'btn cbi-button-action',
+					'click': ui.createHandlerFn(this, () => {
+						const s = manual ? ssid.value : net.ssid;
+						const security = manual ? sec.value : net.security;
+						const b = manual ? band.value : (net.band === '5' ? '5g' : '2g');
+						return callAdd(s, security, b, key.value).then(check).then(() => callConnect()).then(() => {
+							ui.hideModal();
+							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');
+							return this.refresh();
+						}).catch(() => {});
+					})
+				}, [_('Connect')])
+			])
+		]);
+		(manual ? ssid : key).focus();
+	},
+
+	scan(target) {
+		target.replaceChildren(E('em', { 'class': 'spinning' }, [_('Scanning, a few seconds…')]));
+		return L.resolveDefault(callScan(), {}).then(res => {
+			const st = this.status || {};
+			const nets = (res.networks || [])
+				.filter(n => !n.own && !n.hidden && n.ssid)
+				.filter(n => n.band === '2.4' || (n.band === '5' && st.band5))
+				.filter(n => !/Enterprise|WEP/.test(n.security))
+				.sort((a, b) => b.signal - a.signal);
+			/* one line per name and band, the strongest */
+			const seen = {};
+			const list = nets.filter(n => { const k = n.ssid + '|' + n.band; if (seen[k]) return false; seen[k] = 1; return true; });
+			if (res.error) { target.replaceChildren(E('p', {}, [res.error])); return; }
+			target.replaceChildren(list.length ? E('table', { 'class': 'table' }, [
+				E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
+			].concat(list.map(n => E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid])]),
+				E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
+				E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
+				E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
+				E('td', { 'class': 'td cbi-section-actions' }, [E('button', { 'class': 'btn cbi-button-action', 'click': () => this.connectDialog(n) }, [_('Connect')])])
+			])))) : E('em', {}, [_('No network found. 5 GHz networks are shown when they are allowed above.')]));
+		});
+	},
+
+	render(st) {
+		this.status = st;
+		const results = E('div', { 'id': 'mg1300-uplink-scan' });
+		poll.add(() => this.refresh(), 10);
+		return E('div', {}, [
+			E('h2', {}, [_('Wi-Fi uplink')]),
+			E('p', { 'class': 'cbi-map-descr' }, [
+				_('Connects the router to an existing Wi-Fi (hotel, airport, phone hotspot) as its internet. Your devices stay on the router\'s own Wi-Fi. Details and more options: '),
+				E('a', { 'href': L.url('admin/services/travelmate') }, ['Travelmate'])
+			]),
+			this.renderTop(st),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [_('Networks in range')]),
+				E('div', { 'style': 'margin-bottom:.6em' }, [
+					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.scan(results)) }, [_('Scan')]), ' ',
+					E('button', { 'class': 'btn cbi-button', 'click': () => this.connectDialog({}) }, [_('Hidden network…')])
+				]),
+				results
+			])
+		]);
+	}
+});

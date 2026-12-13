@@ -19,7 +19,9 @@ $ ssh root@192.168.8.1
 
 `-T` only tests the image and must print nothing. `-n` throws GL's settings away, which is what you want: they do not carry over. `scp -O` is needed because the router has no SFTP server.
 
-**After flashing:** wait three to five minutes. The router comes back on **`192.168.1.1`** as plain OpenWrt. Set your computer to DHCP and open `http://192.168.1.1` (LuCI), or `ssh root@192.168.1.1`. There is no root password yet: set one first (**System ➔ Administration**, or `passwd`). If Wi-Fi is not visible, enable it under **Network ➔ Wireless**.
+**After flashing:** wait three to five minutes. The router comes back on **`192.168.1.1`** as plain OpenWrt. Set your computer to DHCP and open `http://192.168.1.1` (LuCI), or `ssh root@192.168.1.1`. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password** (Wi-Fi is off by default, so this means whoever is on the cable): set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login. If Wi-Fi is not visible, enable it under **Network ➔ Wireless**.
+
+**LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. The white LED stays off until a WireGuard tunnel is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
 
 Then continue with [4. Test it](04-test.md).
 

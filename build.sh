@@ -53,6 +53,13 @@ for patch in "$ROOT"/patches/*.patch; do
 	git apply --index "$patch"
 done
 
+# The board.json backport (#32) must not get lost silently: an image without it rewrites
+# /etc/board.json on flash at every boot and can lose its Wi-Fi after a power cut
+grep -q 'board-base.json' package/base-files/files/bin/board_detect || {
+	echo "the board.json backport (patches/0100, 0101) is not in the tree" >&2
+	exit 1
+}
+
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 

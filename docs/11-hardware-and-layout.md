@@ -40,6 +40,10 @@ GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://
 
 Open follow-ups are in [#11](../../../issues/11) and [#26](../../../issues/26).
 
+## board.json in RAM
+
+OpenWrt's `wifi-detect` rewrote `/etc/board.json` on flash at least twice on every boot, and a power cut during such a write could leave an empty file, after which Wi-Fi no longer came up. For a travel router that is often just unplugged this matters. The image carries the two upstream commits that fix it (`patches/0100` and `0101`, from openwrt/openwrt `220bdab34e25` and `0a91f73d5336`, not yet in 25.12): the board data lives in `/etc/board-base.json`, `/etc/board.json` is a link to `/tmp/sysinfo/board.json` in RAM, and only the RAM copy is rewritten. `mg1300-selftest` checks it. `board.json` and `board-base.json` are not kept across a sysupgrade, they are made again at the first boot. The patches go away when the image moves to a release that has the commits ([docs/12](12-building-ci-tests.md#staying-in-sync-with-the-original)).
+
 ## USB port power and GPIO 15
 
 Measured on GL's firmware 4.11.2 ([#8](../../../issues/8)): GPIO 15 (`usb-control`, input, active low) reads `hi` with nothing plugged in and `lo` as soon as something is connected. That includes a cable that only carries power (no USB device shows up in the USB tree). GL's `usb-control` driver reacts to the edge: it sets the power GPIO 12 (`usb_power`) to 0 right after the unplug and back to 1 about four seconds after the plug-in, and a hotplug script then reloads the USB 3 setting. It is a presence signal, not an over-current flag.

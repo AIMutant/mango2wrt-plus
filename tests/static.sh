@@ -64,4 +64,13 @@ unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | gr
 [ -x "$ROOT/rootfs/etc/board.d/98-mg1300-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-mg1300-lan" \
 	&& ok "default LAN address 192.168.8.1" || fail "default LAN address script"
 
+# upstream backports (#32): header with the original commit, and kept files are regenerated, not preserved
+for p in "$ROOT"/patches/0100-*.patch "$ROOT"/patches/0101-*.patch; do
+	n=$(basename "$p")
+	grep -q '^From: ' "$p" && grep -q '^Subject: ' "$p" && grep -q 'backported from openwrt/openwrt@[0-9a-f]\{12\}' "$p" && ok "backport header $n" || fail "backport header $n"
+done
+grep -q 'board-base.json' "$ROOT/patches/0100-base-files-board-json-in-tmpfs.patch" && ok "0100 introduces board-base.json" || fail "0100 introduces board-base.json"
+grep -q 'board-base.json' "$ROOT/build.sh" && ok "build.sh checks that the backport is in the tree" || fail "build.sh checks the backport"
+! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
+
 exit $FAIL

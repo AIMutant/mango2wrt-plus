@@ -47,6 +47,18 @@ if [ -n "$mem_kb" ] && [ "$mem_kb" -ge 30720 ] 2>/dev/null; then ok "free RAM: $
 phys=$(ls -d /sys/class/ieee80211/phy* 2>/dev/null | wc -l)
 if [ "$phys" -ge 2 ]; then ok "radios: $phys phys (2.4 and 5 GHz)"; else fail "radios: found $phys phy, expected 2"; fi
 
+# board.json lives in RAM (upstream fix against a 0-byte file after a power cut, see docs/11)
+if [ -L /etc/board.json ] && [ "$(readlink /etc/board.json)" = /tmp/sysinfo/board.json ] && [ -s /etc/board-base.json ]; then
+	ok "board.json is in RAM, base data on flash"
+else
+	warn "board.json is a file on flash: Wi-Fi can be lost after a power cut during boot (image without the backport)"
+fi
+if have jsonfilter && [ -s /etc/board.json ] && [ "$(jsonfilter -i /etc/board.json -e '@.wlan[*].path' 2>/dev/null | wc -l)" -ge 2 ]; then
+	ok "board.json lists both radios"
+else
+	warn "board.json does not list both radios"
+fi
+
 # 6 wired network
 if [ "$(cat /sys/class/net/br-lan/operstate 2>/dev/null)" = "up" ]; then ok "br-lan is up"; else warn "br-lan is not up"; fi
 

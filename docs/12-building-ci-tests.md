@@ -88,7 +88,7 @@ sh tests/run.sh
 git push origin sync/upstream  # open a pull request, merge when `test` is green
 ```
 
-Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. Things worth looking at on every sync: new device-tree fixes and patches, a newer pinned OpenWrt tag in `build.sh`, and whether GL.iNet's own MG1300 support has been merged into OpenWrt, which could shrink this overlay to the extras (mt76 patch, OTA, packages).
+Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. When the pinned OpenWrt tag moves to a release that contains the board.json commits (`220bdab34e25`, `0a91f73d5336`), delete `patches/0100` and `0101` and the check in `build.sh`. Things worth looking at on every sync: new device-tree fixes and patches, a newer pinned OpenWrt tag in `build.sh`, and whether GL.iNet's own MG1300 support has been merged into OpenWrt, which could shrink this overlay to the extras (mt76 patch, OTA, packages).
 
 ## Wiki
 

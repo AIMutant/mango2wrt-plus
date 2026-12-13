@@ -175,4 +175,24 @@ check "version: final .2 > rc3 of .2 is newer" test "$(vc v25.12.6-mg1300.2 v25.
 check "version: .1 < .2-rc1" test "$(vc v25.12.6-mg1300.1 v25.12.6-mg1300.2-rc1)" = 2
 check "version: equal" test "$(vc v25.12.6-mg1300.2-rc2 v25.12.6-mg1300.2-rc2)" = 0
 
+# ---- release channel: stable only or also candidates, kept in the local file --------------------
+LC=$T/chan.local; rm -f "$LC"
+ch() { GL_UPGRADE_CONF=$T/sig.conf GL_UPGRADE_LOCAL=$LC VERSION_FILE=$T/ver sh "$GL" "$@" 2>/dev/null; }
+echo v99.0-mg1300.2-rc1 > "$T/ver"
+check "channel: default is auto" sh -c "echo '$(ch channel)' | grep -q auto"
+ch channel stable >/dev/null; check "channel: stable stored" grep -q 'INCLUDE_PRERELEASE="0"' "$LC"
+: > "$R/urls"; mv "$R/latest.json" "$R/latest.json.off"
+GL_UPGRADE_CONF=$T/sig.conf GL_UPGRADE_LOCAL=$LC VERSION_FILE=$T/ver FAKE_REL=$R PATH="$T/bin:$PATH" sh "$GL" check --json >/dev/null 2>&1
+check "channel stable: even a candidate install asks latest" sh -c "grep -q '/latest' '$R/urls' && ! grep -q 'per_page' '$R/urls'"
+ch channel prerelease >/dev/null; check "channel: prerelease stored" grep -q 'INCLUDE_PRERELEASE="1"' "$LC"
+: > "$R/urls"; echo v99.0-mg1300.1 > "$T/ver"
+GL_UPGRADE_CONF=$T/sig.conf GL_UPGRADE_LOCAL=$LC VERSION_FILE=$T/ver FAKE_REL=$R PATH="$T/bin:$PATH" sh "$GL" check --json >/dev/null 2>&1
+check "channel prerelease: a stable install also sees candidates" grep -q 'per_page' "$R/urls"
+ch enable >/dev/null; check "channel: enable keeps the channel" grep -q 'INCLUDE_PRERELEASE="1"' "$LC"
+ch channel auto >/dev/null; check "channel: switching keeps online upgrade on" grep -q 'ONLINE_UPGRADE="1"' "$LC"
+check "channel: json answer" sh -c "echo '$(ch channel --json)' | grep -q '\"channel\": \"auto\"'"
+mv "$R/latest.json.off" "$R/latest.json"
+check "channel: rpcd and ACL know it" sh -c "grep -q set_channel '$ROOT/rootfs/usr/libexec/rpcd/gl-upgrade' && grep -q set_channel '$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-gl-upgrade.json' && grep -q get_channel '$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-gl-upgrade.json'"
+check "channel: view has the selection" grep -q 'sel-channel' "$ROOT/rootfs/www/luci-static/resources/view/system/gl-upgrade.js"
+
 exit $FAIL

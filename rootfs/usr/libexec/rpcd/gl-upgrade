@@ -14,6 +14,8 @@ case "$1" in
 	"status": {},
 	"check": {},
 	"set_enabled": { "enabled": true },
+	"get_channel": {},
+	"set_channel": { "channel": "stable" },
 	"upgrade": { "keep_settings": true }
 }
 EOF
@@ -61,6 +63,18 @@ EOF
 					fi
 					echo "{\"error\":\"$err_msg\"}"
 				fi
+				;;
+			get_channel)
+				"$UPGRADE_BIN" channel --json
+				;;
+			set_channel)
+				read -r input
+				rm -f /tmp/gl-upgrade/cached_status.json
+				ch=$(echo "$input" | sed -n 's/.*"channel"[[:space:]]*:[[:space:]]*"\([a-z]*\)".*/\1/p')
+				case "$ch" in
+					stable|prerelease|auto) "$UPGRADE_BIN" channel "$ch" --json ;;
+					*) echo '{"error":"unknown channel"}' ;;
+				esac
 				;;
 			set_enabled)
 				read -r input

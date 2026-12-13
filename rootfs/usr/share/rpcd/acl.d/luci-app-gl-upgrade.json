@@ -3,12 +3,12 @@
 		"description": "Grant access to GL-MG1300 Online Upgrade",
 		"read": {
 			"ubus": {
-				"gl-upgrade": [ "status", "check" ]
+				"gl-upgrade": [ "status", "check", "get_channel" ]
 			}
 		},
 		"write": {
 			"ubus": {
-				"gl-upgrade": [ "upgrade", "set_enabled" ]
+				"gl-upgrade": [ "upgrade", "set_enabled", "set_channel" ]
 			}
 		}
 	}

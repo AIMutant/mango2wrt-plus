@@ -201,6 +201,12 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 	border-bottom: 2px solid var(--cr-primary) !important; color: var(--cr-primary) !important;
 }
 
+/* Inactive tab pages are hidden by the base theme only with height:0. The panel padding, border and
+ * margin of .cbi-section would still take room, one empty row per hidden tab. Take them away. */
+[data-tab-title]:not([data-tab-active="true"]) {
+	margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; min-height: 0 !important;
+}
+
 /* ---- alerts and LuCI labels as status plates ------------------------ */
 .alert-message {
 	background: var(--cr-panel) !important; color: var(--cr-text) !important;

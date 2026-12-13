@@ -32,7 +32,8 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 | | |
 |---|---|
 | **Vanilla OpenWrt 25.12** | pinned release, upstream kernel and packages, `apk` package manager |
-| **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md) for hotel and airport networks, captive portal handling |
+| **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
+| **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state ([docs](docs/08-slide-switch.md)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
 | **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |

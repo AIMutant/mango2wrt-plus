@@ -9,6 +9,12 @@
 travelmate
 luci-app-travelmate
 
+# Uplink failover: pings every uplink, switches when one has no internet (#63).
+# Uses iptables-nft (the default variant), which works next to fw4.
+mwan3
+luci-app-mwan3
+iptables-nft
+
 # WireGuard (the LuCI protocol package pulls in wireguard-tools and the kernel module)
 wireguard-tools
 luci-proto-wireguard

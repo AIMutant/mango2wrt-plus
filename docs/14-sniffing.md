@@ -27,6 +27,12 @@ USB stick for the recordings (the RAM is only 128 MB, `/tmp` is RAM). The driver
 
 Format the stick as ext4 on your computer first. It is then mounted below `/mnt/`; check with `mount | grep /mnt`. The full list of optional packages is [`configs/packages-sniffer.txt`](07-packages.md#optional-capture-and-analysis-set).
 
+## Which Wi-Fi networks are around? (LuCI)
+
+**Services ➔ Capture** has the section *Wi-Fi networks around you*. **Scan now** lists every network both radios hear, strongest first: name (hidden ones are marked), signal bar and dBm, channel with band and width, security (open and WEP are highlighted, WPA, WPA2, WPA3, enterprise, WPS) and the BSSID; the router's own networks are marked *this router*. Below are two charts, one per band, with the number of networks per channel (colour = strongest signal on it, `*` = the channel of this router), which shows where a free channel is. *Refresh every 15 seconds* keeps it live. The scan works while the router's access points keep running; on a shell the same data is `mg1300-sniffer scan`.
+
+Tick the networks you own or may test and press **Use for capture**: the radio and channel of the first network and a filter for the ticked BSSIDs are filled in (`wlan addr1/addr2/addr3`), and `mon0` is picked as the interface. One radio listens to one channel at a time; the page says so when the ticked networks sit on different channels. Create `mon0` below, then start the capture. Capture only networks and devices you own or may test.
+
 ## 2. Record the clients' traffic
 
 Everything your devices send through the router passes `br-lan`:

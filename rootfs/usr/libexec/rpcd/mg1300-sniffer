@@ -10,6 +10,7 @@ list)
 {
 	"status": {},
 	"ifaces": {},
+	"scan": {},
 	"start": { "iface": "x", "dir": "x", "size": 10, "files": 4, "duration": 0, "filter": "x" },
 	"stop": {},
 	"files": {},
@@ -24,6 +25,7 @@ call)
 	case $2 in
 	status) "$BIN" status ;;
 	ifaces) "$BIN" ifaces ;;
+	scan) "$BIN" scan ;;
 	start) "$BIN" start "$(arg iface)" "$(arg dir)" "$(arg size)" "$(arg files)" "$(arg duration)" "$(arg filter)" ;;
 	stop) "$BIN" stop ;;
 	files) "$BIN" list ;;

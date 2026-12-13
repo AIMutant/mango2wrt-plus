@@ -37,6 +37,16 @@ $ ssh root@192.168.8.1
 
 Or in LuCI: **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**. Check checksum and signature of the download first, as on the [download page](02-download.md#check-the-download); `sysupgrade` itself does not check the signature.
 
+LuCI then shows the size and checksums of the upload (compare the SHA256 with `sha256sums` of the release) and three choices:
+
+| Choice | Update from an earlier build of this image | Fresh start (or the first flash coming from GL's firmware through LuCI) |
+|---|---|---|
+| **Keep settings and retain the current configuration** | **tick** | untick (same as `sysupgrade -n`) |
+| **Skip from backup files that are equal to those in /rom** | leave unticked; it only makes the settings backup smaller | not shown |
+| **Include in backup a list of current installed packages** | tick only if you added packages with `apk`; the list ends up in `/etc/backup/installed_packages.txt` and you reinstall them from it after the update. Kernel modules come from the release's `kmods-<tag>.tar.gz`, not from the official feed | not shown |
+
+Then **Continue**; the router reboots on its own after three to five minutes. Do not power it off before.
+
 What is kept: everything in `/etc/config` (WireGuard keys and peers are in `/etc/config/network`), the files listed in `/lib/upgrade/keep.d/mg1300` (`/root/`, `/etc/wireguard/`, `/etc/travelmate/`, crontabs, `rc.local`, `hosts`, `screenrc`, `profile.d`) and the OpenWrt defaults (SSH keys, passwords). **Not kept:** packages you installed afterwards with `apk` (add them to `configs/packages.txt` and rebuild instead). The list belongs to the image that is running, so new entries apply from the next upgrade on. Make a settings backup first: `sysupgrade -b /tmp/backup.tar.gz` and copy it off the router. Use it only on OpenWrt, never on GL's firmware.
 
 The online upgrade in LuCI (**System ➔ Online Upgrade**) is switched off in the image by default; how to switch it on and how it checks the signature is described in [in-firmware upgrades](10-online-upgrade.md).

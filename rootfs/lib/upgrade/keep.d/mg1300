@@ -1,6 +1,7 @@
 # Kept across sysupgrade in addition to /etc/config and the OpenWrt defaults.
 # This file belongs to the running image, so new entries apply from the next upgrade on.
 /root/
+/etc/gl-upgrade.local
 /etc/wireguard/
 /etc/travelmate/
 /etc/crontabs/

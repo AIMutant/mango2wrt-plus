@@ -16,6 +16,13 @@ var callCheck = rpc.declare({
 	expect: {}
 });
 
+var callSetEnabled = rpc.declare({
+	object: 'gl-upgrade',
+	method: 'set_enabled',
+	params: [ 'enabled' ],
+	expect: {}
+});
+
 var callUpgrade = rpc.declare({
 	object: 'gl-upgrade',
 	method: 'upgrade',
@@ -47,7 +54,13 @@ return view.extend({
 
 		if (disabled) {
 			body.appendChild(E('div', { 'class': 'alert-message warning' }, [
-				E('p', {}, _('Online upgrade is switched off. It needs a public releases URL; set ONLINE_UPGRADE="1" in /etc/gl-upgrade.conf once the repository is public, or update manually (see README).'))
+				E('p', {}, _('Online upgrade is switched off on purpose: the router does not contact GitHub by itself. Switch it on to check for new releases and install them from here. Releases are only installed if their signature is valid. You can switch it off again at any time; the choice is kept across upgrades. Without it, update by hand (see README).')),
+				E('p', {}, E('button', {
+					'class': 'cbi-button cbi-button-action',
+					'click': ui.createHandlerFn(this, function() {
+						return callSetEnabled(true).then(function() { window.location.reload(); });
+					})
+				}, _('Switch on online upgrade')))
 			]));
 		}
 
@@ -212,7 +225,16 @@ return view.extend({
 		var btnGroup = E('div', { 'class': 'cbi-page-actions' }, [
 			checkBtn,
 			' ',
-			flashBtn
+			flashBtn,
+			' ',
+			disabled ? '' : E('button', {
+				'class': 'cbi-button cbi-button-neutral',
+				'click': ui.createHandlerFn(this, function() {
+					if (!confirm(_('Switch off the online upgrade? The router will not contact GitHub any more until you switch it on again.')))
+						return;
+					return callSetEnabled(false).then(function() { window.location.reload(); });
+				})
+			}, _('Switch off online upgrade'))
 		]);
 
 		actionsSection.appendChild(formGroup);

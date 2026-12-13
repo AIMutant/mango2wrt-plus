@@ -10,6 +10,7 @@ fail() { echo "FAIL $1"; FAIL=1; }
 check() { n=$1; shift; if "$@"; then ok "$n"; else fail "$n"; fi; }
 
 export GL_UPGRADE_CONF=$T/off.conf
+export GL_UPGRADE_LOCAL=$T/local.conf
 echo 'ONLINE_UPGRADE="0"' > "$T/off.conf"
 
 out=$(sh "$GL" check --json 2>/dev/null); rc=$?
@@ -108,5 +109,31 @@ check "good signature, corrupted image: refused by checksum" test $rc -ne 0
 echo "image" > "$R/$IMG"
 FAKE_REL=$R PATH="$T/bin:$PATH" USIGN=/nonexistent GL_UPGRADE_CONF=$T/sig.conf sh "$GL" download --force >"$T/o" 2>&1; rc=$?
 check "key installed, usign missing: refused" test $rc -ne 0
+
+# ---- the switch: gl-upgrade enable|disable, kept in its own file ----------------------
+echo 'ONLINE_UPGRADE="0"
+RELEASES_API_URL="http://127.0.0.1:9/x"' > "$T/off.conf"; rm -f "$T/local.conf"
+sh "$GL" check --json >"$T/o" 2>/dev/null
+check "switch: off by default" grep -q '"disabled": true' "$T/o"
+sh "$GL" enable >/dev/null 2>&1; rc=$?
+check "switch: enable works while off" test $rc -eq 0
+check "switch: enable writes the local file, not the image conf" sh -c "grep -q 'ONLINE_UPGRADE=\"1\"' '$T/local.conf' && grep -q 'ONLINE_UPGRADE=\"0\"' '$T/off.conf'"
+sh "$GL" check --json >"$T/o" 2>/dev/null
+check "switch: after enable the check is not the disabled answer" sh -c "! grep -q disabled '$T/o'"
+out=$(UPGRADE_BIN=/nonexistent sh "$RPCD" call status </dev/null 2>/dev/null)
+check "switch: rpcd status follows the local file" sh -c "! echo '$out' | grep -q disabled"
+sh "$GL" disable --json >"$T/o" 2>/dev/null; rc=$?
+check "switch: disable --json" sh -c "test $rc -eq 0 && grep -q '\"online_upgrade\": false' '$T/o'"
+sh "$GL" check --json >"$T/o" 2>/dev/null
+check "switch: disabled again" grep -q '"disabled": true' "$T/o"
+sh "$GL" check >/dev/null 2>"$T/err"
+check "switch: the message says it is on purpose and how to switch on" sh -c "grep -q 'on purpose' '$T/err' && grep -q 'gl-upgrade enable' '$T/err'"
+out=$(echo '{"enabled": true}' | UPGRADE_BIN="$GL" sh "$RPCD" call set_enabled 2>/dev/null)
+check "switch: rpcd set_enabled true" sh -c "echo '$out' | grep -q '\"online_upgrade\": true' && grep -q 'ONLINE_UPGRADE=\"1\"' '$T/local.conf'"
+out=$(echo '{"enabled": false}' | UPGRADE_BIN="$GL" sh "$RPCD" call set_enabled 2>/dev/null)
+check "switch: rpcd set_enabled false" sh -c "echo '$out' | grep -q '\"online_upgrade\": false' && grep -q 'ONLINE_UPGRADE=\"0\"' '$T/local.conf'"
+check "switch: the local file is on the keep list" grep -qx '/etc/gl-upgrade.local' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300"
+check "switch: LuCI may call set_enabled" grep -q 'set_enabled' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-gl-upgrade.json"
+rm -f "$T/local.conf"
 
 exit $FAIL

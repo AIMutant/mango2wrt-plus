@@ -8,7 +8,7 @@
 		},
 		"write": {
 			"ubus": {
-				"gl-upgrade": [ "upgrade" ]
+				"gl-upgrade": [ "upgrade", "set_enabled" ]
 			}
 		}
 	}

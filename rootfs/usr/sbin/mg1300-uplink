@@ -11,6 +11,7 @@
 #   mg1300-uplink connect                 restart Travelmate: try the networks now
 #   mg1300-uplink proactive 0|1           switch to a better saved network on its own
 #   mg1300-uplink band5 0|1               also use the 5 GHz radio for uplinks
+#   mg1300-uplink minsignal DBM|default   weakest signal Travelmate connects to (#124)
 #
 # SECURITY: a name from the scan (Open, WPA2, WPA/WPA2, WPA3, WPA2/WPA3, OWE, WPA) or an OpenWrt
 # encryption (none, psk, psk2, psk-mixed, sae, sae-mixed, owe). BAND: 2g or 5g.
@@ -63,6 +64,12 @@ encryption_of() {
 	esac
 }
 
+# Travelmate skips access points below trm_minquality, a quality of 2 x (dBm + 100) percent
+# (default 35); here as the weakest signal in dBm it still takes
+TRM_MINQ_DEFAULT=35
+min_quality() { local q; q=$(get travelmate.global.trm_minquality); case $q in ''|*[!0-9]*) q=$TRM_MINQ_DEFAULT ;; esac; echo "$q"; }
+min_dbm() { echo $(( ($1 + 1) / 2 - 100 )); }
+
 rt() { # field of Travelmate's runtime file (older versions without the "data" object too)
 	local v
 	v=$(jsonfilter -i "$RUNTIME" -e "@.data.$1" 2>/dev/null)
@@ -78,9 +85,10 @@ cmd_status() {
 	case $st in connected*) ;; *) cur_ssid="" ;; esac
 	[ "$cur_ssid" = "-" ] && cur_ssid=""
 	r5=$(radio_of 5g)
-	printf '{"enabled":%s,"proactive":%s,"band5":%s,"status":%s,"ssid":%s,"radio_2g":%s,"radio_5g":%s,"known":[' \
+	printf '{"enabled":%s,"proactive":%s,"band5":%s,"min_signal":%s,"min_signal_default":%s,"status":%s,"ssid":%s,"radio_2g":%s,"radio_5g":%s,"known":[' \
 		"$(tf "$(get travelmate.global.trm_enabled)")" "$(tf "$(get travelmate.global.trm_proactive)")" \
 		"$(case " $(get travelmate.global.trm_radio) " in "  ") echo true ;; *" $r5 "*) [ -n "$r5" ] && echo true || echo false ;; *) echo false ;; esac)" \
+		"$(min_dbm "$(min_quality)")" "$(min_dbm $TRM_MINQ_DEFAULT)" \
 		"$(js "$st")" "$(js "$cur_ssid")" "$(js "$(radio_of 2g)")" "$(js "$r5")"
 	for s in $(stations); do
 		ssid=$(get "wireless.$s.ssid"); dev=$(get "wireless.$s.device")
@@ -208,6 +216,18 @@ cmd_band5() {
 	echo '{"ok":true}'
 }
 
+cmd_minsignal() { # dBm from -95 to -50, or default
+	case $1 in
+		default) uci -q delete travelmate.global.trm_minquality ;;
+		-[5-9][0-9])
+			[ "$1" -le -50 ] && [ "$1" -ge -95 ] || die "signal: -95 to -50 dBm"
+			uci set "travelmate.global.trm_minquality=$(( 2 * ($1 + 100) ))" ;;
+		*) die "signal: -95 to -50 dBm, or default" ;;
+	esac
+	uci commit travelmate
+	echo '{"ok":true}'
+}
+
 case $1 in
 	status) cmd_status ;;
 	scan) "$SNIFFER" scan ;;
@@ -217,10 +237,11 @@ case $1 in
 	enable) cmd_enable "$2" "$3" ;;
 	proactive) cmd_flag trm_proactive "$2" ;;
 	band5) cmd_band5 "$2" ;;
+	minsignal) cmd_minsignal "$2" ;;
 	connect)
 		uci set travelmate.global.trm_enabled=1; uci commit travelmate
 		"$TRM_INITD" enable >/dev/null 2>&1
 		"$TRM_INITD" restart >/dev/null 2>&1 &
 		echo '{"ok":true}' ;;
-	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5" >&2; exit 2 ;;
+	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal" >&2; exit 2 ;;
 esac

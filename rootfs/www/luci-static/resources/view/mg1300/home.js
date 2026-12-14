@@ -127,8 +127,14 @@ return view.extend({
 		const working = rows.find(r => r.state !== 'offline' && r.state !== 'disconnecting' &&
 			!(r.u.id === 'trm_wwan' && (portal || nok)));
 		const go = E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/network/mg1300-uplink') }, [_('Connect to a Wi-Fi')]);
-		if (!rows.length)
-			return tile('bad', '🌐', _('Internet'), _('No internet'), [E('div', {}, [_('Plug in a cable, share the phone\'s internet over USB, or connect to a Wi-Fi.')])], [go]);
+		if (!rows.length) {
+			/* saved Wi-Fi networks, none connected: the uplink page says why (#124) */
+			const saved = (up.known || []).filter(k => k.enabled).length;
+			return tile('bad', '🌐', _('Internet'), _('No internet'), [
+				E('div', {}, [_('Plug in a cable, share the phone\'s internet over USB, or connect to a Wi-Fi.')]),
+				up.enabled && saved ? E('div', {}, [_('No saved Wi-Fi is connected: out of range or too weak. The Wi-Fi uplink page shows which, and why.')]) : ''
+			], [go]);
+		}
 		const wifi = rows.find(r => r.u.id === 'trm_wwan');
 		if (!working && portal && wifi) {
 			const m = trm.match(/net cp '([^']*)'/);

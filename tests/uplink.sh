@@ -119,6 +119,21 @@ sh "$BIN" band5 1 >/dev/null; eq "$(get travelmate.global.trm_radio)" "radio_2g 
 eq "$(sh "$BIN" status | J "d['band5']")" True "status: 5 GHz used"
 sh "$BIN" band5 0 >/dev/null; eq "$(get travelmate.global.trm_radio)" radio_2g "5 GHz off again"
 sh "$BIN" proactive 1 >/dev/null; eq "$(get travelmate.global.trm_proactive)" 1 "switch to better networks"
+# minimum signal (#124): Travelmate's quality is 2 x (dBm + 100); its default 35 is about -82 dBm
+st=$(sh "$BIN" status)
+eq "$(echo "$st" | J "d['min_signal']")" -82 "status: default minimum signal -82 dBm"
+eq "$(echo "$st" | J "d['min_signal_default']")" -82 "status: Travelmate's default"
+sh "$BIN" minsignal -88 >/dev/null; eq "$(get travelmate.global.trm_minquality)" 24 "-88 dBm -> quality 24"
+eq "$(sh "$BIN" status | J "d['min_signal']")" -88 "status: -88 dBm"
+sh "$BIN" minsignal -85 >/dev/null; eq "$(sh "$BIN" status | J "d['min_signal']")" -85 "status: -85 dBm (quality 30)"
+cp "$UCI_DB" "$T/before"
+for v in -96 -49 -100 85 abc '-8a' '' '-88;reboot'; do
+	out=$(sh "$BIN" minsignal "$v"); echo "$out" | grep -q '"error"' && ok "minsignal refused: '$v'" || fail "minsignal refused: '$v' ($out)"
+done
+cmp -s "$UCI_DB" "$T/before" && ok "refused minimum changes nothing" || fail "refused minimum changes nothing"
+sh "$BIN" minsignal default >/dev/null; get travelmate.global.trm_minquality >/dev/null && fail "default: option removed" || ok "default: option removed"
+echo '{"dbm":"-91"}' | sh "$RPC" call minsignal >/dev/null; eq "$(get travelmate.global.trm_minquality)" 18 "rpcd minsignal"
+sh "$BIN" minsignal default >/dev/null
 sh "$BIN" connect >/dev/null; sleep 1
 grep -q "travelmate restart" "$UCI_LOG" && ok "connect restarts Travelmate" || fail "connect restarts Travelmate"
 

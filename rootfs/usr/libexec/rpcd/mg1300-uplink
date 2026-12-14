@@ -16,7 +16,8 @@ list)
 	"enable": { "id": "x", "on": 1 },
 	"connect": {},
 	"proactive": { "on": 1 },
-	"band5": { "on": 1 }
+	"band5": { "on": 1 },
+	"minsignal": { "dbm": "x" }
 }
 JSON
 	;;
@@ -30,6 +31,7 @@ call)
 	move) "$BIN" move "$(arg id)" "$(arg dir)" ;;
 	enable) "$BIN" enable "$(arg id)" "$(arg on)" ;;
 	proactive|band5) "$BIN" "$2" "$(arg on)" ;;
+	minsignal) "$BIN" minsignal "$(arg dbm)" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac
 	;;

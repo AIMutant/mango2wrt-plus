@@ -13,6 +13,7 @@ const callStatus = rpc.declare({ object: 'mg1300-vpn', method: 'status', expect:
 const callCheck = rpc.declare({ object: 'mg1300-vpn', method: 'check', params: ['config'], expect: { '': {} } });
 const callImport = rpc.declare({ object: 'mg1300-vpn', method: 'import', params: ['config'], expect: { '': {} } });
 const callRemove = rpc.declare({ object: 'mg1300-vpn', method: 'remove', expect: { '': {} } });
+const callDomains = rpc.declare({ object: 'mg1300-vpn', method: 'domains', params: ['domains'], expect: { '': {} } });
 const callVpn = rpc.declare({ object: 'mg1300', method: 'vpn', expect: { '': {} } });
 
 function list(a) { return (a && a.length) ? a.join(', ') : '–'; }
@@ -43,6 +44,7 @@ return view.extend({
 				[_('Server'), list(st.endpoints)],
 				[_('Addresses'), list(st.addresses)],
 				[_('DNS'), list(st.dns)],
+				[_('Internal domains'), list(st.domains)],
 				[_('State'), v.up ? _('connected') : (v.position === 'on' ? _('starting…') : _('off (slide switch)'))]
 			])
 		]);
@@ -65,9 +67,28 @@ return view.extend({
 				[_('Server'), list((res.peers || []).map(p => p.endpoint))],
 				[_('Addresses'), list(res.addresses)],
 				[_('DNS'), list(res.dns)],
+				[_('Internal domains'), list(res.domains)],
 				[_('Traffic'), this.traffic(res)]
 			]),
 			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : ''
+		]);
+	},
+
+	/* internal domains (#116): names of the home or office network behind the VPN that point to
+	   private addresses; for them only, the router accepts private answers from the VPN's DNS */
+	domainsBox(st) {
+		const input = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%',
+			'value': (st.domains || []).join(' '), 'placeholder': 'corp.example home.arpa' });
+		const save = () => callDomains(input.value.trim()).then(res => {
+			if (!res.ok)
+				return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
+			ui.addNotification(null, E('p', {}, [_('Saved.')]), 'info');
+		});
+		return E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, [_('Internal domains')]),
+			E('p', { 'class': 'cbi-section-descr' }, [_('Names of the network behind the VPN, for example your home or office network (nas.corp.example). They point to private addresses, which the router normally refuses as a protection; for these domains it accepts them from the VPN\'s DNS. Usually taken from the DNS line of the configuration. Separate several with spaces.')]),
+			input,
+			E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-save', 'click': ui.createHandlerFn(this, save) }, [_('Save')])])
 		]);
 	},
 
@@ -138,6 +159,7 @@ return view.extend({
 					E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, remove) }, [_('Delete VPN')])
 				]) : ''
 			]),
+			st.configured ? this.domainsBox(st) : '',
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [st.configured ? _('Replace with a new configuration') : _('WireGuard configuration')]),
 				E('p', {}, [

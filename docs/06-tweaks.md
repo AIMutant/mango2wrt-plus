@@ -4,7 +4,7 @@ Names of menu items follow LuCI in OpenWrt 25.12 and can differ slightly between
 
 ## First things after the flash
 
-- **System ➔ Setup assistant** sets the admin password, the Wi-Fi (name, password, WPA2/WPA3, country, both bands on) and the time zone in one step. Empty password fields keep the current passwords; the WPA3 box shows the current setting and applies also when the password stays. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
+- **System ➔ Setup assistant** sets the admin password, the Wi-Fi (name, password, WPA2/WPA3, country, both bands on) and the time zone in one step. The country list is the one of the Wi-Fi driver; the page suggests the country already set, else the one of the browser's language, and otherwise asks. Empty password fields keep the current passwords; the WPA3 box shows the current setting and applies also when the password stays. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
 - Add your SSH public key under **System ➔ Administration**; afterwards you can switch off password login for SSH.
 - Host name and more under **System ➔ System**, the Wi-Fi in detail under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
 - Make a settings backup: `sysupgrade -b /tmp/backup.tar.gz`, copy it off the router.
@@ -24,7 +24,7 @@ The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio
 
 ## Slide switch and WireGuard
 
-The easy way: **System ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
+The easy way: **System ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](08-slide-switch.md#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
 
 ![VPN setup page with a pasted configuration and the preview](images/vpn-setup-dark.png)
 

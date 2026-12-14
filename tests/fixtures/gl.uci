@@ -27,12 +27,12 @@ wireless.sta.encryption=psk2
 wireless.sta.band=5g
 wireguard.peer_1=peers
 wireguard.peer_1.name=Home
-wireguard.peer_1.address_v4=10.60.0.11/32
+wireguard.peer_1.address_v4=10.66.0.11/32
 wireguard.peer_1.private_key=PRIVKEYPRIVKEYPRIVKEYPRIVKEYPRIVKEYPRIVKEY0=
 wireguard.peer_1.public_key=PUBKEYPUBKEYPUBKEYPUBKEYPUBKEYPUBKEYPUBKEY00=
 wireguard.peer_1.end_point=vpn.example.org:51820
-wireguard.peer_1.allowed_ips=10.60.0.0/24, 192.168.1.0/24
-wireguard.peer_1.dns=10.60.0.1
+wireguard.peer_1.allowed_ips=10.66.0.0/24, 192.168.1.0/24
+wireguard.peer_1.dns=10.66.0.1
 wireguard.peer_1.persistent_keepalive=25
 wireguard.peer_2=peers
 wireguard.peer_2.name=Backup

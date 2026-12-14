@@ -77,4 +77,9 @@ grep -q "Kazuhiko Arase" "$R/mg1300/qrcode.js" && grep -q "MIT license" "$R/mg13
 H=$R/view/mg1300/home.js
 grep -q "net cp" "$H" && grep -q "Login needed" "$H" && ok "start page: captive portal shown as login needed (#85)" || fail "start page: captive portal"
 grep -q "net nok" "$H" && ok "start page: Travelmate's no-internet result is not shown as online" || fail "start page: net nok"
+# setup assistant (#116): no country preferred; the driver's list; the browser's region as a guess
+S=$R/view/mg1300/setup.js
+grep -q "'DE'" "$S" && fail "setup: no country hard-coded" || ok "setup: no country hard-coded"
+grep -q "method: 'countrylist'" "$S" && grep -q '"countrylist"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "setup: country list from the Wi-Fi driver, allowed by the ACL" || fail "setup: country list"
+grep -q "choose your country" "$S" && ok "setup: asks when nothing is known" || fail "setup: asks for the country"
 exit $FAIL

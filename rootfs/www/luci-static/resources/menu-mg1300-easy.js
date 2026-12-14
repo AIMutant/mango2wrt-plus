@@ -11,6 +11,7 @@
 const EASY = [
 	['admin/home', _('Start')],
 	['admin/network/mg1300-uplink', _('Wi-Fi uplink')],
+	['admin/system/mg1300-vpn', _('VPN setup')],
 	['admin/system/mg1300-switch', _('VPN switch')],
 	['admin/system/mg1300-setup', _('Setup')],
 	['admin/system/gl-upgrade', _('Updates')]

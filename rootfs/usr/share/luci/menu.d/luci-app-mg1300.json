@@ -50,5 +50,18 @@
 				"luci-app-mg1300-setup"
 			]
 		}
+	},
+	"admin/system/mg1300-vpn": {
+		"title": "VPN setup",
+		"order": 14,
+		"action": {
+			"type": "view",
+			"path": "mg1300/vpn"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-vpn"
+			]
+		}
 	}
 }

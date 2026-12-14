@@ -60,6 +60,7 @@ return view.extend({
 		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
 		   option's key list on the first value, so do not read it */
 		if (!tunnels.length) o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
+		if (!tunnels.length) o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': L.url('admin/system/mg1300-vpn') }, [_('VPN setup')])]);
 		o.default = 'wg0';
 		o.depends('action', 'wireguard');
 

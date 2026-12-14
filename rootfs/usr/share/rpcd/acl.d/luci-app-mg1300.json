@@ -81,6 +81,9 @@
 				],
 				"gl-upgrade": [
 					"status"
+				],
+				"mg1300-vpn": [
+					"status"
 				]
 			},
 			"file": {
@@ -99,6 +102,28 @@
 				],
 				"system": [
 					"reboot"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-vpn": {
+		"description": "VPN setup: import a WireGuard configuration (#78)",
+		"read": {
+			"ubus": {
+				"mg1300-vpn": [
+					"status"
+				],
+				"mg1300": [
+					"vpn"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-vpn": [
+					"check",
+					"import",
+					"remove"
 				]
 			}
 		}

@@ -72,8 +72,7 @@ return baseclass.extend({
 			}, [_('Close again')]));
 		}
 		btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch')]));
-		if (v && v.configured)
-			btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/network') }, [_('WireGuard')]));
+		btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')]));
 		return E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, btns);
 	},
 

@@ -78,4 +78,12 @@ grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "b
 grep -q 'data-tab-title\]:not(\[data-tab-active="true"\])' "$CSS" && ok "hidden tab pages take no room" || fail "hidden tab pages take no room"
 # checkbox labels with class btn (flash dialog) must wrap: bootstrap sets white-space: pre on .btn
 awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkbox labels in the flash dialog wrap" || fail "checkbox labels in the flash dialog wrap"
+# footer: image version with a link to the release or the repository (#88)
+F=$U/controlroom/footer.ut
+grep -q "readfile('/etc/mg1300_version')" "$F" && ok "footer reads the image version" || fail "footer reads the image version"
+grep -q 'releases/tag/${mgver}' "$F" && ok "footer links a release version to its release page" || fail "footer links a release version"
+grep -q "RELEASES_API_URL" "$F" && ok "footer takes the repository from the online upgrade settings" || fail "footer repository from gl-upgrade.conf"
+grep -q 'entityencode(mgver)' "$F" && grep -q 'entityencode(mgurl, true)' "$F" && ok "footer escapes version and link" || fail "footer escapes version and link"
+head -1 "$F" | grep -q '^{%' && ok "footer import at the top level (ucode allows it only there)" || fail "footer import at the top level"
+grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_version" || fail "build writes /etc/mg1300_version"
 exit $FAIL

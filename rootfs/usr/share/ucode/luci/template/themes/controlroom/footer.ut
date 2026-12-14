@@ -1,3 +1,12 @@
+{%
+	/* image version and project link (#88): /etc/mg1300_version is written by the build,
+	   the repository comes from the online upgrade settings, so a fork links to itself */
+	import { readfile } from 'fs';
+	const mgver = trim(readfile('/etc/mg1300_version') ?? '');
+	const mgrm = match(readfile('/etc/gl-upgrade.conf') ?? '', /RELEASES_API_URL="?https:\/\/api\.github\.com\/repos\/([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)/);
+	const mgrepo = 'https://github.com/' + (mgrm ? mgrm[1] : 'AIMutant/mg1300_vanilla-openwrt');
+	const mgurl = match(mgver, /^v[0-9.]+-mg1300\.[0-9]+(-rc[0-9]+)?$/) ? `${mgrepo}/releases/tag/${mgver}` : mgrepo;
+-%}
 		{% if (!blank_page): %}
 		</div>
 		<footer>
@@ -8,6 +17,11 @@
 				/
 				<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">
 					{{ version.distname }} {{ version.distversion }} ({{ version.distrevision }})</a>
+				{% if (mgver): %}
+				/
+				<a href="{{ entityencode(mgurl, true) }}" target="_blank" rel="noreferrer">
+					MG1300 {{ entityencode(mgver) }}</a>
+				{% endif %}
 				{% if (lua_active): %}
 					/ {{ _('Lua compatibility mode active') }}
 				{% endif %}

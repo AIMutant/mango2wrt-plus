@@ -102,6 +102,15 @@ eq "$(get 'travelmate.@uplink[1].enabled')" 0 "Travelmate uplink off"
 sh "$BIN" remove trm_uplink1 >/dev/null
 get wireless.trm_uplink1 >/dev/null && fail "removed: station" || ok "removed: station"
 grep -q "Hotel Lobby" "$UCI_DB" && fail "removed: Travelmate uplink too" || ok "removed: Travelmate uplink too"
+# remove with eleven travelmate entries: deleted by number from the last one, [10] before [9] (#100)
+cp "$UCI_DB" "$T/db.keep"
+for i in 0 1 2 3 4 5 6 7 8 9 10; do printf 'travelmate.@uplink[%s]=uplink\ntravelmate.@uplink[%s].device=radio_2g\ntravelmate.@uplink[%s].ssid=%s\n' "$i" "$i" "$i" "$( [ "$i" = 9 ] || [ "$i" = 10 ] && echo Twin || echo Other$i)" >> "$UCI_DB"; done
+grep -v '^travelmate\.@uplink\[[0-9]*\]' "$T/db.keep" | grep -v '^wireless\.trm_twin' > "$UCI_DB.n"; cat "$UCI_DB" | grep '^travelmate\.@uplink\[' >> "$UCI_DB.n"; mv "$UCI_DB.n" "$UCI_DB"
+printf 'wireless.trm_twin=wifi-iface\nwireless.trm_twin.device=radio_2g\nwireless.trm_twin.mode=sta\nwireless.trm_twin.network=trm_wwan\nwireless.trm_twin.ssid=Twin\n' >> "$UCI_DB"
+mkdir -p "$T/wrap"; printf '#!/bin/sh\necho "$*" >> "%s/calls"\nexec "%s/bin/uci" "$@"\n' "$T" "$T" > "$T/wrap/uci"; chmod +x "$T/wrap/uci"
+: > "$T/calls"; PATH=$T/wrap:$PATH sh "$BIN" remove trm_twin >/dev/null
+eq "$(grep -o 'delete travelmate.@uplink\[[0-9]*\]' "$T/calls" | tr '\n' ' ')" "delete travelmate.@uplink[10] delete travelmate.@uplink[9] " "duplicates deleted from the highest index, by number"
+cp "$T/db.keep" "$UCI_DB"
 out=$(sh "$BIN" remove default_radio_2g); echo "$out" | grep -q error && ok "an access point cannot be removed here" || fail "an access point cannot be removed here"
 out=$(sh "$BIN" remove 'x;reboot'); echo "$out" | grep -q error && ok "odd id refused" || fail "odd id refused"
 

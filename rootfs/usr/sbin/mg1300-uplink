@@ -150,8 +150,8 @@ cmd_remove() {
 	local dev ssid t
 	valid_id "$1" || die "unknown network"
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
-	# from the last one, so the indexes of the others stay valid
-	for t in $(trm_of "$dev" "$ssid" | sort -r); do uci delete "travelmate.$t"; done
+	# from the last one, so the indexes of the others stay valid; by number, [10] after [9] (#100)
+	for t in $(trm_of "$dev" "$ssid" | sed 's/^@uplink\[\([0-9]*\)\]$/\1/' | sort -n -r); do uci delete "travelmate.@uplink[$t]"; done
 	uci delete "wireless.$1"
 	uci commit wireless
 	uci commit travelmate

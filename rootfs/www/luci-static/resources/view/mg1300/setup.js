@@ -35,7 +35,8 @@ return view.extend({
 		const ssid5 = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': st.ssid5 || '' });
 		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'maxlength': 63, 'autocomplete': 'new-password' });
 		const show = E('input', { 'type': 'checkbox', 'change': ev => { key.type = ev.target.checked ? 'text' : 'password'; } });
-		const wpa3 = E('input', { 'type': 'checkbox' });
+		/* starts as it is now (the image's default is WPA2/WPA3), so saving never turns WPA3 off unasked (#100) */
+		const wpa3 = E('input', { 'type': 'checkbox', 'checked': st.wpa3 ? '' : null });
 		const country = E('select', { 'class': 'cbi-input-select' },
 			COUNTRIES.concat(st.country && !COUNTRIES.includes(st.country) ? [st.country] : []).map(c =>
 				E('option', { 'value': c, 'selected': c === (st.country || 'DE') ? '' : null }, [c])));

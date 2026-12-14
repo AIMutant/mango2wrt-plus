@@ -94,4 +94,12 @@ grep -q 'header a.menu:after { border-top-color: currentColor' "$CSS" && ok "men
 grep -q ':root\[data-cr="mono"\] .mg1300-tile { border-left-color: var(--cr-text)' "$CSS" && ok "mono: tiles without colour" || fail "mono: tiles without colour"
 grep -q ':root\[data-cr="mono"\] .mg1300-tile.warn { border-left-style: dashed' "$CSS" && ok "mono: warning shown by a dashed edge" || fail "mono: warning dashed"
 grep -q ':root\[data-cr="mono"\] .mg1300-tile-icon { filter: grayscale(1)' "$CSS" && ok "mono: grey icons" || fail "mono: grey icons"
+# console ideas (#107)
+grep -q 'repeating-linear-gradient(135deg, var(--cr-alert)' "$CSS" && ok "problem messages get a hazard rail" || fail "hazard rail"
+grep -q '.cr-plate\[data-tone="neutral"\]' "$CSS" && ok "status plate: neutral tone" || fail "plate neutral"
+grep -q 'animation: cr-beat 1s steps(1, end)' "$CSS" && ok "one beat: 1 s cycle, 500 ms on" || fail "one beat"
+awk '/prefers-reduced-motion: no-preference/,/^}/' "$CSS" | grep -q 'cr-beat' && ok "blinking only without reduced motion" || fail "reduced motion"
+grep -q '.mg1300-tile, .mg1300-qr { border-radius: 0' "$CSS" && ok "square tiles" || fail "square tiles"
+grep -q '.cr-level\[data-level="4"\]' "$CSS" && grep -q "'class': 'cr-level'" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/uplink.js" && ok "signal as level bars" || fail "level bars"
+grep -q 'function countdown' "$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js" && grep -q 'cr-countdown-bar' "$CSS" && ok "login window as a countdown" || fail "countdown"
 exit $FAIL

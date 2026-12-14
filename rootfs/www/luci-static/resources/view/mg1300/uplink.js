@@ -32,10 +32,14 @@ function check(res) {
 	return res;
 }
 
+/* signal as level bars (#107); the number stays for the exact value */
 function bars(signal) {
 	const s = Number(signal);
 	const n = s >= -55 ? 4 : s >= -67 ? 3 : s >= -75 ? 2 : s >= -85 ? 1 : 0;
-	return '▂▄▆█'.slice(0, n).padEnd(4, '·') + ' ' + s + ' dBm';
+	return E('span', { 'title': s + ' dBm' }, [
+		E('span', { 'class': 'cr-level', 'data-level': String(n), 'aria-hidden': 'true' }, [E('i'), E('i'), E('i'), E('i')]),
+		s + ' dBm'
+	]);
 }
 
 return view.extend({

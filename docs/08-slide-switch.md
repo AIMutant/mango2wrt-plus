@@ -42,7 +42,7 @@ The router itself keeps everything it needs to bring the tunnel up: DHCP, DNS, N
 
 A hotel or airport login page needs a direct connection. Open the kill switch for a few minutes, log in on a device, and the tunnel starts once the uplink works:
 
-- **Dashboard ➔ VPN ➔ Hotel login (5 min)**
+- **Dashboard ➔ VPN ➔ Hotel login (5 min)**, also on the start page; while it is open, the start page counts down the time left
 - or on the shell: `mg1300-killswitch open 5` (`close` ends it early, `status` shows the state)
 
 Off for good: **System ➔ Slide switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.

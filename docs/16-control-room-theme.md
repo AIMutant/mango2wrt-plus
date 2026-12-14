@@ -23,6 +23,8 @@ What it looks like:
 - **Shapes:** square corners, panels with a small cut corner.
 - **Type:** monospace, labels and headings in capitals.
 - **Status colours:** green for ok, amber for a warning, red for a problem.
+- **Messages:** a coloured rail on the left; a problem gets a striped hazard rail, which also works in mono.
+- **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
 - **Footer:** the running image version, linked to its release; green while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer)).
 
@@ -78,15 +80,33 @@ After a fresh flash: admin password, Wi-Fi name and password, country and time z
 
 ## For your own pages
 
-The theme adds a status plate that own pages can use:
+The theme adds a few elements that own pages can use ([#107](../../../issues/107)).
+
+Status plate (`neutral` is dotted, `alert` is filled):
 
 ```html
+<span class="cr-plate" data-tone="neutral">STANDBY<small>wg0</small></span>
 <span class="cr-plate" data-tone="ok">ONLINE<small>wan</small></span>
 <span class="cr-plate" data-tone="warn">WAITING<small>wg0</small></span>
 <span class="cr-plate" data-tone="alert">DOWN<small>tether_usb</small></span>
 ```
 
 In mono, `warn` is dashed and `alert` has a thick border.
+
+Level bars (0 to 4), as used for the Wi-Fi signal on the uplink page:
+
+```html
+<span class="cr-level" data-level="3"><i></i><i></i><i></i><i></i></span>-63 dBm
+```
+
+A countdown with a draining bar, as used for the hotel login window on the start page:
+
+```html
+<span class="cr-countdown">3:42</span>
+<div class="cr-countdown-bar"><div style="width:74%"></div></div>
+```
+
+Something that should blink in the beat: `class="cr-blink"`.
 
 Files:
 - CSS: `rootfs/www/luci-static/controlroom/` (`cascade.css`, `mobile.css`)

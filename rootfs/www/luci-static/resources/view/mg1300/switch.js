@@ -55,8 +55,11 @@ return view.extend({
 		o.default = 'wireguard';
 
 		o = s.option(form.ListValue, 'interface', _('Tunnel interface'));
-		nets.filter(n => n.getProtocol() === 'wireguard').forEach(n => o.value(n.getName()));
-		if (!o.keylist.length) o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
+		const tunnels = nets.filter(n => n.getProtocol() === 'wireguard');
+		tunnels.forEach(n => o.value(n.getName()));
+		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
+		   option's key list on the first value, so do not read it */
+		if (!tunnels.length) o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
 		o.default = 'wg0';
 		o.depends('action', 'wireguard');
 

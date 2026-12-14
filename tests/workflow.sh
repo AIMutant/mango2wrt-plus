@@ -119,4 +119,13 @@ grep -q 'release create' "$T/log" && fail "publish: nothing created over a publi
 
 grep -q 'gh release delete' "$WF" && fail "workflow no longer deletes releases with gh release delete" || ok "workflow no longer deletes releases with gh release delete"
 grep -q '\${{ inputs\.' <(grep -v '^ *[A-Z_]*: \${{' "$WF" | grep -v '^ *#') && fail "inputs only reach scripts through env" || ok "inputs only reach scripts through env"
+# build speed (#94): builds only on request, separate queues, caches
+trig=$(awk '/^on:/{f=1; next} /^[a-z]/{f=0} f' "$WF")
+if printf '%s\n' "$trig" | grep -q 'branches:'; then fail "workflow: build triggers (push to branches)"
+elif printf '%s\n' "$trig" | grep -q 'tags:' && printf '%s\n' "$trig" | grep -q 'workflow_dispatch:'; then ok "workflow: no build on pushes to branches, only tags and manual runs"
+else fail "workflow: build triggers"; fi
+grep -q "&& 'release' || github.ref" "$WF" && ok "workflow: releases and test builds wait in separate queues" || fail "workflow: separate queues"
+grep -q "path: /mnt/ccache" "$WF" && grep -q "path: /mnt/openwrt-dl" "$WF" && ok "workflow: compiler cache and downloads are kept" || fail "workflow: caches"
+grep -q "CCACHE_COMPILERCHECK: content" "$WF" && ok "workflow: ccache compares the rebuilt compiler by content" || fail "workflow: ccache compiler check"
+grep -q 'CONFIG_CCACHE_DIR=' "$ROOT/build.sh" && grep -q 'CONFIG_DOWNLOAD_FOLDER=' "$ROOT/build.sh" && ok "build.sh: cache folders only when asked for" || fail "build.sh: cache folders"
 exit $FAIL

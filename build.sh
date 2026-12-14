@@ -106,6 +106,19 @@ if [ -f "$MODULES_FILE" ]; then
 	done < "$MODULES_FILE"
 fi
 
+# Build caches (#94): ccache and the download folder outside the build tree, so that CI can keep
+# them between runs. Off unless set; they change nothing in the image (ccache only skips
+# compiling what it has seen before, byte for byte).
+if [ -n "${MG1300_CCACHE_DIR:-}" ] || [ -n "${MG1300_DL_DIR:-}" ]; then
+	echo "CONFIG_DEVEL=y" >> .config
+fi
+if [ -n "${MG1300_CCACHE_DIR:-}" ]; then
+	printf 'CONFIG_CCACHE=y\nCONFIG_CCACHE_DIR="%s"\n' "$MG1300_CCACHE_DIR" >> .config
+fi
+if [ -n "${MG1300_DL_DIR:-}" ]; then
+	printf 'CONFIG_DOWNLOAD_FOLDER="%s"\n' "$MG1300_DL_DIR" >> .config
+fi
+
 make defconfig
 
 # defconfig silently drops options it does not know, so check the packages

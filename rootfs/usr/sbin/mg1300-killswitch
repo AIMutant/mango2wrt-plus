@@ -27,11 +27,24 @@ now() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
 log() { logger -t mg1300-killswitch "$*" 2>/dev/null; }
 jf() { printf '%s' "$1" | jsonfilter -e "$2" 2>/dev/null | head -n 1; }
 
+# the tunnel the switch controls exists as a WireGuard interface (#84): without one there is
+# nothing to wait for, and blocking would only cut the clients off
+tunnel_set_up() { [ "$(uci -q get "network.$(cfg interface wg0).proto")" = wireguard ]; }
+
 # the switch asks for the tunnel and the kill switch is wanted
 wanted() {
 	[ "$(cfg killswitch 1)" = 1 ] || return 1
 	[ "$(cfg action wireguard)" = wireguard ] || return 1
+	tunnel_set_up || return 1
 	[ "$(cat "$POSITION" 2>/dev/null)" = on ]
+}
+
+# why the kill switch is off
+off_reason() {
+	if [ "$(cfg killswitch 1)" != 1 ]; then echo "disabled in mg1300.switch.killswitch"
+	elif [ "$(cfg action wireguard)" != wireguard ]; then echo "the switch does not control a tunnel"
+	elif ! tunnel_set_up; then echo "no VPN set up"
+	else echo "switch is off"; fi
 }
 
 # seconds the hotel login opening still lasts (0: closed)
@@ -123,11 +136,11 @@ cmd_status() {
 	elif active; then st=blocking
 	else st=pending; fi
 	if [ "$1" = json ]; then
-		printf '{"state":"%s","open_left":%s,"enabled":%s}\n' "$st" "$left" "$([ "$(cfg killswitch 1)" = 1 ] && echo true || echo false)"
+		printf '{"state":"%s","open_left":%s,"enabled":%s,"tunnel":%s}\n' "$st" "$left" "$([ "$(cfg killswitch 1)" = 1 ] && echo true || echo false)" "$(tunnel_set_up && echo true || echo false)"
 		return
 	fi
 	case $st in
-		off) echo "kill switch: off ($([ "$(cfg killswitch 1)" = 1 ] && echo "switch is off" || echo "disabled in mg1300.switch.killswitch"))" ;;
+		off) echo "kill switch: off ($(off_reason))" ;;
 		open) echo "kill switch: open for the hotel login, $((left / 60)) min $((left % 60)) s left" ;;
 		blocking) echo "kill switch: on, clients only through the tunnel" ;;
 		pending) echo "kill switch: wanted, rules not loaded yet" ;;

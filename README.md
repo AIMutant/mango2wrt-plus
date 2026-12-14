@@ -31,13 +31,15 @@
 
 ## What is this?
 
-The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**: it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Everything else is stock OpenWrt, with `apk`, LuCI and current security fixes.
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)): it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Everything else is stock OpenWrt, with `apk`, LuCI and current security fixes.
+
+<p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, phone view, easy and advanced menu, VPN setup" width="720"></p>
 
 ## Features
 
 | | |
 |---|---|
-| **Vanilla OpenWrt 25.12** | pinned release, upstream kernel and packages, `apk` package manager |
+| **Vanilla [OpenWrt 25.12](https://openwrt.org/releases/25.12/start)** | pinned release, upstream kernel and packages, `apk` package manager |
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
@@ -47,9 +49,23 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
-| **LuCI themes** | the *Control Room* theme by default (dark, light, mono), Footstrap and Bootstrap too ([docs](docs/06-tweaks.md)) |
+| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs](docs/06-tweaks.md#control-room-theme)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
 | **Tested build** | shell tests on every pull request, reproducible build in CI |
+
+## A look at it
+
+The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view and the VPN setup, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/06-tweaks.md#start-page-and-easy-view).
+
+| Start page, easy view: short menu with the main pages | On a phone (dark) |
+|---|---|
+| ![Start page with tiles for internet, VPN, Wi-Fi with QR code, devices and router](docs/images/start-page-light.png) | ![Start page on a phone, dark](docs/images/start-page-phone-dark.png) |
+
+| Advanced view: the full LuCI menu, one click away | VPN setup: paste the WireGuard config |
+|---|---|
+| ![Advanced view with the full LuCI menu and the status page](docs/images/advanced-view.png) | ![VPN setup page with a pasted configuration and the preview](docs/images/vpn-setup-dark.png) |
+
+<sub>Mock-ups rendered with the image's theme and page styles and made-up data, not taken on a router.</sub>
 
 ## Quick start
 

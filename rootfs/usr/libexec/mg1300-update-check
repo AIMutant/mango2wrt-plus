@@ -1,0 +1,23 @@
+#!/bin/sh
+# Update check for the LuCI footer (#88): asks GitHub for a newer release and leaves the answer
+# where the online upgrade page keeps it (/tmp/gl-upgrade/cached_status.json); the footer then
+# marks the version green. Runs from cron every 6 hours, and only while the online upgrade is
+# switched on (System > Online upgrade): switched off, the router never contacts GitHub by itself.
+
+CONF=${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}
+LOCAL=${GL_UPGRADE_LOCAL:-/etc/gl-upgrade.local}
+BIN=${MG1300_UPGRADE_BIN:-/usr/sbin/gl-upgrade}
+CACHE=${MG1300_UPGRADE_CACHE:-/tmp/gl-upgrade}/cached_status.json
+
+# shellcheck source=/dev/null # the two config files of gl-upgrade, see /usr/sbin/gl-upgrade
+online=$(unset ONLINE_UPGRADE; [ -f "$CONF" ] && . "$CONF"; [ -f "$LOCAL" ] && . "$LOCAL"; echo "${ONLINE_UPGRADE:-1}")
+[ "$online" = 1 ] || exit 0
+
+res=$("$BIN" check --json 2>/dev/null)
+# keep the last good answer when GitHub cannot be reached
+case $(printf '%s' "$res" | jsonfilter -e '@.update_available' 2>/dev/null) in
+	true|false) ;;
+	*) exit 0 ;;
+esac
+mkdir -p "${CACHE%/*}"
+printf '%s\n' "$res" > "$CACHE.new" && mv "$CACHE.new" "$CACHE"

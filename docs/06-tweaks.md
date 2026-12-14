@@ -11,11 +11,11 @@ Names of menu items follow LuCI in OpenWrt 25.12 and can differ slightly between
 
 ## Travelmate: hotel and airport Wi-Fi
 
-Travelmate connects the router to a Wi-Fi network as an uplink, remembers several of them, picks the best, reconnects and detects captive portals. The image sets it up ready to use: Travelmate is on, uses the **2.4 GHz radio** (`radio_2g`) for the uplink, checks for captive portals and for working internet, and adds no open networks on its own. Its interface `trm_wwan` is in the `wan` zone with metric 30. Until you enter a network it does nothing.
+Travelmate connects the router to a Wi-Fi network as an uplink, remembers several of them, picks the best, reconnects and detects captive portals. The image sets it up ready to use: Travelmate is on, uses the **2.4 GHz radio** (`radio_2g`) for the uplink, checks for captive portals, and adds no open networks on its own. Travelmate's own internet check is off: a hotel or train network has no internet before the login, and with the check on Travelmate would drop it before you can log in. The failover checks the internet of every uplink instead ([#85](../../../issues/85)). Its interface `trm_wwan` is in the `wan` zone with metric 30. Until you enter a network it does nothing.
 
 1. **Network ➔ Wi-Fi uplink**: **Scan**, tap the network, enter the password, done. The page lists the saved networks in the order Travelmate tries them (move them up and down, switch them off, forget them). Several can be saved: the hotel, home, the phone's hotspot. The page also has *Hidden network…* and the options to switch to a better saved network on its own and to use 5 GHz networks too. **Services ➔ Travelmate** has the same networks with every detail (Enterprise, WEP, VPN per network).
 2. Your devices stay connected to the router's own Wi-Fi.
-3. Captive portals: Travelmate detects the redirect. Open any plain `http://` page from a connected device to reach the login page. With the switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the dashboard card *VPN* first ([details](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
+3. Captive portals: Travelmate detects the redirect, and the start page shows **Login needed** with a button that opens a plain `http://` page; the network then shows its login page. You can also open any plain `http://` page yourself from a connected device. With the switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the dashboard card *VPN* first ([details](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
 4. The slide switch is the master for the tunnel: on = tunnel on. With the switch off, Travelmate's own VPN settings for the same interface apply. Leave Travelmate's VPN option off if the switch alone should decide ([details](08-slide-switch.md)).
 
 Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The two bands are separate radios: the uplink is on 2.4 GHz (more range in hotels), the 5 GHz Wi-Fi stays as it is for your devices. To allow uplinks on 5 GHz too: **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
@@ -25,6 +25,8 @@ The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio
 ## Slide switch and WireGuard
 
 The easy way: **System ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
+
+![VPN setup page with a pasted configuration and the preview](images/vpn-setup-dark.png)
 
 By hand instead:
 
@@ -84,7 +86,17 @@ The Control Room theme (see [below](#control-room-theme)) is the default on a fr
 
 After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
 
-With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
+With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN setup, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
+
+| Start page | On a phone (dark) |
+|---|---|
+| ![Start page](images/start-page-light.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
+
+| Advanced view: the full LuCI menu |
+|---|
+| ![Advanced view with the full LuCI menu and the status page](images/advanced-view.png) |
+
+The pictures are mock-ups rendered with the theme and the page styles of the image and made-up data, not screenshots taken on the router.
 
 ## Control room theme
 
@@ -97,6 +109,8 @@ The default theme of the image (a router that keeps an older configuration keeps
 | ControlRoomLight | light, for sunlight |
 | ControlRoomMono | grey only; state is shown by words, line weight and dashes |
 
+The footer shows the running image version, for example `MG1300 v25.12.6-mg1300.2-rc5`, next to the LuCI and OpenWrt versions. It links to the release page of that version; a test build without a release tag links to the repository. It turns green with a link to the upgrade page while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer), [#88](../../../issues/88)).
+
 It builds on Bootstrap (which stays installed) and only changes colours, type and shapes: square corners, monospace type, uppercase labels, status colours green / amber / red. Own pages can use a status plate: `<span class="cr-plate" data-tone="ok|warn|alert">ONLINE<small>wan</small></span>`. Design rules: [#29](../../../issues/29). The screenshots are a static mock-up rendered with the theme's CSS, not taken on the router.
 
 | Dark | Light | Mono |
@@ -105,7 +119,9 @@ It builds on Bootstrap (which stays installed) and only changes colours, type an
 
 ## Encrypted DNS
 
-`https-dns-proxy` is installed. Enable a provider under **Services ➔ HTTPS DNS Proxy**. DoH over port 443 usually passes hotel networks that block other DNS. Behind a captive portal it only works after you have logged in.
+`https-dns-proxy` is installed but **switched off**: the router uses the DNS servers of the network it is connected to. Behind a captive portal (hotel, train, airport) that is the only DNS that works before the login. Encrypted DNS goes over HTTPS, which the portal blocks until then, so with it on nothing resolves, not even the login page ([#85](../../../issues/85)). With the VPN on, DNS goes through the tunnel anyway when the VPN configuration names a DNS server.
+
+To use it at home or on networks without a login page: **System ➔ Startup ➔ https-dns-proxy ➔ Enable** and **Start**, then pick providers under **Services ➔ HTTPS DNS Proxy**. While it runs, it replaces the network's DNS and also catches your devices' own DNS. Stop it before you join a network with a login page. An update switches it off once, on routers where it ran before this change.
 
 ## Ad blocking (optional)
 

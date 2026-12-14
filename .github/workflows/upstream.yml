@@ -1,0 +1,54 @@
+name: OpenWrt releases
+
+# Looks once a day for a newer OpenWrt release than the one this repository builds against
+# (#102) and opens an issue for it, once per version: the update comes before the next build.
+# A release build also checks this itself and stops when it is behind.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Check for a newer OpenWrt release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Compare with the pinned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rc=0
+          out=$(scripts/upstream-check.sh) || rc=$?
+          echo "$out"
+          [ "$rc" = 0 ] || [ "$rc" = 10 ] || { echo "::warning::Could not check"; exit 0; }
+          pinned=$(echo "$out" | sed -n 's/^pinned=//p')
+          latest=$(echo "$out" | sed -n 's/^latest=//p')
+          next=$(echo "$out" | sed -n 's/^next=//p')
+          issue() { # title body
+            if gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "in:title \"$1\"" --json title --jq '.[].title' | grep -qxF "$1"; then
+              echo "already reported: $1"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$1" --body "$2"
+            fi
+          }
+          if [ "$rc" = 10 ]; then
+            issue "OpenWrt $latest is out: update from $pinned" "OpenWrt [$latest](https://openwrt.org/releases/) is out; the image builds against $pinned.
+
+          Update before the next release:
+          - \`OPENWRT_REF\` in \`build.sh\`, the OpenWrt badge and the version in README.md and docs
+          - check that the patches still apply: a test build (Actions ➔ Build ➔ Run workflow on the update branch)
+          - release as \`${latest}-mg1300.1\` (rc first)
+
+          Release builds stop while this is open, unless started with \`allow_older_openwrt\`. Found by the daily check (#102)."
+          fi
+          if [ -n "$next" ]; then
+            issue "OpenWrt $next is out (new release series)" "OpenWrt $next starts a new release series; the image builds against $pinned. A new series needs more than a version bump: new kernel, changed packages, the device support and patches. Plan it as its own step. Found by the daily check (#102)."
+          fi

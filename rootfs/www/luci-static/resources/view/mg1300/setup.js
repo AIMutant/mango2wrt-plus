@@ -9,7 +9,20 @@ const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect:
 const callApply = rpc.declare({ object: 'mg1300-setup', method: 'apply', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'zonename', 'timezone', 'wpa3'], expect: { '': {} } });
 const callTimezones = rpc.declare({ object: 'luci', method: 'getTimezones', expect: { '': {} } });
 
-const COUNTRIES = ['DE', 'AT', 'CH', 'NL', 'BE', 'LU', 'FR', 'IT', 'ES', 'PT', 'GB', 'IE', 'DK', 'SE', 'NO', 'FI', 'PL', 'CZ', 'HU', 'HR', 'GR', 'TR', 'US', 'CA', 'AU', 'NZ', 'JP', 'TH'];
+/* the countries the Wi-Fi driver knows, with names, as LuCI's own Wi-Fi page uses them (#116) */
+const callCountries = rpc.declare({ object: 'iwinfo', method: 'countrylist', params: ['device'], expect: { results: [] } });
+
+/* the country of the browser's language setting (fr-FR -> FR), else none: no country is
+   preferred, the wrong one would mean wrong channels and transmit power (#116) */
+function browserCountry() {
+	const langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+	for (const l of langs) {
+		/* the region subtag: two letters after the language (and an optional script): zh-Hans-CN */
+		const region = String(l || '').split(/[-_]/).slice(1).find(p => /^[A-Za-z]{2}$/.test(p));
+		if (region) return region.toUpperCase();
+	}
+	return '';
+}
 
 function field(label, input, help) {
 	return E('div', { 'class': 'cbi-value' }, [
@@ -24,10 +37,11 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([L.resolveDefault(callState(), {}), L.resolveDefault(callTimezones(), {})]);
+		return Promise.all([L.resolveDefault(callState(), {}), L.resolveDefault(callTimezones(), {}),
+			L.resolveDefault(callCountries('radio_2g'), []).then(l => (l && l.length) ? l : L.resolveDefault(callCountries('phy0'), []))]);
 	},
 
-	render([st, zones]) {
+	render([st, zones, clist]) {
 		const pw1 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
 		const pw2 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
 		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': (st.ssid && st.ssid !== 'OpenWrt') ? st.ssid : '' , 'placeholder': 'MG1300' });
@@ -37,9 +51,16 @@ return view.extend({
 		const show = E('input', { 'type': 'checkbox', 'change': ev => { key.type = ev.target.checked ? 'text' : 'password'; } });
 		/* starts as it is now (the image's default is WPA2/WPA3), so saving never turns WPA3 off unasked (#100) */
 		const wpa3 = E('input', { 'type': 'checkbox', 'checked': st.wpa3 ? '' : null });
+		const list = (clist || []).filter(c => c && /^[A-Z]{2}$/.test(c.code || ''))
+			.map(c => ({ code: c.code, name: c.country || c.code }))
+			.sort((a, b) => a.name.localeCompare(b.name));
+		const known = code => list.some(c => c.code === code);
+		if (st.country && /^[A-Z]{2}$/.test(st.country) && !known(st.country)) list.push({ code: st.country, name: st.country });
+		const cguess = browserCountry();
+		const pick = (st.country && st.country !== '00' && /^[A-Z]{2}$/.test(st.country)) ? st.country : (known(cguess) ? cguess : '');
 		const country = E('select', { 'class': 'cbi-input-select' },
-			COUNTRIES.concat(st.country && !COUNTRIES.includes(st.country) ? [st.country] : []).map(c =>
-				E('option', { 'value': c, 'selected': c === (st.country || 'DE') ? '' : null }, [c])));
+			[E('option', { 'value': '', 'selected': pick ? null : '' }, [_('-- choose your country --')])].concat(list.map(c =>
+				E('option', { 'value': c.code, 'selected': c.code === pick ? '' : null }, [c.name + ' (' + c.code + ')']))));
 		const names = Object.keys(zones || {}).sort();
 		const guess = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
 		const current = (st.zonename && st.zonename !== 'UTC') ? st.zonename.replace(/ /g, '_') : (names.includes(guess) ? guess : 'UTC');
@@ -55,6 +76,8 @@ return view.extend({
 		else if (!st.wifi_key) missing.push(_('Wi-Fi without password'));
 
 		const submit = () => {
+			if (!country.value)
+				return ui.addNotification(null, E('p', {}, [_('Please choose the country you use the router in.')]), 'error');
 			if (pw1.value !== pw2.value)
 				return ui.addNotification(null, E('p', {}, [_('The two admin passwords differ.')]), 'error');
 			const z = zone.value;

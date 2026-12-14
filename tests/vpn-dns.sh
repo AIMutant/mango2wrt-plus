@@ -24,16 +24,16 @@ mg1300.switch=switch
 mg1300.switch.action=wireguard
 mg1300.switch.interface=wg0
 DB
-printf '# Interface wan\nnameserver 192.0.2.53\nnameserver 192.0.2.54\n# Interface wg0\nnameserver 10.60.0.1\n' > "$T/auto"
+printf '# Interface wan\nnameserver 192.0.2.53\nnameserver 192.0.2.54\n# Interface wg0\nnameserver 10.66.0.1\n' > "$T/auto"
 
 # tunnel down: the uplinks' DNS (netifd's list)
 echo '{"up":false}' > "$T/if/wg0"
 sync
-eq "$(servers)" "192.0.2.53 192.0.2.54 10.60.0.1 " "tunnel down: netifd's list"
+eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "tunnel down: netifd's list"
 # tunnel up with DNS: only those
-echo '{"up":true,"dns-server":["10.60.0.1","10.60.0.2"]}' > "$T/if/wg0"
+echo '{"up":true,"dns-server":["10.66.0.1","10.66.0.2"]}' > "$T/if/wg0"
 sync
-eq "$(servers)" "10.60.0.1 10.60.0.2 " "tunnel up: its DNS only, no uplink DNS"
+eq "$(servers)" "10.66.0.1 10.66.0.2 " "tunnel up: its DNS only, no uplink DNS"
 grep -q "tunnel is up, its DNS only" "$T/log" && ok "change logged" || fail "change logged"
 # unchanged: not rewritten, not logged again
 : > "$T/log"; touch -d '2000-01-01' "$T/out"; sync
@@ -42,20 +42,20 @@ grep -q "tunnel is up, its DNS only" "$T/log" && ok "change logged" || fail "cha
 # tunnel up without DNS in its configuration: the uplinks' DNS
 echo '{"up":true,"dns-server":[]}' > "$T/if/wg0"
 sync
-eq "$(servers)" "192.0.2.53 192.0.2.54 10.60.0.1 " "tunnel without DNS: netifd's list"
+eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "tunnel without DNS: netifd's list"
 # turned off, or the switch does not control a tunnel
-echo '{"up":true,"dns-server":["10.60.0.1"]}' > "$T/if/wg0"
+echo '{"up":true,"dns-server":["10.66.0.1"]}' > "$T/if/wg0"
 uci set mg1300.switch.vpn_dns=0; sync
-eq "$(servers)" "192.0.2.53 192.0.2.54 10.60.0.1 " "vpn_dns 0: netifd's list"
+eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "vpn_dns 0: netifd's list"
 uci set mg1300.switch.vpn_dns=1; uci set mg1300.switch.action=none; sync
-eq "$(servers)" "192.0.2.53 192.0.2.54 10.60.0.1 " "switch without tunnel: netifd's list"
+eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "switch without tunnel: netifd's list"
 uci set mg1300.switch.action=wireguard
 # another tunnel interface
 uci set mg1300.switch.interface=vpn1; echo '{"up":true,"dns-server":["10.70.0.1"]}' > "$T/if/vpn1"; sync
 eq "$(servers)" "10.70.0.1 " "the interface named in mg1300.switch"
 # no interface file at all
 rm -f "$T/if/vpn1"; sync
-eq "$(servers)" "192.0.2.53 192.0.2.54 10.60.0.1 " "unknown interface: netifd's list"
+eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "unknown interface: netifd's list"
 grep -q '^# mg1300-dns:' "$T/out" && ok "file says why" || fail "file says why"
 
 # wiring

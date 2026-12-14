@@ -55,6 +55,9 @@
 				],
 				"luci": [
 					"getTimezones"
+				],
+				"iwinfo": [
+					"countrylist"
 				]
 			}
 		},
@@ -111,7 +114,8 @@
 		"read": {
 			"ubus": {
 				"mg1300-vpn": [
-					"status"
+					"status",
+					"export"
 				],
 				"mg1300": [
 					"vpn"
@@ -123,7 +127,8 @@
 				"mg1300-vpn": [
 					"check",
 					"import",
-					"remove"
+					"remove",
+					"domains"
 				]
 			}
 		}

@@ -34,7 +34,22 @@ SH
 # ip: a routing table in $ROUTES, lines "dst via gw dev d proto p metric m"
 cat > "$T/bin/ip" <<'SH'
 #!/bin/sh
-[ "$1" = -4 ] && shift
+fam=4
+case $1 in -4) shift ;; -6) fam=6; shift ;; esac
+# rules in $RULES: "FAM PRIO DEV" (#111)
+if [ "$1" = rule ]; then
+	cmd=$2; shift 2; prio=""; dev=""
+	while [ $# -gt 0 ]; do case $1 in priority) prio=$2; shift ;; oif) dev=$2; shift ;; esac; shift; done
+	touch "$RULES"
+	case $cmd in
+		show) awk -v f="$fam" '$1 == f { printf "%s:\tfrom all oif %s lookup main\n", $2, $3 }' "$RULES" ;;
+		add) echo "$fam $prio $dev" >> "$RULES"; echo "rule add -$fam $prio $dev" >> "$IPLOG" ;;
+		del) n=$(awk -v f="$fam" -v p="$prio" -v d="$dev" '$1 == f && $2 == p && (d == "" || $3 == d)' "$RULES" | head -n 1)
+			[ -n "$n" ] || exit 2
+			grep -vxF "$n" "$RULES" > "$RULES.n"; mv "$RULES.n" "$RULES"; echo "rule del -$fam $n" >> "$IPLOG" ;;
+	esac
+	exit 0
+fi
 [ "$1" = route ] || exit 1
 cmd=$2; shift 2
 dst=""; via=""; dev=""; proto=boot; metric=0
@@ -65,7 +80,7 @@ printf '#!/bin/sh\n:\n' > "$T/bin/flock"
 printf '#!/bin/sh\necho "mwan3 $1" >> "$UCI_LOG"\n' > "$T/mwan3"
 chmod +x "$T/bin/"* "$T/mwan3"
 
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if WG_EP=$T/ep ROUTES=$T/routes IPLOG=$T/iplog
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if WG_EP=$T/ep ROUTES=$T/routes IPLOG=$T/iplog RULES=$T/rules
 export MG1300_MWAN3TRACK_DIR=$T/track MG1300_MWAN3_INITD=$T/mwan3 MG1300_FAILOVER_LOCK=$T/lock MG1300_MWAN3_CONF=$T/mwan3.conf
 printf 'mg1300.switch=switch\nmg1300.switch.interface=wg0\n' > "$UCI_DB"
 
@@ -86,7 +101,7 @@ echo "$EP via 10.20.0.1 dev wan proto static metric 10" > "$ROUTES"
 
 sync
 eq "$(ourroute)" "" "cable online: no extra route"
-[ -s "$IPLOG" ] && fail "cable online: no route change" || ok "cable online: no route change"
+grep -qv "^rule" "$IPLOG" && fail "cable online: no route change" || ok "cable online: no route change"
 
 track wan offline
 sync
@@ -126,12 +141,12 @@ rm -rf "$T/track"
 sync
 eq "$(ourroute)" "" "mwan3 not running: normal route"
 sync
-[ -s "$IPLOG" ] && fail "mwan3 not running: no route change" || ok "mwan3 not running: no route change"
+grep -qv "^rule" "$IPLOG" && fail "mwan3 not running: no route change" || ok "mwan3 not running: no route change"
 
 # an endpoint without IPv4 address (IPv6, or not resolved yet) is ignored
 printf 'KEY\t[2001:db8::1]:51820\nKEY2\t(none)\n' > "$WG_EP"; track wan offline; track tether_usb online; iface tether_usb true usb0 10.13.0.1
 sync
-[ -s "$IPLOG" ] && fail "no IPv4 endpoint: nothing to do" || ok "no IPv4 endpoint: nothing to do"
+grep -qv "^rule" "$IPLOG" && fail "no IPv4 endpoint: nothing to do" || ok "no IPv4 endpoint: nothing to do"
 
 # status names every uplink and the extra route
 printf 'KEY\t%s:51820\n' "$EP" > "$WG_EP"; sync
@@ -179,4 +194,18 @@ cmp -s "$C" "$T/before" && ok "second run keeps the user's changes" || fail "sec
 rm -f "$UCI_DB"; printf 'mg1300.switch.interface=wg1\n' > "$UCI_DB"; sh "$DEFAULTS"
 grep -q "option interface 'wg1'" "$C" && ok "tunnel interface from mg1300.switch.interface" || fail "tunnel interface from mg1300.switch.interface"
 
+# sockets bound to an uplink device leave on that device (#111): one rule per uplink that is up
+: > "$T/rules"
+iface wan true wan 192.0.2.1; iface trm_wwan true phy0-sta0 10.0.0.1; iface tether_usb false usb0 ""
+sh "$BIN" sync >/dev/null
+eq "$(sort "$T/rules" | tr '\n' ' ')" "4 900 phy0-sta0 4 900 wan 6 900 phy0-sta0 6 900 wan " "rules for the uplinks that are up, IPv4 and IPv6"
+: > "$IPLOG"; sh "$BIN" sync >/dev/null
+grep -q "rule" "$IPLOG" && fail "second sync: no rule changes" || ok "second sync: no rule changes"
+iface wan false wan ""; sh "$BIN" sync >/dev/null
+eq "$(sort "$T/rules" | tr '\n' ' ')" "4 900 phy0-sta0 6 900 phy0-sta0 " "uplink down: its rules removed"
+echo "4 900 phy9-old" >> "$T/rules"; sh "$BIN" sync >/dev/null
+grep -q phy9-old "$T/rules" && fail "stale device rule removed" || ok "stale device rule removed"
+sh "$BIN" off >/dev/null
+eq "$(wc -l < "$T/rules" | tr -d ' ')" 0 "failover off: all rules removed"
+grep -q "priority \"\$BOUND_PRIO\" oif" "$BIN" && grep -q 'BOUND_PRIO=${MG1300_BOUND_PRIO:-900}' "$BIN" && ok "rules in front of mwan3 (priority 900 < 1001)" || fail "rule priority"
 exit $FAIL

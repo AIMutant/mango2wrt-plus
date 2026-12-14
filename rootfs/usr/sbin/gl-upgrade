@@ -266,7 +266,7 @@ parse_json_field() {
 	local json="$1"
 	local field="$2"
 	if command -v jsonfilter >/dev/null 2>&1; then
-		jsonfilter -s "$json" -e "@.$field" 2>/dev/null || true
+		printf '%s' "$json" | jsonfilter -e "@.$field" 2>/dev/null || true
 	elif command -v jq >/dev/null 2>&1; then
 		echo "$json" | jq -r ".$field // empty" 2>/dev/null || true
 	else
@@ -292,7 +292,7 @@ parse_asset_url() {
 	local asset_name="$2"
 	local url=""
 	if command -v jsonfilter >/dev/null 2>&1; then
-		url=$(jsonfilter -s "$json" -e "@.assets[@.name='$asset_name'].browser_download_url" 2>/dev/null || true)
+		url=$(printf '%s' "$json" | jsonfilter -e "@.assets[@.name='$asset_name'].browser_download_url" 2>/dev/null || true)
 	elif command -v jq >/dev/null 2>&1; then
 		url=$(echo "$json" | jq -r --arg name "$asset_name" '(.assets[]? | select(.name == $name) | .browser_download_url) // empty' 2>/dev/null || true)
 	fi
@@ -364,7 +364,8 @@ fetch_release_json() {
 	case $api_endpoint in
 		*"/releases?per_page="*)
 			local first=""
-			command -v jsonfilter >/dev/null 2>&1 && first=$(jsonfilter -s "$json" -e '@[0]' 2>/dev/null)
+			# through stdin: as an argument, a list over 128 KB fails with "Argument list too long" (#109)
+			command -v jsonfilter >/dev/null 2>&1 && first=$(printf '%s' "$json" | jsonfilter -e '@[0]' 2>/dev/null)
 			[ -n "$first" ] || { error "No release found in the list."; exit 1; }
 			json=$first ;;
 	esac

@@ -269,8 +269,88 @@ eq "$(J1 "$out" "d['peers'][0]['endpoint']")" "[2001:db8::1]:51820" "preview: IP
 eq "$(sh "$BIN" status | J "d['endpoints'][0]")" "[2001:db8::1]:51820" "status: IPv6 endpoint in brackets"
 unset MG1300_KILLSWITCH MG1300_IFUP MG1300_STATE_DIR
 
+# ---- internal domains (#116) -----------------------------------------------
+reset_db
+printf 'dhcp.@dnsmasq[0]=dnsmasq\ndhcp.@dnsmasq[0].rebind_protection=1\ndhcp.@dnsmasq[0].server=/old.example/192.0.2.9\n' >> "$UCI_DB"
+printf '#!/bin/sh\necho "dnsmasq $1" >> "$UCI_LOG"\n' > "$T/dnsmasq"; chmod +x "$T/dnsmasq"; export MG1300_DNSMASQ_INITD=$T/dnsmasq
+CD="[Interface]
+PrivateKey=$K1
+Address=10.66.0.2/32
+DNS = 10.66.0.1, Corp.Example, home.arpa, -bad-
+[Peer]
+PublicKey=$K2
+Endpoint=192.0.2.1:51820
+AllowedIPs=0.0.0.0/0"
+out=$(printf '%s' "$CD" | sh "$BIN" check)
+eq "$(echo "$out" | J "d['dns'], d['domains']")" "['10.66.0.1'] ['corp.example', 'home.arpa']" "check: domains in the DNS line are internal domains, lower case"
+echo "$out" | grep -q "ignored: DNS -bad-" && ok "check: an invalid entry is ignored with a warning" || fail "check: invalid DNS entry warned"
+: > "$UCI_LOG"; printf '%s' "$CD" | sh "$BIN" import >/dev/null
+eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "import: search domains of the interface"
+eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "corp.example home.arpa" "import: private answers allowed for these domains only"
+eq "$(get 'dhcp.@dnsmasq[0].rebind_protection')" 1 "import: rebind protection stays on"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9 /corp.example/10.66.0.1 /home.arpa/10.66.0.1" "import: asked only at the tunnel's DNS; other entries kept"
+grep -q "commit dhcp" "$UCI_LOG" && grep -q "dnsmasq reload" "$UCI_LOG" && ok "import: dnsmasq reloaded" || fail "import: dnsmasq reloaded"
+eq "$(sh "$BIN" status | J "d['domains']")" "['corp.example', 'home.arpa']" "status: internal domains"
+# set by hand: the old ones go, the new ones come
+out=$(sh "$BIN" domains intra.example)
+eq "$(echo "$out" | J "d['domains']")" "['intra.example']" "domains: set by hand"
+eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "intra.example" "domains: old exceptions removed"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9 /intra.example/10.66.0.1" "domains: old server entries removed, others kept"
+out=$(sh "$BIN" domains 'bad;rm'); eq "$(echo "$out" | J "d['ok']")" False "domains: shell characters refused"
+sh "$BIN" domains >/dev/null
+eq "$(get network.wg0.dns_search)" "" "domains: none"
+eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "" "domains: none, no exceptions"
+# a user's own rebind exception is left alone; remove takes back only ours
+uci add_list 'dhcp.@dnsmasq[0].rebind_domain=own.example'
+sh "$BIN" domains corp.example >/dev/null; sh "$BIN" remove >/dev/null
+eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "own.example" "remove: own exception kept, ours removed"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "remove: our server entries removed"
+printf '%s' "$CD" | sh "$BIN" import >/dev/null
+out=$(echo '{"domains":"a.example $(touch /tmp/pwned-mg1300) b.example;reboot"}' | sh "$RPC" call domains)
+[ -e /tmp/pwned-mg1300 ] && fail "rpcd: no command runs from the domain list" || ok "rpcd: no command runs from the domain list"
+eq "$(echo "$out" | J "d['ok']")" False "rpcd: a list with a non-domain entry is refused as a whole"
+eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "rpcd: refused list changes nothing"
+out=$(echo '{"domains":"a.example *"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "d['ok']")" False "rpcd: no globbing (* stays *, refused)"
+out=$(echo '{"domains":"a.example b.example"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "d['domains']")" "['a.example', 'b.example']" "rpcd: domains set"
+unset MG1300_DNSMASQ_INITD
+
+# ---- edit (#118): export with keys as (unchanged), import keeps them -------
+reset_db
+printf '%s' "$CONF" | sh "$BIN" import >/dev/null
+out=$(sh "$BIN" export)
+eq "$(printf '%s' "$out" | J "d['ok']")" True "export: ok"
+TXT=$(printf '%s' "$out" | J "d['config']")
+echo "$TXT" | grep -q "$K1\|$K3" && fail "export: no private or preshared key leaves the router" || ok "export: no private or preshared key leaves the router"
+echo "$TXT" | grep -qx "PrivateKey = (unchanged)" && echo "$TXT" | grep -qx "PresharedKey = (unchanged)" && ok "export: keys shown as (unchanged)" || fail "export: keys as (unchanged) ($TXT)"
+echo "$TXT" | grep -qx "PublicKey = $K2" && echo "$TXT" | grep -qx "Endpoint = vpn.example.net:51820" && echo "$TXT" | grep -qx "AllowedIPs = 0.0.0.0/0, ::/0" && ok "export: peer as written" || fail "export: peer ($TXT)"
+echo "$TXT" | grep -qx "DNS = 10.66.0.1, vpn.example" && ok "export: DNS with the internal domain" || fail "export: DNS line ($TXT)"
+cp "$UCI_DB" "$T/before.edit"
+printf '%s\n' "$TXT" | sh "$BIN" import >/dev/null
+for k in network.wg0.private_key network.wg0_peer1.preshared_key network.wg0.addresses network.wg0.mtu network.wg0_peer1.allowed_ips network.wg0_peer1.persistent_keepalive; do
+	eq "$(get $k)" "$(UCI_DB=$T/before.edit uci -q get $k)" "unchanged re-import keeps $k"
+done
+# edit: another port, keys stay
+printf '%s\n' "$TXT" | sed 's/:51820/:443/' | sh "$BIN" import >/dev/null
+eq "$(get network.wg0_peer1.endpoint_port)" 443 "edit: port changed"
+eq "$(get network.wg0.private_key)" "$K1" "edit: private key kept"
+eq "$(get network.wg0_peer1.preshared_key)" "$K3" "edit: preshared key kept"
+# a new key replaces the stored one
+printf '%s\n' "$TXT" | sed "s|PrivateKey = (unchanged)|PrivateKey = $K2|" | sh "$BIN" import >/dev/null
+eq "$(get network.wg0.private_key)" "$K2" "edit: a new private key replaces the old one"
+# (unchanged) for a peer that has no stored preshared key: refused
+out=$(printf '%s\n' "$TXT" | sed "s|PublicKey = $K2|PublicKey = $K1|" | sh "$BIN" check)
+eq "$(printf '%s' "$out" | J "d['ok']")" False "edit: (unchanged) preshared key of an unknown peer refused"
+# no VPN set up: (unchanged) private key refused
+reset_db
+out=$(printf '%s\n' "$TXT" | sh "$BIN" check); eq "$(printf '%s' "$out" | J "d['ok']")" False "no VPN: (unchanged) private key refused"
+out=$(sh "$BIN" export); eq "$(printf '%s' "$out" | J "d['ok']")" False "no VPN: nothing to export"
+# quotes and backslashes stay valid JSON
+printf '%s' "$CONF" | sh "$BIN" import >/dev/null
+uci set network.wg0_peer1.endpoint_host='a"b\c.example'
+sh "$BIN" export | python3 -c "import json,sys; json.load(sys.stdin)" && ok "export: valid JSON with quotes and backslashes" || fail "export: valid JSON"
+
 # rpcd wrapper: key via stdin, list
-eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'import', 'remove', 'status']" "rpcd: methods"
+eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'domains', 'export', 'import', 'remove', 'status']" "rpcd: methods"
 reset_db
 req=$(python3 -c "import json,sys; print(json.dumps({'config': sys.argv[1]}))" "$CONF")
 out=$(printf '%s\n' "$req" | sh "$RPC" call import)

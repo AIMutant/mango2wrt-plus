@@ -16,6 +16,9 @@
 # stopped after DURATION_S seconds (0 = until stopped) or when free memory is low.
 # Files go to a USB stick below /mnt or to /tmp/sniffer (RAM, limited to 40 MB).
 
+# numbers in JSON need a decimal point, whatever the locale of the shell that runs this
+export LC_ALL=C
+
 STATE=${MG1300_SNIFFER_STATE:-/tmp/mg1300-sniffer-state}
 TMPDIR_CAP=${MG1300_SNIFFER_TMP:-/tmp/sniffer}
 MNT=${MG1300_SNIFFER_MNT:-/mnt}

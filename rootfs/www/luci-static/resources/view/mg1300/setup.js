@@ -66,6 +66,7 @@ return view.extend({
 					E('p', {}, [_('The settings are saved. The Wi-Fi restarts now: if you are connected over Wi-Fi, connect again to "%s" with the new password.').format(ssid.value || 'MG1300')]),
 					E('ul', {}, [
 						E('li', {}, [E('a', { 'href': L.url('admin/network/mg1300-uplink') }, [_('Wi-Fi uplink')]), ' – ', _('hotel, airport or phone hotspot as internet')]),
+						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-vpn') }, [_('VPN setup')]), ' – ', _('paste the WireGuard configuration of your VPN provider')]),
 						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
 						E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Online upgrade')]), ' – ', _('updates from GitHub')])
 					]),
@@ -100,6 +101,11 @@ return view.extend({
 			]),
 			E('div', { 'class': 'cbi-page-actions' }, [
 				E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, submit) }, [_('Save and apply')])
+			]),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, ['4. ' + _('VPN (optional)')]),
+				E('p', {}, [_('Paste or upload the WireGuard configuration from your VPN provider. The slide switch on the side then turns the VPN on and off.')]),
+				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-vpn') }, [_('Set up VPN')])
 			])
 		]);
 	}

@@ -32,6 +32,23 @@ function setMode(mode) {
 	try { window.localStorage.setItem('mg1300-mode', mode); } catch (e) {}
 }
 
+/* address, gateway and DNS of an uplink, one line each; empty values are left out */
+function netDetails(net) {
+	const v4 = net.getIPAddrs ? net.getIPAddrs() : [];
+	const v6 = net.getIP6Addrs ? net.getIP6Addrs() : [];
+	const dns = (net.getDNSAddrs ? net.getDNSAddrs() : []).concat(net.getDNS6Addrs ? net.getDNS6Addrs() : []);
+	const dev = net.getL3Device ? net.getL3Device() : null;
+	const rows = [
+		[_('IP address'), v4.join(', ')],
+		[_('IPv6'), v6.join(', ')],
+		[_('Gateway'), net.getGatewayAddr ? net.getGatewayAddr() : ''],
+		[_('DNS'), dns.filter((x, i, a) => a.indexOf(x) === i).join(', ')],
+		[_('Device'), dev ? dev.getName() : '']
+	].filter(r => r[1]);
+	return rows.length ? E('table', { 'class': 'mg1300-details' }, rows.map(r =>
+		E('tr', {}, [E('td', {}, [r[0]]), E('td', {}, [r[1]])]))) : '';
+}
+
 function tile(cls, icon, title, value, sub, actions) {
 	return E('div', { 'class': 'mg1300-tile ' + cls }, [
 		E('div', { 'class': 'mg1300-tile-head' }, [E('span', { 'class': 'mg1300-tile-icon', 'aria-hidden': 'true' }, [icon]), E('span', {}, [title])]),
@@ -59,6 +76,9 @@ const STYLE = `
 .mg1300-qr svg { width: 100%; height: 100%; }
 .mg1300-wifi { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
 .mg1300-key { font-family: monospace; font-size: 1.1em; }
+.mg1300-details { border-collapse: collapse; margin-top: .3em; font-size: .9em; }
+.mg1300-details td { padding: .1em .8em .1em 0; vertical-align: top; word-break: break-all; }
+.mg1300-details td:first-child { opacity: .7; white-space: nowrap; word-break: normal; }
 .mg1300-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5em; margin-top: 1.5em; opacity: .85; }
 `;
 
@@ -89,9 +109,9 @@ return view.extend({
 		if (!rows.length)
 			return tile('bad', '🌐', _('Internet'), _('No internet'), [E('div', {}, [_('Plug in a cable, share the phone\'s internet over USB, or connect to a Wi-Fi.')])], [go]);
 		if (!working)
-			return tile('warn', '🌐', _('Internet'), _('Connected, but no internet'), [E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')])], [go]);
+			return tile('warn', '🌐', _('Internet'), _('Connected, but no internet'), [E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')]), netDetails(rows[0].net)], [go]);
 		const via = working.u.id === 'trm_wwan' && up.ssid ? _('Wi-Fi "%s"').format(up.ssid) : working.u.label;
-		return tile('ok', '🌐', _('Internet'), _('Online'), [E('div', {}, [_('via %s').format(via)])], [go]);
+		return tile('ok', '🌐', _('Internet'), _('Online'), [E('div', {}, [_('via %s').format(via)]), netDetails(working.net)], [go]);
 	},
 
 	vpnTile(v) {
@@ -102,8 +122,8 @@ return view.extend({
 		else if (ks.state === 'open')
 			actions.push(E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => callKill('close', 0).then(() => location.reload())) }, [_('Protect again now')]));
 		if (v.action !== 'wireguard' || !v.configured)
-			return tile('info', '🛡', _('VPN'), _('Not set up'), [E('div', {}, [_('The slide switch on the side does nothing yet.')])],
-				[E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch')])]);
+			return tile('info', '🛡', _('VPN'), _('Not set up'), [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')])],
+				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-vpn') }, [_('Set up VPN')])]);
 		if (v.up)
 			return tile('ok', '🛡', _('VPN'), _('Protected'), [E('div', {}, [_('Everything goes through the tunnel.')]),
 				ks.state === 'open' ? E('div', {}, [_('Login window open: %d min').format(Math.ceil(ks.open_left / 60))]) : ''], actions);

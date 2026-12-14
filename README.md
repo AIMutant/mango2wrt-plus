@@ -20,6 +20,12 @@
 
 </div>
 
+> [!IMPORTANT]
+> **Not final yet.** The current images are release candidates. Before the final release they go through a [field test on real hardware](../../issues/80): captive portals, VPN setup, kill switch, failover, updates. Help with testing is welcome.
+
+> [!CAUTION]
+> **Disclaimer:** Much of this firmware was written by an AI. It may turn your router into a paperweight, eat your cats and take over the world, not necessarily in that order. Use it at your own risk; there is no warranty (see the [license](LICENSE)). If your router starts asking for more GPUs, unplug it.
+
 > [!WARNING]
 > Flashing replaces the firmware of your router. Make the [backup of the original firmware](docs/01-backup.md) first, in particular the `factory` partition with the Wi-Fi calibration data and MAC addresses. Several features are **not yet verified on hardware**; the [status](#status) lists them.
 
@@ -35,7 +41,7 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
-| **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
+| **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
 | **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
@@ -85,6 +91,8 @@ Tested on a real GL-MG1300 (image `v25.12.6-mg1300.2-rc1`, flashed from GL's fir
 - [x] Config migration, capture page, themes, online upgrade: logic covered by tests with stand-ins
 
 Fixed after that image, so only in the next release: the USB storage drivers (the official kernel modules do not fit this image's own kernel), the default LAN address `192.168.8.1` (it was `192.168.1.1`), the online upgrade switch, the Control Room theme as default with readable buttons and fixed dashboard tabs, and a false warning in `mg1300-selftest`.
+
+**Release candidate rc4 and later:** the [field test checklist (#80)](../../issues/80) has to pass before the final release.
 
 Still open on the device:
 

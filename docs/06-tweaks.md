@@ -26,6 +26,8 @@ The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio
 
 The easy way: **System ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
 
+![VPN setup page with a pasted configuration and the preview](images/vpn-setup-dark.png)
+
 By hand instead:
 
 1. Create the interface: **Network ➔ Interfaces ➔ Add new interface**, name `wg0`, protocol **WireGuard VPN**. Enter your private key, the peer's public key, endpoint, and the allowed IPs (`0.0.0.0/0` and `::/0` for all traffic, with **Route Allowed IPs** on). Put it in the `wan` firewall zone, or in a zone of its own with masquerading.
@@ -84,7 +86,17 @@ The Control Room theme (see [below](#control-room-theme)) is the default on a fr
 
 After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
 
-With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
+With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN setup, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
+
+| Start page | On a phone (dark) |
+|---|---|
+| ![Start page](images/start-page-light.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
+
+| Easy view | Advanced view |
+|---|---|
+| ![Easy view menu](images/menu-easy.png) | ![Advanced view menu](images/menu-advanced.png) |
+
+The pictures are mock-ups rendered with the theme and the page styles of the image and made-up data, not screenshots taken on the router.
 
 ## Control room theme
 

@@ -47,9 +47,23 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
-| **LuCI themes** | the *Control Room* theme by default (dark, light, mono), Footstrap and Bootstrap too ([docs](docs/06-tweaks.md)) |
+| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs](docs/06-tweaks.md#control-room-theme)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
 | **Tested build** | shell tests on every pull request, reproducible build in CI |
+
+## A look at it
+
+The start page after the login, the short menu of the easy view and the full LuCI menu of the advanced view, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/06-tweaks.md#start-page-and-easy-view).
+
+| Start page | On a phone (dark) |
+|---|---|
+| ![Start page with tiles for internet, VPN, Wi-Fi with QR code, devices and router](docs/images/start-page-light.png) | ![Start page on a phone, dark](docs/images/start-page-phone-dark.png) |
+
+| Easy view: the main pages | Advanced view: the full LuCI menu |
+|---|---|
+| ![Easy view menu](docs/images/menu-easy.png) | ![Advanced view menu](docs/images/menu-advanced.png) |
+
+<sub>Mock-ups rendered with the image's theme and page styles and made-up data, not taken on a router.</sub>
 
 ## Quick start
 

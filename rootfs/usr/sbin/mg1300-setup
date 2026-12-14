@@ -37,14 +37,14 @@ password_set() {
 }
 
 cmd_state() {
-	local pw=0 on=0 key=1 n=0 s r ssid="" ssid5="" country
+	local pw=0 on=0 key=1 n=0 s r ssid="" ssid5="" country wpa3=0
 	password_set && pw=1
 	while read -r s r; do
 		[ -n "$s" ] || continue
 		n=$((n + 1))
 		if [ "$(get "wireless.$s.disabled")" != 1 ] && [ "$(get "wireless.$r.disabled")" != 1 ]; then
 			on=1
-			case $(get "wireless.$s.encryption") in ''|none|owe) key=0 ;; esac
+			case $(get "wireless.$s.encryption") in ''|none|owe) key=0 ;; sae*) wpa3=1 ;; esac
 			[ -n "$(get "wireless.$s.key")" ] || key=0
 		fi
 		case $(get "wireless.$r.band") in
@@ -56,8 +56,8 @@ cmd_state() {
 $(aps)
 APS
 	[ "$on" = 1 ] || key=0
-	printf '{"password_set":%s,"wifi_on":%s,"wifi_key":%s,"complete":%s,"aps":%s,"ssid":%s,"ssid5":%s,"country":%s,"zonename":%s}\n' \
-		"$(tf $pw)" "$(tf $on)" "$(tf $key)" "$( [ $pw$on$key = 111 ] && echo true || echo false)" "$n" \
+	printf '{"password_set":%s,"wifi_on":%s,"wifi_key":%s,"wpa3":%s,"complete":%s,"aps":%s,"ssid":%s,"ssid5":%s,"country":%s,"zonename":%s}\n' \
+		"$(tf $pw)" "$(tf $on)" "$(tf $key)" "$(tf $wpa3)" "$( [ $pw$on$key = 111 ] && echo true || echo false)" "$n" \
 		"$(js "$ssid")" "$(js "$ssid5")" "$(js "$country")" "$(js "$(get 'system.@system[0].zonename')")"
 }
 
@@ -110,6 +110,9 @@ cmd_apply() {
 		if [ -n "$key" ]; then
 			uci set "wireless.$s.encryption=$enc"
 			uci set "wireless.$s.key=$key"
+		elif [ -n "$(get "wireless.$s.key")" ]; then
+			# the WPA3 choice also applies when the password stays (#100)
+			uci set "wireless.$s.encryption=$enc"
 		fi
 		uci set "wireless.$s.disabled=0"
 		uci set "wireless.$r.disabled=0"

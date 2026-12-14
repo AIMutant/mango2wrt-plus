@@ -88,7 +88,12 @@ eq "$(sh "$BIN" state | J "d['complete']")" True "afterwards: complete"
 apply "" "" "Travel" "Travel-5G" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 1 >/dev/null
 eq "$(get wireless.default_radio_5g.ssid)" Travel-5G "separate 5 GHz name"
 eq "$(get wireless.default_radio_5g.key)" "wifi-pass-1" "empty Wi-Fi password keeps the old one"
-eq "$(get wireless.default_radio_5g.encryption)" psk2 "encryption only changes with a new password"
+eq "$(get wireless.default_radio_5g.encryption)" sae-mixed "WPA3 also applies when the password stays (#100)"
+eq "$(sh "$BIN" state | J "d['wpa3']")" True "state reports WPA3, so the page starts with it ticked"
+apply "" "" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 0 >/dev/null
+eq "$(get wireless.default_radio_2g.encryption)" psk2 "WPA3 off again without a new password"
+eq "$(get wireless.default_radio_2g.key)" "wifi-pass-1" "the password stays"
+eq "$(sh "$BIN" state | J "d['wpa3']")" False "state: WPA3 off"
 apply "" "new-wifi-pass" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 1 >/dev/null
 eq "$(get wireless.default_radio_2g.encryption)" sae-mixed "WPA2/WPA3 mixed"
 

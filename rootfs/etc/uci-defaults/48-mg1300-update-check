@@ -1,0 +1,8 @@
+#!/bin/sh
+# Update check for the LuCI footer (#88): a cron entry every 6 hours. The check itself does
+# nothing while the online upgrade is switched off (the default).
+CRON=${MG1300_CRONTAB:-/etc/crontabs/root}
+grep -qF /usr/libexec/mg1300-update-check "$CRON" 2>/dev/null && exit 0
+mkdir -p "${CRON%/*}"
+echo '23 */6 * * * /usr/libexec/mg1300-update-check' >> "$CRON"
+exit 0

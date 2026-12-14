@@ -109,6 +109,8 @@ The default theme of the image (a router that keeps an older configuration keeps
 | ControlRoomLight | light, for sunlight |
 | ControlRoomMono | grey only; state is shown by words, line weight and dashes |
 
+The footer shows the running image version, for example `MG1300 v25.12.6-mg1300.2-rc5`, next to the LuCI and OpenWrt versions. It links to the release page of that version; a test build without a release tag links to the repository. It turns green with a link to the upgrade page while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer), [#88](../../../issues/88)).
+
 It builds on Bootstrap (which stays installed) and only changes colours, type and shapes: square corners, monospace type, uppercase labels, status colours green / amber / red. Own pages can use a status plate: `<span class="cr-plate" data-tone="ok|warn|alert">ONLINE<small>wan</small></span>`. Design rules: [#29](../../../issues/29). The screenshots are a static mock-up rendered with the theme's CSS, not taken on the router.
 
 | Dark | Light | Mono |

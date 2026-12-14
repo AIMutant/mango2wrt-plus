@@ -90,4 +90,8 @@ grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_v
 grep -q 'header .nav .dropdown-menu {' "$CSS" && grep -A2 'header .nav .dropdown-menu {' "$CSS" | grep -q 'var(--cr-panel)' && ok "menu dropdowns on the panel colour" || fail "menu dropdowns on the panel colour"
 grep -q 'header .nav .dropdown-menu li a { color: var(--cr-text)' "$CSS" && ok "dropdown entries in the text colour" || fail "dropdown entries in the text colour"
 grep -q 'header a.menu:after { border-top-color: currentColor' "$CSS" && ok "menu arrows visible in the light mode" || fail "menu arrows visible"
+# mono: start page tiles without colour (#97)
+grep -q ':root\[data-cr="mono"\] .mg1300-tile { border-left-color: var(--cr-text)' "$CSS" && ok "mono: tiles without colour" || fail "mono: tiles without colour"
+grep -q ':root\[data-cr="mono"\] .mg1300-tile.warn { border-left-style: dashed' "$CSS" && ok "mono: warning shown by a dashed edge" || fail "mono: warning dashed"
+grep -q ':root\[data-cr="mono"\] .mg1300-tile-icon { filter: grayscale(1)' "$CSS" && ok "mono: grey icons" || fail "mono: grey icons"
 exit $FAIL

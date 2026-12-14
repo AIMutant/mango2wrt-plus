@@ -249,6 +249,13 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 .cr-plate[data-tone="alert"] { background: var(--cr-alert); border-color: var(--cr-alert); color: var(--cr-bg); }
 :root[data-cr="mono"] .cr-plate[data-tone="alert"] { border-width: 3px; }
 :root[data-cr="mono"] .cr-plate[data-tone="warn"]  { border-style: dashed; }
+/* start page tiles (#97): no colour in mono; the state shows in the edge: solid = ok,
+   dashed = warning, thick = problem, dotted = information; the icons in grey */
+:root[data-cr="mono"] .mg1300-tile { border-left-color: var(--cr-text) !important; }
+:root[data-cr="mono"] .mg1300-tile.warn { border-left-style: dashed !important; }
+:root[data-cr="mono"] .mg1300-tile.bad { border-left-width: .8em !important; }
+:root[data-cr="mono"] .mg1300-tile.info { border-left-style: dotted !important; }
+:root[data-cr="mono"] .mg1300-tile-icon { filter: grayscale(1); }
 
 /* sub-line under section titles: <h3>Wireless <span class="cr-sub">wlan0 · 5 GHz</span></h3> */
 .cr-sub { display: block; font-size: 10px; color: var(--cr-dim); text-transform: none; letter-spacing: .02em; font-weight: 400; }

@@ -104,10 +104,28 @@ return view.extend({
 		nets.forEach(n => { byName[n.getName()] = n; });
 		const rows = UPLINKS.map((u, i) => ({ u: u, net: byName[u.id], state: String(states[i] || '').trim() }))
 			.filter(r => r.net && r.net.isUp());
-		const working = rows.find(r => r.state !== 'offline' && r.state !== 'disconnecting');
+		/* Travelmate's own check of the Wi-Fi uplink: "net cp '<domain>'" = login page (captive
+		   portal), "net nok" = no internet (#85); mwan3 may still call it online for a moment */
+		const trm = String(up.status || '');
+		const portal = /net cp/.test(trm), nok = /net nok/.test(trm);
+		const working = rows.find(r => r.state !== 'offline' && r.state !== 'disconnecting' &&
+			!(r.u.id === 'trm_wwan' && (portal || nok)));
 		const go = E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/network/mg1300-uplink') }, [_('Connect to a Wi-Fi')]);
 		if (!rows.length)
 			return tile('bad', '🌐', _('Internet'), _('No internet'), [E('div', {}, [_('Plug in a cable, share the phone\'s internet over USB, or connect to a Wi-Fi.')])], [go]);
+		const wifi = rows.find(r => r.u.id === 'trm_wwan');
+		if (!working && portal && wifi) {
+			const m = trm.match(/net cp '([^']*)'/);
+			return tile('warn', '🌐', _('Internet'), _('Login needed'), [
+				E('div', {}, [up.ssid ? _('The Wi-Fi "%s" wants a login (hotel, train, airport).').format(up.ssid) : _('This Wi-Fi wants a login (hotel, train, airport).')]),
+				E('div', {}, [_('Open the login page on your phone or laptop and log in. With the VPN switch on, tap "Hotel login" on the VPN tile first.')]),
+				m && m[1] ? E('div', {}, [_('Login page: %s').format(m[1])]) : '',
+				netDetails(wifi.net)
+			], [
+				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': 'http://neverssl.com/', 'target': '_blank', 'rel': 'noreferrer' }, [_('Open the login page')]),
+				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mg1300-uplink') }, [_('Other Wi-Fi')])
+			]);
+		}
 		if (!working)
 			return tile('warn', '🌐', _('Internet'), _('Connected, but no internet'), [E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')]), netDetails(rows[0].net)], [go]);
 		const via = working.u.id === 'trm_wwan' && up.ssid ? _('Wi-Fi "%s"').format(up.ssid) : working.u.label;

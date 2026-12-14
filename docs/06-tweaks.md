@@ -15,7 +15,7 @@ Travelmate connects the router to a Wi-Fi network as an uplink, remembers severa
 
 1. **Network ➔ Wi-Fi uplink**: **Scan**, tap the network, enter the password, done. The page lists the saved networks in the order Travelmate tries them (move them up and down, switch them off, forget them). Several can be saved: the hotel, home, the phone's hotspot. The page also has *Hidden network…* and the options to switch to a better saved network on its own and to use 5 GHz networks too. **Services ➔ Travelmate** has the same networks with every detail (Enterprise, WEP, VPN per network).
 2. Your devices stay connected to the router's own Wi-Fi.
-3. Captive portals: Travelmate detects the redirect. Open any plain `http://` page from a connected device to reach the login page. With the switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the dashboard card *VPN* first ([details](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
+3. Captive portals: Travelmate detects the redirect, and the start page shows **Login needed** with a button that opens a plain `http://` page; the network then shows its login page. You can also open any plain `http://` page yourself from a connected device. With the switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the dashboard card *VPN* first ([details](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
 4. The slide switch is the master for the tunnel: on = tunnel on. With the switch off, Travelmate's own VPN settings for the same interface apply. Leave Travelmate's VPN option off if the switch alone should decide ([details](08-slide-switch.md)).
 
 Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The two bands are separate radios: the uplink is on 2.4 GHz (more range in hotels), the 5 GHz Wi-Fi stays as it is for your devices. To allow uplinks on 5 GHz too: **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
@@ -105,7 +105,9 @@ It builds on Bootstrap (which stays installed) and only changes colours, type an
 
 ## Encrypted DNS
 
-`https-dns-proxy` is installed. Enable a provider under **Services ➔ HTTPS DNS Proxy**. DoH over port 443 usually passes hotel networks that block other DNS. Behind a captive portal it only works after you have logged in.
+`https-dns-proxy` is installed but **switched off**: the router uses the DNS servers of the network it is connected to. Behind a captive portal (hotel, train, airport) that is the only DNS that works before the login. Encrypted DNS goes over HTTPS, which the portal blocks until then, so with it on nothing resolves, not even the login page ([#85](../../../issues/85)). With the VPN on, DNS goes through the tunnel anyway when the VPN configuration names a DNS server.
+
+To use it at home or on networks without a login page: **System ➔ Startup ➔ https-dns-proxy ➔ Enable** and **Start**, then pick providers under **Services ➔ HTTPS DNS Proxy**. While it runs, it replaces the network's DNS and also catches your devices' own DNS. Stop it before you join a network with a login page. An update switches it off once, on routers where it ran before this change.
 
 ## Ad blocking (optional)
 

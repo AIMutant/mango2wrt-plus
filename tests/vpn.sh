@@ -314,8 +314,43 @@ out=$(echo '{"domains":"a.example *"}' | sh "$RPC" call domains); eq "$(echo "$o
 out=$(echo '{"domains":"a.example b.example"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "d['domains']")" "['a.example', 'b.example']" "rpcd: domains set"
 unset MG1300_DNSMASQ_INITD
 
+# ---- edit (#118): export with keys as (unchanged), import keeps them -------
+reset_db
+printf '%s' "$CONF" | sh "$BIN" import >/dev/null
+out=$(sh "$BIN" export)
+eq "$(printf '%s' "$out" | J "d['ok']")" True "export: ok"
+TXT=$(printf '%s' "$out" | J "d['config']")
+echo "$TXT" | grep -q "$K1\|$K3" && fail "export: no private or preshared key leaves the router" || ok "export: no private or preshared key leaves the router"
+echo "$TXT" | grep -qx "PrivateKey = (unchanged)" && echo "$TXT" | grep -qx "PresharedKey = (unchanged)" && ok "export: keys shown as (unchanged)" || fail "export: keys as (unchanged) ($TXT)"
+echo "$TXT" | grep -qx "PublicKey = $K2" && echo "$TXT" | grep -qx "Endpoint = vpn.example.net:51820" && echo "$TXT" | grep -qx "AllowedIPs = 0.0.0.0/0, ::/0" && ok "export: peer as written" || fail "export: peer ($TXT)"
+echo "$TXT" | grep -qx "DNS = 10.66.0.1, vpn.example" && ok "export: DNS with the internal domain" || fail "export: DNS line ($TXT)"
+cp "$UCI_DB" "$T/before.edit"
+printf '%s\n' "$TXT" | sh "$BIN" import >/dev/null
+for k in network.wg0.private_key network.wg0_peer1.preshared_key network.wg0.addresses network.wg0.mtu network.wg0_peer1.allowed_ips network.wg0_peer1.persistent_keepalive; do
+	eq "$(get $k)" "$(UCI_DB=$T/before.edit uci -q get $k)" "unchanged re-import keeps $k"
+done
+# edit: another port, keys stay
+printf '%s\n' "$TXT" | sed 's/:51820/:443/' | sh "$BIN" import >/dev/null
+eq "$(get network.wg0_peer1.endpoint_port)" 443 "edit: port changed"
+eq "$(get network.wg0.private_key)" "$K1" "edit: private key kept"
+eq "$(get network.wg0_peer1.preshared_key)" "$K3" "edit: preshared key kept"
+# a new key replaces the stored one
+printf '%s\n' "$TXT" | sed "s|PrivateKey = (unchanged)|PrivateKey = $K2|" | sh "$BIN" import >/dev/null
+eq "$(get network.wg0.private_key)" "$K2" "edit: a new private key replaces the old one"
+# (unchanged) for a peer that has no stored preshared key: refused
+out=$(printf '%s\n' "$TXT" | sed "s|PublicKey = $K2|PublicKey = $K1|" | sh "$BIN" check)
+eq "$(printf '%s' "$out" | J "d['ok']")" False "edit: (unchanged) preshared key of an unknown peer refused"
+# no VPN set up: (unchanged) private key refused
+reset_db
+out=$(printf '%s\n' "$TXT" | sh "$BIN" check); eq "$(printf '%s' "$out" | J "d['ok']")" False "no VPN: (unchanged) private key refused"
+out=$(sh "$BIN" export); eq "$(printf '%s' "$out" | J "d['ok']")" False "no VPN: nothing to export"
+# quotes and backslashes stay valid JSON
+printf '%s' "$CONF" | sh "$BIN" import >/dev/null
+uci set network.wg0_peer1.endpoint_host='a"b\c.example'
+sh "$BIN" export | python3 -c "import json,sys; json.load(sys.stdin)" && ok "export: valid JSON with quotes and backslashes" || fail "export: valid JSON"
+
 # rpcd wrapper: key via stdin, list
-eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'domains', 'import', 'remove', 'status']" "rpcd: methods"
+eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'domains', 'export', 'import', 'remove', 'status']" "rpcd: methods"
 reset_db
 req=$(python3 -c "import json,sys; print(json.dumps({'config': sys.argv[1]}))" "$CONF")
 out=$(printf '%s\n' "$req" | sh "$RPC" call import)

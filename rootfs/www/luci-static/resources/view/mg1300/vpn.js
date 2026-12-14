@@ -13,6 +13,7 @@ const callStatus = rpc.declare({ object: 'mg1300-vpn', method: 'status', expect:
 const callCheck = rpc.declare({ object: 'mg1300-vpn', method: 'check', params: ['config'], expect: { '': {} } });
 const callImport = rpc.declare({ object: 'mg1300-vpn', method: 'import', params: ['config'], expect: { '': {} } });
 const callRemove = rpc.declare({ object: 'mg1300-vpn', method: 'remove', expect: { '': {} } });
+const callExport = rpc.declare({ object: 'mg1300-vpn', method: 'export', expect: { '': {} } });
 const callDomains = rpc.declare({ object: 'mg1300-vpn', method: 'domains', params: ['domains'], expect: { '': {} } });
 const callVpn = rpc.declare({ object: 'mg1300', method: 'vpn', expect: { '': {} } });
 
@@ -124,7 +125,7 @@ return view.extend({
 		const save = () => {
 			if (!text.value.trim())
 				return ui.addNotification(null, E('p', {}, [_('Paste a configuration first.')]), 'error');
-			if (st.configured && !confirm(_('Replace the VPN that is set up now?')))
+			if (st.configured && !confirm(editing ? _('Save the changes to the VPN?') : _('Replace the VPN that is set up now?')))
 				return;
 			return callImport(text.value).then(res => {
 				if (!res.ok)
@@ -141,6 +142,20 @@ return view.extend({
 			});
 		};
 
+		/* edit (#118): the configuration as it is, keys as "(unchanged)": they stay on the router */
+		let editing = false;
+		const title = E('h3', {}, [st.configured ? _('Replace with a new configuration') : _('WireGuard configuration')]);
+		const edit = () => callExport().then(res => {
+			if (!res.ok)
+				return ui.addNotification(null, E('p', {}, [_('Could not read the VPN: %s').format(res.error || '?')]), 'error');
+			editing = true;
+			text.value = res.config || '';
+			title.textContent = _('Edit the configuration');
+			text.focus();
+			text.scrollIntoView({ block: 'center' });
+			return check();
+		});
+
 		const remove = () => {
 			if (!confirm(_('Delete the VPN? The slide switch then does nothing until you set up a new one.')))
 				return;
@@ -156,19 +171,20 @@ return view.extend({
 				E('h3', {}, [_('Now')]),
 				this.statusBox(st, v),
 				st.configured ? E('div', { 'class': 'right' }, [
+					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, edit) }, [_('Edit')]), ' ',
 					E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, remove) }, [_('Delete VPN')])
 				]) : ''
 			]),
 			st.configured ? this.domainsBox(st) : '',
 			E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, [st.configured ? _('Replace with a new configuration') : _('WireGuard configuration')]),
+				title,
 				E('p', {}, [
 					E('button', { 'class': 'btn cbi-button', 'click': ev => { ev.preventDefault(); file.click(); } }, [_('Choose .conf file…')]),
 					file, ' ', _('or paste the text:')
 				]),
 				text,
 				E('p', { 'class': 'cbi-value-description' }, [
-					_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run.')
+					_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run. When you edit, the keys show as (unchanged) and stay as they are; put a new key in their place to replace one.')
 				]),
 				out,
 				E('div', { 'class': 'cbi-page-actions' }, [

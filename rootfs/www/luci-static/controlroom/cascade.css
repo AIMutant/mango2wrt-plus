@@ -231,6 +231,15 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 .alert-message.success, .alert-message.notice { border-left-color: var(--cr-nominal) !important; }
 .alert-message.warning { border-left-color: var(--cr-warn) !important; }
 .alert-message.error, .alert-message.danger { border-left-color: var(--cr-alert) !important; }
+/* a problem gets a hazard rail instead of a plain one (#107): diagonal stripes, readable in mono
+   too, where colour says nothing */
+.alert-message.error, .alert-message.danger {
+	border-left-width: 1px !important;
+	padding-left: calc(10px + 1.2em) !important;
+	background-image: repeating-linear-gradient(135deg, var(--cr-alert) 0 5px, transparent 5px 10px) !important;
+	background-size: 10px 100% !important;
+	background-repeat: no-repeat !important;
+}
 .label { background: transparent !important; border: 1px solid currentColor; padding: 1px 6px; font-size: 11px; }
 .label.success, .label.notice { color: var(--cr-nominal) !important; }
 .label.warning { color: var(--cr-warn) !important; }
@@ -244,6 +253,7 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 	text-transform: uppercase; letter-spacing: .1em;
 }
 .cr-plate small { color: inherit; opacity: .8; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cr-plate[data-tone="neutral"] { border-style: dotted; }
 .cr-plate[data-tone="ok"]    { border-color: var(--cr-nominal); color: var(--cr-nominal); }
 .cr-plate[data-tone="warn"]  { border-color: var(--cr-warn); color: var(--cr-warn); }
 .cr-plate[data-tone="alert"] { background: var(--cr-alert); border-color: var(--cr-alert); color: var(--cr-bg); }
@@ -256,13 +266,30 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 :root[data-cr="mono"] .mg1300-tile.bad { border-left-width: .8em !important; }
 :root[data-cr="mono"] .mg1300-tile.info { border-left-style: dotted !important; }
 :root[data-cr="mono"] .mg1300-tile-icon { filter: grayscale(1); }
+/* square like every other panel of the theme (#107) */
+.mg1300-tile, .mg1300-qr { border-radius: 0 !important; }
+
+/* level bars, e.g. Wi-Fi signal (#107): <span class="cr-level" data-level="0..4"><i></i>x4</span> */
+.cr-level { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; vertical-align: middle; margin-right: .5em; }
+.cr-level i { display: block; width: 4px; background: var(--cr-line); }
+.cr-level i:nth-child(1) { height: 25%; } .cr-level i:nth-child(2) { height: 50%; }
+.cr-level i:nth-child(3) { height: 75%; } .cr-level i:nth-child(4) { height: 100%; }
+.cr-level[data-level="1"] i:nth-child(-n+1), .cr-level[data-level="2"] i:nth-child(-n+2),
+.cr-level[data-level="3"] i:nth-child(-n+3), .cr-level[data-level="4"] i:nth-child(-n+4) { background: var(--cr-text); }
+
+/* countdown with a draining bar, e.g. the hotel login window (#107) */
+.cr-countdown { font-variant-numeric: tabular-nums; }
+.cr-countdown-bar { height: 4px; background: var(--cr-line); margin-top: .3em; }
+.cr-countdown-bar > div { height: 100%; background: var(--cr-warn); transition: width 1s linear; }
 
 /* sub-line under section titles: <h3>Wireless <span class="cr-sub">wlan0 · 5 GHz</span></h3> */
 .cr-sub { display: block; font-size: 10px; color: var(--cr-dim); text-transform: none; letter-spacing: .02em; font-weight: 400; }
 
+/* one beat for everything that blinks (#107): 500 ms on, 500 ms off, never faster; nothing
+   blinks when the system asks for less motion */
 @media (prefers-reduced-motion: no-preference) {
-	.cr-plate[data-tone="alert"] { animation: cr-pulse 1.6s steps(2, jump-none) infinite; }
-	@keyframes cr-pulse { 50% { opacity: .55; } }
+	.cr-plate[data-tone="alert"], .cr-blink { animation: cr-beat 1s steps(1, end) infinite; }
+	@keyframes cr-beat { 50% { opacity: .45; } }
 }
 
 /* ---- footer --------------------------------------------------------- */

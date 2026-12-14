@@ -49,6 +49,22 @@ function netDetails(net) {
 		E('tr', {}, [E('td', {}, [r[0]]), E('td', {}, [r[1]])]))) : '';
 }
 
+/* the hotel login window as a countdown with a draining bar (#107); ticks every second */
+function countdown(left, total) {
+	const end = Date.now() + left * 1000;
+	const txt = E('span', { 'class': 'cr-countdown' });
+	const fill = E('div');
+	const box = E('div', {}, [E('div', {}, [_('Login window open: '), txt]), E('div', { 'class': 'cr-countdown-bar' }, [fill])]);
+	const tick = () => {
+		const s = Math.max(0, Math.round((end - Date.now()) / 1000));
+		txt.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+		fill.style.width = Math.min(100, s / total * 100) + '%';
+		if (s > 0 && box.isConnected !== false) window.setTimeout(tick, 1000);
+	};
+	tick();
+	return box;
+}
+
 function tile(cls, icon, title, value, sub, actions) {
 	return E('div', { 'class': 'mg1300-tile ' + cls }, [
 		E('div', { 'class': 'mg1300-tile-head' }, [E('span', { 'class': 'mg1300-tile-icon', 'aria-hidden': 'true' }, [icon]), E('span', {}, [title])]),
@@ -144,11 +160,11 @@ return view.extend({
 				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-vpn') }, [_('Set up VPN')])]);
 		if (v.up)
 			return tile('ok', '🛡', _('VPN'), _('Protected'), [E('div', {}, [_('Everything goes through the tunnel.')]),
-				ks.state === 'open' ? E('div', {}, [_('Login window open: %d min').format(Math.ceil(ks.open_left / 60))]) : ''], actions);
+				ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : ''], actions);
 		if (v.position === 'on')
-			return tile('warn', '🛡', _('VPN'), _('Starting…'), [E('div', {}, [
+			return tile('warn', '🛡', _('VPN'), E('span', { 'class': 'cr-blink' }, [_('Starting…')]), [E('div', {}, [
 				ks.state === 'blocking' ? _('Your devices wait for the tunnel and have no internet until then.') : _('Waiting for the internet.')
-			]), ks.state === 'open' ? E('div', {}, [_('Login window open: %d min').format(Math.ceil(ks.open_left / 60))]) : ''], actions);
+			]), ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : ''], actions);
 		return tile('info', '🛡', _('VPN'), _('Off'), [E('div', {}, [_('Push the slide switch on the side of the router to turn it on.')])], actions);
 	},
 

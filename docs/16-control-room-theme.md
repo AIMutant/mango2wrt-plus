@@ -2,7 +2,7 @@
 
 The default web interface theme of this image: a calm "control room" look on top of LuCI's Bootstrap theme. It changes colours, type and shapes only; every LuCI page works as before. Design rules: [#29](../../../issues/29).
 
-> The pictures on this page are mock-ups: rendered with the image's theme CSS (on top of LuCI's Bootstrap CSS), the pages' own styles and made-up data, not screenshots taken on a router.
+> The pictures on this page are mock-ups: rendered with the image's theme CSS (on top of LuCI's Bootstrap CSS), the pages' own styles and made-up data, not screenshots taken on a router. They show the dark mode; only the table of variants below shows the light one.
 
 ## Variants
 
@@ -35,11 +35,7 @@ The theme starts in the **easy view**: the menu shows only the pages that matter
 
 | Easy view: start page | Advanced view: full LuCI menu |
 |---|---|
-| ![Start page in the easy view](images/start-page-light.png) | ![Advanced view with the Network menu open](images/advanced-view.png) |
-
-The advanced view in dark mode:
-
-![Advanced view, dark](images/theme-advanced-dark.png)
+| ![Start page in the easy view](images/start-page-dark.png) | ![Advanced view with the Network menu open](images/advanced-view.png) |
 
 ## The pages, one by one
 
@@ -53,11 +49,11 @@ LuCI's login form, in the theme's colours.
 
 The first page after the login. It has big tiles for the internet (which way, or why not), the VPN, your own Wi-Fi with a QR code to join, the devices and the router ([details](06-tweaks.md#start-page-and-easy-view)). On a phone the tiles stack.
 
-| Light | On a phone (dark) |
+| Desktop | On a phone |
 |---|---|
-| ![Start page, light](images/start-page-light.png) | ![Start page on a phone, dark](images/start-page-phone-dark.png) |
+| ![Start page](images/start-page-dark.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
 
-In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. Here behind a hotel login page, with the VPN waiting and an update available. The grey tiles need image rc7 or later ([#97](../../../issues/97)).
+In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. Here behind a hotel login page, with the VPN waiting and an update available. The grey tiles need image rc7 or later ([#97](../../../issues/97)). Mono works in dark and light mode, like the other variants.
 
 ![Start page, mono, behind a login page](images/theme-start-mono.png)
 
@@ -65,7 +61,7 @@ In mono, the edge of a tile shows the state instead of a colour: solid for ok, d
 
 Saved networks in the order they are tried, networks in range, connect with one tap ([details](06-tweaks.md#travelmate-hotel-and-airport-wi-fi)).
 
-![Wi-Fi uplink page, light](images/theme-uplink-light.png)
+![Wi-Fi uplink page](images/theme-uplink-dark.png)
 
 ### VPN setup
 

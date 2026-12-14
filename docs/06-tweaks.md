@@ -90,9 +90,9 @@ After the login the router opens **Start**: big tiles for the internet (which wa
 
 With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN setup, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
 
-| Start page | On a phone (dark) |
+| Start page | On a phone |
 |---|---|
-| ![Start page](images/start-page-light.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
+| ![Start page](images/start-page-dark.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
 
 | Advanced view: the full LuCI menu |
 |---|

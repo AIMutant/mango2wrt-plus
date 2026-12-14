@@ -102,4 +102,10 @@ awk '/prefers-reduced-motion: no-preference/,/^}/' "$CSS" | grep -q 'cr-beat' &&
 grep -q '.mg1300-tile, .mg1300-qr { border-radius: 0' "$CSS" && ok "square tiles" || fail "square tiles"
 grep -q '.cr-level\[data-level="4"\]' "$CSS" && grep -q "'class': 'cr-level'" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/uplink.js" && ok "signal as level bars" || fail "level bars"
 grep -q 'function countdown' "$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js" && grep -q 'cr-countdown-bar' "$CSS" && ok "login window as a countdown" || fail "countdown"
+# hover colours (#113): combo buttons are buttons, hover never changes the text without its ground
+grep -q '.cbi-dropdown.btn, .cbi-dropdown.cbi-button {' "$CSS" && ok "combo buttons (Save & Apply) styled as buttons, not fields" || fail "combo buttons"
+awk '/^.cbi-dropdown.btn.primary, .cbi-dropdown.cbi-button-action/,/}/' "$CSS" | grep -q 'background: var(--cr-primary)' && ok "Save & Apply filled, also on hover" || fail "Save & Apply filled"
+grep -q '.cbi-dropdown\[open\] > ul.dropdown {' "$CSS" && grep -q '.cbi-dropdown\[open\] > ul.dropdown > li { color: var(--cr-text)' "$CSS" && ok "opened combo list readable" || fail "opened combo list"
+grep -q 'outline: 2px solid var(--cr-text) !important; outline-offset: 2px;' "$CSS" && ok "filled buttons show hover with an outline (also in mono)" || fail "hover outline"
+grep -q 'box-shadow: none !important; }' "$CSS" && ok "no blue bootstrap glow" || fail "no blue glow"
 exit $FAIL

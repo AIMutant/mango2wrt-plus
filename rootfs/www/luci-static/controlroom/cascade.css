@@ -206,6 +206,47 @@ select, textarea, .cbi-dropdown {
 input[type="checkbox"], input[type="radio"] { accent-color: var(--cr-primary); }
 input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: var(--cr-primary) !important; }
 
+/* combo buttons (Save & Apply and the like, #113): LuCI draws them as a dropdown with button
+   classes. They are buttons, not fields: outlined, or filled when they apply something. Hover
+   changes the background with the text, never the text alone (white on a light field was
+   unreadable). The opened list is a plain panel with readable entries. */
+.cbi-dropdown.btn, .cbi-dropdown.cbi-button {
+	background: transparent !important; color: var(--cr-text) !important; border: 1px solid var(--cr-line) !important;
+}
+.cbi-dropdown.btn.primary, .cbi-dropdown.cbi-button-action, .cbi-dropdown.cbi-button-apply,
+.cbi-dropdown.cbi-button-reload, .cbi-dropdown.cbi-button-edit,
+.cbi-dropdown.btn.primary:hover, .cbi-dropdown.cbi-button-action:hover, .cbi-dropdown.cbi-button-apply:hover,
+.cbi-dropdown.cbi-button-reload:hover, .cbi-dropdown.cbi-button-edit:hover,
+.cbi-dropdown.cbi-button-apply:focus, .cbi-dropdown.cbi-button-action:focus {
+	background: var(--cr-primary) !important; border-color: var(--cr-primary) !important; color: var(--cr-on-primary) !important;
+}
+.cbi-dropdown.btn > .open, .cbi-dropdown.cbi-button > .open { border-left-color: currentColor !important; }
+.cbi-dropdown[open] > ul.dropdown {
+	background: var(--cr-panel) !important; color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line) !important; box-shadow: 0 4px 10px rgba(0, 0, 0, .2) !important;
+}
+.cbi-dropdown[open] > ul.dropdown > li { color: var(--cr-text) !important; background: transparent !important; border-bottom-color: var(--cr-line) !important; }
+.cbi-dropdown[open] > ul.dropdown > li[selected] { color: var(--cr-primary) !important; font-weight: 700; }
+.cbi-dropdown[open] > ul.dropdown > li:hover, .cbi-dropdown[open] > ul.dropdown > li.focus {
+	background: var(--cr-primary) !important; color: var(--cr-on-primary) !important;
+}
+
+/* filled buttons keep their background on hover, so the text colour always has its ground (#113) */
+.btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover, .cbi-button-reload:hover, .cbi-button-edit:hover,
+.btn.primary:focus, .cbi-button-action:focus, .cbi-button-apply:focus, .cbi-button-reload:focus, .cbi-button-edit:focus {
+	background: var(--cr-primary) !important;
+}
+/* filled buttons show the hover with an outline, as the keyboard focus does: a lighter shade is
+   too little, and in mono there is none */
+.btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover, .cbi-button-reload:hover, .cbi-button-edit:hover,
+.cbi-button-save:hover, .cbi-button-positive:hover, .cbi-button-negative:hover, .cbi-button-remove:hover, .cbi-button-reset:hover,
+.cbi-dropdown.cbi-button-apply:hover, .cbi-dropdown.cbi-button-action:hover {
+	outline: 2px solid var(--cr-text) !important; outline-offset: 2px;
+}
+/* no blue bootstrap glow around buttons and fields on hover or focus: the border shows it */
+.btn:hover, .btn:focus, .cbi-button:hover, .cbi-button:focus, button:hover,
+.cbi-dropdown:focus, .cbi-dropdown[open], input:focus, select:focus, textarea:focus { box-shadow: none !important; }
+
 /* ---- tables --------------------------------------------------------- */
 .table .th { font-size: 11px; color: var(--cr-dim); border-bottom: 1px solid var(--cr-line); }
 .table .tr:nth-child(2n) .td { background: color-mix(in srgb, var(--cr-panel) 92%, var(--cr-text)); }

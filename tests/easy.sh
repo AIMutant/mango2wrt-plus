@@ -82,4 +82,35 @@ S=$R/view/mg1300/setup.js
 grep -q "'DE'" "$S" && fail "setup: no country hard-coded" || ok "setup: no country hard-coded"
 grep -q "method: 'countrylist'" "$S" && grep -q '"countrylist"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "setup: country list from the Wi-Fi driver, allowed by the ACL" || fail "setup: country list"
 grep -q "choose your country" "$S" && ok "setup: asks when nothing is known" || fail "setup: asks for the country"
+# Wi-Fi uplink: why a saved network does not connect, look-alike names (#124; needs Node.js)
+U=$R/view/mg1300/uplink.js
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("function bandName"), b = src.indexOf("\n", a);
+		const c = src.indexOf("function nameKey"), d = src.indexOf("const TONE_COLOR");
+		const _ = s => ({ format: (...v) => { let i = 0; return s.replace(/%[ds]/g, () => v[i++]); } });
+		const f = new Function("_", src.slice(a, b) + src.slice(c, d) + "return { diagnose, lookAlikes };")(_);
+		const st = { min_signal: -82, band5: false };
+		const n = (ssid, band, signal) => ({ ssid, band, signal });
+		const scan = [n("Station", "2.4", -78), n("Station", "2.4", -80), n("Station", "2.4", -94), n("STATION", "2.4", -76),
+			n("Weak", "2.4", -90), n("Good", "2.4", -55), n("Five", "5", -60), n("Lobby", "2.4", -70)];
+		const k = (ssid, band) => ({ ssid, band: band || "2g" });
+		console.log([
+			f.diagnose(k("Station"), scan, st).tone, f.diagnose(k("Weak"), scan, st).tone, f.diagnose(k("Good"), scan, st).tone,
+			f.diagnose(k("Gone"), scan, st).tone, f.diagnose(k("Five"), scan, st).tone, f.diagnose(k("Five", "5g"), scan, st).tone,
+			f.diagnose(k("Five", "5g"), scan, { min_signal: -82, band5: true }).tone, f.diagnose(k("Weak"), scan, { min_signal: -91 }).tone,
+			f.lookAlikes("Station", scan).map(x => x.ssid).join("+"), f.lookAlikes("Lobby", scan).length,
+			f.lookAlikes("Hotel_Lobby", [n("hotel lobby", "2.4", -60)]).length
+		].join("|"));
+		console.log(f.diagnose(k("Station"), scan, st).text);
+	' "$U")
+	want='warn|bad|ok|bad|warn|warn|ok|warn|STATION|0|1'
+	[ "$(echo "$out" | head -n 1)" = "$want" ] && ok "Wi-Fi uplink: in range, at the limit, too weak, other band, 5 GHz off, look-alikes" || fail "Wi-Fi uplink diagnosis (got '$out')"
+	echo "$out" | tail -n 1 | grep -q -- "-78 dBm, the minimum is -82 dBm.*(3 access points)" && ok "Wi-Fi uplink: best signal, minimum and access points named" || fail "Wi-Fi uplink diagnosis text ($out)"
+else
+	echo "skip Wi-Fi uplink diagnosis (no node)"
+fi
+grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
+grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 exit $FAIL

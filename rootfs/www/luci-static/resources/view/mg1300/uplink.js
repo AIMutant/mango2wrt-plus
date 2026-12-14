@@ -18,6 +18,7 @@ const callEnable = rpc.declare({ object: 'mg1300-uplink', method: 'enable', para
 const callConnect = rpc.declare({ object: 'mg1300-uplink', method: 'connect', expect: { '': {} } });
 const callProactive = rpc.declare({ object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
 const callBand5 = rpc.declare({ object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
+const callMinSignal = rpc.declare({ object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
 
 const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
 const ENC_NAME = { 'none': _('open'), 'owe': 'OWE', 'psk': 'WPA', 'psk2': 'WPA2', 'psk-mixed': 'WPA/WPA2', 'sae': 'WPA3', 'sae-mixed': 'WPA2/WPA3' };
@@ -41,6 +42,34 @@ function bars(signal) {
 		s + ' dBm'
 	]);
 }
+
+/* names that differ only in upper and lower case, spaces, dashes or underscores (#124) */
+function nameKey(s) { return String(s || '').toLowerCase().replace(/[\s_-]+/g, ''); }
+function lookAlikes(name, nets) { return nets.filter(n => n.ssid !== name && nameKey(n.ssid) === nameKey(name)); }
+
+/* why a saved network connects or not, from the last scan (#124). Travelmate skips every
+   access point below its minimum signal; one scan a bit weaker and it is skipped that round, so up to 6 dB above the minimum is "at the limit". */
+function diagnose(k, nets, st) {
+	const want = k.band === '5g' ? '5' : '2.4';
+	const same = nets.filter(n => n.ssid === k.ssid);
+	const here = same.filter(n => n.band === want);
+	const min = Number(st.min_signal);
+	if (k.band === '5g' && !st.band5)
+		return { tone: 'warn', text: _('5 GHz uplinks are off (option below).') };
+	if (!here.length)
+		return same.length
+			? { tone: 'warn', text: _('Not heard on %s, only on %s.').format(bandName(k.band), want === '5' ? '2.4 GHz' : '5 GHz') }
+			: { tone: 'bad', text: _('Not in range.') };
+	const best = Math.max.apply(null, here.map(n => Number(n.signal)));
+	const aps = here.length > 1 ? ' ' + _('(%d access points)').format(here.length) : '';
+	if (best < min)
+		return { tone: 'bad', text: _('Too weak: %d dBm, the minimum is %d dBm.').format(Math.round(best), min) + aps };
+	if (best < min + 6)
+		return { tone: 'warn', text: _('At the limit: %d dBm, the minimum is %d dBm. A scan a bit weaker and it is skipped.').format(Math.round(best), min) + aps };
+	return { tone: 'ok', text: _('In range: %d dBm.').format(Math.round(best)) + aps };
+}
+
+const TONE_COLOR = { ok: 'var(--cr-nominal, #2e7d32)', warn: 'var(--cr-warn, #b26a00)', bad: 'var(--cr-alert, #c62828)' };
 
 return view.extend({
 	handleSaveApply: null,
@@ -75,8 +104,18 @@ return view.extend({
 
 	renderTop(st) {
 		const known = st.known || [];
+		const nets = this.nets;
+		const why = k => {
+			if (!nets || k.active || !k.enabled) return '';
+			const d = diagnose(k, nets, st);
+			const look = lookAlikes(k.ssid, nets);
+			return E('div', {}, [
+				E('div', { 'style': 'color:' + TONE_COLOR[d.tone] }, [d.text]),
+				look.length ? E('div', { 'style': 'color:' + TONE_COLOR.warn }, ['⚠ ' + _('Nearby: "%s" looks like this name but is spelled differently, so it is a different network. Do not use it unless you know whose it is.').format(look[0].ssid)]) : ''
+			]);
+		};
 		const rows = known.map((k, i) => E('tr', { 'class': 'tr' + (k.enabled ? '' : ' mg1300-off'), 'style': k.enabled ? '' : 'opacity:.55' }, [
-			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [k.ssid]), k.active ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('connected')]) : '']),
+			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [k.ssid]), k.active ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('connected')]) : '', why(k)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [bandName(k.band)]),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [ENC_NAME[k.encryption] || k.encryption]),
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
@@ -95,6 +134,18 @@ return view.extend({
 			E('input', { 'type': 'checkbox', 'checked': on ? '' : null, 'change': ev => this.act(fn(ev.target.checked ? 1 : 0)) }), ' ', label
 		]);
 
+		/* weakest signal Travelmate connects to (#124); its default unless set lower here */
+		const cur = Number(st.min_signal), def = Number(st.min_signal_default);
+		const levels = [def, -85, -88, -91];
+		if (st.min_signal != null && levels.indexOf(cur) < 0) levels.push(cur);
+		const minSignal = st.min_signal == null ? '' : E('label', { 'style': 'display:block;margin:.3em 0',
+			'title': _('Travelmate skips networks weaker than this. Lower values also take weak networks; these are slow and drop often, and the router keeps them longer before it looks for a better one.') }, [
+			_('Weakest signal to connect to') + ' ',
+			E('select', { 'class': 'cbi-input-select', 'style': 'width:auto', 'change': ev => this.act(callMinSignal(ev.target.value)) },
+				levels.map(v => E('option', { 'value': v === def ? 'default' : String(v), 'selected': v === cur ? '' : null },
+					[v === def ? _('%d dBm (default)').format(v) : _('%d dBm, also weak networks (slow)').format(v)])))
+		]);
+
 		return E('div', { 'id': 'mg1300-uplink-top' }, [
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Now')]),
@@ -110,7 +161,8 @@ return view.extend({
 				flag(_('Switch to a better saved network on its own'), st.proactive, callProactive,
 					_('Travelmate leaves a working network when a saved one higher up in the list is in range.')),
 				st.radio_5g ? flag(_('Also use 5 GHz networks for the uplink'), st.band5, callBand5,
-					_('The router\'s own 5 GHz Wi-Fi then follows the channel of the uplink.')) : ''
+					_('The router\'s own 5 GHz Wi-Fi then follows the channel of the uplink.')) : '',
+				minSignal
 			])
 		]);
 	},
@@ -156,8 +208,15 @@ return view.extend({
 		target.replaceChildren(E('em', { 'class': 'spinning' }, [_('Scanning, a few seconds…')]));
 		return L.resolveDefault(callScan(), {}).then(res => {
 			const st = this.status || {};
-			const nets = (res.networks || [])
-				.filter(n => !n.own && !n.hidden && n.ssid)
+			const all = (res.networks || []).filter(n => !n.own && !n.hidden && n.ssid);
+			if (!res.error) {
+				/* the saved networks show why they connect or not (#124) */
+				this.nets = all;
+				const top = document.getElementById('mg1300-uplink-top');
+				if (top) top.replaceWith(this.renderTop(st));
+			}
+			const saved = (st.known || []).map(k => k.ssid);
+			const nets = all
 				.filter(n => n.band === '2.4' || (n.band === '5' && st.band5))
 				.filter(n => !/Enterprise|WEP/.test(n.security))
 				.sort((a, b) => b.signal - a.signal);
@@ -168,7 +227,9 @@ return view.extend({
 			target.replaceChildren(list.length ? E('table', { 'class': 'table' }, [
 				E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
 			].concat(list.map(n => E('tr', { 'class': 'tr' }, [
-				E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid])]),
+				E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
+					saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
+						['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)]))]),
 				E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
 				E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
 				E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
@@ -181,6 +242,10 @@ return view.extend({
 		this.status = st;
 		const results = E('div', { 'id': 'mg1300-uplink-scan' });
 		poll.add(() => this.refresh(), 10);
+		/* nothing connected but networks saved: scan at once, so the page can say why (#124) */
+		const connected = /^connected/.test(st.status || '');
+		if (st.enabled && !connected && (st.known || []).some(k => k.enabled))
+			window.setTimeout(() => this.scan(results), 0);
 		return E('div', {}, [
 			E('h2', {}, [_('Wi-Fi uplink')]),
 			E('p', { 'class': 'cbi-map-descr' }, [

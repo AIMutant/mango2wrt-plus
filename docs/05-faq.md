@@ -43,6 +43,15 @@ The router is connected (the start page shows an address) but no page loads, not
 
 Before the login, a ping to the internet fails; that is normal for these networks.
 
+**A saved Wi-Fi is in range, but the router does not connect.**
+`logread -e trm-` shows only *uplink connection could not be established … '-/-/-'*: Travelmate found none of the saved networks good enough. Open **Network ➔ Wi-Fi uplink**: when nothing is connected the page scans and says for every saved network why ([#124](../../../issues/124)):
+- **Too weak** or **At the limit:** Travelmate skips every access point below its minimum signal (default about −82 dBm). At a station or in a large building the same name comes from many access points, often all weak; one scan a bit weaker and the network is skipped. Move closer to an access point, or choose a lower *Weakest signal to connect to* on the page. Weak links are slow and drop often.
+- **Not heard on 2.4 GHz, only on 5 GHz:** tick *Also use 5 GHz networks for the uplink*.
+- **Not in range:** check the name. Network names are case-sensitive: `Cafe-Guest` and `cafe guest` are two different networks.
+- **⚠ Looks like a saved name but is spelled differently:** that is someone else's network, sometimes set up on purpose to catch the users of the real one. Do not connect to it unless you know whose it is.
+
+For the details, Travelmate's debug log: `uci set travelmate.global.trm_debug=1; uci commit travelmate; /etc/init.d/travelmate restart`, then `logread -e trm-` shows every access point it heard, with its quality and the minimum (`quality(min/scan)`). The quality is `2 × (dBm + 100)` percent.
+
 **The slide switch does nothing.**
 Set up the VPN first: **System ➔ VPN setup** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. Both are [still being verified](../../../issues/6).
 

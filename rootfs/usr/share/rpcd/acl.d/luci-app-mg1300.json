@@ -18,7 +18,8 @@
 					"enable",
 					"connect",
 					"proactive",
-					"band5"
+					"band5",
+					"minsignal"
 				]
 			}
 		}

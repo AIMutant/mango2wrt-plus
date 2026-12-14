@@ -1,40 +1,71 @@
 #!/bin/sh
-# Plain DNS by default (#85): https-dns-proxy switches itself on when it is installed. It sends
-# all DNS over HTTPS and ignores the DNS servers of the uplink (noresolv), and forces the
+# DNS defaults.
+#
+# (1) Plain DNS by default (#85): https-dns-proxy switches itself on when it is installed. It
+# sends all DNS over HTTPS and ignores the DNS servers of the uplink (noresolv), and forces the
 # clients' DNS through it as well. Behind a captive portal (hotel, train) HTTPS is blocked until
 # the login, so nothing resolves at all: not the login page, not Travelmate's portal check.
 # The image keeps the package; switch it on under Services > HTTPS DNS Proxy when you want it.
-# Done once, also on routers that ran it before; what you change afterwards stays.
+#
+# (2) The tunnel's DNS while it is up (#104): dnsmasq reads its upstream servers from the file
+# that mg1300-dns keeps. And the proxy's own entries go, also where the proxy left no backup
+# behind (seen on a router: its listeners 127.0.0.1#5053/5054 stayed as servers).
+#
+# Each part once, also on routers that ran an earlier part before; what you change afterwards
+# stays.
 
-[ "$(uci -q get mg1300.defaults.dns)" = 1 ] && exit 0
 INITD=${MG1300_HDP_INITD:-/etc/init.d/https-dns-proxy}
+AUTO=/tmp/resolv.conf.d/resolv.conf.auto
+OURS=/tmp/resolv.conf.d/resolv.conf.mg1300
 
-[ -x "$INITD" ] && "$INITD" disable 2>/dev/null
+dnsmasqs() { uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p'; }
 
-# undo the changes the service made to dnsmasq, as its own stop does (dhcp_backup restore)
-for s in $(uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p'); do
-	nr=$(uci -q get "dhcp.$s.doh_backup_noresolv")
-	if [ -n "$nr" ]; then
-		if [ "$nr" = -1 ]; then uci -q delete "dhcp.$s.noresolv"; else uci set "dhcp.$s.noresolv=$nr"; fi
-		uci -q delete "dhcp.$s.doh_backup_noresolv"
-	fi
-	if uci -q get "dhcp.$s.doh_backup_server" >/dev/null; then
-		backup=$(uci -q get "dhcp.$s.doh_backup_server")
-		# the proxy's own entries: its listeners (127.0.0.1#5053, ...) and the canary domains
+uci -q get mg1300.defaults >/dev/null || uci set mg1300.defaults=defaults
+
+# ---- (1) ------------------------------------------------------------------
+if [ "$(uci -q get mg1300.defaults.dns)" != 1 ]; then
+	[ -x "$INITD" ] && "$INITD" disable 2>/dev/null
+	# undo the changes the service made to dnsmasq, as its own stop does (dhcp_backup restore)
+	for s in $(dnsmasqs); do
+		nr=$(uci -q get "dhcp.$s.doh_backup_noresolv")
+		if [ -n "$nr" ]; then
+			if [ "$nr" = -1 ]; then uci -q delete "dhcp.$s.noresolv"; else uci set "dhcp.$s.noresolv=$nr"; fi
+			uci -q delete "dhcp.$s.doh_backup_noresolv"
+		fi
+		if uci -q get "dhcp.$s.doh_backup_server" >/dev/null; then
+			backup=$(uci -q get "dhcp.$s.doh_backup_server")
+			for v in $(uci -q get "dhcp.$s.server"); do
+				case $v in
+					127.0.0.1\#*|::1\#*|/use-application-dns.net/|/mask.icloud.com/|/mask-h2.icloud.com/) uci -q del_list "dhcp.$s.server=$v" ;;
+				esac
+			done
+			for v in $backup; do
+				case " $(uci -q get "dhcp.$s.server") " in *" $v "*) ;; *) uci add_list "dhcp.$s.server=$v" ;; esac
+			done
+			uci -q delete "dhcp.$s.doh_backup_server"
+		fi
+	done
+	uci set mg1300.defaults.dns='1'
+fi
+
+# ---- (2) ------------------------------------------------------------------
+if [ "$(uci -q get mg1300.defaults.dns_vpn)" != 1 ]; then
+	proxy_on=0
+	[ -x "$INITD" ] && "$INITD" enabled 2>/dev/null && proxy_on=1
+	for s in $(dnsmasqs); do
+		case $(uci -q get "dhcp.$s.resolvfile") in ''|"$AUTO") uci set "dhcp.$s.resolvfile=$OURS" ;; esac
+		# switched on again by you: its entries are its own business
+		[ "$proxy_on" = 1 ] && continue
 		for v in $(uci -q get "dhcp.$s.server"); do
 			case $v in
 				127.0.0.1\#*|::1\#*|/use-application-dns.net/|/mask.icloud.com/|/mask-h2.icloud.com/) uci -q del_list "dhcp.$s.server=$v" ;;
 			esac
 		done
-		for v in $backup; do
-			case " $(uci -q get "dhcp.$s.server") " in *" $v "*) ;; *) uci add_list "dhcp.$s.server=$v" ;; esac
-		done
-		uci -q delete "dhcp.$s.doh_backup_server"
-	fi
-done
+		uci -q delete "dhcp.$s.doh_server"
+	done
+	uci set mg1300.defaults.dns_vpn='1'
+fi
 
-uci -q get mg1300.defaults >/dev/null || uci set mg1300.defaults=defaults
-uci set mg1300.defaults.dns='1'
 uci commit dhcp
 uci commit mg1300
 exit 0

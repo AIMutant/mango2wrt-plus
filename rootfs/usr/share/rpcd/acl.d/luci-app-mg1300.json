@@ -55,6 +55,9 @@
 				],
 				"luci": [
 					"getTimezones"
+				],
+				"iwinfo": [
+					"countrylist"
 				]
 			}
 		},
@@ -123,7 +126,8 @@
 				"mg1300-vpn": [
 					"check",
 					"import",
-					"remove"
+					"remove",
+					"domains"
 				]
 			}
 		}

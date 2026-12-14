@@ -9,11 +9,20 @@
 #   mg1300-vpn check             JSON: what the configuration on stdin would set up (no change)
 #   mg1300-vpn import            replace the tunnel by the configuration on stdin
 #   mg1300-vpn remove            delete the tunnel
+#   mg1300-vpn domains [DOMAIN..] the tunnel's internal domains (none: no internal domains)
+#
+# Internal domains (#116): a home or office VPN has names of its own that point to private
+# addresses (nas.corp.example -> 192.168.1.10). dnsmasq drops private answers from upstream
+# servers (DNS rebind protection), so such names did not resolve. A WireGuard configuration
+# names them in its DNS line next to the servers ("DNS = 10.0.0.1, corp.example"); they become
+# the interface's search domains, and for them only, dnsmasq accepts private answers and asks
+# only the tunnel's DNS. Every other name keeps the protection. They can also be set by hand.
 #
 # Keys never appear in the output. PostUp/PreDown and other wg-quick script hooks are ignored
 # (with a warning): nothing from the file is ever run.
 
 NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 IFUP=${MG1300_IFUP:-ifup}
 POSITION=${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position
@@ -60,6 +69,11 @@ is_cidr() {
 is_host() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$' || is_ip "$1"; }
 is_port() { printf '%s' "$1" | grep -Eq '^[0-9]{1,5}$' && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
 is_num() { printf '%s' "$1" | grep -Eq '^[0-9]{1,5}$'; }
+# a domain name: labels of letters, digits and hyphens, not starting or ending with a hyphen
+is_domain() {
+	[ "${#1}" -le 253 ] || return 1
+	printf '%s' "$1" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'
+}
 
 # split a comma list into words
 words() { printf '%s' "$1" | tr ',' ' '; }
@@ -113,10 +127,14 @@ validate() {
 	is_key "$PRIV" || { ERR=${ERR:-"PrivateKey is not a WireGuard key"}; return; }
 	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"no Address in [Interface]"}; return; }
 	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"Address $a is not an IP address"}; return; }; done
+	# servers and internal domains (search domains, as wg-quick reads them) (#116)
 	local good=''
+	SEARCH=''
 	for d in $DNS; do
-		if is_ip "$d"; then good="$good $d"; else WARN="$WARN
-ignored: DNS $d (not an IP address)"; fi
+		if is_ip "$d"; then good="$good $d"
+		elif is_domain "$d"; then SEARCH="$SEARCH $(printf '%s' "$d" | tr 'A-Z' 'a-z')"
+		else WARN="$WARN
+ignored: DNS $d (neither an IP address nor a domain)"; fi
 	done
 	DNS=$good
 	[ -z "$MTU" ] || { is_num "$MTU" && [ "$MTU" -ge 1280 ] && [ "$MTU" -le 9000 ]; } || { ERR=${ERR:-"MTU $MTU is out of range"}; return; }
@@ -172,8 +190,8 @@ summary() {
 		i=$((i + 1))
 	done
 	[ "$ALL4" = true ] && [ "$ALL6" = true ] && all=true
-	printf '"interface":%s,"addresses":%s,"dns":%s,"peers":[%s],"all_traffic":%s,"all_ipv4":%s,"all_ipv6":%s' \
-		"$(js "$(iface)")" "$(jarr $ADDR)" "$(jarr $DNS)" "$peers" "$all" "$ALL4" "$ALL6"
+	printf '"interface":%s,"addresses":%s,"dns":%s,"domains":%s,"peers":[%s],"all_traffic":%s,"all_ipv4":%s,"all_ipv6":%s' \
+		"$(js "$(iface)")" "$(jarr $ADDR)" "$(jarr $DNS)" "$(jarr $SEARCH)" "$peers" "$all" "$ALL4" "$ALL6"
 }
 
 warnings() { printf '%s\n' "$WARN" | sed '/^$/d'; }
@@ -219,6 +237,7 @@ write_tunnel() {
 		uci add_list "network.$I.addresses=$a"
 	done
 	for d in $DNS; do uci add_list "network.$I.dns=$d"; done
+	for d in $SEARCH; do uci add_list "network.$I.dns_search=$d"; done
 	[ -z "$MTU" ] || uci set "network.$I.mtu=$MTU"
 	[ -z "$LPORT" ] || uci set "network.$I.listen_port=$LPORT"
 	i=1
@@ -240,11 +259,38 @@ write_tunnel() {
 	uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"
 }
 
+# dnsmasq follows the tunnel's internal domains (#116): private answers allowed for them only,
+# and they are asked only at the tunnel's DNS. What was set before is taken back first; the
+# list of what this script added is mg1300.switch.vpn_domains.
+dnsmasq_sec() { uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p' | head -n 1; }
+apply_domains() {
+	local I=$1 s d v dns1
+	s=$(dnsmasq_sec); [ -n "$s" ] || return 0
+	for d in $(get mg1300.switch.vpn_domains); do
+		uci -q del_list "dhcp.$s.rebind_domain=$d"
+		for v in $(get "dhcp.$s.server"); do
+			case $v in "/$d/"*) uci -q del_list "dhcp.$s.server=$v" ;; esac
+		done
+	done
+	uci -q delete mg1300.switch.vpn_domains
+	[ "$(get "network.$I.proto")" = wireguard ] || return 0
+	dns1=$(get "network.$I.dns" | cut -d' ' -f1)
+	for d in $(get "network.$I.dns_search"); do
+		case " $(get "dhcp.$s.rebind_domain") " in *" $d "*) ;; *) uci add_list "dhcp.$s.rebind_domain=$d" ;; esac
+		[ -n "$dns1" ] && uci add_list "dhcp.$s.server=/$d/$dns1"
+		uci -q get mg1300.switch >/dev/null && uci add_list "mg1300.switch.vpn_domains=$d"
+	done
+	return 0
+}
+
 commit_reload() {
+	apply_domains "$(iface)"
 	uci commit network
 	uci commit firewall
+	uci commit dhcp
 	uci commit mg1300
 	"$NET_INITD" reload >/dev/null 2>&1
+	"$DNSMASQ_INITD" reload >/dev/null 2>&1
 	[ -x /etc/init.d/firewall ] && [ -z "$MG1300_NETWORK_INITD" ] && /etc/init.d/firewall reload >/dev/null 2>&1
 	# the kill switch follows at once: no block without a tunnel (#84), block again with one
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
@@ -256,7 +302,7 @@ up_if_switched_on() { [ "$(cat "$POSITION" 2>/dev/null)" = on ] && "$IFUP" "$1" 
 
 # ---- commands ------------------------------------------------------------
 cmd_status() {
-	local I s eps='' h p dns addrs
+	local I s eps='' h p dns addrs doms
 	I=$(iface)
 	if [ "$(get "network.$I.proto")" != wireguard ]; then
 		printf '{"configured":false,"interface":%s}\n' "$(js "$I")"
@@ -266,9 +312,9 @@ cmd_status() {
 		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
 		[ -n "$h" ] && eps="$eps $(hostport "$h" "${p:-51820}")"
 	done
-	addrs=$(get "network.$I.addresses"); dns=$(get "network.$I.dns")
-	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"endpoints":%s}\n' \
-		"$(js "$I")" "$(jarr $addrs)" "$(jarr $dns)" "$(jarr $eps)"
+	addrs=$(get "network.$I.addresses"); dns=$(get "network.$I.dns"); doms=$(get "network.$I.dns_search")
+	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"domains":%s,"endpoints":%s}\n' \
+		"$(js "$I")" "$(jarr $addrs)" "$(jarr $dns)" "$(jarr $doms)" "$(jarr $eps)"
 }
 
 cmd_check() {
@@ -309,8 +355,21 @@ cmd_remove() {
 	printf '{"ok":true,"interface":%s}\n' "$(js "$I")"
 }
 
+cmd_domains() {
+	local I d
+	I=$(iface)
+	[ "$(get "network.$I.proto")" = wireguard ] || die "no VPN set up"
+	for d in "$@"; do is_domain "$d" || die "not a domain name: $d"; done
+	uci -q delete "network.$I.dns_search"
+	for d in "$@"; do uci add_list "network.$I.dns_search=$(printf '%s' "$d" | tr 'A-Z' 'a-z')"; done
+	commit_reload
+	d=$(get "network.$I.dns_search")
+	printf '{"ok":true,"domains":%s}\n' "$(jarr $d)"
+}
+
 case $1 in
 status) cmd_status ;;
+domains) shift; cmd_domains "$@" ;;
 check) cmd_check ;;
 import) cmd_import ;;
 remove) cmd_remove ;;

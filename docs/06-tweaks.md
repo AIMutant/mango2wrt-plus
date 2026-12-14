@@ -100,22 +100,13 @@ The pictures are mock-ups rendered with the theme and the page styles of the ima
 
 ## Control room theme
 
-The default theme of the image (a router that keeps an older configuration keeps its theme). Bootstrap is still installed. Change it under **System ➔ System ➔ Language and Style**:
-
-| Name | Mode |
-|---|---|
-| ControlRoom | follows the browser (dark or light) |
-| ControlRoomDark | dark, amber accent |
-| ControlRoomLight | light, for sunlight |
-| ControlRoomMono | grey only; state is shown by words, line weight and dashes |
-
-The footer shows the running image version, for example `MG1300 v25.12.6-mg1300.2-rc5`, next to the LuCI and OpenWrt versions. It links to the release page of that version; a test build without a release tag links to the repository. It turns green with a link to the upgrade page while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer), [#88](../../../issues/88)).
-
-It builds on Bootstrap (which stays installed) and only changes colours, type and shapes: square corners, monospace type, uppercase labels, status colours green / amber / red. Own pages can use a status plate: `<span class="cr-plate" data-tone="ok|warn|alert">ONLINE<small>wan</small></span>`. Design rules: [#29](../../../issues/29). The screenshots are a static mock-up rendered with the theme's CSS, not taken on the router.
+The default theme of the image, in four variants (follows the browser, dark, light, mono), with the easy and the advanced view of the menu. All of it, with a picture of every page: [16. Control Room theme](16-control-room-theme.md).
 
 | Dark | Light | Mono |
 |---|---|---|
 | ![dark](images/theme-controlroom-dark.png) | ![light](images/theme-controlroom-light.png) | ![mono](images/theme-controlroom-mono.png) |
+
+The footer shows the running image version, linked to its release, green while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer), [#88](../../../issues/88)).
 
 ## Encrypted DNS
 

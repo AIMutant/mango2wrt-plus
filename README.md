@@ -49,7 +49,7 @@ The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) h
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
-| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs](docs/06-tweaks.md#control-room-theme)) |
+| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
 | **Tested build** | shell tests on every pull request, reproducible build in CI |
 
@@ -87,7 +87,7 @@ After the first boot the router answers on `192.168.8.1`, the same address as on
 | | |
 |---|---|
 | **Install** | [Backup](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) |
-| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) |
+| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) · [Control Room theme](docs/16-control-room-theme.md) |
 | **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) · [LTE modem](docs/15-lte-modem.md) |
 | **Develop** | [Hardware and layout](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [Contributing](CONTRIBUTING.md) |
 

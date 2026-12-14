@@ -55,15 +55,15 @@ The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) h
 
 ## A look at it
 
-The start page after the login, the short menu of the easy view and the full LuCI menu of the advanced view, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/06-tweaks.md#start-page-and-easy-view).
+The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view and the VPN setup, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/06-tweaks.md#start-page-and-easy-view).
 
-| Start page | On a phone (dark) |
+| Start page, easy view: short menu with the main pages | On a phone (dark) |
 |---|---|
 | ![Start page with tiles for internet, VPN, Wi-Fi with QR code, devices and router](docs/images/start-page-light.png) | ![Start page on a phone, dark](docs/images/start-page-phone-dark.png) |
 
-| Easy view: the main pages | Advanced view: the full LuCI menu |
+| Advanced view: the full LuCI menu, one click away | VPN setup: paste the WireGuard config |
 |---|---|
-| ![Easy view menu](docs/images/menu-easy.png) | ![Advanced view menu](docs/images/menu-advanced.png) |
+| ![Advanced view with the full LuCI menu and the status page](docs/images/advanced-view.png) | ![VPN setup page with a pasted configuration and the preview](docs/images/vpn-setup-dark.png) |
 
 <sub>Mock-ups rendered with the image's theme and page styles and made-up data, not taken on a router.</sub>
 

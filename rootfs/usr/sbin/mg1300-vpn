@@ -14,6 +14,9 @@
 # (with a warning): nothing from the file is ever run.
 
 NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+IFUP=${MG1300_IFUP:-ifup}
+POSITION=${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position
 
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
 jarr() { local s='' x; for x in "$@"; do s="$s${s:+,}$(js "$x")"; done; printf '[%s]' "$s"; }
@@ -28,11 +31,28 @@ is_ip4() {
 	printf '%s' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || return 1
 	local IFS=. o; for o in $1; do [ "$o" -le 255 ] || return 1; done
 }
-is_ip6() { printf '%s' "$1" | grep -Eq '^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$'; }
+# IPv6: groups of 1-4 hex digits, eight of them or fewer with one "::", an IPv4 tail allowed
+is_ip6() {
+	local a=$1 g n=0 IFS=:
+	case $a in *:*) ;; *) return 1 ;; esac
+	case $a in *.*) is_ip4 "${a##*:}" || return 1; a="${a%:*}:0:0" ;; esac
+	printf '%s' "$a" | grep -Eq '^[0-9A-Fa-f:]+$' || return 1
+	case $a in *::*::*|*:::*) return 1 ;; esac
+	case $a in :[!:]*|*[!:]:) return 1 ;; esac
+	for g in $a; do
+		[ -n "$g" ] || continue
+		[ ${#g} -le 4 ] || return 1
+		n=$((n + 1))
+	done
+	case $a in *::*) [ "$n" -le 7 ] ;; *) [ "$n" -eq 8 ] ;; esac
+}
 is_ip() { is_ip4 "$1" || is_ip6 "$1"; }
 is_cidr() {
 	local a=${1%/*} p=
-	case $1 in */*) p=${1#*/} ;; esac
+	case $1 in
+	*/*/*) return 1 ;;
+	*/*) p=${1#*/}; printf '%s' "$p" | grep -Eq '^[0-9]{1,3}$' || return 1 ;;
+	esac
 	if is_ip4 "$a"; then [ -z "$p" ] || { [ "$p" -ge 0 ] 2>/dev/null && [ "$p" -le 32 ]; }
 	elif is_ip6 "$a"; then [ -z "$p" ] || { [ "$p" -ge 0 ] 2>/dev/null && [ "$p" -le 128 ]; }
 	else return 1; fi
@@ -93,10 +113,12 @@ validate() {
 	is_key "$PRIV" || { ERR=${ERR:-"PrivateKey is not a WireGuard key"}; return; }
 	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"no Address in [Interface]"}; return; }
 	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"Address $a is not an IP address"}; return; }; done
+	local good=''
 	for d in $DNS; do
-		is_ip "$d" || { WARN="$WARN
-ignored: DNS $d (not an IP address)"; DNS=$(echo " $DNS " | sed "s# $d # #g"); }
+		if is_ip "$d"; then good="$good $d"; else WARN="$WARN
+ignored: DNS $d (not an IP address)"; fi
 	done
+	DNS=$good
 	[ -z "$MTU" ] || { is_num "$MTU" && [ "$MTU" -ge 1280 ] && [ "$MTU" -le 9000 ]; } || { ERR=${ERR:-"MTU $MTU is out of range"}; return; }
 	[ -z "$LPORT" ] || is_port "$LPORT" || { ERR=${ERR:-"ListenPort $LPORT is not a port"}; return; }
 	[ "$NPEERS" -ge 1 ] || { ERR=${ERR:-"no [Peer] section"}; return; }
@@ -121,25 +143,54 @@ ignored: DNS $d (not an IP address)"; DNS=$(echo " $DNS " | sed "s# $d # #g"); }
 		[ -z "$ka" ] || { is_num "$ka" && [ "$ka" -le 65535 ]; } || { ERR=${ERR:-"peer $i: PersistentKeepalive $ka is not a number"}; return; }
 		i=$((i + 1))
 	done
+	coverage
 }
+
+# does the tunnel take all IPv4 / all IPv6 traffic? 0.0.0.0/0, or the halves /1 + /1
+coverage() {
+	local all='' i aips
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do eval "aips=\$AIPS_$i"; all="$all $aips"; i=$((i + 1)); done
+	all=" $all "
+	ALL4=false; ALL6=false
+	case $all in *" 0.0.0.0/0 "*) ALL4=true ;; *" 0.0.0.0/1 "*) case $all in *" 128.0.0.0/1 "*) ALL4=true ;; esac ;; esac
+	case $all in *" ::/0 "*) ALL6=true ;; *" ::/1 "*) case $all in *" 8000::/1 "*) ALL6=true ;; esac ;; esac
+	if [ "$ALL4" = true ] && [ "$ALL6" = false ]; then WARN="$WARN
+IPv6 does not go through the tunnel (AllowedIPs has no ::/0)"; fi
+}
+
+# host:port, IPv6 hosts in brackets
+hostport() { case $1 in *:*) printf '[%s]:%s' "$1" "$2" ;; *) printf '%s:%s' "$1" "$2" ;; esac; }
 
 # JSON summary of what was parsed (no keys)
 summary() {
-	local i peers='' h p aips full=false
+	local i peers='' h p aips all=false
 	i=1
 	while [ "$i" -le "$NPEERS" ]; do
 		eval "h=\$EPH_$i p=\$EPP_$i aips=\$AIPS_$i"
-		case " $aips " in *" 0.0.0.0/0 "*) full=true ;; esac
-		peers="$peers${peers:+,}{\"endpoint\":$(js "$h:$p"),\"allowed_ips\":$(jarr $aips)}"
+		peers="$peers${peers:+,}{\"endpoint\":$(js "$(hostport "$h" "$p")"),\"allowed_ips\":$(jarr $aips)}"
 		i=$((i + 1))
 	done
-	printf '"interface":%s,"addresses":%s,"dns":%s,"peers":[%s],"all_traffic":%s' \
-		"$(js "$(iface)")" "$(jarr $ADDR)" "$(jarr $DNS)" "$peers" "$full"
+	[ "$ALL4" = true ] && [ "$ALL6" = true ] && all=true
+	printf '"interface":%s,"addresses":%s,"dns":%s,"peers":[%s],"all_traffic":%s,"all_ipv4":%s,"all_ipv6":%s' \
+		"$(js "$(iface)")" "$(jarr $ADDR)" "$(jarr $DNS)" "$peers" "$all" "$ALL4" "$ALL6"
 }
 
 warnings() { printf '%s\n' "$WARN" | sed '/^$/d'; }
 
 # ---- writing -------------------------------------------------------------
+# the interface exists but is not a WireGuard tunnel: never touch it (#83)
+foreign() { local p; p=$(get "network.$1.proto"); [ -n "$p" ] && [ "$p" != wireguard ]; }
+
+# the zones whose network list holds the interface
+zones_of() {
+	local i=0
+	while get "firewall.@zone[$i].name" >/dev/null; do
+		case " $(get "firewall.@zone[$i].network") " in *" $1 "*) echo "@zone[$i]" ;; esac
+		i=$((i + 1))
+	done
+}
+
 wan_zone() {
 	local i=0 name
 	while name=$(get "firewall.@zone[$i].name"); do
@@ -149,11 +200,11 @@ wan_zone() {
 	return 1
 }
 
+# the interface and its peers; the firewall zones are left alone (import keeps the zone)
 delete_tunnel() {
-	local I=$1 s z
+	local I=$1 s
 	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do uci -q delete "network.$s"; done
 	uci -q delete "network.$I"
-	z=$(wan_zone) && uci -q del_list "firewall.$z.network=$I"
 }
 
 write_tunnel() {
@@ -184,10 +235,8 @@ write_tunnel() {
 		eval "[ -z \"\$KA_$i\" ] || uci set \"network.\$P.persistent_keepalive=\$KA_$i\""
 		i=$((i + 1))
 	done
-	z=$(wan_zone) && case " $(get "firewall.$z.network") " in
-		*" $I "*) ;;
-		*) uci add_list "firewall.$z.network=$I" ;;
-	esac
+	# keep a zone it is in already (set up by hand), else the zone "wan"
+	[ -n "$(zones_of "$I")" ] || { z=$(wan_zone) && uci add_list "firewall.$z.network=$I"; }
 	uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"
 }
 
@@ -197,8 +246,13 @@ commit_reload() {
 	uci commit mg1300
 	"$NET_INITD" reload >/dev/null 2>&1
 	[ -x /etc/init.d/firewall ] && [ -z "$MG1300_NETWORK_INITD" ] && /etc/init.d/firewall reload >/dev/null 2>&1
+	# the kill switch follows at once: no block without a tunnel (#84), block again with one
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
 	return 0
 }
+
+# with the switch on, bring a new tunnel up (auto=0 keeps netifd from doing it)
+up_if_switched_on() { [ "$(cat "$POSITION" 2>/dev/null)" = on ] && "$IFUP" "$1" >/dev/null 2>&1; return 0; }
 
 # ---- commands ------------------------------------------------------------
 cmd_status() {
@@ -210,7 +264,7 @@ cmd_status() {
 	fi
 	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
 		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
-		[ -n "$h" ] && eps="$eps $h:${p:-51820}"
+		[ -n "$h" ] && eps="$eps $(hostport "$h" "${p:-51820}")"
 	done
 	addrs=$(get "network.$I.addresses"); dns=$(get "network.$I.dns")
 	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"endpoints":%s}\n' \
@@ -237,16 +291,20 @@ cmd_import() {
 	parse
 	[ -z "$ERR" ] || die "$ERR"
 	I=$(iface)
+	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under System > Slide switch)"
 	delete_tunnel "$I"
 	write_tunnel "$I"
 	commit_reload
+	up_if_switched_on "$I"
 	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
 }
 
 cmd_remove() {
-	local I
+	local I z
 	I=$(iface)
+	foreign "$I" && die "$I is not a WireGuard tunnel; not deleted"
 	delete_tunnel "$I"
+	for z in $(zones_of "$I"); do uci -q del_list "firewall.$z.network=$I"; done
 	commit_reload
 	printf '{"ok":true,"interface":%s}\n' "$(js "$I")"
 }

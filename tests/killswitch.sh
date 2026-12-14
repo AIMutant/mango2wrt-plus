@@ -69,6 +69,21 @@ eq "$(ks status)" "kill switch: on, clients only through the tunnel" "status blo
 ks apply; ks apply
 eq "$(wc -l < "$NFT_LOG")" 1 "applied every few seconds: loaded once"
 
+# no VPN set up (fresh install, or removed while the switch is on): nothing to wait for (#84)
+cp "$UCI_DB" "$T/db.keep"
+grep -v '^network\.wg0' "$T/db.keep" > "$UCI_DB"
+ks apply
+[ -f "$NFT_TABLE" ] && fail "no VPN set up: block lifted" || ok "no VPN set up: block lifted"
+eq "$(ks status)" "kill switch: off (no VPN set up)" "status: no VPN set up"
+eq "$(ks status json | J "d['state'], d['tunnel']")" "off False" "status json: no tunnel"
+printf 'network.wg0=interface\nnetwork.wg0.proto=dhcp\n' >> "$UCI_DB"
+ks apply
+[ -f "$NFT_TABLE" ] && fail "switch interface not WireGuard: no block" || ok "switch interface not WireGuard: no block"
+cp "$T/db.keep" "$UCI_DB"
+ks apply
+[ -f "$NFT_TABLE" ] && ok "VPN back: blocking again" || fail "VPN back: blocking again"
+echo load > "$NFT_LOG"   # as before this block: one load
+
 # a guest zone and another tunnel device
 printf 'firewall.@zone[2]=zone\nfirewall.@zone[2].name=guest\nfirewall.@zone[2].network=guest\n' >> "$UCI_DB"
 echo '{"up":true,"l3_device":"br-guest"}' > "$T/if/guest"

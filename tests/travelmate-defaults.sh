@@ -18,7 +18,7 @@ fresh() {
 travelmate.global=travelmate
 travelmate.global.trm_enabled=0
 travelmate.global.trm_captive=1
-travelmate.global.trm_netcheck=0
+travelmate.global.trm_netcheck=1
 travelmate.global.trm_autoadd=0
 wireless.radio_2g=wifi-device
 wireless.radio_2g.band=2g
@@ -40,7 +40,7 @@ DB
 fresh; run
 eq "$(get travelmate.global.trm_enabled)" 1 "Travelmate on"
 eq "$(get travelmate.global.trm_radio)" radio_2g "uplinks on the 2.4 GHz radio"
-eq "$(get travelmate.global.trm_netcheck)" 1 "internet check on"
+eq "$(get travelmate.global.trm_netcheck)" 0 "Travelmate's internet check off: portal networks are kept (#85)"
 eq "$(get travelmate.global.trm_captive)" 1 "captive portal detection on"
 eq "$(get travelmate.global.trm_autoadd)" 0 "no open networks added"
 eq "$(get travelmate.global.trm_iface)" trm_wwan "uplink interface trm_wwan"
@@ -57,6 +57,19 @@ run
 eq "$(get travelmate.global.trm_enabled)" 0 "second run keeps the user's choice"
 eq "$(get travelmate.global.trm_radio)" "radio_2g radio_5g" "second run keeps the radio list"
 [ -s "$UCI_LOG" ] && fail "second run commits nothing" || ok "second run commits nothing"
+
+# a router that got the defaults with the check on (rc4/rc5): turned off once, then left alone
+fresh
+printf 'mg1300.defaults=defaults\nmg1300.defaults.travelmate=1\n' >> "$UCI_DB"
+uci set travelmate.global.trm_enabled=1
+run
+eq "$(get travelmate.global.trm_netcheck)" 0 "old defaults: internet check turned off"
+eq "$(get mg1300.defaults.trm_netcheck)" 1 "old defaults: marker set"
+eq "$(get travelmate.global.trm_enabled)" 1 "old defaults: nothing else changed"
+uci set travelmate.global.trm_netcheck=1
+run
+eq "$(get travelmate.global.trm_netcheck)" 1 "check turned on again by the user: kept"
+[ -s "$UCI_LOG" ] && fail "after the change: nothing committed" || ok "after the change: nothing committed"
 
 # imported from the GL firmware: trm_wwan with metric 100 already in the zone
 fresh

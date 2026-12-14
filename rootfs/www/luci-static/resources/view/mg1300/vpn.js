@@ -48,6 +48,15 @@ return view.extend({
 		]);
 	},
 
+	/* what goes through the tunnel, IPv4 and IPv6 separately */
+	traffic(res) {
+		if (res.all_traffic)
+			return _('everything through the tunnel (IPv4 and IPv6)');
+		if (res.all_ipv4)
+			return _('all IPv4 through the tunnel; IPv6 not');
+		return _('only these networks: %s').format(list([].concat.apply([], (res.peers || []).map(p => p.allowed_ips))));
+	},
+
 	preview(res) {
 		return E('div', {}, [
 			E('p', {}, [E('strong', {}, [_('The router would set up:')])]),
@@ -56,7 +65,7 @@ return view.extend({
 				[_('Server'), list((res.peers || []).map(p => p.endpoint))],
 				[_('Addresses'), list(res.addresses)],
 				[_('DNS'), list(res.dns)],
-				[_('Traffic'), res.all_traffic ? _('everything through the tunnel') : _('only these networks: %s').format(list([].concat.apply([], (res.peers || []).map(p => p.allowed_ips))))]
+				[_('Traffic'), this.traffic(res)]
 			]),
 			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : ''
 		]);
@@ -71,6 +80,8 @@ return view.extend({
 		const file = E('input', { 'type': 'file', 'accept': '.conf,text/plain', 'style': 'display:none', 'change': ev => {
 			const f = ev.target.files && ev.target.files[0];
 			if (!f) return;
+			/* so that picking the same file again fires "change" again */
+			ev.target.value = '';
 			if (f.size > 65536)
 				return ui.addNotification(null, E('p', {}, [_('That file is too large for a WireGuard configuration.')]), 'error');
 			const r = new FileReader();

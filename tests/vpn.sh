@@ -203,6 +203,72 @@ eq "$(get network.wg0.proto)" "" "remove: interface gone"
 eq "$(get network.wg0_peer1.public_key)" "" "remove: peer gone"
 eq "$(get 'firewall.@zone[1].network')" "wan wan6" "remove: out of the wan zone"
 
+# ---- review fixes (#83) ----------------------------------------------------
+reset_db
+printf '#!/bin/sh\necho "killswitch $1" >> "$UCI_LOG"\n' > "$T/ks"; printf '#!/bin/sh\necho "ifup $1" >> "$UCI_LOG"\n' > "$T/ifup"; chmod +x "$T/ks" "$T/ifup"
+export MG1300_KILLSWITCH=$T/ks MG1300_IFUP=$T/ifup MG1300_STATE_DIR=$T/state; mkdir -p "$T/state"
+conf() { printf '[Interface]\nPrivateKey=%s\nAddress=%s\nDNS=%s\n[Peer]\nPublicKey=%s\nEndpoint=%s\nAllowedIPs=%s\n' "$K1" "$1" "$2" "$K2" "$3" "$4"; }
+J1() { printf '%s' "$1" | J "$2"; }
+
+# 1: never touch an interface that is not WireGuard
+printf 'network.wan=interface\nnetwork.wan.proto=dhcp\n' >> "$UCI_DB"; uci set mg1300.switch.interface=wan
+out=$(sh "$BIN" remove); eq "$(J1 "$out" "d['ok']")" False "remove refuses a non-WireGuard interface"
+eq "$(get network.wan.proto)" dhcp "remove: wan untouched"
+out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" import); eq "$(J1 "$out" "d['ok']")" False "import refuses a non-WireGuard interface"
+eq "$(get network.wan.proto)" dhcp "import: wan untouched"
+uci set mg1300.switch.interface=wg0
+
+# 2 and 4: kill switch re-applied; with the switch on the new tunnel is brought up
+: > "$UCI_LOG"; echo off > "$T/state/position"
+conf 10.0.0.2/32 "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" import >/dev/null
+grep -q "killswitch apply" "$UCI_LOG" && ok "import: kill switch re-applied" || fail "import: kill switch re-applied"
+grep -q "ifup" "$UCI_LOG" && fail "switch off: tunnel not brought up" || ok "switch off: tunnel not brought up"
+: > "$UCI_LOG"; echo on > "$T/state/position"
+conf 10.0.0.3/32 "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" import >/dev/null
+grep -q "ifup wg0" "$UCI_LOG" && ok "switch on: new tunnel brought up" || fail "switch on: new tunnel brought up"
+: > "$UCI_LOG"; sh "$BIN" remove >/dev/null
+grep -q "killswitch apply" "$UCI_LOG" && ok "remove: kill switch re-applied (lifts the block)" || fail "remove: kill switch re-applied"
+echo off > "$T/state/position"
+
+# 3: a zone of its own is kept, never a second zone; remove clears every zone
+reset_db
+printf 'firewall.@zone[2]=zone\nfirewall.@zone[2].name=vpn\nfirewall.@zone[2].network=wg0\n' >> "$UCI_DB"
+conf 10.0.0.2/32 "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" import >/dev/null
+eq "$(get 'firewall.@zone[2].network')" wg0 "own zone kept"
+eq "$(get 'firewall.@zone[1].network')" "wan wan6" "not added to wan as well"
+sh "$BIN" remove >/dev/null
+eq "$(get 'firewall.@zone[2].network')" "" "remove: out of its own zone"
+
+# 5: a slash needs a prefix length
+reset_db
+for a in 10.66.0.2/ 0.0.0.0/ 10.0.0.1/33 10.0.0.1/a 10.0.0.1/8/8; do
+	out=$(conf "$a" "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" check); eq "$(J1 "$out" "d['ok']")" False "rejects address $a"
+done
+out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 "0.0.0.0/" | sh "$BIN" check); eq "$(J1 "$out" "d['ok']")" False "rejects AllowedIPs 0.0.0.0/"
+
+# 6: a bad DNS entry never drops the good ones
+for bad in '[bad' 'a.*b' 'x\\y' '10.0.0.*'; do
+	out=$(conf 10.0.0.2/32 "10.66.0.1, $bad, fd00::53" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" check)
+	eq "$(J1 "$out" "' '.join(d['dns'])")" "10.66.0.1 fd00::53" "DNS kept next to a bad entry ($bad)"
+done
+
+# small things: strict IPv6, coverage, brackets
+for a in ':' ':::::' '1.2.3.4:' '::1::2' '12345::1' '1:2:3:4:5:6:7:8:9' 'fe80:::1' ':1:2'; do
+	out=$(conf "$a" "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" check); eq "$(J1 "$out" "d['ok']")" False "rejects IPv6 '$a'"
+done
+for a in '::1' 'fd00:66::2/128' '2001:db8:0:0:0:0:0:1' '::ffff:192.0.2.1' '::/0'; do
+	out=$(conf "10.0.0.2/32, $a" "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" check); eq "$(J1 "$out" "d['ok']")" True "accepts IPv6 '$a'"
+done
+out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 "0.0.0.0/1, 128.0.0.0/1, ::/1, 8000::/1" | sh "$BIN" check)
+eq "$(J1 "$out" "d['all_traffic'], d['all_ipv4'], d['all_ipv6']")" "True True True" "halves /1 + /1 count as all traffic"
+out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 "0.0.0.0/0" | sh "$BIN" check)
+eq "$(J1 "$out" "d['all_traffic'], d['all_ipv4'], d['all_ipv6']")" "False True False" "IPv4 only: not all traffic"
+J1 "$out" "d['warnings']" | grep -q "IPv6 does not go through" && ok "warns that IPv6 bypasses the tunnel" || fail "warns that IPv6 bypasses the tunnel"
+out=$(conf 10.0.0.2/32 "" "[2001:db8::1]:51820" "0.0.0.0/0, ::/0" | sh "$BIN" import)
+eq "$(J1 "$out" "d['peers'][0]['endpoint']")" "[2001:db8::1]:51820" "preview: IPv6 endpoint in brackets"
+eq "$(sh "$BIN" status | J "d['endpoints'][0]")" "[2001:db8::1]:51820" "status: IPv6 endpoint in brackets"
+unset MG1300_KILLSWITCH MG1300_IFUP MG1300_STATE_DIR
+
 # rpcd wrapper: key via stdin, list
 eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'import', 'remove', 'status']" "rpcd: methods"
 reset_db

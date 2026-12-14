@@ -25,6 +25,11 @@ on:
         required: false
         default: true
         type: boolean
+      allow_older_openwrt:
+        description: "Release even though a newer OpenWrt release of the same series is out (normally: update first)"
+        required: false
+        default: false
+        type: boolean
 
 # Releases one at a time; test builds one at a time per branch. A group holds only one waiting
 # run, so a test build must never share the group of a waiting release.
@@ -97,6 +102,32 @@ jobs:
             echo "openwrt_ref=" >>"$GITHUB_OUTPUT"
           fi
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
+
+      # A newer OpenWrt release of the same series (#102): a release stops here, before the long
+      # build, so that the update comes first; a test build only warns.
+      - name: Check for a newer OpenWrt release
+        env:
+          OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+          RELEASE_TAG: ${{ steps.ref.outputs.tag }}
+          ALLOW_OLDER: ${{ inputs.allow_older_openwrt }}
+        run: |
+          rc=0
+          out=$(scripts/upstream-check.sh ${OPENWRT_REF:+"$OPENWRT_REF"}) || rc=$?
+          echo "$out"
+          pinned=$(echo "$out" | sed -n 's/^pinned=//p')
+          latest=$(echo "$out" | sed -n 's/^latest=//p')
+          next=$(echo "$out" | sed -n 's/^next=//p')
+          if [ "$rc" = 10 ]; then
+            msg="OpenWrt $latest is out, this build uses $pinned: update first (build.sh), then release ${latest}-mg1300.1"
+            if [ -n "$RELEASE_TAG" ] && [ "$ALLOW_OLDER" != true ]; then
+              echo "::error::$msg (or run again with allow_older_openwrt)"
+              exit 1
+            fi
+            echo "::warning::$msg"
+          elif [ "$rc" != 0 ]; then
+            echo "::warning::Could not check for a newer OpenWrt release"
+          fi
+          if [ -n "$next" ]; then echo "::notice::OpenWrt $next is out, a new release series"; fi
 
       # /mnt is a separate, larger disk on GitHub runners
       - name: Prepare the build and cache folders

@@ -128,4 +128,20 @@ grep -q "&& 'release' || github.ref" "$WF" && ok "workflow: releases and test bu
 grep -q "path: /mnt/ccache" "$WF" && grep -q "path: /mnt/openwrt-dl" "$WF" && ok "workflow: compiler cache and downloads are kept" || fail "workflow: caches"
 grep -q "CCACHE_COMPILERCHECK: content" "$WF" && ok "workflow: ccache compares the rebuilt compiler by content" || fail "workflow: ccache compiler check"
 grep -q 'CONFIG_CCACHE_DIR=' "$ROOT/build.sh" && grep -q 'CONFIG_DOWNLOAD_FOLDER=' "$ROOT/build.sh" && ok "build.sh: cache folders only when asked for" || fail "build.sh: cache folders"
+# newer OpenWrt release (#102): scripts/upstream-check.sh with a tag list, no network
+UC="$ROOT/scripts/upstream-check.sh"; TL=$(mktemp)
+printf 'v24.10.8\nv25.12.5\nv25.12.6\nv25.12.7-rc1\n' > "$TL"
+o=$(UPSTREAM_TAGS=$TL sh "$UC" v25.12.6); rc=$?
+[ $rc = 0 ] && echo "$o" | grep -qx 'latest=v25.12.6' && echo "$o" | grep -qx 'next=' && ok "upstream: up to date, release candidates do not count" || fail "upstream: up to date ($rc: $o)"
+printf 'v25.12.6\nv25.12.7\nv25.12.10\nv26.03.0-rc1\nv26.03.0\nv26.03.1\n' > "$TL"
+o=$(UPSTREAM_TAGS=$TL sh "$UC" v25.12.6); rc=$?
+[ $rc = 10 ] && echo "$o" | grep -qx 'latest=v25.12.10' && ok "upstream: newer release of the series, sorted by version (10 after 7)" || fail "upstream: newer release ($rc: $o)"
+echo "$o" | grep -qx 'next=v26.03.1' && ok "upstream: a new series is reported apart" || fail "upstream: new series ($o)"
+o=$(UPSTREAM_TAGS=$TL sh "$UC" v25.12.10); rc=$?
+[ $rc = 0 ] && ok "upstream: newest of the series pinned: nothing to do" || fail "upstream: newest pinned ($rc)"
+o=$(UPSTREAM_TAGS=$TL sh "$UC"); echo "$o" | grep -q "^pinned=v[0-9]" && ok "upstream: pinned version read from build.sh" || fail "upstream: pinned from build.sh ($o)"
+sh "$UC" main >/dev/null 2>&1; [ $? = 2 ] && ok "upstream: a branch name is refused" || fail "upstream: branch name"
+rm -f "$TL"
+grep -q 'name: Check for a newer OpenWrt release' "$WF" && grep -q 'allow_older_openwrt' "$WF" && ok "workflow: release stops when OpenWrt is newer, unless allowed" || fail "workflow: upstream check step"
+grep -q 'cron:' "$ROOT/.github/workflows/upstream.yml" && grep -q 'issues: write' "$ROOT/.github/workflows/upstream.yml" && ok "daily check opens an issue" || fail "daily check"
 exit $FAIL

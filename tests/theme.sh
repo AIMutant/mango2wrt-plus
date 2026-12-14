@@ -86,4 +86,8 @@ grep -q "RELEASES_API_URL" "$F" && ok "footer takes the repository from the onli
 grep -q 'entityencode(mgver)' "$F" && grep -q 'entityencode(mgurl, true)' "$F" && ok "footer escapes version and link" || fail "footer escapes version and link"
 head -1 "$F" | grep -q '^{%' && ok "footer import at the top level (ucode allows it only there)" || fail "footer import at the top level"
 grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_version" || fail "build writes /etc/mg1300_version"
+# light mode: dropdowns on the panel colour, arrows in the text colour (#90)
+grep -q 'header .nav .dropdown-menu {' "$CSS" && grep -A2 'header .nav .dropdown-menu {' "$CSS" | grep -q 'var(--cr-panel)' && ok "menu dropdowns on the panel colour" || fail "menu dropdowns on the panel colour"
+grep -q 'header .nav .dropdown-menu li a { color: var(--cr-text)' "$CSS" && ok "dropdown entries in the text colour" || fail "dropdown entries in the text colour"
+grep -q 'header a.menu:after { border-top-color: currentColor' "$CSS" && ok "menu arrows visible in the light mode" || fail "menu arrows visible"
 exit $FAIL

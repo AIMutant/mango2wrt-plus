@@ -131,6 +131,22 @@ header a, header .brand { color: var(--cr-text) !important; }
 header .brand { letter-spacing: .15em; text-transform: uppercase; }
 header .brand::before { content: "\25A0  "; color: var(--cr-primary); }
 header .nav > li.active > a, header .nav > li > a:hover { color: var(--cr-primary) !important; background: transparent !important; }
+/* menu dropdowns on the panel colour: bootstrap draws them dark (#333), which left the dark text
+   of the light mode unreadable (#90) */
+header .nav .dropdown-menu {
+	background: var(--cr-panel) !important;
+	border: 1px solid var(--cr-line) !important;
+	border-top: 2px solid var(--cr-primary) !important;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, .15) !important;
+}
+header .nav .dropdown-menu li a { color: var(--cr-text) !important; text-shadow: none !important; }
+/* the small arrow of a menu with a dropdown: bootstrap draws it white, invisible in the light mode */
+header a.menu:after { border-top-color: currentColor !important; }
+header .nav .dropdown-menu li a:hover, header .nav .dropdown-menu .active a {
+	color: var(--cr-primary) !important;
+	background: color-mix(in srgb, var(--cr-panel) 90%, var(--cr-text)) !important;
+	background-image: none !important;
+}
 
 /* ---- panels with a cut corner ---------------------------------------
  * drawn as background, not clip-path: clip-path would also cut off

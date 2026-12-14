@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc8**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc9**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -116,6 +116,7 @@ Found in testing on hardware and fixed since rc6:
 - **Status with the tunnel up:** Travelmate's check failed, and the start page said "no internet" ([#111](../../issues/111)).
 - **VPN DNS:** only the tunnel's DNS while it is up ([#104](../../issues/104)); internal domains of a home or office VPN resolve ([#116](../../issues/116)).
 - **Theme:** readable menus and buttons ([#90](../../issues/90), [#113](../../issues/113)).
+- **Wi-Fi uplink:** the page says why a saved network does not connect (weak signal, other band), the weakest signal is adjustable, and look-alike network names are marked ([#124](../../issues/124)).
 
 Still to test on hardware (field test [#80](../../issues/80)):
 

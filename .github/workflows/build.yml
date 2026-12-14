@@ -1,7 +1,9 @@
 name: Build
 
 # Builds the GL-MG1300 image on GitHub-hosted runners.
-# Pushes to main that touch the build inputs produce a workflow artifact.
+# Builds run only when asked for (#94): a manual run without "release_tag" builds the branch it
+# runs on and keeps the images as a workflow artifact (a test build). Merges to main start no
+# build of their own, so a release no longer waits behind one.
 # A tag like v25.12.6-mg1300.1 builds against that OpenWrt release and
 # publishes a GitHub release with the images and their checksums.
 # A manual run with "release_tag" does the same without pushing a tag: it
@@ -9,16 +11,6 @@ name: Build
 # and publishes it, which creates the tag on the built commit.
 on:
   push:
-    branches:
-      - main
-    paths:
-      - build.sh
-      - files/**
-      - rootfs/**
-      - patches/**
-      - package/**
-      - configs/**
-      - .github/workflows/build.yml
     tags:
       - "v*-mg1300.*"
   workflow_dispatch:
@@ -34,9 +26,10 @@ on:
         default: true
         type: boolean
 
-# One build at a time
+# Releases one at a time; test builds one at a time per branch. A group holds only one waiting
+# run, so a test build must never share the group of a waiting release.
 concurrency:
-  group: openwrt-mg1300-build
+  group: openwrt-mg1300-${{ (startsWith(github.ref, 'refs/tags/') || inputs.release_tag != '') && 'release' || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -106,17 +99,45 @@ jobs:
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
 
       # /mnt is a separate, larger disk on GitHub runners
+      - name: Prepare the build and cache folders
+        run: |
+          sudo mkdir -p /mnt/openwrt-build /mnt/ccache /mnt/openwrt-dl
+          sudo chown "$USER" /mnt/openwrt-build /mnt/ccache /mnt/openwrt-dl
+
+      # Compiler cache and downloaded sources from earlier runs (#94). ccache finds a result by the
+      # content of the input, so an old cache never changes the image, it only saves time. Every
+      # run saves its own state; GitHub drops the oldest when the space is used up.
+      - name: Restore the compiler cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /mnt/ccache
+          key: ccache-v1-${{ github.run_id }}
+          restore-keys: ccache-v1-
+
+      - name: Restore the downloaded sources
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /mnt/openwrt-dl
+          key: dl-v1-${{ github.run_id }}
+          restore-keys: dl-v1-
+
       - name: Build
         env:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
           MG1300_VERSION: ${{ steps.ref.outputs.tag || github.ref_name }}
           RELEASE_TAG: ${{ steps.ref.outputs.tag }}
+          MG1300_CCACHE_DIR: /mnt/ccache
+          MG1300_DL_DIR: /mnt/openwrt-dl
+          # the toolchain is built anew every run: compare compilers by content, not by date
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 5G
         run: |
-          sudo mkdir -p /mnt/openwrt-build
-          sudo chown "$USER" /mnt/openwrt-build
           export OPENWRT_DIR=/mnt/openwrt-build/openwrt
           [ -n "$OPENWRT_REF" ] || unset OPENWRT_REF
+          start=$(date +%s)
           ./build.sh -j"$(nproc)"
+          echo "build took $(( ($(date +%s) - start) / 60 )) min"
+          "$OPENWRT_DIR"/staging_dir/host/bin/ccache -s || true
 
           mkdir -p out
           cp "$OPENWRT_DIR"/bin/targets/ramips/mt7621/*gl-mg1300* out/

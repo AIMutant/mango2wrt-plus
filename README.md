@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc6**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc8**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -109,18 +109,23 @@ Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and up
 - [x] Online upgrade from GitHub, radios named `radio_2g`/`radio_5g`, failover daemon (mwan3) running (rc4)
 - [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
 
-Found on the device and fixed in rc6: the captive portal of a train did not open, because encrypted DNS blocked every lookup before the login, and Travelmate kept reconnecting ([#85](../../issues/85)). Also fixed in rc6: the kill switch blocked without a VPN set up ([#84](../../issues/84)), fixes from a code review of the VPN setup ([#83](../../issues/83)), and unreadable menu dropdowns in the light theme ([#90](../../issues/90)).
+Found in testing on hardware and fixed since rc6:
+- **Captive portals:** login pages did not open, because encrypted DNS blocked every lookup before the login, and Travelmate kept reconnecting ([#85](../../issues/85)).
+- **Kill switch and VPN setup:** the kill switch blocked without a VPN set up ([#84](../../issues/84)); fixes from a code review of the VPN setup ([#83](../../issues/83)).
+- **Online upgrade:** it found no release once the release list grew over 128 KB ([#109](../../issues/109)).
+- **Status with the tunnel up:** Travelmate's check failed, and the start page said "no internet" ([#111](../../issues/111)).
+- **VPN DNS:** only the tunnel's DNS while it is up ([#104](../../issues/104)); internal domains of a home or office VPN resolve ([#116](../../issues/116)).
+- **Theme:** readable menus and buttons ([#90](../../issues/90), [#113](../../issues/113)).
 
-Still to test on the device (field test [#80](../../issues/80)):
+Still to test on hardware (field test [#80](../../issues/80)):
 
 | Topic | Issue |
 |---|---|
-| Captive portal login (hotel, train) with the rc6 fix, also with the kill switch | [#85](../../issues/85) |
+| Captive portal login (hotel, train, airport), also with the kill switch | [#85](../../issues/85) |
 | Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
 | Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |
 | VPN setup with a provider's configuration; start page, setup assistant, Wi-Fi uplink page | [#78](../../issues/78), [#72](../../issues/72), [#70](../../issues/70), [#68](../../issues/68) |
 | Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
-| Wi-Fi settings survive a power cut (upstream backport) | [#32](../../issues/32) |
 | *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
 
 Open beyond the field test: what GL's GPIO 15 does ([#8](../../issues/8)), the capture page with monitor mode next to the access point ([#27](../../issues/27)), an optional [LTE profile](../../issues/33), the follow-ups to GL.iNet's [upstream pull request](../../issues/26) and a check that the release's kernel modules install on the router ([#34](../../issues/34)). All open work is in the [issue tracker](../../issues).

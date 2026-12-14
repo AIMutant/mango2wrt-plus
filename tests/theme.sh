@@ -78,4 +78,8 @@ grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "b
 grep -q 'data-tab-title\]:not(\[data-tab-active="true"\])' "$CSS" && ok "hidden tab pages take no room" || fail "hidden tab pages take no room"
 # checkbox labels with class btn (flash dialog) must wrap: bootstrap sets white-space: pre on .btn
 awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkbox labels in the flash dialog wrap" || fail "checkbox labels in the flash dialog wrap"
+# light mode: dropdowns on the panel colour, arrows in the text colour (#90)
+grep -q 'header .nav .dropdown-menu {' "$CSS" && grep -A2 'header .nav .dropdown-menu {' "$CSS" | grep -q 'var(--cr-panel)' && ok "menu dropdowns on the panel colour" || fail "menu dropdowns on the panel colour"
+grep -q 'header .nav .dropdown-menu li a { color: var(--cr-text)' "$CSS" && ok "dropdown entries in the text colour" || fail "dropdown entries in the text colour"
+grep -q 'header a.menu:after { border-top-color: currentColor' "$CSS" && ok "menu arrows visible in the light mode" || fail "menu arrows visible"
 exit $FAIL

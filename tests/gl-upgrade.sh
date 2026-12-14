@@ -141,7 +141,7 @@ rm -f "$T/local.conf"
 cat > "$T/bin/jsonfilter" <<'X'
 #!/usr/bin/env python3
 import json,sys
-a=sys.argv; j=json.loads(a[a.index('-s')+1]); e=a[a.index('-e')+1]
+a=sys.argv; j=json.loads(a[a.index('-s')+1] if '-s' in a else sys.stdin.read()); e=a[a.index('-e')+1]
 if e=='@[0]': print(json.dumps(j[0])); sys.exit(0)
 if e.startswith('@.assets['):
     n=e.split("'")[1]
@@ -165,6 +165,19 @@ chk sh "$GL" check --json >/dev/null 2>"$T/e"; rc=$?
 check "stable installed: asks latest" grep -q '/latest' "$R/urls"
 check "stable installed, no stable release: error with a hint" sh -c "[ $rc -ne 0 ] && grep -q 'release candidate' '$T/e'"
 chk sh "$GL" check --json --prerelease 2>/dev/null | grep -q 'v99.0-mg1300.2-rc2'; check "--prerelease offers candidates" test $? -eq 0
+# a long list (#109): seven releases with long notes made it 144 KB; passed as one argument,
+# over 128 KB fails with "Argument list too long" and no release was found
+python3 - "$R/list.json" <<'PY'
+import json, sys
+notes = "A long release note line. " * 900
+rel = [{"tag_name": "v99.0-mg1300.2-rc%d" % n, "prerelease": True, "body": notes, "assets": []} for n in range(9, 1, -1)]
+json.dump(rel, open(sys.argv[1], "w"))
+PY
+echo v99.0-mg1300.2-rc1 > "$T/ver"
+check "long release list is over 128 KB" test "$(wc -c < "$R/list.json")" -gt 131072
+out=$(chk sh "$GL" check --json 2>/dev/null)
+check "long release list: newest candidate found" sh -c "echo '$out' | grep -q 'v99.0-mg1300.2-rc9'"
+check "release JSON goes to jsonfilter through stdin, never as an argument" sh -c "! grep -q 'jsonfilter -s \"\$json\"' '$GL'"
 mv "$R/latest.json.off" "$R/latest.json"
 # order: candidate < final of the same number, higher candidate wins
 vc() { sh -c ". /dev/stdin; version_compare \"\$1\" \"\$2\"; echo \$?" _ "$1" "$2" < "$T/vc.sh"; }

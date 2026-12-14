@@ -95,32 +95,35 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-Tested on a real GL-MG1300 (image `v25.12.6-mg1300.2-rc1`, flashed from GL's firmware):
+**Release candidates, not final yet.** The current one is **rc6**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+
+Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
 - [x] Image builds against OpenWrt 25.12.6 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
-- [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, selftest passes
-- [x] Slide switch: events in both directions and the position read at boot (with the switch on and off)
-- [x] Reset button (short press restarts), blue and white LEDs, U-Boot web recovery page reached
-- [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS
-- [x] Wi-Fi throughput compared with GL's stock firmware: the same on 2.4 GHz (about 200 Mbit/s), clearly faster on 5 GHz (about 675 against 350 to 510 Mbit/s, [#9](../../issues/9))
+- [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, `mg1300-selftest` passes
+- [x] Slide switch, reset button, blue and white LEDs, U-Boot web recovery page ([#6](../../issues/6)); the switch turns a real WireGuard tunnel on and off ([#7](../../issues/7))
+- [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS; Wi-Fi uplink with Travelmate, switching between saved networks
+- [x] Wi-Fi throughput: the same as GL's firmware on 2.4 GHz (about 200 Mbit/s), clearly faster on 5 GHz (about 675 against 350 to 510 Mbit/s, [#9](../../issues/9))
+- [x] USB: an NVMe drive with 116 MB/s read and 66 MB/s write, no resets under load; power draw measured ([#8](../../issues/8))
 - [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
-- [x] Config migration, capture page, themes, online upgrade: logic covered by tests with stand-ins
+- [x] Online upgrade from GitHub, radios named `radio_2g`/`radio_5g`, failover daemon (mwan3) running (rc4)
+- [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
 
-Fixed after that image, so only in the next release: the USB storage drivers (the official kernel modules do not fit this image's own kernel), the default LAN address `192.168.8.1` (it was `192.168.1.1`), the online upgrade switch, the Control Room theme as default with readable buttons and fixed dashboard tabs, and a false warning in `mg1300-selftest`.
+Found on the device and fixed in rc6: the captive portal of a train did not open, because encrypted DNS blocked every lookup before the login, and Travelmate kept reconnecting ([#85](../../issues/85)). Also fixed in rc6: the kill switch blocked without a VPN set up ([#84](../../issues/84)), fixes from a code review of the VPN setup ([#83](../../issues/83)), and unreadable menu dropdowns in the light theme ([#90](../../issues/90)).
 
-**Release candidate rc4 and later:** the [field test checklist (#80)](../../issues/80) has to pass before the final release.
-
-Still open on the device:
+Still to test on the device (field test [#80](../../issues/80)):
 
 | Topic | Issue |
 |---|---|
-| Slide switch, WireGuard and Travelmate working together | [#7](../../issues/7) |
-| Long reset press and OpenWrt failsafe; white LED with a running tunnel | [#6](../../issues/6) |
-| USB: an NVMe adapter is detected; disk access and the load test with the 100 W supply | [#8](../../issues/8) |
-| Capture page and monitor mode next to the access point | [#27](../../issues/27) |
-| *controlroom* theme on real LuCI pages | [#29](../../issues/29) |
+| Captive portal login (hotel, train) with the rc6 fix, also with the kill switch | [#85](../../issues/85) |
+| Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
+| Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |
+| VPN setup with a provider's configuration; start page, setup assistant, Wi-Fi uplink page | [#78](../../issues/78), [#72](../../issues/72), [#70](../../issues/70), [#68](../../issues/68) |
+| Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
+| Wi-Fi settings survive a power cut (upstream backport) | [#32](../../issues/32) |
+| *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
 
-Planned: a [backport](../../issues/32) of the upstream fix for Wi-Fi settings lost after a power cut, [release improvements](../../issues/34) (kernel modules for other drivers, build information), an optional [LTE profile](../../issues/33) and the follow-ups to GL.iNet's [upstream pull request](../../issues/26). All open work is in the [issue tracker](../../issues).
+Open beyond the field test: what GL's GPIO 15 does ([#8](../../issues/8)), the capture page with monitor mode next to the access point ([#27](../../issues/27)), an optional [LTE profile](../../issues/33), the follow-ups to GL.iNet's [upstream pull request](../../issues/26) and a check that the release's kernel modules install on the router ([#34](../../issues/34)). All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

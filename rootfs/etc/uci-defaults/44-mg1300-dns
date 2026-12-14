@@ -9,7 +9,7 @@
 #
 # (2) The tunnel's DNS while it is up (#104): dnsmasq reads its upstream servers from the file
 # that mg1300-dns keeps. And the proxy's own entries go, also where the proxy left no backup
-# behind (seen on a router: its listeners 127.0.0.1#5053/5054 stayed as servers).
+# behind (found in testing: its listeners 127.0.0.1#5053/5054 stayed as servers).
 #
 # Each part once, also on routers that ran an earlier part before; what you change afterwards
 # stays.

@@ -1,5 +1,6 @@
 #!/bin/sh
-# jsonfilter stand-in for tests: -i FILE or -s STRING (or stdin) with one -e @.a.b path, through python3
+# jsonfilter stand-in for tests: -i FILE or -s STRING (or stdin) with one -e path, through python3.
+# Paths: @.a.b, @["key-with-dash"], [*] for every element, [N] for one; one value per line.
 src=""; expr=""
 while [ $# -gt 0 ]; do
 	case $1 in -i) src=$(cat "$2" 2>/dev/null) || exit 1; shift ;; -s) src=$2; shift ;; -e) expr=$2; shift ;; esac
@@ -7,14 +8,34 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$src" ] || src=$(cat)
 printf '%s' "$src" | python3 -c '
-import json, sys
+import json, re, sys
 try:
     d = json.load(sys.stdin)
 except Exception:
     sys.exit(1)
-for k in sys.argv[1].lstrip("@.").split("."):
-    if not isinstance(d, dict) or k not in d:
-        sys.exit(1)
-    d = d[k]
-print(d if not isinstance(d, bool) else str(d).lower())
+expr = sys.argv[1]
+if not expr.startswith("@"):
+    sys.exit(1)
+toks = re.findall(r"\.([A-Za-z0-9_]+)|\[\"([^\"]*)\"\]|\[(\*|[0-9]+)\]", expr[1:])
+vals = [d]
+for name, qname, idx in toks:
+    out = []
+    for v in vals:
+        if name or qname:
+            k = name or qname
+            if isinstance(v, dict) and k in v:
+                out.append(v[k])
+        elif idx == "*":
+            if isinstance(v, list):
+                out.extend(v)
+            elif isinstance(v, dict):
+                out.extend(v.values())
+        else:
+            if isinstance(v, list) and int(idx) < len(v):
+                out.append(v[int(idx)])
+    vals = out
+if not vals:
+    sys.exit(1)
+for v in vals:
+    print(str(v).lower() if isinstance(v, bool) else v)
 ' "$expr"

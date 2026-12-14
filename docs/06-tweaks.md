@@ -4,7 +4,7 @@ Names of menu items follow LuCI in OpenWrt 25.12 and can differ slightly between
 
 ## First things after the flash
 
-- **System ➔ Setup assistant** sets the admin password, the Wi-Fi (name, password, country, both bands on) and the time zone in one step. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
+- **System ➔ Setup assistant** sets the admin password, the Wi-Fi (name, password, WPA2/WPA3, country, both bands on) and the time zone in one step. Empty password fields keep the current passwords; the WPA3 box shows the current setting and applies also when the password stays. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
 - Add your SSH public key under **System ➔ Administration**; afterwards you can switch off password login for SSH.
 - Host name and more under **System ➔ System**, the Wi-Fi in detail under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
 - Make a settings backup: `sysupgrade -b /tmp/backup.tar.gz`, copy it off the router.

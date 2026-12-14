@@ -92,9 +92,9 @@ With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi u
 |---|---|
 | ![Start page](images/start-page-light.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
 
-| Easy view | Advanced view |
-|---|---|
-| ![Easy view menu](images/menu-easy.png) | ![Advanced view menu](images/menu-advanced.png) |
+| Advanced view: the full LuCI menu |
+|---|
+| ![Advanced view with the full LuCI menu and the status page](images/advanced-view.png) |
 
 The pictures are mock-ups rendered with the theme and the page styles of the image and made-up data, not screenshots taken on the router.
 

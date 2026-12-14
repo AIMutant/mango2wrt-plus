@@ -30,11 +30,20 @@ It is switched off in the image on purpose, so that a fresh router does not cont
 **After an update my packages are gone.**
 Packages installed with `apk` after the build are not kept. Put them into `configs/packages.txt` and rebuild, or install them again. Configuration files and `/root` are kept, see the keep list.
 
+**The login page of a hotel or train Wi-Fi does not open.**
+The router is connected (the start page shows an address) but no page loads, not even the login page. Check in this order:
+1. **Slide switch:** with the switch on, the kill switch lets nothing out but the tunnel. Tap **Hotel login (5 min)** on the start page (VPN tile), or move the switch off.
+2. **Encrypted DNS:** it must be off for a login page, because it needs HTTPS, which the portal blocks until you log in. Since rc6 it is off by default ([#85](../../../issues/85)). On an older image, or if you turned it on: `/etc/init.d/https-dns-proxy stop`.
+3. **Open a plain `http://` page** on your phone or laptop, for example `http://neverssl.com`; the network then shows its login page. The start page has a button for it (**Open the login page**) once Travelmate has seen the portal (**Login needed**).
+4. **Travelmate keeps reconnecting** (`logread -e trm-` shows *uplink has no internet* again and again): its own internet check is on. Since rc6 it is off by default; on an older image: `uci set travelmate.global.trm_netcheck=0; uci commit travelmate; /etc/init.d/travelmate restart`.
+
+Before the login, a ping to the internet fails; that is normal for these networks.
+
 **The slide switch does nothing.**
-Check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist (**Network ➔ Interfaces**, protocol WireGuard VPN, name `wg0`), or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. Both are [still being verified](../../../issues/6).
+Set up the VPN first: **System ➔ VPN setup** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. Both are [still being verified](../../../issues/6).
 
 **The tunnel does not start although the switch is on.**
-The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first. `mg1300-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.
+The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first (see above). `mg1300-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.
 
 **Travelmate and the switch both control the tunnel.**
 Let only the switch do it: leave Travelmate's VPN option off.
@@ -43,7 +52,7 @@ Let only the switch do it: leave Travelmate's VPN option off.
 Opt-in, see [TX power](09-tx-power.md). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
 
 **How do I see which version is installed?**
-`cat /etc/mg1300_version` (release tag or commit), `cat /etc/openwrt_release`.
+The footer of the web interface shows it (*MG1300 v…*, linked to its release; green when a newer one is available). On the shell: `cat /etc/mg1300_version` (release tag or commit), `cat /etc/openwrt_release`.
 
 **The router is bricked / does not boot.**
 [U-Boot web recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) does not depend on the installed firmware. The boot loader and the `factory` data are never written by the OpenWrt image; they are in your [backup](01-backup.md).

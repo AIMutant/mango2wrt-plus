@@ -10,11 +10,19 @@
 # 211, and removes that route when the preferred uplink is back. The hotplug script
 # /etc/hotplug.d/iface/25-mg1300-failover runs it on every change. Without mwan3 nothing changes.
 #
+# A socket bound to an uplink device (Travelmate's portal and internet check: curl --interface)
+# must leave on that device. While the tunnel is up, mwan3 sends the router's own traffic into
+# the tunnel, and such a check could not connect at all ("Failed to connect", and Travelmate then
+# reported "no internet" although everything worked, #111). "sync" therefore keeps one rule per
+# uplink device that is up, in front of mwan3's rules: "oif DEVICE lookup main", for IPv4 and
+# IPv6. It only matches sockets bound to that device, never the clients' traffic.
+#
 #   mg1300-failover sync     follow mwan3's view (run by hotplug)
 #   mg1300-failover status   uplinks, their state and the endpoint route
 #   mg1300-failover on|off   start and enable mwan3 / stop and disable it
 
 PROTO=211
+BOUND_PRIO=${MG1300_BOUND_PRIO:-900}   # before mwan3's rules (1001 and up)
 TRACK_DIR=${MG1300_MWAN3TRACK_DIR:-/var/run/mwan3track}
 MWAN3_INITD=${MG1300_MWAN3_INITD:-/etc/init.d/mwan3}
 LOCK=${MG1300_FAILOVER_LOCK:-/var/lock/mg1300-failover.lock}
@@ -66,10 +74,35 @@ netifd_dev() {
 
 drop() { ip route del "$1" proto "$PROTO" metric 0 2>/dev/null; }
 
+# devices of the uplinks that are up
+up_devs() {
+	local i s
+	for i in $(uplinks); do
+		s=$(ifstatus "$i" 2>/dev/null)
+		[ "$(jf "$s" '@.up')" = true ] && jf "$s" '@.l3_device'
+	done
+}
+
+# "oif DEVICE lookup main" rules for bound sockets (#111): add what is missing, remove the rest
+bound_rules() {
+	local want fam have d
+	want=" $(up_devs | tr '\n' ' ') "
+	for fam in -4 -6; do
+		have=$(ip "$fam" rule show 2>/dev/null | sed -n "s/^$BOUND_PRIO:.* oif \([^ ]*\) lookup main.*/\1/p")
+		for d in $have; do
+			case $want in *" $d "*) ;; *) ip "$fam" rule del priority "$BOUND_PRIO" oif "$d" lookup main 2>/dev/null ;; esac
+		done
+		for d in $want; do
+			case " $(echo $have) " in *" $d "*) ;; *) ip "$fam" rule add priority "$BOUND_PRIO" oif "$d" lookup main 2>/dev/null ;; esac
+		done
+	done
+}
+
 cmd_sync() {
 	local b="" bif="" bdev="" bgw="" eps ip dev gw nd cur
 	exec 9>"$LOCK"
 	flock 9
+	bound_rules
 	b=$(best) && { set -- $b; bif=$1; bdev=$2; bgw=$3; }
 	eps=$(endpoints)
 	# routes for peers that are gone, or the tunnel is down
@@ -128,6 +161,9 @@ case $1 in
 		uci set mg1300.failover.enabled=0; uci commit mg1300
 		"$MWAN3_INITD" stop; "$MWAN3_INITD" disable
 		ip route flush proto "$PROTO" 2>/dev/null
+		for fam in -4 -6; do
+			while ip "$fam" rule del priority "$BOUND_PRIO" 2>/dev/null; do :; done
+		done
 		note "failover off" ;;
 	*) echo "usage: mg1300-failover sync|status|on|off" >&2; exit 2 ;;
 esac

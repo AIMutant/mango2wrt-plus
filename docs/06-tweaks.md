@@ -64,6 +64,8 @@ mg1300-failover off      # switch the failover off (on: back on)
 
 Settings: **Network ➔ MultiWAN Manager** (interfaces, ping targets, policy `tunnel_first`). The failover covers IPv4. When a new uplink takes over, open connections of the clients start again.
 
+Checks that are bound to one uplink, like Travelmate's portal and internet check, always leave on that uplink, also while the tunnel is up: `mg1300-failover` keeps a routing rule per active uplink device (`oif DEVICE lookup main`, priority 900, in front of mwan3's rules). Without it, Travelmate reported "no internet" while the tunnel was up, and the start page showed *Connected, but no internet* although everything worked ([#111](../../../issues/111)). The clients' traffic is not affected; it still goes through the tunnel.
+
 ## More range: TX power
 
 See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your country still applies.

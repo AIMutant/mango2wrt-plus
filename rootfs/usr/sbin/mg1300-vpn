@@ -404,7 +404,7 @@ cmd_export() {
 PrivateKey = $KEEP"
 	a=$(get "network.$I.addresses" | sed 's/ /, /g'); [ -z "$a" ] || t="$t
 Address = $a"
-	d=$(echo $(get "network.$I.dns") $(get "network.$I.dns_search") | sed 's/ /, /g'); [ -z "$d" ] || t="$t
+	d=$(printf '%s %s' "$(get "network.$I.dns")" "$(get "network.$I.dns_search")" | sed 's/^ *//; s/ *$//; s/  */, /g'); [ -z "$d" ] || t="$t
 DNS = $d"
 	v=$(get "network.$I.mtu"); [ -z "$v" ] || t="$t
 MTU = $v"

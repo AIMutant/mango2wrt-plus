@@ -24,6 +24,7 @@ What it looks like:
 - **Type:** monospace, labels and headings in capitals.
 - **Status colours:** green for ok, amber for a warning, red for a problem.
 - **Messages:** a coloured rail on the left; a problem gets a striped hazard rail, which also works in mono.
+- **Buttons:** outlined, or filled when they apply something (also *Save & Apply*). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)).
 - **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
 - **Footer:** the running image version, linked to its release; green while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer)).

@@ -1,0 +1,260 @@
+#!/bin/sh
+# VPN setup (#78): the backend of the page System ➔ VPN setup. Takes a WireGuard configuration as
+# a VPN provider hands it out (the wg-quick .conf format: [Interface] and [Peer]) and writes it
+# as the tunnel the slide switch controls, the same way mg1300-config-import does for a GL backup:
+# interface with auto=0 (the switch brings it up), metric 1, one wireguard_IFACE section per peer
+# with route_allowed_ips, the interface in the firewall zone "wan".
+#
+#   mg1300-vpn status            JSON: is a tunnel set up, its addresses, endpoints, DNS
+#   mg1300-vpn check             JSON: what the configuration on stdin would set up (no change)
+#   mg1300-vpn import            replace the tunnel by the configuration on stdin
+#   mg1300-vpn remove            delete the tunnel
+#
+# Keys never appear in the output. PostUp/PreDown and other wg-quick script hooks are ignored
+# (with a warning): nothing from the file is ever run.
+
+NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+
+js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+jarr() { local s='' x; for x in "$@"; do s="$s${s:+,}$(js "$x")"; done; printf '[%s]' "$s"; }
+die() { printf '{"ok":false,"error":%s}\n' "$(js "$*")"; exit 1; }
+get() { uci -q get "$1"; }
+
+iface() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
+
+# ---- checks --------------------------------------------------------------
+is_key() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$'; }
+is_ip4() {
+	printf '%s' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || return 1
+	local IFS=. o; for o in $1; do [ "$o" -le 255 ] || return 1; done
+}
+is_ip6() { printf '%s' "$1" | grep -Eq '^[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*$'; }
+is_ip() { is_ip4 "$1" || is_ip6 "$1"; }
+is_cidr() {
+	local a=${1%/*} p=
+	case $1 in */*) p=${1#*/} ;; esac
+	if is_ip4 "$a"; then [ -z "$p" ] || { [ "$p" -ge 0 ] 2>/dev/null && [ "$p" -le 32 ]; }
+	elif is_ip6 "$a"; then [ -z "$p" ] || { [ "$p" -ge 0 ] 2>/dev/null && [ "$p" -le 128 ]; }
+	else return 1; fi
+}
+is_host() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$' || is_ip "$1"; }
+is_port() { printf '%s' "$1" | grep -Eq '^[0-9]{1,5}$' && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+is_num() { printf '%s' "$1" | grep -Eq '^[0-9]{1,5}$'; }
+
+# split a comma list into words
+words() { printf '%s' "$1" | tr ',' ' '; }
+
+# ---- parser --------------------------------------------------------------
+# Reads the configuration from stdin into shell variables:
+#   PRIV ADDR DNS MTU LPORT, NPEERS, and per peer i: PUB_i PSK_i EPH_i EPP_i AIPS_i KA_i
+# Errors go to ERR (first one wins), notes to WARN (one per line).
+parse() {
+	local sec='' line k v n=0
+	ERR=; WARN=; PRIV=; ADDR=; DNS=; MTU=; LPORT=; NPEERS=0
+	while IFS= read -r line || [ -n "$line" ]; do
+		line=$(printf '%s' "$line" | tr -d '\r' | sed 's/[#;].*$//; s/^[[:space:]]*//; s/[[:space:]]*$//')
+		[ -n "$line" ] || continue
+		case $line in
+		\[[Ii]nterface\]) sec=i; continue ;;
+		\[[Pp]eer\]) sec=p; n=$((n + 1)); NPEERS=$n; continue ;;
+		\[*) ERR=${ERR:-"unknown section $line"}; sec=x; continue ;;
+		*=*) ;;
+		*) ERR=${ERR:-"line without '=': $(printf '%s' "$line" | cut -c1-30)"}; continue ;;
+		esac
+		k=$(printf '%s' "${line%%=*}" | sed 's/[[:space:]]*$//' | tr 'A-Z' 'a-z')
+		v=$(printf '%s' "${line#*=}" | sed 's/^[[:space:]]*//')
+		case $sec:$k in
+		i:privatekey) PRIV=$v ;;
+		i:address) ADDR="$ADDR $(words "$v")" ;;
+		i:dns) DNS="$DNS $(words "$v")" ;;
+		i:mtu) MTU=$v ;;
+		i:listenport) LPORT=$v ;;
+		i:preup|i:postup|i:predown|i:postdown|i:saveconfig) WARN="$WARN
+ignored: $k (scripts in the file are never run)" ;;
+		i:table|i:fwmark) WARN="$WARN
+ignored: $k" ;;
+		p:publickey) eval "PUB_$n=\$v" ;;
+		p:presharedkey) eval "PSK_$n=\$v" ;;
+		p:endpoint) eval "EP_$n=\$v" ;;
+		p:allowedips) eval "AIPS_$n=\"\$AIPS_$n \$(words \"\$v\")\"" ;;
+		p:persistentkeepalive) eval "KA_$n=\$v" ;;
+		'':*) ERR=${ERR:-"\"$k\" before [Interface]"} ;;
+		x:*) ;;
+		*) WARN="$WARN
+ignored: unknown option $k" ;;
+		esac
+	done
+	validate
+}
+
+validate() {
+	local a d i pub ep host port aips ka psk
+	[ -n "$PRIV" ] || { ERR=${ERR:-"no PrivateKey in [Interface]"}; return; }
+	is_key "$PRIV" || { ERR=${ERR:-"PrivateKey is not a WireGuard key"}; return; }
+	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"no Address in [Interface]"}; return; }
+	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"Address $a is not an IP address"}; return; }; done
+	for d in $DNS; do
+		is_ip "$d" || { WARN="$WARN
+ignored: DNS $d (not an IP address)"; DNS=$(echo " $DNS " | sed "s# $d # #g"); }
+	done
+	[ -z "$MTU" ] || { is_num "$MTU" && [ "$MTU" -ge 1280 ] && [ "$MTU" -le 9000 ]; } || { ERR=${ERR:-"MTU $MTU is out of range"}; return; }
+	[ -z "$LPORT" ] || is_port "$LPORT" || { ERR=${ERR:-"ListenPort $LPORT is not a port"}; return; }
+	[ "$NPEERS" -ge 1 ] || { ERR=${ERR:-"no [Peer] section"}; return; }
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do
+		eval "pub=\$PUB_$i ep=\$EP_$i aips=\$AIPS_$i ka=\$KA_$i psk=\$PSK_$i"
+		[ -n "$pub" ] || { ERR=${ERR:-"peer $i: no PublicKey"}; return; }
+		is_key "$pub" || { ERR=${ERR:-"peer $i: PublicKey is not a WireGuard key"}; return; }
+		[ -z "$psk" ] || is_key "$psk" || { ERR=${ERR:-"peer $i: PresharedKey is not a WireGuard key"}; return; }
+		[ -n "$ep" ] || { ERR=${ERR:-"peer $i: no Endpoint (the router has to know where to connect)"}; return; }
+		case $ep in
+		\[*\]:*) host=${ep#\[}; host=${host%%\]*}; port=${ep##*\]:} ;;
+		*:*:*) ERR=${ERR:-"peer $i: IPv6 endpoint needs brackets: [address]:port"}; return ;;
+		*:*) host=${ep%:*}; port=${ep##*:} ;;
+		*) ERR=${ERR:-"peer $i: Endpoint needs a port (host:port)"}; return ;;
+		esac
+		is_host "$host" || { ERR=${ERR:-"peer $i: Endpoint host is not valid"}; return; }
+		is_port "$port" || { ERR=${ERR:-"peer $i: Endpoint port is not valid"}; return; }
+		eval "EPH_$i=\$host EPP_$i=\$port"
+		[ -n "$(echo $aips)" ] || { ERR=${ERR:-"peer $i: no AllowedIPs"}; return; }
+		for a in $aips; do is_cidr "$a" || { ERR=${ERR:-"peer $i: AllowedIPs $a is not a network"}; return; }; done
+		[ -z "$ka" ] || { is_num "$ka" && [ "$ka" -le 65535 ]; } || { ERR=${ERR:-"peer $i: PersistentKeepalive $ka is not a number"}; return; }
+		i=$((i + 1))
+	done
+}
+
+# JSON summary of what was parsed (no keys)
+summary() {
+	local i peers='' h p aips full=false
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do
+		eval "h=\$EPH_$i p=\$EPP_$i aips=\$AIPS_$i"
+		case " $aips " in *" 0.0.0.0/0 "*) full=true ;; esac
+		peers="$peers${peers:+,}{\"endpoint\":$(js "$h:$p"),\"allowed_ips\":$(jarr $aips)}"
+		i=$((i + 1))
+	done
+	printf '"interface":%s,"addresses":%s,"dns":%s,"peers":[%s],"all_traffic":%s' \
+		"$(js "$(iface)")" "$(jarr $ADDR)" "$(jarr $DNS)" "$peers" "$full"
+}
+
+warnings() { printf '%s\n' "$WARN" | sed '/^$/d'; }
+
+# ---- writing -------------------------------------------------------------
+wan_zone() {
+	local i=0 name
+	while name=$(get "firewall.@zone[$i].name"); do
+		[ "$name" = wan ] && { echo "@zone[$i]"; return 0; }
+		i=$((i + 1))
+	done
+	return 1
+}
+
+delete_tunnel() {
+	local I=$1 s z
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do uci -q delete "network.$s"; done
+	uci -q delete "network.$I"
+	z=$(wan_zone) && uci -q del_list "firewall.$z.network=$I"
+}
+
+write_tunnel() {
+	local I=$1 a d i P
+	uci set "network.$I=interface"
+	uci set "network.$I.proto=wireguard"
+	uci set "network.$I.auto=0"
+	uci set "network.$I.metric=1"
+	uci set "network.$I.private_key=$PRIV"
+	for a in $ADDR; do
+		case $a in */*) ;; *:*) a=$a/128 ;; *) a=$a/32 ;; esac
+		uci add_list "network.$I.addresses=$a"
+	done
+	for d in $DNS; do uci add_list "network.$I.dns=$d"; done
+	[ -z "$MTU" ] || uci set "network.$I.mtu=$MTU"
+	[ -z "$LPORT" ] || uci set "network.$I.listen_port=$LPORT"
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do
+		P=${I}_peer$i
+		uci set "network.$P=wireguard_$I"
+		uci set "network.$P.description=peer $i"
+		uci set "network.$P.route_allowed_ips=1"
+		eval "uci set \"network.\$P.public_key=\$PUB_$i\""
+		eval "[ -z \"\$PSK_$i\" ] || uci set \"network.\$P.preshared_key=\$PSK_$i\""
+		eval "uci set \"network.\$P.endpoint_host=\$EPH_$i\""
+		eval "uci set \"network.\$P.endpoint_port=\$EPP_$i\""
+		eval "for a in \$AIPS_$i; do uci add_list \"network.\$P.allowed_ips=\$a\"; done"
+		eval "[ -z \"\$KA_$i\" ] || uci set \"network.\$P.persistent_keepalive=\$KA_$i\""
+		i=$((i + 1))
+	done
+	z=$(wan_zone) && case " $(get "firewall.$z.network") " in
+		*" $I "*) ;;
+		*) uci add_list "firewall.$z.network=$I" ;;
+	esac
+	uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"
+}
+
+commit_reload() {
+	uci commit network
+	uci commit firewall
+	uci commit mg1300
+	"$NET_INITD" reload >/dev/null 2>&1
+	[ -x /etc/init.d/firewall ] && [ -z "$MG1300_NETWORK_INITD" ] && /etc/init.d/firewall reload >/dev/null 2>&1
+	return 0
+}
+
+# ---- commands ------------------------------------------------------------
+cmd_status() {
+	local I s eps='' h p dns addrs
+	I=$(iface)
+	if [ "$(get "network.$I.proto")" != wireguard ]; then
+		printf '{"configured":false,"interface":%s}\n' "$(js "$I")"
+		return
+	fi
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
+		[ -n "$h" ] && eps="$eps $h:${p:-51820}"
+	done
+	addrs=$(get "network.$I.addresses"); dns=$(get "network.$I.dns")
+	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"endpoints":%s}\n' \
+		"$(js "$I")" "$(jarr $addrs)" "$(jarr $dns)" "$(jarr $eps)"
+}
+
+cmd_check() {
+	parse
+	[ -z "$ERR" ] || die "$ERR"
+	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
+}
+
+# warnings as a JSON array, one entry per line
+jarr_lines() {
+	local s='' l
+	while IFS= read -r l; do [ -n "$l" ] && s="$s${s:+,}$(js "$l")"; done <<EOF
+$(warnings)
+EOF
+	printf '[%s]' "$s"
+}
+
+cmd_import() {
+	local I
+	parse
+	[ -z "$ERR" ] || die "$ERR"
+	I=$(iface)
+	delete_tunnel "$I"
+	write_tunnel "$I"
+	commit_reload
+	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
+}
+
+cmd_remove() {
+	local I
+	I=$(iface)
+	delete_tunnel "$I"
+	commit_reload
+	printf '{"ok":true,"interface":%s}\n' "$(js "$I")"
+}
+
+case $1 in
+status) cmd_status ;;
+check) cmd_check ;;
+import) cmd_import ;;
+remove) cmd_remove ;;
+*) sed -n '2,13p' "$0" >&2; exit 2 ;;
+esac

@@ -102,8 +102,8 @@ return view.extend({
 		else if (ks.state === 'open')
 			actions.push(E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => callKill('close', 0).then(() => location.reload())) }, [_('Protect again now')]));
 		if (v.action !== 'wireguard' || !v.configured)
-			return tile('info', '🛡', _('VPN'), _('Not set up'), [E('div', {}, [_('The slide switch on the side does nothing yet.')])],
-				[E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch')])]);
+			return tile('info', '🛡', _('VPN'), _('Not set up'), [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')])],
+				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-vpn') }, [_('Set up VPN')])]);
 		if (v.up)
 			return tile('ok', '🛡', _('VPN'), _('Protected'), [E('div', {}, [_('Everything goes through the tunnel.')]),
 				ks.state === 'open' ? E('div', {}, [_('Login window open: %d min').format(Math.ceil(ks.open_left / 60))]) : ''], actions);

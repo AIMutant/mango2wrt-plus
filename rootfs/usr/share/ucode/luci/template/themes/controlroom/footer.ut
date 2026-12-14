@@ -1,3 +1,17 @@
+{%
+	/* image version and project link (#88): /etc/mg1300_version is written by the build,
+	   the repository comes from the online upgrade settings, so a fork links to itself */
+	import { readfile } from 'fs';
+	const mgver = trim(readfile('/etc/mg1300_version') ?? '');
+	const mgrm = match(readfile('/etc/gl-upgrade.conf') ?? '', /RELEASES_API_URL="?https:\/\/api\.github\.com\/repos\/([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)/);
+	const mgrepo = 'https://github.com/' + (mgrm ? mgrm[1] : 'AIMutant/mg1300_vanilla-openwrt');
+	const mgurl = match(mgver, /^v[0-9.]+-mg1300\.[0-9]+(-rc[0-9]+)?$/) ? `${mgrepo}/releases/tag/${mgver}` : mgrepo;
+	/* newer release known (online upgrade page, or the check every 6 hours while it is switched on):
+	   the version turns green and points to the upgrade page */
+	let mgst = null;
+	try { mgst = json(readfile('/tmp/gl-upgrade/cached_status.json') ?? 'null'); } catch (e) { mgst = null; }
+	const mgnew = (type(mgst) == 'object' && mgst.update_available === true && type(mgst.remote_version) == 'string' && mgst.remote_version != '') ? mgst.remote_version : null;
+-%}
 		{% if (!blank_page): %}
 		</div>
 		<footer>
@@ -8,6 +22,15 @@
 				/
 				<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">
 					{{ version.distname }} {{ version.distversion }} ({{ version.distrevision }})</a>
+				{% if (mgver): %}
+				/
+				<a href="{{ entityencode(mgurl, true) }}" target="_blank" rel="noreferrer"{{ mgnew ? ' class="mg1300-update"' : '' }}>
+					MG1300 {{ entityencode(mgver) }}</a>
+				{% if (mgnew): %}
+				<a class="mg1300-update" href="{{ dispatcher.build_url('admin/system/gl-upgrade') }}" title="{{ _('Update available') }}">
+					&rarr; {{ entityencode(mgnew) }} {{ _('available') }}</a>
+				{% endif %}
+				{% endif %}
 				{% if (lua_active): %}
 					/ {{ _('Lua compatibility mode active') }}
 				{% endif %}

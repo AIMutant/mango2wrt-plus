@@ -38,6 +38,10 @@ Firmware images include a native LuCI web application for browser-based OTA upda
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
 - **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
+## Update hint in the footer
+
+The footer of the Control Room theme shows the running image version with a link to its release page. While a newer release is known, the version turns **green** and a link *→ v… available* leads to **System ➔ Online Upgrade**. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
+
 ## Signed releases
 
 `sha256sums` alone only catches broken downloads: it comes from the same release as the image. With a signature, a changed release or a taken-over GitHub account cannot get an image onto the router ([#4](../../../issues/4)).

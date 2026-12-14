@@ -78,4 +78,16 @@ grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "b
 grep -q 'data-tab-title\]:not(\[data-tab-active="true"\])' "$CSS" && ok "hidden tab pages take no room" || fail "hidden tab pages take no room"
 # checkbox labels with class btn (flash dialog) must wrap: bootstrap sets white-space: pre on .btn
 awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkbox labels in the flash dialog wrap" || fail "checkbox labels in the flash dialog wrap"
+# footer: image version with a link to the release or the repository (#88)
+F=$U/controlroom/footer.ut
+grep -q "readfile('/etc/mg1300_version')" "$F" && ok "footer reads the image version" || fail "footer reads the image version"
+grep -q 'releases/tag/${mgver}' "$F" && ok "footer links a release version to its release page" || fail "footer links a release version"
+grep -q "RELEASES_API_URL" "$F" && ok "footer takes the repository from the online upgrade settings" || fail "footer repository from gl-upgrade.conf"
+grep -q 'entityencode(mgver)' "$F" && grep -q 'entityencode(mgurl, true)' "$F" && ok "footer escapes version and link" || fail "footer escapes version and link"
+head -1 "$F" | grep -q '^{%' && ok "footer import at the top level (ucode allows it only there)" || fail "footer import at the top level"
+grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_version" || fail "build writes /etc/mg1300_version"
+# light mode: dropdowns on the panel colour, arrows in the text colour (#90)
+grep -q 'header .nav .dropdown-menu {' "$CSS" && grep -A2 'header .nav .dropdown-menu {' "$CSS" | grep -q 'var(--cr-panel)' && ok "menu dropdowns on the panel colour" || fail "menu dropdowns on the panel colour"
+grep -q 'header .nav .dropdown-menu li a { color: var(--cr-text)' "$CSS" && ok "dropdown entries in the text colour" || fail "dropdown entries in the text colour"
+grep -q 'header a.menu:after { border-top-color: currentColor' "$CSS" && ok "menu arrows visible in the light mode" || fail "menu arrows visible"
 exit $FAIL

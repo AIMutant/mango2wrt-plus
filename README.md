@@ -31,7 +31,7 @@
 
 ## What is this?
 
-The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**: it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Everything else is stock OpenWrt, with `apk`, LuCI and current security fixes.
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)): it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Everything else is stock OpenWrt, with `apk`, LuCI and current security fixes.
 
 <p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, phone view, easy and advanced menu, VPN setup" width="720"></p>
 
@@ -39,7 +39,7 @@ The GL.iNet GL-MG1300 (Mango 2) has no image in upstream OpenWrt, and GL.iNet's 
 
 | | |
 |---|---|
-| **Vanilla OpenWrt 25.12** | pinned release, upstream kernel and packages, `apk` package manager |
+| **Vanilla [OpenWrt 25.12](https://openwrt.org/releases/25.12/start)** | pinned release, upstream kernel and packages, `apk` package manager |
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |

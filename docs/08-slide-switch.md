@@ -11,6 +11,7 @@ The slide switch controls a tunnel, by default the interface `wg0`. Configuratio
 | `disable_auto` | sets `auto=0` on the interface so netifd does not start it before the uplink exists |
 | *(metric)* | not an option: the daemon sets `metric=1` on the tunnel interface if it has none, and the image sets `metric=10` on `wan`. A tunnel that routes `0.0.0.0/0` with the same metric as the WAN would replace the WAN's default route, and the router would have no internet after you switch the tunnel off (found on the device). Keep the tunnel's metric lower than the WAN's |
 | `wait_ntp`, `ntp_timeout` | wait for the clock to be set by NTP before starting the tunnel (default `1`), and start anyway after this many seconds of working uplink without a sync (default `120`, for networks that block NTP) |
+| `vpn_dns` | `1` (default): while the tunnel is up and its configuration names DNS servers, the router asks only those, so no DNS question leaves past the tunnel (#104). `0`: the DNS of every interface, mixed |
 | `killswitch` | `1` (default): while the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed (#67). `0`: no kill switch |
 | `boot_level` | level that `/sys/kernel/debug/gpio` shows in the "on" position (`hi`, `lo`, `auto` = `lo`) |
 
@@ -25,6 +26,10 @@ The tunnel is started only when the router has a working uplink: a default route
 - On GL's firmware, flipping the switch restarts the network for a few seconds (the LAN link drops briefly); expect the same when the tunnel starts or stops.
 
 Whether debugfs shows the switch on the vanilla kernel still has to be checked with `mg1300-hwtest gpio`. The logic is covered by `tests/switch.sh`, which uses stand-ins for `uci`, `ifup` and `ping`.
+
+## DNS while the tunnel is up
+
+The router answers the clients' DNS questions itself (dnsmasq). While the tunnel is up and its WireGuard configuration has a `DNS =` line, dnsmasq asks **only** those servers, through the tunnel; the DNS of the hotel or train network is not asked at all. With the tunnel down, or without a `DNS =` line, it asks the DNS servers of the uplinks as usual. `mg1300-dns` keeps the list dnsmasq reads (`/tmp/resolv.conf.d/resolv.conf.mg1300`), from the switch daemon every few seconds and on every interface change; `mg1300-switch status` and `mg1300-selftest` show which list is in use. Off: `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` ([#104](../../../issues/104)).
 
 ## Kill switch and hotel login
 

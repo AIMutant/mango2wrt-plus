@@ -116,6 +116,16 @@ if [ -x /usr/sbin/mg1300-killswitch ]; then
 	ks=$(/usr/sbin/mg1300-killswitch status)
 	case $ks in *"not loaded"*) warn "$ks" ;; *) ok "$ks" ;; esac
 fi
+# DNS (#85, #104): dnsmasq reads mg1300-dns's file; no left-over entries of a stopped DNS proxy
+if [ -x /usr/sbin/mg1300-dns ]; then
+	case $(uci -q get 'dhcp.@dnsmasq[0].resolvfile') in
+		*/resolv.conf.mg1300) ok "DNS: $(/usr/sbin/mg1300-dns status | sed -n 's/^mode: //p')" ;;
+		*) warn "DNS: dnsmasq does not read /tmp/resolv.conf.d/resolv.conf.mg1300; the tunnel's DNS is not preferred" ;;
+	esac
+	if ! /etc/init.d/https-dns-proxy enabled 2>/dev/null && uci -q get 'dhcp.@dnsmasq[0].server' | grep -q '127\.0\.0\.1#505'; then
+		warn "DNS: dnsmasq still asks the stopped HTTPS DNS proxy (127.0.0.1#505x); remove those server entries"
+	fi
+fi
 # Wi-Fi radios named after their band (#64)
 for r in radio_2g radio_5g; do
 	if [ "$(uci -q get "wireless.$r")" = wifi-device ]; then ok "Wi-Fi radio $r"; else warn "no Wi-Fi radio $r (see /etc/uci-defaults/10-mg1300-radio-names)"; fi

@@ -26,6 +26,7 @@ LAST_MSG=$STATE_DIR/last
 TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}   # written by /etc/hotplug.d/ntp/30-mg1300-switch
 UPLINK_SINCE=$STATE_DIR/uplink-since
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}   # #67
+DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}   # #104
 
 log() { logger -t mg1300-switch "$*"; }
 
@@ -33,6 +34,9 @@ cfg() { uci -q get "mg1300.switch.$1" || echo "$2"; }
 
 # Kill switch (#67): blocks the clients' direct way out while the switch is on
 killswitch() { [ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply; }
+
+# DNS of the tunnel while it is up (#104)
+dnssync() { [ -x "$DNSSYNC" ] && "$DNSSYNC" sync; }
 
 # Print a message only when it differs from the previous one (the loop runs every few seconds)
 note() {
@@ -200,6 +204,7 @@ cmd_watch() {
 		ensure_metric "$(cfg interface wg0)"
 		reconcile
 		killswitch
+		dnssync
 		sleep 3
 	done
 }
@@ -230,6 +235,7 @@ cmd_status() {
 	echo "gpio read:   $(position_from_gpio)"
 	uplink_ok "$iface" && echo "uplink:      ok" || echo "uplink:      none"
 	[ -x "$KILLSWITCH" ] && echo "killswitch:  $("$KILLSWITCH" status | sed 's/^kill switch: //')"
+	[ -x "$DNSSYNC" ] && echo "dns:         $("$DNSSYNC" status | sed -n 's/^mode: //p')"
 	[ -f "$TIME_VALID" ] && echo "clock:       synced by NTP" || echo "clock:       not synced yet (tunnel waits up to $(cfg ntp_timeout 120) s of uplink)"
 }
 

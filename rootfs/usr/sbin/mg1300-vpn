@@ -10,6 +10,11 @@
 #   mg1300-vpn import            replace the tunnel by the configuration on stdin
 #   mg1300-vpn remove            delete the tunnel
 #   mg1300-vpn domains [DOMAIN..] the tunnel's internal domains (none: no internal domains)
+#   mg1300-vpn export            JSON: the tunnel as a WireGuard configuration, to edit it (#118)
+#
+# Editing (#118): "export" writes the keys as "(unchanged)", so they never leave the router. An
+# imported configuration that still says "(unchanged)" keeps the stored private key, and for a
+# peer with the same public key its stored preshared key. A new key in its place replaces it.
 #
 # Internal domains (#116): a home or office VPN has names of its own that point to private
 # addresses (nas.corp.example -> 192.168.1.10). dnsmasq drops private answers from upstream
@@ -33,6 +38,20 @@ die() { printf '{"ok":false,"error":%s}\n' "$(js "$*")"; exit 1; }
 get() { uci -q get "$1"; }
 
 iface() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
+
+KEEP='(unchanged)'
+
+# multi-line text as a JSON string
+jtext() { printf '%s' "$1" | awk 'BEGIN { ORS = ""; printf "\"" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/[\001-\037]/, " "); if (NR > 1) print "\\n"; print } END { printf "\"" }'; }
+
+# the stored peer section of a public key
+peer_of() { # iface pubkey
+	local s
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$1$/\1/p"); do
+		[ "$(get "network.$s.public_key")" = "$2" ] && { echo "$s"; return 0; }
+	done
+	return 1
+}
 
 # ---- checks --------------------------------------------------------------
 is_key() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$'; }
@@ -122,8 +141,12 @@ ignored: unknown option $k" ;;
 }
 
 validate() {
-	local a d i pub ep host port aips ka psk
+	local a d i pub ep host port aips ka psk ps
 	[ -n "$PRIV" ] || { ERR=${ERR:-"no PrivateKey in [Interface]"}; return; }
+	if [ "$PRIV" = "$KEEP" ]; then
+		PRIV=$(get "network.$(iface).private_key")
+		[ -n "$PRIV" ] || { ERR=${ERR:-"PrivateKey $KEEP, but no VPN is set up to keep it from"}; return; }
+	fi
 	is_key "$PRIV" || { ERR=${ERR:-"PrivateKey is not a WireGuard key"}; return; }
 	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"no Address in [Interface]"}; return; }
 	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"Address $a is not an IP address"}; return; }; done
@@ -145,6 +168,11 @@ ignored: DNS $d (neither an IP address nor a domain)"; fi
 		eval "pub=\$PUB_$i ep=\$EP_$i aips=\$AIPS_$i ka=\$KA_$i psk=\$PSK_$i"
 		[ -n "$pub" ] || { ERR=${ERR:-"peer $i: no PublicKey"}; return; }
 		is_key "$pub" || { ERR=${ERR:-"peer $i: PublicKey is not a WireGuard key"}; return; }
+		if [ "$psk" = "$KEEP" ]; then
+			ps=$(peer_of "$(iface)" "$pub") && psk=$(get "network.$ps.preshared_key")
+			[ -n "$psk" ] || { ERR=${ERR:-"peer $i: PresharedKey $KEEP, but this peer has none stored"}; return; }
+			eval "PSK_$i=\$psk"
+		fi
 		[ -z "$psk" ] || is_key "$psk" || { ERR=${ERR:-"peer $i: PresharedKey is not a WireGuard key"}; return; }
 		[ -n "$ep" ] || { ERR=${ERR:-"peer $i: no Endpoint (the router has to know where to connect)"}; return; }
 		case $ep in
@@ -367,8 +395,42 @@ cmd_domains() {
 	printf '{"ok":true,"domains":%s}\n' "$(jarr $d)"
 }
 
+# the tunnel as a WireGuard configuration, keys as (unchanged) (#118)
+cmd_export() {
+	local I s t a d h p v
+	I=$(iface)
+	[ "$(get "network.$I.proto")" = wireguard ] || die "no VPN set up"
+	t="[Interface]
+PrivateKey = $KEEP"
+	a=$(get "network.$I.addresses" | sed 's/ /, /g'); [ -z "$a" ] || t="$t
+Address = $a"
+	d=$(printf '%s %s' "$(get "network.$I.dns")" "$(get "network.$I.dns_search")" | sed 's/^ *//; s/ *$//; s/  */, /g'); [ -z "$d" ] || t="$t
+DNS = $d"
+	v=$(get "network.$I.mtu"); [ -z "$v" ] || t="$t
+MTU = $v"
+	v=$(get "network.$I.listen_port"); [ -z "$v" ] || t="$t
+ListenPort = $v"
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+		t="$t
+
+[Peer]
+PublicKey = $(get "network.$s.public_key")"
+		[ -z "$(get "network.$s.preshared_key")" ] || t="$t
+PresharedKey = $KEEP"
+		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
+		[ -z "$h" ] || t="$t
+Endpoint = $(hostport "$h" "${p:-51820}")"
+		v=$(get "network.$s.allowed_ips" | sed 's/ /, /g'); [ -z "$v" ] || t="$t
+AllowedIPs = $v"
+		v=$(get "network.$s.persistent_keepalive"); [ -z "$v" ] || t="$t
+PersistentKeepalive = $v"
+	done
+	printf '{"ok":true,"config":%s}\n' "$(jtext "$t")"
+}
+
 case $1 in
 status) cmd_status ;;
+export) cmd_export ;;
 domains) shift; cmd_domains "$@" ;;
 check) cmd_check ;;
 import) cmd_import ;;

@@ -9,6 +9,7 @@ list)
 	cat <<'JSON'
 {
 	"status": {},
+	"export": {},
 	"check": { "config": "x" },
 	"import": { "config": "x" },
 	"remove": {},
@@ -20,6 +21,7 @@ call)
 	read -r input
 	case $2 in
 	status) "$BIN" status ;;
+	export) "$BIN" export ;;
 	# the configuration (with the private key) goes through stdin, not the command line
 	check|import) printf '%s\n' "$(arg config)" | "$BIN" "$2" ;;
 	remove) "$BIN" remove ;;

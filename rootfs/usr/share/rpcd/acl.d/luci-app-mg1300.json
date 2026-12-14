@@ -114,7 +114,8 @@
 		"read": {
 			"ubus": {
 				"mg1300-vpn": [
-					"status"
+					"status",
+					"export"
 				],
 				"mg1300": [
 					"vpn"

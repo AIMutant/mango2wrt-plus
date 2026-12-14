@@ -74,4 +74,7 @@ else
 fi
 grep -q "Kazuhiko Arase" "$R/mg1300/qrcode.js" && grep -q "MIT license" "$R/mg1300/qrcode.js" && ok "QR library keeps its MIT notice" || fail "QR library keeps its MIT notice"
 
+H=$R/view/mg1300/home.js
+grep -q "net cp" "$H" && grep -q "Login needed" "$H" && ok "start page: captive portal shown as login needed (#85)" || fail "start page: captive portal"
+grep -q "net nok" "$H" && ok "start page: Travelmate's no-internet result is not shown as online" || fail "start page: net nok"
 exit $FAIL

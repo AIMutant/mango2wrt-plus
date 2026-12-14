@@ -137,7 +137,7 @@ jobs:
           start=$(date +%s)
           ./build.sh -j"$(nproc)"
           echo "build took $(( ($(date +%s) - start) / 60 )) min"
-          "$OPENWRT_DIR"/staging_dir/host/bin/ccache -s || true
+          CCACHE_DIR="$MG1300_CCACHE_DIR" "$OPENWRT_DIR"/staging_dir/host/bin/ccache -s || true
 
           mkdir -p out
           cp "$OPENWRT_DIR"/bin/targets/ramips/mt7621/*gl-mg1300* out/

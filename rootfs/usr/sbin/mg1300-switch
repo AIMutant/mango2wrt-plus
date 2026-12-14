@@ -164,7 +164,7 @@ reconcile() {
 	sleep "$(cfg settle 3)"
 	# the switch may have been moved while we waited
 	[ "$(cat "$STATE" 2>/dev/null)" = "on" ] || return 0
-	# and the tunnel may have come up meanwhile (seen on rc3: a second ifup restarted it)
+	# and the tunnel may have come up meanwhile (found in testing on rc3: a second ifup restarted it)
 	iface_busy "$iface" && return 0
 	log "switch on and uplink works: ifup $iface"
 	ifup "$iface"
@@ -183,7 +183,7 @@ disable_auto() {
 
 # A tunnel that routes 0.0.0.0/0 would replace the uplink's default route when both have the same
 # metric, and netifd does not bring the uplink's route back when the tunnel goes down: no internet
-# after the switch is moved off. A lower metric on the tunnel keeps both routes (found on the device).
+# after the switch is moved off. A lower metric on the tunnel keeps both routes (found in testing).
 ensure_metric() {
 	local iface=$1
 	iface_exists "$iface" || return 0

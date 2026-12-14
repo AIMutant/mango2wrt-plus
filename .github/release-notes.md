@@ -27,6 +27,8 @@ Unofficial community build of OpenWrt @OPENWRT_REF@ for the GL.iNet GL-MG1300 (M
 
 **System ➔ Backup / Flash Firmware ➔ Flash new firmware image** (or `sysupgrade` without `-n`). Compare the SHA256 that LuCI shows with `sha256sums`, then: **tick** *Keep settings*, leave *Skip from backup files that are equal to those in /rom* unticked, tick *Include … installed packages* only if you added packages with `apk` (reinstall them from `/etc/backup/installed_packages.txt` afterwards). Details: [3. Flash it](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/03-flash.md#updating-an-installed-system).
 
+**Online upgrade from rc4 to rc7:** these say "No release found in the list" ([#109](https://github.com/AIMutant/mg1300_vanilla-openwrt/issues/109)). Ask for this release by its name instead: `gl-upgrade flash --tag @TAG@` (keeps the settings), or flash it by hand as above. From this release on the online upgrade works again.
+
 **If something goes wrong:** [U-Boot web recovery and the way back to GL's firmware](https://github.com/AIMutant/mg1300_vanilla-openwrt/blob/main/docs/03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) (hold reset while powering on, page at `192.168.1.1`).
 
 ## Files

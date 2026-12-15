@@ -46,14 +46,15 @@ put dhcp.start     "$(get dhcp.lan.start)"
 put dhcp.limit     "$(get dhcp.lan.limit)"
 put dhcp.leasetime "$(get dhcp.lan.leasetime)"
 
-# Static DHCP leases
-i=0
+# Static DHCP leases, numbered without gaps: hosts without MAC or IP are skipped (#137)
+i=0; j=0
 while [ -n "$(get "dhcp.@host[$i]")" ]; do
 	mac=$(get "dhcp.@host[$i].mac"); ip=$(get "dhcp.@host[$i].ip")
 	if [ -n "$mac" ] && [ -n "$ip" ]; then
-		put "lease.$i.name" "$(get "dhcp.@host[$i].name")"
-		put "lease.$i.mac" "$mac"
-		put "lease.$i.ip" "$ip"
+		put "lease.$j.name" "$(get "dhcp.@host[$i].name")"
+		put "lease.$j.mac" "$mac"
+		put "lease.$j.ip" "$ip"
+		j=$((j + 1))
 	fi
 	i=$((i + 1))
 done

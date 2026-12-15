@@ -80,4 +80,39 @@ has "$T/batch" "set wireless.ap_2g=wifi-iface" "no default_radioN: a section is 
 # wrong input
 sh "$IMP" "$T/nothing" >/dev/null 2>&1 && fail "missing archive is an error" || ok "missing archive is an error"
 sh "$IMP" --apply "$T/out.tar.gz" >/dev/null 2>&1 && fail "--apply without uci fails" || ok "--apply without uci fails"
+# leases (#137): exported without gaps, imported also with gaps
+grep -v '^dhcp\.@host\[0\]\.ip=' "$FX/gl.uci" > "$T/gl-noip.uci"
+printf 'dhcp.@host[1]=host\ndhcp.@host[1].name=nas\ndhcp.@host[1].mac=aa:bb:cc:00:00:02\ndhcp.@host[1].ip=192.168.8.51\n' >> "$T/gl-noip.uci"
+UCI_DB=$T/gl-noip.uci PATH=$T/bin:$PATH MG1300_ETC=$T/etc sh "$EXP" "$T/gap.tar.gz" >/dev/null 2>&1
+mkdir "$T/g"; tar -xzf "$T/gap.tar.gz" -C "$T/g"
+has "$T/g/export.conf" "lease.0.mac	aa:bb:cc:00:00:02" "export: a host without IP is skipped, the next one is lease.0"
+hasnt "$T/g/export.conf" "lease.1." "export: no gap, no second lease"
+mkdir "$T/gapdir"; cp "$C" "$T/gapdir/export.conf"; sed -i 's/^lease\.0\./lease.3./' "$T/gapdir/export.conf"
+run "$T/gapdir"
+has "$T/batch" "set dhcp.lease_gl3.mac='aa:bb:cc:00:00:01'" "import: a lease after a gap in the numbers is taken over"
+
+# apply onto a router with a tunnel set up already (#137): replaced, not merged; zone not doubled
+cat > "$T/apply.db" <<'DB'
+network.wg0=interface
+network.wg0.proto=wireguard
+network.wg0.private_key=OLDKEY
+network.wg0.addresses=10.99.0.2/32
+network.wg0.dns=10.99.0.1
+network.wg0_peer1=wireguard_wg0
+network.wg0_peer1.public_key=OLDPEER
+firewall.@zone[0]=zone
+firewall.@zone[0].name=lan
+firewall.@zone[1]=zone
+firewall.@zone[1].name=wan
+firewall.@zone[1].network=wan wg0
+DB
+mkdir "$T/fake"; cp "$FX/uci-fake" "$T/fake/uci"; chmod +x "$T/fake/uci"
+UCI_DB=$T/apply.db UCI_LOG=$T/apply.log PATH=$T/fake:$PATH MG1300_IMPORT_BACKUP_DIR=$T sh "$IMP" --apply --no-ssh --no-wifi --no-uplink "$T/out.tar.gz" > "$T/apply.out" 2>&1 \
+	&& ok "apply with uci runs" || { fail "apply with uci runs"; cat "$T/apply.out"; }
+grep -q "OLDKEY\|OLDPEER\|10.99.0" "$T/apply.db" && fail "apply: old tunnel options and peers gone" || ok "apply: old tunnel options and peers gone"
+[ "$(grep -c '=wireguard_wg0$' "$T/apply.db")" = 1 ] && ok "apply: one peer section" || fail "apply: one peer section ($(grep '=wireguard_wg0$' "$T/apply.db"))"
+has "$T/apply.db" "network.wg0.addresses=10.66.0.11/32" "apply: new address"
+[ "$(grep -c '^firewall.@zone\[1\].network=wg0$' "$T/apply.db")" = 0 ] && [ "$(UCI_DB=$T/apply.db "$T/fake/uci" -q get 'firewall.@zone[1].network' | tr ' ' '\n' | grep -cx wg0)" = 1 ] && ok "apply: wg0 in the zone once" || fail "apply: wg0 in the zone once ($(grep zone.1..network "$T/apply.db"))"
+has "$T/apply.db" "firewall.@zone[1].network=wg1" "apply: a new interface is added to the zone"
+
 exit $FAIL

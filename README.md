@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc9**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc10**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -118,11 +118,17 @@ Found in testing on hardware and fixed since rc6:
 - **Theme:** readable menus and buttons ([#90](../../issues/90), [#113](../../issues/113)).
 - **Wi-Fi uplink:** the page says why a saved network does not connect (weak signal, other band), the weakest signal is adjustable, and look-alike network names are marked ([#124](../../issues/124)).
 
+Found in code reviews and fixed in rc10 ([#136](../../issues/136), [#137](../../issues/137)):
+- **Security:** Wi-Fi names, USB file names and release names were inserted into pages as HTML; they are now always text.
+- **DNS:** the router's own lookups follow the tunnel's DNS too; the hotel login and the VPN server's name use the uplink's DNS; internal domains are only asked while the tunnel is up; another local resolver survives the upgrade.
+- **Kill switch, setup assistant, start page, capture, GL import:** no gap during a VPN import, Wi-Fi security and time zones kept, the hotel login countdown ticks, no capture into the flash, no merged tunnels or lost leases.
+
 Still to test on hardware (field test [#80](../../issues/80)):
 
 | Topic | Issue |
 |---|---|
 | Captive portal login (hotel, train, airport), also with the kill switch | [#85](../../issues/85) |
+| DNS of rc10: dnsmasq starts after a reboot, `mg1300-dns status`, internal domains with the tunnel up and down, the hotel login | [#136](../../issues/136) |
 | Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
 | Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |
 | VPN setup with a provider's configuration; start page, setup assistant, Wi-Fi uplink page | [#78](../../issues/78), [#72](../../issues/72), [#70](../../issues/70), [#68](../../issues/68) |

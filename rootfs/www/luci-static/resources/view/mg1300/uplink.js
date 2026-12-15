@@ -43,6 +43,22 @@ function bars(signal) {
 	]);
 }
 
+/* iw prints every byte of a network name that is not plain printable ASCII as \xNN (also a
+   backslash, and a space at either end): turn it back into the real name, so that "Café" from
+   the scan matches the saved "Café" and is saved as such (#136). Not valid UTF-8: left as shown. */
+function iwName(s) {
+	s = String(s || '');
+	if (s.indexOf('\\x') < 0) return s;
+	const bytes = [];
+	for (let i = 0; i < s.length; i++) {
+		const m = /^\\x([0-9a-fA-F]{2})/.exec(s.slice(i, i + 4));
+		if (m) { bytes.push(parseInt(m[1], 16)); i += 3; }
+		else { const c = s.charCodeAt(i); if (c > 127) return s; bytes.push(c); }
+	}
+	try { return new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(bytes)); }
+	catch (e) { return s; }
+}
+
 /* names that differ only in upper and lower case, spaces, dashes or underscores (#124) */
 function nameKey(s) { return String(s || '').toLowerCase().replace(/[\s_-]+/g, ''); }
 function lookAlikes(name, nets) { return nets.filter(n => n.ssid !== name && nameKey(n.ssid) === nameKey(name)); }
@@ -209,7 +225,8 @@ return view.extend({
 		target.replaceChildren(E('em', { 'class': 'spinning' }, [_('Scanning, a few seconds…')]));
 		return L.resolveDefault(callScan(), {}).then(res => {
 			const st = this.status || {};
-			const all = (res.networks || []).filter(n => !n.own && !n.hidden && n.ssid);
+			const all = (res.networks || []).filter(n => !n.own && !n.hidden && n.ssid)
+				.map(n => Object.assign({}, n, { ssid: iwName(n.ssid) }));
 			if (!res.error) {
 				/* the saved networks show why they connect or not (#124) */
 				this.nets = all;

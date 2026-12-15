@@ -138,4 +138,20 @@ if command -v node >/dev/null 2>&1; then
 else
 	echo "skip countdown (no node)"
 fi
+# Wi-Fi uplink: iw's escaped network names decoded (#136)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("function iwName"), b = src.indexOf("\n}\n", a) + 2;
+		const iwName = new Function(src.slice(a, b) + "return iwName;")();
+		const bs = String.fromCharCode(92);
+		console.log([iwName("Caf" + bs + "xc3" + bs + "xa9"), iwName(bs + "x20Lobby" + bs + "x20"), iwName("a" + bs + "x5cb"),
+			iwName("Plain"), iwName("bad" + bs + "xff"), iwName("G" + bs + "xc3" + bs + "xa4ste " + bs + "xf0" + bs + "x9f" + bs + "x93" + bs + "xb6")].join("|"));
+	' "$U")
+	bs=$(printf '\\')
+	want="Café| Lobby |a${bs}b|Plain|bad${bs}xff|Gäste 📶"
+	[ "$out" = "$want" ] && ok "Wi-Fi uplink: escaped names decoded (UTF-8, spaces, backslash; invalid left as is)" || fail "Wi-Fi uplink: names (got '$out')"
+else
+	echo "skip name decoding (no node)"
+fi
 exit $FAIL

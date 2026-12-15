@@ -129,6 +129,20 @@ else
 	echo "skip Wi-Fi uplink empty text (no node)"
 fi
 grep -q "callScan().catch(() => callScan()).catch" "$U" && ok "Wi-Fi uplink: a scan call that timed out is asked once more, then shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
+# Wi-Fi uplink: details of the connected network (#131; needs Node.js)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("function since"), b = src.indexOf("function linkDetails");
+		const _ = s => ({ format: (...v) => { let i = 0; return s.replace(/%[ds]/g, () => v[i++]); } });
+		const f = new Function("_", src.slice(a, b) + "return since;")(_);
+		console.log([f(42), f(600), f(7500)].join("|"));
+	' "$U")
+	[ "$out" = "42 s|10 min|2 h 5 min" ] && ok "Wi-Fi uplink: connected for, in s, min and h" || fail "Wi-Fi uplink: connected for (got '$out')"
+else
+	echo "skip Wi-Fi uplink connected for (no node)"
+fi
+grep -q "linkDetails(st.link)" "$U" && ok "Wi-Fi uplink: Now shows the connection details" || fail "Wi-Fi uplink: details in Now"
 grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced

@@ -30,7 +30,9 @@ EOF
 				if [ "$online" != "1" ]; then
 					"$UPGRADE_BIN" check --json 2>/dev/null
 				elif [ -f /tmp/gl-upgrade/cached_status.json ]; then
-					cat /tmp/gl-upgrade/cached_status.json
+					# with the time of that check (#147)
+					checked=$(date -r /tmp/gl-upgrade/cached_status.json +%s 2>/dev/null)
+					sed "1s/^{/{ \"checked_at\": ${checked:-0},/" /tmp/gl-upgrade/cached_status.json
 				else
 					local_ver="unknown"
 					if [ -f /etc/mg1300_version ]; then

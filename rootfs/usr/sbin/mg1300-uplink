@@ -11,6 +11,7 @@
 #   mg1300-uplink connect                 restart Travelmate: try the networks now
 #   mg1300-uplink proactive 0|1           switch to a better saved network on its own
 #   mg1300-uplink band5 0|1               also use the 5 GHz radio for uplinks
+#   mg1300-uplink portal                  JSON: login page of the uplink (captive portal), if any (#148)
 #   mg1300-uplink minsignal DBM|default   weakest signal Travelmate connects to (#124)
 #
 # SECURITY: a name from the scan (Open, WPA2, WPA/WPA2, WPA3, WPA2/WPA3, OWE, WPA) or an OpenWrt
@@ -19,6 +20,9 @@
 TRM_INITD=${MG1300_TRM_INITD:-/etc/init.d/travelmate}
 SNIFFER=${MG1300_SNIFFER_BIN:-/usr/sbin/mg1300-sniffer}
 RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
+IFSTATUS=${MG1300_IFSTATUS:-ifstatus}
+IW=${MG1300_IW:-iw}
+CURL=${MG1300_CURL:-curl}
 
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
@@ -77,6 +81,58 @@ rt() { # field of Travelmate's runtime file (older versions without the "data" o
 	echo "$v"
 }
 
+# the connected uplink in detail (#131): addresses, gateway, DNS and device from netifd, signal,
+# channel and speed from the Wi-Fi link; nothing while the interface is down
+link_json() {
+	local st dev ip ip6 gw dns up sig freq rate band ch i a t w x s6
+	st=$("$IFSTATUS" "$(trm_iface)" 2>/dev/null) || return 0
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || return 0
+	jf() { printf '%s' "$st" | jsonfilter -e "$1" 2>/dev/null; }
+	dev=$(jf '@.l3_device')
+	# by index, as jsonfilter prints a list one value per line
+	ip=""; i=0
+	while a=$(jf "@[\"ipv4-address\"][$i].address") && [ -n "$a" ]; do
+		ip="$ip${ip:+ }$a/$(jf "@[\"ipv4-address\"][$i].mask")"; i=$((i + 1))
+	done
+	ip6=$(jf '@["ipv6-address"][*].address')
+	dns=$(jf '@["dns-server"][*]')
+	# IPv6 comes from the DHCPv6 interface netifd adds by itself (proto dhcp, ipv6 auto): <iface>_6
+	for x in "$(trm_iface)_6" "$(trm_iface)6"; do
+		s6=$("$IFSTATUS" "$x" 2>/dev/null) || continue
+		[ "$(printf '%s' "$s6" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || continue
+		ip6="$ip6
+$(printf '%s' "$s6" | jsonfilter -e '@["ipv6-address"][*].address' 2>/dev/null)"
+		dns="$dns
+$(printf '%s' "$s6" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null)"
+	done
+	ip6=$(printf '%s\n' "$ip6" | awk 'NF && !s[$0]++' | tr '\n' ' ')
+	dns=$(printf '%s\n' "$dns" | awk 'NF && !s[$0]++' | tr '\n' ' ')
+	# default route: the nexthop of the route with target 0.0.0.0
+	gw=""; i=0
+	while t=$(jf "@.route[$i].target") && [ -n "$t" ]; do
+		[ "$t" = 0.0.0.0 ] && { gw=$(jf "@.route[$i].nexthop"); break; }
+		i=$((i + 1))
+	done
+	up=$(jf '@.uptime')
+	case $dev in ''|*[!A-Za-z0-9_.-]*) ;; *)
+		w=$("$IW" dev "$dev" link 2>/dev/null)
+		f() { printf '%s\n' "$w" | awk -v k="$1" '$1 == k { print $2; exit }'; }
+		sig=$(f signal:); freq=$(f freq:); freq=${freq%%.*}; rate=$(printf '%s\n' "$w" | awk '$1 == "tx" && $2 == "bitrate:" { print $3; exit }') ;;
+	esac
+	case $freq in ''|*[!0-9]*) freq=0 ;; esac
+	# strict numbers only: they go into the JSON unquoted
+	printf '%s' "$sig" | grep -Eqx -- '-?[0-9]{1,3}' || sig=""
+	printf '%s' "$rate" | grep -Eqx '[0-9]{1,5}(\.[0-9]{1,2})?' || rate=""
+	case $up in ''|*[!0-9]*) up=0 ;; esac
+	if [ "$freq" -eq 0 ]; then band=""; ch=0
+	elif [ "$freq" -lt 3000 ]; then band=2.4; ch=$(( freq == 2484 ? 14 : (freq - 2407) / 5 ))
+	elif [ "$freq" -lt 5900 ]; then band=5; ch=$(( (freq - 5000) / 5 ))
+	else band=6; ch=$(( (freq - 5950) / 5 )); fi
+	printf ',"link":{"ip":%s,"ip6":%s,"gateway":%s,"dns":%s,"device":%s,"uptime":%s,"signal":%s,"freq":%s,"band":%s,"channel":%s,"bitrate":%s}' \
+		"$(js "${ip% }")" "$(js "${ip6% }")" "$(js "$gw")" "$(js "${dns% }")" "$(js "$dev")" "$up" \
+		"${sig:-null}" "$freq" "$(js "$band")" "$ch" "${rate:-null}"
+}
+
 cmd_status() {
 	local st sid ssid dev band enc en active first=1 cur_radio cur_ssid r5
 	st=$(rt travelmate_status)
@@ -101,7 +157,9 @@ cmd_status() {
 		printf '{"id":%s,"ssid":%s,"band":%s,"encryption":%s,"enabled":%s,"active":%s}' \
 			"$(js "$s")" "$(js "$ssid")" "$(js "$band")" "$(js "${enc:-none}")" "$(tf $en)" "$(tf $active)"
 	done
-	printf ']}\n'
+	printf ']'
+	case $st in connected*) link_json ;; esac
+	printf '}\n'
 }
 
 cmd_add() { # ssid security band; key on stdin
@@ -216,6 +274,46 @@ cmd_band5() {
 	echo '{"ok":true}'
 }
 
+# %XX decoded; only for a URL already checked to have no backslash
+urldecode() { printf '%b' "$(printf '%s' "$1" | sed 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"; }
+
+# an http(s) address with nothing in it that could leave a string or a link
+plain_url() {
+	case $1 in http://?*|https://?*) ;; *) return 1 ;; esac
+	case $1 in *[[:cntrl:][:space:]\"\'\\\<\>]*) return 1 ;; esac
+	[ "${#1}" -le 2000 ]
+}
+
+# The login page of a hotel or train network: an open http:// address answers with a redirect to
+# it. Some networks redirect to a name that resolves nowhere, with the address of the real login
+# page in the parameter loginurl; "direct" is that address. Asked over the uplink itself, so the
+# answer is the same with the tunnel up.
+cmd_portal() {
+	local st dev probe out code url direct="" rc reach=true
+	st=$("$IFSTATUS" "$(trm_iface)" 2>/dev/null)
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || { echo '{"portal":false}'; return; }
+	dev=$(printf '%s' "$st" | jsonfilter -e '@.l3_device' 2>/dev/null)
+	case $dev in ''|*[!A-Za-z0-9_.-]*) echo '{"portal":false}'; return ;; esac
+	probe=$(get travelmate.global.trm_captiveurl)
+	case $probe in http://*) ;; *) probe=http://detectportal.firefox.com ;; esac
+	out=$("$CURL" -s -o /dev/null --interface "$dev" --connect-timeout 4 -m 6 -w '%{http_code} %{redirect_url}' "$probe" 2>/dev/null)
+	code=${out%% *}; url=${out#* }
+	case $code in 30[1-8]) ;; *) url="" ;; esac
+	plain_url "$url" || { echo '{"portal":false}'; return; }
+	# a redirect of the probe address to itself (http to https) is no login page
+	case ${url#*://} in "${probe#*://}"|"${probe#*://}"/*) echo '{"portal":false}'; return ;; esac
+	case $url in
+		*[?\&]loginurl=*)
+			direct=${url#*[?&]loginurl=}; direct=$(urldecode "${direct%%&*}")
+			plain_url "$direct" || direct="" ;;
+	esac
+	if [ -n "$direct" ]; then
+		"$CURL" -s -k -o /dev/null --interface "$dev" --connect-timeout 3 -m 4 "$url" 2>/dev/null; rc=$?
+		[ "$rc" = 6 ] && reach=false   # 6: name does not resolve
+	fi
+	printf '{"portal":true,"url":%s,"direct":%s,"resolves":%s}\n' "$(js "$url")" "$(js "$direct")" "$reach"
+}
+
 cmd_minsignal() { # dBm from -95 to -50, or default
 	case $1 in
 		default) uci -q delete travelmate.global.trm_minquality ;;
@@ -238,10 +336,11 @@ case $1 in
 	proactive) cmd_flag trm_proactive "$2" ;;
 	band5) cmd_band5 "$2" ;;
 	minsignal) cmd_minsignal "$2" ;;
+	portal) cmd_portal ;;
 	connect)
 		uci set travelmate.global.trm_enabled=1; uci commit travelmate
 		"$TRM_INITD" enable >/dev/null 2>&1
 		"$TRM_INITD" restart >/dev/null 2>&1 &
 		echo '{"ok":true}' ;;
-	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal" >&2; exit 2 ;;
+	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal|portal" >&2; exit 2 ;;
 esac

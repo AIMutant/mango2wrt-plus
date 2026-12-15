@@ -108,7 +108,14 @@ check "came up during settle: no second ifup" notcalled "ifup wg0"
 rm -f "$T/wg_up"; touch "$T/wg_pending"
 reset; fn reconcile
 check "still being set up (pending): no second ifup" notcalled "ifup wg0"
+# 8d switched off while netifd still retries the tunnel (no uplink, endpoint name
+#    not resolvable): it is stopped, not left retrying
+echo on > "$T/state/position"; rm -f "$T/wg_up"; touch "$T/wg_pending"
+reset; sh "$SCRIPT" event released
+check "switch off while still being set up (pending): ifdown" called "ifdown wg0"
 rm -f "$T/wg_pending"
+reset; sh "$SCRIPT" event released
+check "switch off, tunnel neither up nor pending: no ifdown" notcalled "ifdown wg0"
 
 # 9 tunnel interface not configured: nothing
 printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg9\n' > "$T/uci.db"

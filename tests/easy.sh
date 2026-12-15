@@ -111,6 +111,24 @@ if command -v node >/dev/null 2>&1; then
 else
 	echo "skip Wi-Fi uplink diagnosis (no node)"
 fi
+# empty scan list: names the networks hidden because 5 GHz is not allowed (needs Node.js)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("emptyText(all, st) {"), b = src.indexOf("\n\t},", a);
+		const _ = s => ({ format: (...v) => { let i = 0; return s.replace(/%[ds]/g, () => v[i++]); } });
+		const t = s => Object.assign(new String(s), _(s));
+		const f = new Function("_", "return function " + src.slice(a, b) + "}")(t);
+		const n = (ssid, band, security) => ({ ssid, band, security: security || "Open" });
+		const five = [n("Train", "5"), n("Train", "5"), n("Corp", "5", "WPA2-Enterprise"), n("Cafe", "5", "WPA2")];
+		console.log([f(five, { band5: false }), f(five, { band5: true }), f([], { band5: false })].join("|"));
+	' "$U")
+	[ "$out" = "No network on 2.4 GHz. On 5 GHz: Train, Cafe. Allow 5 GHz above to use them.|No network found.|No network found." ] &&
+		ok "Wi-Fi uplink: an empty list names the 5 GHz networks it hides" || fail "Wi-Fi uplink empty text (got '$out')"
+else
+	echo "skip Wi-Fi uplink empty text (no node)"
+fi
+grep -q "callScan().catch" "$U" && ok "Wi-Fi uplink: a failed scan call is shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
 grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced

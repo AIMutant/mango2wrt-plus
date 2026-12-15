@@ -127,7 +127,9 @@ want_down() {
 		note "switch off, Travelmate manages $iface"
 		return 0
 	fi
-	iface_up "$iface" || return 0
+	# also while netifd still sets it up (endpoint not resolvable without an uplink):
+	# otherwise it keeps retrying although the switch is off
+	iface_busy "$iface" || return 0
 	log "switch off: ifdown $iface"
 	ifdown "$iface"
 }

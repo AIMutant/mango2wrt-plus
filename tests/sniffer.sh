@@ -171,6 +171,21 @@ MG1300_IW="$T/bin/iw-count" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$
 OUT=$(MG1300_IW="$T/bin/nothing-here" sh "$BIN" scan); has "$OUT" '"error"' "scan: no iw gives an error"
 printf '#!/bin/sh\n[ "$1 $2" = "dev phy0-ap0" ] && { echo "command failed: Resource busy (-16)" >&2; exit 240; }\nexit 0\n' > "$T/bin/iw-busy"; chmod +x "$T/bin/iw-busy"
 OUT=$(MG1300_IW="$T/bin/iw-busy" MG1300_SNIFFER_STATE="$T/s2" MG1300_SYSNET="$T/net" sh "$BIN" scan phy0-ap0); has "$OUT" 'scan failed' "scan: a busy radio is reported"
+# one radio busy (Travelmate reloads the Wi-Fi): the other's networks, the failure named, not cached
+cat > "$T/bin/iw-half" <<X
+#!/bin/sh
+case "\$*" in
+	"dev") printf 'phy#1\\n\\tInterface phy1-ap0\\n\\t\\ttype AP\\nphy#0\\n\\tInterface phy0-ap0\\n\\t\\ttype AP\\n' ;;
+	"dev phy1-ap0 scan") echo "command failed: Device or resource busy (-16)"; exit 240 ;;
+	"dev phy0-ap0 scan") cat "$FIX" ;;
+esac
+X
+chmod +x "$T/bin/iw-half"
+OUT=$(MG1300_IW="$T/bin/iw-half" MG1300_SNIFFER_STATE="$T/s4" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan)
+has "$OUT" '"failed":"phy1-ap0: command failed: Device or resource busy (-16)"' "scan: a busy radio is named in failed"
+has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: the other radio's networks are still listed"
+[ -e "$T/s4/scan.json" ] && fail "scan: a partial result is not cached" || ok "scan: a partial result is not cached"
+OUT=$(scan); has "$OUT" '"failed":""' "scan: nothing failed, failed is empty"
 OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
 # rpcd and ACL
 OUT=$(MG1300_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"

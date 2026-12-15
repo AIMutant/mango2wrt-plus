@@ -217,7 +217,9 @@ cmd_scan() {
 	fi
 	raw=""; failed=""; okn=0
 	for i in $iface; do
-		r=$("$IW" dev "$i" scan 2>&1) || { sleep 1; r=$("$IW" dev "$i" scan 2>&1); } || { failed=$(printf '%s' "$r" | head -n 1); continue; }
+		# a radio that fails (busy, being reloaded) is named in "failed", not silently left out
+		r=$("$IW" dev "$i" scan 2>&1) || { sleep 1; r=$("$IW" dev "$i" scan 2>&1); } || {
+			failed="$failed${failed:+; }$i: $(printf '%s' "$r" | head -n 1)"; continue; }
 		raw="$raw
 $r"; okn=$((okn + 1))
 	done
@@ -267,9 +269,14 @@ $r"; okn=$((okn + 1))
 	/Authentication suites:/ { if (sec == "rsn") rsn = rsn " " $0 }
 	END { flush() }
 	' | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | awk 'NR > 1 { printf "," } { printf "%s", $0 }')
-	out=$(printf '{"iface":"%s","time":%s,"networks":[%s]}' "$(js "$iface")" "$now" "$list")
-	printf '%s\n' "$out" > "$STATE/scan.json"
-	printf 'iface=%s\ntime=%s\n' "$iface" "$now" > "$STATE/scan.meta"
+	out=$(printf '{"iface":"%s","time":%s,"failed":"%s","networks":[%s]}' "$(js "$iface")" "$now" "$(js "$failed")" "$list")
+	# a partial result is not cached: the next scan tries every radio again
+	if [ -z "$failed" ]; then
+		printf '%s\n' "$out" > "$STATE/scan.json"
+		printf 'iface=%s\ntime=%s\n' "$iface" "$now" > "$STATE/scan.meta"
+	else
+		rm -f "$STATE/scan.json" "$STATE/scan.meta"
+	fi
 	printf '%s\n' "$out"
 }
 

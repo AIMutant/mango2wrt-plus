@@ -221,9 +221,19 @@ return view.extend({
 		(manual ? ssid : key).focus();
 	},
 
+	/* empty list: say when networks exist but only on 5 GHz, which is not allowed */
+	emptyText(all, st) {
+		const names = {};
+		if (!st.band5) all.filter(n => n.band === '5' && !/Enterprise|WEP/.test(n.security)).forEach(n => { names[n.ssid] = 1; });
+		const five = Object.keys(names);
+		if (!five.length) return _('No network found.');
+		return _('No network on 2.4 GHz. On 5 GHz: %s. Allow 5 GHz above to use them.').format(five.slice(0, 3).join(', ') + (five.length > 3 ? ', …' : ''));
+	},
+
 	scan(target) {
 		target.replaceChildren(E('em', { 'class': 'spinning' }, [_('Scanning, a few seconds…')]));
-		return L.resolveDefault(callScan(), {}).then(res => {
+		/* a failed call is an error, not an empty list ("No network found") */
+		return callScan().catch(e => ({ error: _('The scan did not answer: %s').format(e.message || e) })).then(res => {
 			const st = this.status || {};
 			const all = (res.networks || []).filter(n => !n.own && !n.hidden && n.ssid)
 				.map(n => Object.assign({}, n, { ssid: iwName(n.ssid) }));
@@ -242,7 +252,10 @@ return view.extend({
 			const seen = {};
 			const list = nets.filter(n => { const k = n.ssid + '|' + n.band; if (seen[k]) return false; seen[k] = 1; return true; });
 			if (res.error) { target.replaceChildren(E('p', {}, [res.error])); return; }
-			target.replaceChildren(list.length ? E('table', { 'class': 'table' }, [
+			/* one radio busy (e.g. while Travelmate reloads the Wi-Fi): its band is missing, say so */
+			const partial = res.failed ? E('p', { 'style': 'color:' + TONE_COLOR.warn },
+				['⚠ ' + _('Not every radio could scan (%s). Networks may be missing: scan again in a few seconds.').format(res.failed)]) : '';
+			target.replaceChildren(partial, list.length ? E('table', { 'class': 'table' }, [
 				E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
 			].concat(list.map(n => E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
@@ -252,7 +265,7 @@ return view.extend({
 				E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
 				E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
 				E('td', { 'class': 'td cbi-section-actions' }, [E('button', { 'class': 'btn cbi-button-action', 'click': () => this.connectDialog(n) }, [_('Connect')])])
-			])))) : E('em', {}, [_('No network found. 5 GHz networks are shown when they are allowed above.')]));
+			])))) : E('em', {}, [this.emptyText(all, st)]));
 		});
 	},
 

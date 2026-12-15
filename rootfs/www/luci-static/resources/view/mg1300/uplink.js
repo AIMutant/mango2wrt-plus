@@ -63,6 +63,31 @@ function iwName(s) {
 function nameKey(s) { return String(s || '').toLowerCase().replace(/[\s_-]+/g, ''); }
 function lookAlikes(name, nets) { return nets.filter(n => n.ssid !== name && nameKey(n.ssid) === nameKey(name)); }
 
+/* the connected uplink in detail (#131): the same lines as the start page's Internet tile, plus
+   what only the Wi-Fi link knows; empty values are left out */
+function since(sec) {
+	const s = Number(sec) || 0, h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+	return h ? _('%d h %d min').format(h, m) : (m ? _('%d min').format(m) : _('%d s').format(s));
+}
+
+function linkDetails(l) {
+	if (!l) return '';
+	const rows = [
+		[_('Signal'), l.signal != null ? bars(l.signal) : ''],
+		[_('Channel'), l.channel ? _('%d (%s GHz)').format(l.channel, l.band) : ''],
+		[_('Speed'), l.bitrate != null ? _('%s Mbit/s').format(l.bitrate) : ''],
+		[_('Connected for'), l.uptime ? since(l.uptime) : ''],
+		[_('IP address'), l.ip],
+		[_('IPv6'), l.ip6],
+		[_('Gateway'), l.gateway],
+		[_('DNS'), l.dns],
+		[_('Device'), l.device]
+	].filter(r => r[1]);
+	return rows.length ? E('table', { 'class': 'mg1300-details', 'style': 'border-collapse:collapse;margin:.3em 0 .8em' }, rows.map(r =>
+		E('tr', {}, [E('td', { 'style': 'padding:.1em .8em .1em 0;opacity:.7;white-space:nowrap;vertical-align:top' }, [r[0]]),
+			E('td', { 'style': 'padding:.1em 0;word-break:break-all' }, [r[1]])]))) : '';
+}
+
 /* why a saved network connects or not, from the last scan (#124). Travelmate skips every
    access point below its minimum signal; one scan a bit weaker and it is skipped that round, so up to 6 dB above the minimum is "at the limit". */
 function diagnose(k, nets, st) {
@@ -166,6 +191,7 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Now')]),
 				E('p', {}, [this.statusText(st)]),
+				linkDetails(st.link),
 				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.act(callConnect()).then(() => ui.addNotification(null, E('p', {}, [_('Travelmate is trying the saved networks, this takes up to a minute.')]), 'info'))) }, [_('Connect now')])
 			]),
 			E('div', { 'class': 'cbi-section' }, [

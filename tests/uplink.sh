@@ -85,6 +85,18 @@ eq "$(echo "$st" | J "[k['ssid'] for k in d['known'] if k['active']]")" "['Cafe'
 eq "$(echo "$st" | J "d['ssid']")" Cafe "status: connected network name"
 eq "$(echo "$st" | J "d['band5']")" False "status: 5 GHz not used for uplinks"
 echo "$st" | grep -q "secret\|new-password" && fail "status shows no password" || ok "status shows no password"
+# the connected uplink in detail (#131): netifd and the Wi-Fi link, documentation addresses only
+printf '#!/bin/sh\n[ "$1" = trm_wwan ] && cat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"
+printf '#!/bin/sh\n[ "$*" = "dev phy0-sta0 link" ] || exit 1\nprintf "Connected to 02:00:00:00:00:01 (on phy0-sta0)\\n\\tSSID: Cafe\\n\\tfreq: 2437.0\\n\\tsignal: -61 dBm\\n\\ttx bitrate: 72.2 MBit/s MCS 7 short GI\\n"\n' > "$T/iw"
+chmod +x "$T/ifstatus" "$T/iw"
+st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
+eq "$(echo "$st" | J "d['link']['ip'], d['link']['ip6'], d['link']['gateway'], d['link']['dns'], d['link']['device'], d['link']['uptime']")" \
+	"10.20.30.40/24 2001:db8::5 10.20.30.1 10.20.30.1 9.9.9.9 phy0-sta0 754" "status: address, IPv6, gateway, DNS once each, device, connected since"
+eq "$(echo "$st" | J "d['link']['signal'], d['link']['channel'], d['link']['band'], d['link']['bitrate']")" "-61 6 2.4 72.2" "status: signal, channel, band and speed of the Wi-Fi link"
+printf '#!/bin/sh\necho "{\\"up\\":false}"\n' > "$T/ifstatus"
+eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "'link' in d")" False "status: no details while the interface is down"
+printf '#!/bin/sh\nexit 1\n' > "$T/iw"; printf '#!/bin/sh\ncat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"
+eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "d['link']['signal'], d['link']['channel'], d['link']['ip']")" "None 0 10.20.30.40/24" "status: no Wi-Fi link data, the addresses still"
 
 # order
 sh "$BIN" move trm_uplink3 up >/dev/null

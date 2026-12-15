@@ -1,0 +1,1 @@
+{"up":true,"pending":false,"uptime":754,"l3_device":"phy0-sta0","ipv4-address":[{"address":"10.20.30.40","mask":24}],"ipv6-address":[{"address":"2001:db8::5","mask":64}],"route":[{"target":"10.20.30.0","mask":24,"nexthop":"0.0.0.0"},{"target":"0.0.0.0","mask":0,"nexthop":"10.20.30.1"}],"dns-server":["10.20.30.1","10.20.30.1","9.9.9.9"]}

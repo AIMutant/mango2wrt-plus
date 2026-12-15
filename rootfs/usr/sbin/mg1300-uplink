@@ -19,6 +19,8 @@
 TRM_INITD=${MG1300_TRM_INITD:-/etc/init.d/travelmate}
 SNIFFER=${MG1300_SNIFFER_BIN:-/usr/sbin/mg1300-sniffer}
 RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
+IFSTATUS=${MG1300_IFSTATUS:-ifstatus}
+IW=${MG1300_IW:-iw}
 
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
@@ -77,6 +79,46 @@ rt() { # field of Travelmate's runtime file (older versions without the "data" o
 	echo "$v"
 }
 
+# the connected uplink in detail (#131): addresses, gateway, DNS and device from netifd, signal,
+# channel and speed from the Wi-Fi link; nothing while the interface is down
+link_json() {
+	local st dev ip ip6 gw dns up sig freq rate band ch i a t w
+	st=$("$IFSTATUS" "$(trm_iface)" 2>/dev/null) || return 0
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || return 0
+	jf() { printf '%s' "$st" | jsonfilter -e "$1" 2>/dev/null; }
+	dev=$(jf '@.l3_device')
+	# by index, as jsonfilter prints a list one value per line
+	ip=""; i=0
+	while a=$(jf "@[\"ipv4-address\"][$i].address") && [ -n "$a" ]; do
+		ip="$ip${ip:+ }$a/$(jf "@[\"ipv4-address\"][$i].mask")"; i=$((i + 1))
+	done
+	ip6=$(jf '@["ipv6-address"][*].address' | tr '\n' ' ')
+	# default route: the nexthop of the route with target 0.0.0.0
+	gw=""; i=0
+	while t=$(jf "@.route[$i].target") && [ -n "$t" ]; do
+		[ "$t" = 0.0.0.0 ] && { gw=$(jf "@.route[$i].nexthop"); break; }
+		i=$((i + 1))
+	done
+	dns=$(jf '@["dns-server"][*]' | awk '!s[$0]++' | tr '\n' ' ')
+	up=$(jf '@.uptime')
+	case $dev in ''|*[!A-Za-z0-9_.-]*) ;; *)
+		w=$("$IW" dev "$dev" link 2>/dev/null)
+		f() { printf '%s\n' "$w" | awk -v k="$1" '$1 == k { print $2; exit }'; }
+		sig=$(f signal:); freq=$(f freq:); freq=${freq%%.*}; rate=$(printf '%s\n' "$w" | awk '$1 == "tx" && $2 == "bitrate:" { print $3; exit }') ;;
+	esac
+	case $freq in ''|*[!0-9]*) freq=0 ;; esac
+	case $sig in ''|*[!0-9-]*) sig="" ;; esac
+	case $rate in ''|*[!0-9.]*) rate="" ;; esac
+	case $up in ''|*[!0-9]*) up=0 ;; esac
+	if [ "$freq" -eq 0 ]; then band=""; ch=0
+	elif [ "$freq" -lt 3000 ]; then band=2.4; ch=$(( freq == 2484 ? 14 : (freq - 2407) / 5 ))
+	elif [ "$freq" -lt 5900 ]; then band=5; ch=$(( (freq - 5000) / 5 ))
+	else band=6; ch=$(( (freq - 5950) / 5 )); fi
+	printf ',"link":{"ip":%s,"ip6":%s,"gateway":%s,"dns":%s,"device":%s,"uptime":%s,"signal":%s,"freq":%s,"band":%s,"channel":%s,"bitrate":%s}' \
+		"$(js "${ip% }")" "$(js "${ip6% }")" "$(js "$gw")" "$(js "${dns% }")" "$(js "$dev")" "$up" \
+		"${sig:-null}" "$freq" "$(js "$band")" "$ch" "${rate:-null}"
+}
+
 cmd_status() {
 	local st sid ssid dev band enc en active first=1 cur_radio cur_ssid r5
 	st=$(rt travelmate_status)
@@ -101,7 +143,9 @@ cmd_status() {
 		printf '{"id":%s,"ssid":%s,"band":%s,"encryption":%s,"enabled":%s,"active":%s}' \
 			"$(js "$s")" "$(js "$ssid")" "$(js "$band")" "$(js "${enc:-none}")" "$(tf $en)" "$(tf $active)"
 	done
-	printf ']}\n'
+	printf ']'
+	case $st in connected*) link_json ;; esac
+	printf '}\n'
 }
 
 cmd_add() { # ssid security band; key on stdin

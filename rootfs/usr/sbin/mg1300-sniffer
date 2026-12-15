@@ -213,7 +213,9 @@ cmd_scan() {
 	now=$(date +%s)
 	if [ -s "$STATE/scan.json" ] && [ "$(sed -n 's/^iface=//p' "$STATE/scan.meta" 2>/dev/null)" = "$iface" ]; then
 		t=$(sed -n 's/^time=//p' "$STATE/scan.meta" 2>/dev/null)
-		num "$t" && [ $((now - t)) -lt "$SCAN_MAX_AGE" ] && { cat "$STATE/scan.json"; return 0; }
+		# a partial result (a radio failed) is kept only briefly, so a retry comes soon
+		age=$SCAN_MAX_AGE; [ -n "$(sed -n 's/^partial=1$/1/p' "$STATE/scan.meta" 2>/dev/null)" ] && [ "$age" -gt 3 ] && age=3
+		num "$t" && [ $((now - t)) -lt "$age" ] && { cat "$STATE/scan.json"; return 0; }
 	fi
 	raw=""; failed=""; okn=0
 	for i in $iface; do
@@ -270,13 +272,8 @@ $r"; okn=$((okn + 1))
 	END { flush() }
 	' | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | awk 'NR > 1 { printf "," } { printf "%s", $0 }')
 	out=$(printf '{"iface":"%s","time":%s,"failed":"%s","networks":[%s]}' "$(js "$iface")" "$now" "$(js "$failed")" "$list")
-	# a partial result is not cached: the next scan tries every radio again
-	if [ -z "$failed" ]; then
-		printf '%s\n' "$out" > "$STATE/scan.json"
-		printf 'iface=%s\ntime=%s\n' "$iface" "$now" > "$STATE/scan.meta"
-	else
-		rm -f "$STATE/scan.json" "$STATE/scan.meta"
-	fi
+	printf '%s\n' "$out" > "$STATE/scan.json"
+	printf 'iface=%s\ntime=%s\npartial=%s\n' "$iface" "$now" "$([ -n "$failed" ] && echo 1 || echo 0)" > "$STATE/scan.meta"
 	printf '%s\n' "$out"
 }
 

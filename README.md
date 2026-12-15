@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc10**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc11**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -122,6 +122,10 @@ Found in code reviews and fixed in rc10 ([#136](../../issues/136), [#137](../../
 - **Security:** Wi-Fi names, USB file names and release names were inserted into pages as HTML; they are now always text.
 - **DNS:** the router's own lookups follow the tunnel's DNS too; the hotel login and the VPN server's name use the uplink's DNS; internal domains are only asked while the tunnel is up; another local resolver survives the upgrade.
 - **Kill switch, setup assistant, start page, capture, GL import:** no gap during a VPN import, Wi-Fi security and time zones kept, the hotel login countdown ticks, no capture into the flash, no merged tunnels or lost leases.
+
+Found in testing on a train and fixed in rc11 ([#140](../../issues/140)):
+- **Slide switch:** off now also stops a tunnel that is still being set up (VPN server name not resolvable without an uplink); before, it kept retrying.
+- **Wi-Fi uplink:** a radio that could not scan is named instead of its band silently missing; an empty list names the networks it hides because they are only on 5 GHz.
 
 Still to test on hardware (field test [#80](../../issues/80)):
 

@@ -44,9 +44,11 @@ cmd_state() {
 		n=$((n + 1))
 		if [ "$(get "wireless.$s.disabled")" != 1 ] && [ "$(get "wireless.$r.disabled")" != 1 ]; then
 			on=1
-			case $(get "wireless.$s.encryption") in ''|none|owe) key=0 ;; sae*) wpa3=1 ;; esac
+			case $(get "wireless.$s.encryption") in ''|none|owe) key=0 ;; esac
 			[ -n "$(get "wireless.$s.key")" ] || key=0
 		fi
+		# WPA3 as set, also on a switched-off access point (#136)
+		case $(get "wireless.$s.encryption") in sae*) wpa3=1 ;; esac
 		case $(get "wireless.$r.band") in
 			5g) ssid5=$(get "wireless.$s.ssid") ;;
 			*) [ -n "$ssid" ] || ssid=$(get "wireless.$s.ssid") ;;
@@ -86,8 +88,10 @@ cmd_apply() {
 		[ "$n" -ge 8 ] || die "Wi-Fi password: 8 to 63 characters"
 	fi
 	case $country in [A-Z][A-Z]) ;; *) die "country: two capital letters, for example DE" ;; esac
-	case $zone in ''|*[!A-Za-z0-9/_+-]*) die "time zone name" ;; esac
-	case $tz in *[!A-Za-z0-9,.:/+-]*|'') die "time zone" ;; esac
+	# zone names may hold a space (America/Argentina/Buenos Aires), POSIX TZ strings <+04>-4 (#137);
+	# both only go into uci set
+	case $zone in ''|*[!A-Za-z0-9/_+\ -]*) die "time zone name" ;; esac
+	case $tz in *[!A-Za-z0-9,.:/+\<\>-]*|'') die "time zone" ;; esac
 	[ -n "$(aps)" ] || die "no access point in /etc/config/wireless"
 	if [ -z "$key" ]; then
 		aps | while read -r s r; do [ -n "$(get "wireless.$s.key")" ] || echo missing; done | grep -q missing &&
@@ -111,8 +115,12 @@ cmd_apply() {
 			uci set "wireless.$s.encryption=$enc"
 			uci set "wireless.$s.key=$key"
 		elif [ -n "$(get "wireless.$s.key")" ]; then
-			# the WPA3 choice also applies when the password stays (#100)
-			uci set "wireless.$s.encryption=$enc"
+			# the WPA3 choice also applies when the password stays (#100), but only when it differs
+			# from what is set: pure WPA3 and WPA/WPA2 stay as they are (#136)
+			case $(get "wireless.$s.encryption") in
+				sae*) [ "$wpa3" = 1 ] || uci set "wireless.$s.encryption=psk2" ;;
+				*) [ "$wpa3" = 1 ] && uci set "wireless.$s.encryption=sae-mixed" ;;
+			esac
 		fi
 		uci set "wireless.$s.disabled=0"
 		uci set "wireless.$r.disabled=0"

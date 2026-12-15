@@ -29,8 +29,14 @@ log() { logger -t mg1300-killswitch "$*" 2>/dev/null; }
 jf() { printf '%s' "$1" | jsonfilter -e "$2" 2>/dev/null | head -n 1; }
 
 # the tunnel the switch controls exists as a WireGuard interface (#84): without one there is
-# nothing to wait for, and blocking would only cut the clients off
-tunnel_set_up() { [ "$(uci -q get "network.$(cfg interface wg0).proto")" = wireguard ]; }
+# nothing to wait for, and blocking would only cut the clients off.
+# uci also reads changes not committed yet, and a VPN import deletes the tunnel before it writes
+# it again. While the network configuration has such changes, a block stays (#136).
+UCI_SAVEDIR=${MG1300_UCI_SAVEDIR:-/tmp/.uci}
+tunnel_set_up() {
+	[ "$(uci -q get "network.$(cfg interface wg0).proto")" = wireguard ] && return 0
+	[ -s "$UCI_SAVEDIR/network" ] && active
+}
 
 # the switch asks for the tunnel and the kill switch is wanted
 wanted() {

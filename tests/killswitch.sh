@@ -35,7 +35,7 @@ esac
 SH
 chmod +x "$T/bin/"*
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log NFT_TABLE=$T/table NFT_LOG=$T/nftlog IFDIR=$T/if
-export MG1300_STATE_DIR=$T/state MG1300_KILLSWITCH=$BIN
+export MG1300_STATE_DIR=$T/state MG1300_KILLSWITCH=$BIN MG1300_UCI_SAVEDIR=$T/uci-changes MG1300_DNS_BIN=/nonexistent
 cat > "$UCI_DB" <<'DB'
 mg1300.switch=switch
 mg1300.switch.action=wireguard
@@ -72,6 +72,11 @@ eq "$(wc -l < "$NFT_LOG")" 1 "applied every few seconds: loaded once"
 # no VPN set up (fresh install, or removed while the switch is on): nothing to wait for (#84)
 cp "$UCI_DB" "$T/db.keep"
 grep -v '^network\.wg0' "$T/db.keep" > "$UCI_DB"
+# but in the middle of a VPN import (tunnel deleted, not committed yet): the block stays (#136)
+mkdir -p "$T/uci-changes"; echo "-network.wg0" > "$T/uci-changes/network"
+ks apply
+[ -f "$NFT_TABLE" ] && ok "tunnel gone only in uncommitted changes: block stays" || fail "tunnel gone only in uncommitted changes: block stays"
+rm -f "$T/uci-changes/network"
 ks apply
 [ -f "$NFT_TABLE" ] && fail "no VPN set up: block lifted" || ok "no VPN set up: block lifted"
 eq "$(ks status)" "kill switch: off (no VPN set up)" "status: no VPN set up"

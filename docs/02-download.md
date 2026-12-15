@@ -1,0 +1,65 @@
+# 2. Get the new firmware
+
+Images are built by GitHub Actions from this repository. The repository is public, so releases can be downloaded without a login.
+
+## From a release (recommended)
+
+Releases exist for tagged builds (`v25.12.6-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
+
+- Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`, `sha256sums` and `sha256sums.sig`.
+- GitHub CLI:
+
+  ```sh
+  $ gh release download v25.12.6-mg1300.2 -R AIMutant/mg1300_vanilla-openwrt -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
+  ```
+
+  Replace the tag with the one you want; `gh release list -R AIMutant/mg1300_vanilla-openwrt` shows them all.
+
+**Release candidates:** a tag like `v25.12.6-mg1300.2-rc1` is a test build for an upcoming `.2`. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade never offers it. Use it when you want to help testing; for everyday use take the newest release without `-rc`.
+
+## From a workflow run (builds of `main`)
+
+**Actions ➔ Build ➔ a green run ➔ Artifacts ➔ `openwrt-gl-mg1300`**, a zip with the same files. Artifacts are kept for 90 days. With the CLI:
+
+```sh
+$ gh run list -R AIMutant/mg1300_vanilla-openwrt -w Build -s success -L 3
+$ gh run download <run-id> -R AIMutant/mg1300_vanilla-openwrt -n openwrt-gl-mg1300
+```
+
+Only use runs that finished green. A run builds from the repository state at that commit; look at the commit if you want to know what is in it.
+
+## Check the download
+
+```sh
+$ sha256sum -c sha256sums --ignore-missing      # macOS: shasum -a 256 -c sha256sums
+```
+
+It must print `OK` for the `.bin`. This protects against a broken download only: the checksum file comes from the same release as the image.
+
+### Check the signature
+
+The signature protects against a changed release or a taken-over account ([#4](../../../issues/4)). `sha256sums` is signed with the project's `usign` key; the public key is in the repository as [`rootfs/etc/gl-upgrade.d/mg1300.pub`](../rootfs/etc/gl-upgrade.d/mg1300.pub):
+
+```
+untrusted comment: mg1300 release key
+RWTqUSSM/wwU802H3oYStX7slHWwHzjRqAOumSXYorpagiblX9wpsdlV
+```
+
+`usign` is part of every OpenWrt system (including GL's firmware); on another computer build it from [openwrt/usign](https://git.openwrt.org/?p=project/usign.git). Copy the three files and the key to a folder and run:
+
+```sh
+$ usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig && echo signature OK
+```
+
+Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
+
+## Which file?
+
+| File | Use |
+|---|---|
+| `...-squashfs-sysupgrade.bin` | **flashing**, from GL's firmware, from the web recovery or for updates |
+| `...-initramfs-kernel.bin` | a kernel that runs from RAM, for developers; not needed for normal use |
+
+## Build it yourself
+
+`sh build.sh` after reading the [README](12-building-ci-tests.md#building). A full build takes one to three hours and needs about 30 GB of disk space.

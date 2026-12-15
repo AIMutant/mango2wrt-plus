@@ -1,0 +1,5 @@
+# OpenWrt build tree, cloned by build.sh
+/openwrt/
+
+# Raw flash dumps hold MACs, calibration data and config
+/dumps/mtd/

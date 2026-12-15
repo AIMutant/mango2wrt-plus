@@ -1,0 +1,63 @@
+{%
+	/* image version and project link (#88): /etc/mg1300_version is written by the build,
+	   the repository comes from the online upgrade settings, so a fork links to itself */
+	import { readfile } from 'fs';
+	const mgver = trim(readfile('/etc/mg1300_version') ?? '');
+	const mgrm = match(readfile('/etc/gl-upgrade.conf') ?? '', /RELEASES_API_URL="?https:\/\/api\.github\.com\/repos\/([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)/);
+	const mgrepo = 'https://github.com/' + (mgrm ? mgrm[1] : 'AIMutant/mg1300_vanilla-openwrt');
+	const mgurl = match(mgver, /^v[0-9.]+-mg1300\.[0-9]+(-rc[0-9]+)?$/) ? `${mgrepo}/releases/tag/${mgver}` : mgrepo;
+	/* newer release known (online upgrade page, or the check every 6 hours while it is switched on):
+	   the version turns green and points to the upgrade page */
+	let mgst = null;
+	try { mgst = json(readfile('/tmp/gl-upgrade/cached_status.json') ?? 'null'); } catch (e) { mgst = null; }
+	const mgnew = (type(mgst) == 'object' && mgst.update_available === true && type(mgst.remote_version) == 'string' && mgst.remote_version != '') ? mgst.remote_version : null;
+-%}
+		{% if (!blank_page): %}
+		</div>
+		<footer>
+			<span>
+				Powered by
+				<a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer">
+					{{ version.luciname }} ({{ version.luciversion }})</a>
+				/
+				<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">
+					{{ version.distname }} {{ version.distversion }} ({{ version.distrevision }})</a>
+				{% if (mgver): %}
+				/
+				<a href="{{ entityencode(mgurl, true) }}" target="_blank" rel="noreferrer"{{ mgnew ? ' class="mg1300-update"' : '' }}>
+					MG1300 {{ entityencode(mgver) }}</a>
+				{% if (mgnew): %}
+				<a class="mg1300-update" href="{{ dispatcher.build_url('admin/system/gl-upgrade') }}" title="{{ _('Update available') }}">
+					&rarr; {{ entityencode(mgnew) }} {{ _('available') }}</a>
+				{% endif %}
+				{% endif %}
+				{% if (lua_active): %}
+					/ {{ _('Lua compatibility mode active') }}
+				{% endif %}
+			</span>
+			<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
+		</footer>
+		<script>
+			/* easy view (#72): a short menu with the pages that matter on the road; advanced: the full
+			   LuCI menu. Remembered per browser; only the menu changes, not what can be opened. */
+			(function() {
+				var mode = 'easy';
+				try { mode = window.localStorage.getItem('mg1300-mode') || 'easy'; } catch (e) {}
+				var easy = (mode !== 'advanced');
+				document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
+				L.require(easy ? 'menu-mg1300-easy' : 'menu-bootstrap');
+				var a = document.getElementById('mg1300-mode');
+				if (!a) return;
+				a.textContent = easy ? {{ sprintf('%J', _('Advanced view')) }} : {{ sprintf('%J', _('Easy view')) }};
+				a.title = easy ? {{ sprintf('%J', _('Show the full menu')) }} : {{ sprintf('%J', _('Show only the main pages')) }};
+				a.style.display = '';
+				a.addEventListener('click', function(ev) {
+					ev.preventDefault();
+					try { window.localStorage.setItem('mg1300-mode', easy ? 'advanced' : 'easy'); } catch (e) {}
+					location.href = easy ? L.url('admin/dashboard') : L.url('admin/home');
+				});
+			})();
+		</script>
+		{% endif %}
+	</body>
+</html>

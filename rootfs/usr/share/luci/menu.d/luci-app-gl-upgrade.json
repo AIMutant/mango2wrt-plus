@@ -1,0 +1,12 @@
+{
+	"admin/system/gl-upgrade": {
+		"title": "Online Upgrade",
+		"action": {
+			"type": "view",
+			"path": "system/gl-upgrade"
+		},
+		"depends": {
+			"acl": [ "luci-app-gl-upgrade" ]
+		}
+	}
+}

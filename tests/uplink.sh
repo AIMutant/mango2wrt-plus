@@ -1,0 +1,145 @@
+#!/bin/sh
+# Tests for the Wi-Fi uplink backend (#68): mg1300-uplink and its rpcd wrapper.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BIN=$ROOT/rootfs/usr/sbin/mg1300-uplink
+RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-uplink
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+eq()   { [ "$1" = "$2" ] && ok "$3" || fail "$3 (got '$1', want '$2')"; }
+
+mkdir "$T/bin"
+cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
+cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
+printf '#!/bin/sh\necho "travelmate $1" >> "$UCI_LOG"\n' > "$T/trm"
+printf '#!/bin/sh\necho "{\\"networks\\":[]}"\n' > "$T/sniffer"
+chmod +x "$T/bin/"* "$T/trm" "$T/sniffer"
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log
+export MG1300_TRM_INITD=$T/trm MG1300_SNIFFER_BIN=$T/sniffer MG1300_TRM_RUNTIME=$T/runtime.json MG1300_UPLINK_BIN=$BIN
+get() { uci -q get "$1"; }
+J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+add() { printf '%s' "$4" | sh "$BIN" add "$1" "$2" "$3"; }
+
+cat > "$UCI_DB" <<'DB'
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+wireless.radio_5g=wifi-device
+wireless.radio_5g.band=5g
+wireless.default_radio_2g=wifi-iface
+wireless.default_radio_2g.mode=ap
+wireless.default_radio_2g.network=lan
+travelmate.global=travelmate
+travelmate.global.trm_enabled=1
+travelmate.global.trm_iface=trm_wwan
+travelmate.global.trm_radio=radio_2g
+DB
+
+out=$(add "Hotel Lobby" WPA2 2g "secret-password")
+eq "$(echo "$out" | J "d['id']")" trm_uplink1 "add: new station trm_uplink1"
+eq "$(get wireless.trm_uplink1.mode)" sta "station mode"
+eq "$(get wireless.trm_uplink1.network)" trm_wwan "on the uplink interface"
+eq "$(get wireless.trm_uplink1.device)" radio_2g "on the 2.4 GHz radio"
+eq "$(get wireless.trm_uplink1.ssid)" "Hotel Lobby" "name with a space"
+eq "$(get wireless.trm_uplink1.encryption)" psk2 "WPA2 -> psk2"
+eq "$(get wireless.trm_uplink1.key)" "secret-password" "password stored"
+eq "$(get wireless.trm_uplink1.disabled)" 1 "disabled until Travelmate takes it"
+eq "$(get 'travelmate.@uplink[0].ssid')" "Hotel Lobby" "Travelmate uplink added"
+eq "$(get 'travelmate.@uplink[0].device')" radio_2g "Travelmate uplink on the radio"
+eq "$(get 'travelmate.@uplink[0].enabled')" 1 "Travelmate uplink enabled"
+grep -q "commit wireless" "$UCI_LOG" && grep -q "commit travelmate" "$UCI_LOG" && ok "committed" || fail "committed"
+
+add Cafe Open 2g "ignored" >/dev/null
+eq "$(get wireless.trm_uplink2.encryption)" none "open network"
+get wireless.trm_uplink2.key >/dev/null && fail "open network has no key" || ok "open network has no key"
+add Phone WPA2/WPA3 5g "12345678" >/dev/null
+eq "$(get wireless.trm_uplink3.encryption)" sae-mixed "WPA2/WPA3 -> sae-mixed"
+eq "$(get wireless.trm_uplink3.device)" radio_5g "5 GHz network on radio_5g"
+
+# the same network again: updated, not duplicated
+add "Hotel Lobby" WPA2 2g "new-password" >/dev/null
+eq "$(get wireless.trm_uplink1.key)" "new-password" "same network: password updated"
+eq "$(grep -c '^wireless.trm_uplink[0-9]*=' "$UCI_DB")" 3 "same network: no second station"
+eq "$(grep -c '^travelmate.@uplink\[[0-9]*\]=' "$UCI_DB")" 3 "same network: no second Travelmate uplink"
+
+# bad input is refused and changes nothing
+cp "$UCI_DB" "$T/before"
+for args in "x|WPA2|2g|short" "|WPA2|2g|password1" "x|WEP|2g|password1" "x|802.1X|2g|password1" "x|WPA2|6g|password1" "123456789012345678901234567890123|WPA2|2g|password1"; do
+	IFS='|' read -r a b c d <<A
+$args
+A
+	out=$(add "$a" "$b" "$c" "$d"); rc=$?
+	[ $rc -ne 0 ] && echo "$out" | grep -q '"error"' && ok "refused: $args" || fail "refused: $args ($out)"
+done
+out=$(printf 'abc\001defgh' | sh "$BIN" add Ctl WPA2 2g); echo "$out" | grep -q error && ok "refused: control character in password" || fail "refused: control character"
+cmp -s "$UCI_DB" "$T/before" && ok "refused input changes nothing" || fail "refused input changes nothing"
+out=$(add Hex WPA2 2g "$(printf '%064d' 0)"); echo "$out" | grep -q '"ok"' && ok "64 hex characters accepted" || fail "64 hex characters accepted"
+uci delete wireless.trm_uplink4; uci delete 'travelmate.@uplink[3]'
+
+# status: order, band, the connected one
+printf '{"data":{"travelmate_status":"connected, net ok/100","station_id":"radio_2g/Cafe/-"}}' > "$T/runtime.json"
+st=$(sh "$BIN" status)
+eq "$(echo "$st" | J "' '.join(k['ssid'] for k in d['known'])")" "Hotel Lobby Cafe Phone" "status: known networks in order"
+eq "$(echo "$st" | J "[k['band'] for k in d['known']][2]")" 5g "status: band"
+eq "$(echo "$st" | J "[k['ssid'] for k in d['known'] if k['active']]")" "['Cafe']" "status: connected network marked"
+eq "$(echo "$st" | J "d['ssid']")" Cafe "status: connected network name"
+eq "$(echo "$st" | J "d['band5']")" False "status: 5 GHz not used for uplinks"
+echo "$st" | grep -q "secret\|new-password" && fail "status shows no password" || ok "status shows no password"
+
+# order
+sh "$BIN" move trm_uplink3 up >/dev/null
+eq "$(sh "$BIN" status | J "' '.join(k['ssid'] for k in d['known'])")" "Hotel Lobby Phone Cafe" "move up"
+sh "$BIN" move trm_uplink1 down >/dev/null
+eq "$(sh "$BIN" status | J "' '.join(k['ssid'] for k in d['known'])")" "Phone Hotel Lobby Cafe" "move down"
+sh "$BIN" move trm_uplink3 up >/dev/null
+eq "$(sh "$BIN" status | J "' '.join(k['ssid'] for k in d['known'])")" "Phone Hotel Lobby Cafe" "the first one stays first"
+eq "$(get default_radio_2g.mode; get wireless.default_radio_2g.mode)" ap "access point untouched by the moves"
+
+# on/off, remove
+sh "$BIN" enable trm_uplink2 0 >/dev/null
+eq "$(sh "$BIN" status | J "[k['enabled'] for k in d['known'] if k['ssid']=='Cafe'][0]")" False "network switched off"
+eq "$(get 'travelmate.@uplink[1].enabled')" 0 "Travelmate uplink off"
+sh "$BIN" remove trm_uplink1 >/dev/null
+get wireless.trm_uplink1 >/dev/null && fail "removed: station" || ok "removed: station"
+grep -q "Hotel Lobby" "$UCI_DB" && fail "removed: Travelmate uplink too" || ok "removed: Travelmate uplink too"
+# remove with eleven travelmate entries: deleted by number from the last one, [10] before [9] (#100)
+cp "$UCI_DB" "$T/db.keep"
+for i in 0 1 2 3 4 5 6 7 8 9 10; do printf 'travelmate.@uplink[%s]=uplink\ntravelmate.@uplink[%s].device=radio_2g\ntravelmate.@uplink[%s].ssid=%s\n' "$i" "$i" "$i" "$( [ "$i" = 9 ] || [ "$i" = 10 ] && echo Twin || echo Other$i)" >> "$UCI_DB"; done
+grep -v '^travelmate\.@uplink\[[0-9]*\]' "$T/db.keep" | grep -v '^wireless\.trm_twin' > "$UCI_DB.n"; cat "$UCI_DB" | grep '^travelmate\.@uplink\[' >> "$UCI_DB.n"; mv "$UCI_DB.n" "$UCI_DB"
+printf 'wireless.trm_twin=wifi-iface\nwireless.trm_twin.device=radio_2g\nwireless.trm_twin.mode=sta\nwireless.trm_twin.network=trm_wwan\nwireless.trm_twin.ssid=Twin\n' >> "$UCI_DB"
+mkdir -p "$T/wrap"; printf '#!/bin/sh\necho "$*" >> "%s/calls"\nexec "%s/bin/uci" "$@"\n' "$T" "$T" > "$T/wrap/uci"; chmod +x "$T/wrap/uci"
+: > "$T/calls"; PATH=$T/wrap:$PATH sh "$BIN" remove trm_twin >/dev/null
+eq "$(grep -o 'delete travelmate.@uplink\[[0-9]*\]' "$T/calls" | tr '\n' ' ')" "delete travelmate.@uplink[10] delete travelmate.@uplink[9] " "duplicates deleted from the highest index, by number"
+cp "$T/db.keep" "$UCI_DB"
+out=$(sh "$BIN" remove default_radio_2g); echo "$out" | grep -q error && ok "an access point cannot be removed here" || fail "an access point cannot be removed here"
+out=$(sh "$BIN" remove 'x;reboot'); echo "$out" | grep -q error && ok "odd id refused" || fail "odd id refused"
+
+# options
+sh "$BIN" band5 1 >/dev/null; eq "$(get travelmate.global.trm_radio)" "radio_2g radio_5g" "5 GHz allowed"
+eq "$(sh "$BIN" status | J "d['band5']")" True "status: 5 GHz used"
+sh "$BIN" band5 0 >/dev/null; eq "$(get travelmate.global.trm_radio)" radio_2g "5 GHz off again"
+sh "$BIN" proactive 1 >/dev/null; eq "$(get travelmate.global.trm_proactive)" 1 "switch to better networks"
+# minimum signal (#124): Travelmate's quality is 2 x (dBm + 100); its default 35 is about -82 dBm
+st=$(sh "$BIN" status)
+eq "$(echo "$st" | J "d['min_signal']")" -82 "status: default minimum signal -82 dBm"
+eq "$(echo "$st" | J "d['min_signal_default']")" -82 "status: Travelmate's default"
+sh "$BIN" minsignal -88 >/dev/null; eq "$(get travelmate.global.trm_minquality)" 24 "-88 dBm -> quality 24"
+eq "$(sh "$BIN" status | J "d['min_signal']")" -88 "status: -88 dBm"
+sh "$BIN" minsignal -85 >/dev/null; eq "$(sh "$BIN" status | J "d['min_signal']")" -85 "status: -85 dBm (quality 30)"
+cp "$UCI_DB" "$T/before"
+for v in -96 -49 -100 85 abc '-8a' '' '-88;reboot'; do
+	out=$(sh "$BIN" minsignal "$v"); echo "$out" | grep -q '"error"' && ok "minsignal refused: '$v'" || fail "minsignal refused: '$v' ($out)"
+done
+cmp -s "$UCI_DB" "$T/before" && ok "refused minimum changes nothing" || fail "refused minimum changes nothing"
+sh "$BIN" minsignal default >/dev/null; get travelmate.global.trm_minquality >/dev/null && fail "default: option removed" || ok "default: option removed"
+echo '{"dbm":"-91"}' | sh "$RPC" call minsignal >/dev/null; eq "$(get travelmate.global.trm_minquality)" 18 "rpcd minsignal"
+sh "$BIN" minsignal default >/dev/null
+sh "$BIN" connect >/dev/null; sleep 1
+grep -q "travelmate restart" "$UCI_LOG" && ok "connect restarts Travelmate" || fail "connect restarts Travelmate"
+
+# rpcd: the password goes through stdin; list is valid JSON
+sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
+echo '{"ssid":"Rpc Net","security":"WPA2","band":"2g","key":"pass word 1"}' | sh "$RPC" call add >/dev/null
+eq "$(uci show wireless | sed -n "s/^wireless\.\([^.]*\)\.ssid='Rpc Net'$/\1/p" | xargs -I{} uci -q get wireless.{}.key)" "pass word 1" "rpcd add: password with spaces"
+
+exit $FAIL

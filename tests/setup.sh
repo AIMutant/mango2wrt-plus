@@ -1,0 +1,122 @@
+#!/bin/sh
+# Tests for the setup assistant backend (#70): mg1300-setup and its rpcd wrapper.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BIN=$ROOT/rootfs/usr/sbin/mg1300-setup
+RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-setup
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+eq()   { [ "$1" = "$2" ] && ok "$3" || fail "$3 (got '$1', want '$2')"; }
+
+mkdir "$T/bin"
+cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
+cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
+# passwd: records what it got (the test checks it, the router never logs it)
+cat > "$T/bin/passwd" <<'SH'
+#!/bin/sh
+[ -n "$PASSWD_FAIL" ] && exit 1
+cat > "$PASSWD_GOT"; echo "user $1" >> "$PASSWD_GOT"
+SH
+printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"
+printf '#!/bin/sh\necho "system $1" >> "$UCI_LOG"\n' > "$T/system"
+chmod +x "$T/bin/"* "$T/wifi" "$T/system"
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log PASSWD_GOT=$T/pw
+export MG1300_SETUP_BIN=$BIN MG1300_SHADOW=$T/shadow MG1300_WIFI_BIN=$T/wifi MG1300_SYSTEM_INITD=$T/system MG1300_PASSWD_BIN=passwd
+get() { uci -q get "$1"; }
+J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+apply() { printf '%s\n%s\n' "$1" "$2" | sh "$BIN" apply "$3" "$4" "$5" "$6" "$7" "$8"; }
+
+fresh() {
+	echo 'root::0:0:99999:7:::' > "$T/shadow"
+	cat > "$UCI_DB" <<'DB'
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+wireless.radio_2g.disabled=1
+wireless.radio_5g=wifi-device
+wireless.radio_5g.band=5g
+wireless.radio_5g.disabled=1
+wireless.default_radio_2g=wifi-iface
+wireless.default_radio_2g.device=radio_2g
+wireless.default_radio_2g.mode=ap
+wireless.default_radio_2g.network=lan
+wireless.default_radio_2g.ssid=OpenWrt
+wireless.default_radio_2g.encryption=none
+wireless.default_radio_5g=wifi-iface
+wireless.default_radio_5g.device=radio_5g
+wireless.default_radio_5g.mode=ap
+wireless.default_radio_5g.network=lan
+wireless.default_radio_5g.ssid=OpenWrt
+wireless.default_radio_5g.encryption=none
+wireless.trm_uplink1=wifi-iface
+wireless.trm_uplink1.device=radio_2g
+wireless.trm_uplink1.mode=sta
+wireless.trm_uplink1.network=trm_wwan
+wireless.trm_uplink1.ssid=Hotel
+system.@system[0]=system
+system.@system[0].zonename=UTC
+system.@system[0].timezone=UTC0
+DB
+	: > "$UCI_LOG"; rm -f "$T/pw"
+}
+
+fresh
+st=$(sh "$BIN" state)
+eq "$(echo "$st" | J "d['complete']")" False "fresh flash: setup not complete"
+eq "$(echo "$st" | J "(d['password_set'], d['wifi_on'], d['wifi_key'])")" "(False, False, False)" "fresh flash: no password, Wi-Fi off, no Wi-Fi key"
+eq "$(echo "$st" | J "d['aps']")" 2 "two access points (the uplink station is not one)"
+
+out=$(apply "adminpw1" "wifi-pass-1" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 0)
+eq "$out" '{"ok":true}' "apply"
+eq "$(get wireless.default_radio_2g.ssid) $(get wireless.default_radio_5g.ssid)" "Travel Travel" "same name on both bands"
+eq "$(get wireless.default_radio_2g.encryption)" psk2 "WPA2"
+eq "$(get wireless.default_radio_5g.key)" "wifi-pass-1" "Wi-Fi password on 5 GHz"
+eq "$(get wireless.radio_2g.disabled)$(get wireless.radio_5g.disabled)" 00 "radios on"
+eq "$(get wireless.default_radio_2g.disabled)" 0 "access point on"
+eq "$(get wireless.radio_5g.country)" DE "country"
+eq "$(get wireless.trm_uplink1.ssid)" Hotel "the uplink station is untouched"
+eq "$(get 'system.@system[0].zonename')" Europe/Berlin "time zone name"
+eq "$(get 'system.@system[0].timezone')" "CET-1CEST,M3.5.0,M10.5.0/3" "time zone rule"
+eq "$(cat "$T/pw")" "$(printf 'adminpw1\nadminpw1\nuser root')" "admin password through passwd, twice, for root"
+for c in "commit wireless" "commit system" "system reload"; do grep -q "$c" "$UCI_LOG" && ok "$c" || fail "$c"; done
+sleep 3; grep -q "wifi reload" "$UCI_LOG" && ok "Wi-Fi reloaded afterwards" || fail "Wi-Fi reloaded afterwards"
+
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"
+eq "$(sh "$BIN" state | J "d['complete']")" True "afterwards: complete"
+
+# separate 5 GHz name, WPA3, keep the passwords
+apply "" "" "Travel" "Travel-5G" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 1 >/dev/null
+eq "$(get wireless.default_radio_5g.ssid)" Travel-5G "separate 5 GHz name"
+eq "$(get wireless.default_radio_5g.key)" "wifi-pass-1" "empty Wi-Fi password keeps the old one"
+eq "$(get wireless.default_radio_5g.encryption)" sae-mixed "WPA3 also applies when the password stays (#100)"
+eq "$(sh "$BIN" state | J "d['wpa3']")" True "state reports WPA3, so the page starts with it ticked"
+apply "" "" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 0 >/dev/null
+eq "$(get wireless.default_radio_2g.encryption)" psk2 "WPA3 off again without a new password"
+eq "$(get wireless.default_radio_2g.key)" "wifi-pass-1" "the password stays"
+eq "$(sh "$BIN" state | J "d['wpa3']")" False "state: WPA3 off"
+apply "" "new-wifi-pass" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 1 >/dev/null
+eq "$(get wireless.default_radio_2g.encryption)" sae-mixed "WPA2/WPA3 mixed"
+
+# refused, nothing changed
+fresh; cp "$UCI_DB" "$T/before"
+for args in "adminpw1||Travel|DE|no Wi-Fi password on a fresh router" "|wifi-pass-1|Travel|DE|no admin password on a fresh router" "abc|wifi-pass-1|Travel|DE|short admin password" "adminpw1|short|Travel|DE|short Wi-Fi password" "adminpw1|wifi-pass-1||DE|empty Wi-Fi name" "adminpw1|wifi-pass-1|Travel|de|country in small letters" "adminpw1|wifi-pass-1|123456789012345678901234567890123|DE|name too long"; do
+	IFS='|' read -r a b c d why <<A
+$args
+A
+	out=$(apply "$a" "$b" "$c" "" "$d" Europe/Berlin "CET-1CEST" 0); rc=$?
+	[ $rc -ne 0 ] && echo "$out" | grep -q '"error"' && ok "refused: $why" || fail "refused: $why ($out)"
+done
+out=$(apply adminpw1 wifi-pass-1 Travel "" DE 'Europe/Berlin;reboot' CET 0); echo "$out" | grep -q error && ok "refused: odd time zone name" || fail "refused: odd time zone name"
+cmp -s "$UCI_DB" "$T/before" && ok "refused input changes nothing" || fail "refused input changes nothing"
+[ -f "$T/pw" ] && fail "refused input sets no password" || ok "refused input sets no password"
+PASSWD_FAIL=1 apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin CET 0 >/dev/null
+cmp -s "$UCI_DB" "$T/before" && ok "passwd fails: nothing else changes" || fail "passwd fails: nothing else changes"
+
+# rpcd: passwords through stdin; state shows none of them
+sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
+echo '{"password":"rpc pass 1","key":"rpc wifi 1","ssid":"Rpc","ssid5":"","country":"AT","zonename":"Europe/Vienna","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","wpa3":0}' | sh "$RPC" call apply >/dev/null
+eq "$(get wireless.default_radio_2g.key)" "rpc wifi 1" "rpcd apply: Wi-Fi password with spaces"
+eq "$(head -n 1 "$T/pw")" "rpc pass 1" "rpcd apply: admin password with spaces"
+echo '{}' | sh "$RPC" call state | grep -q "rpc wifi\|rpc pass" && fail "state shows no password" || ok "state shows no password"
+
+exit $FAIL

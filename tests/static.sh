@@ -1,0 +1,90 @@
+#!/bin/sh
+# Static checks: shell syntax, package list, files that must exist and be executable.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+FAIL=0
+fail() { echo "FAIL $1"; FAIL=1; }
+ok()   { echo "ok   $1"; }
+
+# shell syntax of everything that ships on the router
+for f in $(grep -rIl '^#!/bin/sh' "$ROOT/rootfs" "$ROOT/build.sh" "$ROOT/tests" 2>/dev/null); do
+	if sh -n "$f" 2>/dev/null; then ok "syntax $f"; else fail "syntax $f"; fi
+done
+
+# scripts called by the system must be executable
+for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-selftest rootfs/usr/sbin/gl-upgrade rootfs/usr/sbin/mg1300-hwtest rootfs/etc/init.d/mg1300-switch \
+         rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
+         rootfs/etc/uci-defaults/50-mg1300-switch rootfs/etc/uci-defaults/45-mg1300-wan-metric rootfs/usr/sbin/mg1300-sniffer rootfs/usr/libexec/rpcd/mg1300-sniffer \
+         rootfs/usr/sbin/mg1300-config-export rootfs/usr/sbin/mg1300-config-import \
+         rootfs/usr/sbin/mg1300-adblock rootfs/etc/uci-defaults/95-mg1300-adblock rootfs/etc/board.d/98-mg1300-lan; do
+	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
+done
+
+# the init script is enabled through a symlink
+[ "$(readlink "$ROOT/rootfs/etc/rc.d/S99mg1300-switch")" = "../init.d/mg1300-switch" ] && ok "rc.d link" || fail "rc.d link"
+
+# LuCI views must at least parse (a stray apostrophe in a string breaks the whole page)
+if command -v node >/dev/null 2>&1; then
+	js=$(mktemp)
+	find "$ROOT/rootfs/www" -name '*.js' > "$js"
+	while IFS= read -r f; do
+		if node --check "$f" 2>/dev/null; then ok "js syntax ${f#"$ROOT"/}"; else fail "js syntax ${f#"$ROOT"/}"; fi
+	done < "$js"
+	rm -f "$js"
+else
+	echo "skip js syntax (node not installed)"
+fi
+
+# links and anchors in README.md and docs/
+if command -v python3 >/dev/null 2>&1; then
+	python3 "$ROOT/tests/links.py" && ok "markdown links" || fail "markdown links"
+else
+	echo "skip markdown links (python3 not installed)"
+fi
+
+# package list: every line is a name, '-name' or comment; the packages we depend on are in it
+PK=$ROOT/configs/packages.txt
+bad=$(grep -v -E '^[[:space:]]*(#.*)?$|^-?[a-z0-9][a-z0-9.+_-]*([[:space:]]+#.*)?$' "$PK")
+[ -z "$bad" ] && ok "packages.txt format" || fail "packages.txt format: $bad"
+for p in travelmate luci-app-travelmate wireguard-tools luci-proto-wireguard screen; do
+	grep -q -E "^$p([[:space:]]|\$)" "$PK" && ok "package $p listed" || fail "package $p missing"
+done
+
+# keep list: absolute paths only
+bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")
+[ -z "$bad" ] && ok "keep.d paths absolute" || fail "keep.d: $bad"
+for p in /root/ /etc/wireguard/ /etc/travelmate/; do
+	grep -qx "$p" "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "keep $p" || fail "keep $p missing"
+done
+
+# usb-control and switch are both described in the DTS
+grep -q 'usb-control' "$ROOT/files/mt7621_glinet_gl-mg1300.dts" && ok "dts usb-control" || fail "dts usb-control"
+
+# every action in the workflows is pinned to a full commit SHA (a tag can be moved)
+unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | grep -v -E 'uses:[[:space:]]*[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)')
+[ -z "$unpinned" ] && ok "actions pinned to SHA" || fail "actions not pinned: $unpinned"
+
+# default LAN address: 192.168.8.1 (not OpenWrt's 192.168.1.1), set by a board.d script
+[ -x "$ROOT/rootfs/etc/board.d/98-mg1300-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-mg1300-lan" \
+	&& ok "default LAN address 192.168.8.1" || fail "default LAN address script"
+
+# upstream backports (#32): header with the original commit, and kept files are regenerated, not preserved
+for p in "$ROOT"/patches/0100-*.patch "$ROOT"/patches/0101-*.patch; do
+	n=$(basename "$p")
+	grep -q '^From: ' "$p" && grep -q '^Subject: ' "$p" && grep -q 'backported from openwrt/openwrt@[0-9a-f]\{12\}' "$p" && ok "backport header $n" || fail "backport header $n"
+done
+grep -q 'board-base.json' "$ROOT/patches/0100-base-files-board-json-in-tmpfs.patch" && ok "0100 introduces board-base.json" || fail "0100 introduces board-base.json"
+grep -q 'board-base.json' "$ROOT/build.sh" && ok "build.sh checks that the backport is in the tree" || fail "build.sh checks the backport"
+! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
+
+# modules that are built but not installed (#33, #34)
+grep -q 'configs/modules.txt\|MODULES_FILE' "$ROOT/build.sh" && grep -q '=m' "$ROOT/build.sh" && ok "build.sh builds the listed modules as =m" || fail "build.sh modules"
+n=$(grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -c '^kmod-')
+[ "$n" -ge 8 ] && ok "modules.txt lists $n kernel modules" || fail "modules.txt is too short"
+! grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -v '^kmod-' | grep -q . && ok "modules.txt holds only kmod- packages" || fail "modules.txt has other entries"
+for m in kmod-usb-net-qmi-wwan kmod-usb-net-cdc-mbim kmod-usb-serial-option; do
+	grep -q "^$m" "$ROOT/configs/modules.txt" && ok "modem module $m listed" || fail "modem module $m missing"
+done
+grep -q '^modemmanager' "$ROOT/configs/packages-modem.txt" && ok "packages-modem.txt names modemmanager" || fail "packages-modem.txt"
+grep -q 'modules.txt' "$ROOT/docs/15-lte-modem.md" && grep -q '15-lte-modem' "$ROOT/docs/README.md" && ok "LTE doc is linked" || fail "LTE doc link"
+
+exit $FAIL

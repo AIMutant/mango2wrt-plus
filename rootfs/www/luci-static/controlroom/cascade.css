@@ -1,0 +1,373 @@
+/*
+ * Control room theme for LuCI (mg1300 overlay).
+ * Builds on luci-theme-bootstrap (Apache-2.0) and only overrides its variables and a few rules.
+ * Style rules: issue #29. Own work; no code or values taken from other design systems.
+ */
+@import url("../bootstrap/cascade.css");
+
+/* ---- tokens --------------------------------------------------------- */
+:root {
+	--cr-bg: #f4f2ec;
+	--cr-panel: #ffffff;
+	--cr-line: #b9b4a8;
+	--cr-text: #16181a;
+	--cr-dim: #5b5f63;
+	--cr-primary: #b04a00;
+	--cr-nominal: #18794e;
+	--cr-warn: #8a5a00;
+	--cr-alert: #c4161c;
+	--cr-mono: #16181a;
+	--cr-on-primary: #ffffff;
+	--cr-cut: 10px;
+
+	--background-color-h: 45;
+	--background-color-s: 18%;
+	--background-color-l: 95%;
+	--text-color-h: 210;
+	--text-color-s: 8%;
+	--text-color-l: 9%;
+
+	--primary-color-high: var(--cr-primary);
+	--primary-color-medium: #943e00;
+	--primary-color-low: #7a3300;
+	--error-color-high-rgb: 196, 22, 28;
+	--error-color-medium: #a81217;
+	--error-color-low: #8c0f13;
+	--success-color-high-rgb: 24, 121, 78;
+	--success-color-medium: #146642;
+	--success-color-low: #105235;
+	--warn-color-high: #f0b429;
+	--warn-color-medium: #e0a213;
+	--warn-color-low: #c98f0a;
+
+	--font-sans: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+	--font-mono: var(--font-sans);
+}
+
+:root[data-darkmode="true"] {
+	--cr-bg: #0b0d0c;
+	--cr-panel: #121614;
+	--cr-line: #2f3a34;
+	--cr-text: #dfe6e1;
+	--cr-dim: #8b978f;
+	--cr-primary: #ff8a1f;
+	--cr-nominal: #3ddc84;
+	--cr-warn: #ffc233;
+	--cr-alert: #ff453a;
+	--cr-mono: #dfe6e1;
+	--cr-on-primary: #0b0d0c;
+
+	--background-color-h: 150;
+	--background-color-s: 8%;
+	--background-color-l: 5%;
+	--text-color-h: 140;
+	--text-color-s: 10%;
+	--text-color-l: 88%;
+
+	--primary-color-high: var(--cr-primary);
+	--primary-color-medium: #e67a14;
+	--primary-color-low: #cc6a0d;
+	--on-primary-color: #0b0d0c;
+	--error-color-high-rgb: 255, 69, 58;
+	--error-color-medium: #e63d33;
+	--error-color-low: #cc362d;
+	--success-color-high-rgb: 61, 220, 132;
+	--success-color-medium: #33c474;
+	--success-color-low: #2aa862;
+	--on-success-color: #0b0d0c;
+	--warn-color-high: var(--cr-warn);
+	--warn-color-medium: #e6ad2a;
+	--warn-color-low: #cc9923;
+	--on-warn-color: #0b0d0c;
+}
+
+/* mono: grey only, state still readable from words and line weight */
+:root[data-cr="mono"] {
+	--cr-primary: var(--cr-text);
+	--cr-nominal: var(--cr-text);
+	--cr-warn: var(--cr-text);
+	--cr-alert: var(--cr-text);
+	--primary-color-high: var(--cr-text);
+	--primary-color-medium: var(--cr-dim);
+	--primary-color-low: var(--cr-dim);
+	--on-primary-color: var(--cr-bg);
+	--cr-on-primary: var(--cr-bg);
+	--error-color-high-rgb: 120, 120, 120;
+	--success-color-high-rgb: 120, 120, 120;
+	--warn-color-high: var(--cr-dim);
+	--on-warn-color: var(--cr-bg);
+}
+
+/* ---- base ----------------------------------------------------------- */
+html, body { background: var(--cr-bg); color: var(--cr-text); }
+body { font-size: 13px; }
+
+.btn, .cbi-button, input, select, textarea, .cbi-dropdown,
+.label, .alert-message, .cbi-section, .tabs > li, .tabs > li > a,
+.cbi-tabmenu > li, .cbi-tabmenu > li > a, .ifacebox, .zonebadge, .modal, header .dropdown-menu {
+	border-radius: 0 !important;
+}
+
+a { color: var(--cr-primary); }
+
+/* uppercase labels; values stay as typed */
+h2, h3, legend, .cbi-value-title, .table .th, .btn, .cbi-button, .label,
+.tabs > li > a, .cbi-tabmenu > li > a, header .nav > li > a {
+	text-transform: uppercase;
+	letter-spacing: .08em;
+}
+h2 { font-size: 18px; border-bottom: 1px solid var(--cr-line); padding-bottom: .4em; }
+h3, legend { font-size: 14px; color: var(--cr-dim); }
+.cbi-value-title { font-size: 11px; color: var(--cr-dim); }
+.cbi-section-descr, .cbi-map-descr, .cbi-value-description { color: var(--cr-dim); }
+
+/* ---- header --------------------------------------------------------- */
+header {
+	background: var(--cr-panel) !important;
+	border-bottom: 2px solid var(--cr-primary);
+	box-shadow: none !important;
+}
+header a, header .brand { color: var(--cr-text) !important; }
+header .brand { letter-spacing: .15em; text-transform: uppercase; }
+header .brand::before { content: "\25A0  "; color: var(--cr-primary); }
+header .nav > li.active > a, header .nav > li > a:hover { color: var(--cr-primary) !important; background: transparent !important; }
+/* menu dropdowns on the panel colour: bootstrap draws them dark (#333), which left the dark text
+   of the light mode unreadable (#90) */
+header .nav .dropdown-menu {
+	background: var(--cr-panel) !important;
+	border: 1px solid var(--cr-line) !important;
+	border-top: 2px solid var(--cr-primary) !important;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, .15) !important;
+}
+header .nav .dropdown-menu li a { color: var(--cr-text) !important; text-shadow: none !important; }
+/* the small arrow of a menu with a dropdown: bootstrap draws it white, invisible in the light mode */
+header a.menu:after { border-top-color: currentColor !important; }
+header .nav .dropdown-menu li a:hover, header .nav .dropdown-menu .active a {
+	color: var(--cr-primary) !important;
+	background: color-mix(in srgb, var(--cr-panel) 90%, var(--cr-text)) !important;
+	background-image: none !important;
+}
+
+/* ---- panels with a cut corner ---------------------------------------
+ * drawn as background, not clip-path: clip-path would also cut off
+ * dropdown lists and tooltips that reach outside the section */
+.cbi-section, .cbi-map > .cbi-section, .cbi-tblsection {
+	background:
+		linear-gradient(225deg, var(--cr-bg) 0 calc(var(--cr-cut) * .7), var(--cr-line) calc(var(--cr-cut) * .7) calc(var(--cr-cut) * .7 + 1px), transparent 0) no-repeat,
+		var(--cr-panel);
+	border: 1px solid var(--cr-line);
+	border-top-right-radius: 0;
+	padding: 12px 14px;
+}
+.cbi-section .cbi-section { background: var(--cr-panel); border-style: dashed; }
+
+/* ---- buttons --------------------------------------------------------
+ * The base theme colours Save/Apply/Reset with rules of higher specificity
+ * (".cbi-page-actions .cbi-button-apply + .cbi-button-save" and the like) that set a
+ * dark gradient and its own text colour. !important keeps text and fill readable
+ * in every state and in dark mode: outlined by default, Apply filled. */
+.btn, .cbi-button {
+	background: transparent !important;
+	color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line);
+	box-shadow: none;
+	font-weight: 600;
+}
+.btn:hover, .cbi-button:hover, .btn:focus, .cbi-button:focus { border-color: var(--cr-primary) !important; color: var(--cr-primary) !important; }
+
+.btn.primary, .cbi-button-action, .cbi-button-apply, .cbi-button-reload, .cbi-button-edit {
+	background: var(--cr-primary) !important; border-color: var(--cr-primary) !important; color: var(--cr-on-primary) !important;
+}
+.btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover, .cbi-button-reload:hover, .cbi-button-edit:hover,
+.btn.primary:focus, .cbi-button-action:focus, .cbi-button-apply:focus, .cbi-button-reload:focus, .cbi-button-edit:focus {
+	color: var(--cr-on-primary) !important; filter: brightness(1.12);
+}
+
+.cbi-button-save, .cbi-button-positive, .cbi-button-add, .cbi-button-fieldadd { border-color: var(--cr-nominal) !important; color: var(--cr-nominal) !important; }
+.cbi-button-save:hover, .cbi-button-positive:hover, .cbi-button-add:hover, .cbi-button-fieldadd:hover,
+.cbi-button-save:focus, .cbi-button-positive:focus, .cbi-button-add:focus, .cbi-button-fieldadd:focus {
+	background: var(--cr-nominal) !important; border-color: var(--cr-nominal) !important; color: var(--cr-bg) !important;
+}
+
+.cbi-button-negative, .cbi-button-remove, .cbi-button-reset, .cbi-section-remove .cbi-button { border-color: var(--cr-alert) !important; color: var(--cr-alert) !important; }
+.cbi-button-negative:hover, .cbi-button-remove:hover, .cbi-button-reset:hover, .cbi-section-remove .cbi-button:hover,
+.cbi-button-negative:focus, .cbi-button-remove:focus, .cbi-button-reset:focus, .cbi-section-remove .cbi-button:focus {
+	background: var(--cr-alert) !important; border-color: var(--cr-alert) !important; color: var(--cr-bg) !important;
+}
+:focus-visible { outline: 2px solid var(--cr-primary) !important; outline-offset: 2px; }
+
+/* ---- inputs --------------------------------------------------------- */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+select, textarea, .cbi-dropdown {
+	background: var(--cr-bg) !important;
+	color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line) !important;
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--cr-primary); }
+input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: var(--cr-primary) !important; }
+
+/* combo buttons (Save & Apply and the like, #113): LuCI draws them as a dropdown with button
+   classes. They are buttons, not fields: outlined, or filled when they apply something. Hover
+   changes the background with the text, never the text alone (white on a light field was
+   unreadable). The opened list is a plain panel with readable entries. */
+.cbi-dropdown.btn, .cbi-dropdown.cbi-button {
+	background: transparent !important; color: var(--cr-text) !important; border: 1px solid var(--cr-line) !important;
+}
+.cbi-dropdown.btn.primary, .cbi-dropdown.cbi-button-action, .cbi-dropdown.cbi-button-apply,
+.cbi-dropdown.cbi-button-reload, .cbi-dropdown.cbi-button-edit,
+.cbi-dropdown.btn.primary:hover, .cbi-dropdown.cbi-button-action:hover, .cbi-dropdown.cbi-button-apply:hover,
+.cbi-dropdown.cbi-button-reload:hover, .cbi-dropdown.cbi-button-edit:hover,
+.cbi-dropdown.cbi-button-apply:focus, .cbi-dropdown.cbi-button-action:focus {
+	background: var(--cr-primary) !important; border-color: var(--cr-primary) !important; color: var(--cr-on-primary) !important;
+}
+.cbi-dropdown.btn > .open, .cbi-dropdown.cbi-button > .open { border-left-color: currentColor !important; }
+.cbi-dropdown[open] > ul.dropdown {
+	background: var(--cr-panel) !important; color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line) !important; box-shadow: 0 4px 10px rgba(0, 0, 0, .2) !important;
+}
+.cbi-dropdown[open] > ul.dropdown > li { color: var(--cr-text) !important; background: transparent !important; border-bottom-color: var(--cr-line) !important; }
+.cbi-dropdown[open] > ul.dropdown > li[selected] { color: var(--cr-primary) !important; font-weight: 700; }
+.cbi-dropdown[open] > ul.dropdown > li:hover, .cbi-dropdown[open] > ul.dropdown > li.focus {
+	background: var(--cr-primary) !important; color: var(--cr-on-primary) !important;
+}
+
+/* filled buttons keep their background on hover, so the text colour always has its ground (#113) */
+.btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover, .cbi-button-reload:hover, .cbi-button-edit:hover,
+.btn.primary:focus, .cbi-button-action:focus, .cbi-button-apply:focus, .cbi-button-reload:focus, .cbi-button-edit:focus {
+	background: var(--cr-primary) !important;
+}
+/* filled buttons show the hover with an outline, as the keyboard focus does: a lighter shade is
+   too little, and in mono there is none */
+.btn.primary:hover, .cbi-button-action:hover, .cbi-button-apply:hover, .cbi-button-reload:hover, .cbi-button-edit:hover,
+.cbi-button-save:hover, .cbi-button-positive:hover, .cbi-button-negative:hover, .cbi-button-remove:hover, .cbi-button-reset:hover,
+.cbi-dropdown.cbi-button-apply:hover, .cbi-dropdown.cbi-button-action:hover {
+	outline: 2px solid var(--cr-text) !important; outline-offset: 2px;
+}
+/* no blue bootstrap glow around buttons and fields on hover or focus: the border shows it */
+.btn:hover, .btn:focus, .cbi-button:hover, .cbi-button:focus, button:hover,
+.cbi-dropdown:focus, .cbi-dropdown[open], input:focus, select:focus, textarea:focus { box-shadow: none !important; }
+
+/* ---- tables --------------------------------------------------------- */
+.table .th { font-size: 11px; color: var(--cr-dim); border-bottom: 1px solid var(--cr-line); }
+.table .tr:nth-child(2n) .td { background: color-mix(in srgb, var(--cr-panel) 92%, var(--cr-text)); }
+.table .td { font-variant-numeric: tabular-nums; }
+
+/* ---- tabs ----------------------------------------------------------- */
+.tabs, .cbi-tabmenu { border-bottom: 1px solid var(--cr-line); }
+.tabs > li.active > a, .cbi-tabmenu > .cbi-tab > a {
+	border-bottom: 2px solid var(--cr-primary) !important; color: var(--cr-primary) !important;
+}
+
+/* Inactive tab pages are hidden by the base theme only with height:0. The panel padding, border and
+ * margin of .cbi-section would still take room, one empty row per hidden tab. Take them away. */
+[data-tab-title]:not([data-tab-active="true"]) {
+	margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; min-height: 0 !important;
+}
+
+/* ---- alerts and LuCI labels as status plates ------------------------ */
+.alert-message {
+	background: var(--cr-panel) !important; color: var(--cr-text) !important;
+	border: 1px solid var(--cr-line) !important; border-left-width: 6px !important;
+}
+.alert-message.success, .alert-message.notice { border-left-color: var(--cr-nominal) !important; }
+.alert-message.warning { border-left-color: var(--cr-warn) !important; }
+.alert-message.error, .alert-message.danger { border-left-color: var(--cr-alert) !important; }
+/* a problem gets a hazard rail instead of a plain one (#107): diagonal stripes, readable in mono
+   too, where colour says nothing */
+.alert-message.error, .alert-message.danger {
+	border-left-width: 1px !important;
+	padding-left: calc(10px + 1.2em) !important;
+	background-image: repeating-linear-gradient(135deg, var(--cr-alert) 0 5px, transparent 5px 10px) !important;
+	background-size: 10px 100% !important;
+	background-repeat: no-repeat !important;
+}
+.label { background: transparent !important; border: 1px solid currentColor; padding: 1px 6px; font-size: 11px; }
+.label.success, .label.notice { color: var(--cr-nominal) !important; }
+.label.warning { color: var(--cr-warn) !important; }
+.label.important, .label.danger { background: var(--cr-alert) !important; color: var(--cr-bg) !important; border-color: var(--cr-alert); }
+
+/* own component: <span class="cr-plate" data-tone="ok|warn|alert|neutral">TEXT<small>sub</small></span> */
+.cr-plate {
+	display: inline-flex; align-items: baseline; gap: .6em;
+	border: 1px solid var(--cr-line); color: var(--cr-dim);
+	padding: 2px 8px; font-size: 11px; font-weight: 700;
+	text-transform: uppercase; letter-spacing: .1em;
+}
+.cr-plate small { color: inherit; opacity: .8; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.cr-plate[data-tone="neutral"] { border-style: dotted; }
+.cr-plate[data-tone="ok"]    { border-color: var(--cr-nominal); color: var(--cr-nominal); }
+.cr-plate[data-tone="warn"]  { border-color: var(--cr-warn); color: var(--cr-warn); }
+.cr-plate[data-tone="alert"] { background: var(--cr-alert); border-color: var(--cr-alert); color: var(--cr-bg); }
+:root[data-cr="mono"] .cr-plate[data-tone="alert"] { border-width: 3px; }
+:root[data-cr="mono"] .cr-plate[data-tone="warn"]  { border-style: dashed; }
+/* start page tiles (#97): no colour in mono; the state shows in the edge: solid = ok,
+   dashed = warning, thick = problem, dotted = information; the icons in grey */
+:root[data-cr="mono"] .mg1300-tile { border-left-color: var(--cr-text) !important; }
+:root[data-cr="mono"] .mg1300-tile.warn { border-left-style: dashed !important; }
+:root[data-cr="mono"] .mg1300-tile.bad { border-left-width: .8em !important; }
+:root[data-cr="mono"] .mg1300-tile.info { border-left-style: dotted !important; }
+:root[data-cr="mono"] .mg1300-tile-icon { filter: grayscale(1); }
+/* square like every other panel of the theme (#107) */
+.mg1300-tile, .mg1300-qr { border-radius: 0 !important; }
+
+/* level bars, e.g. Wi-Fi signal (#107): <span class="cr-level" data-level="0..4"><i></i>x4</span> */
+.cr-level { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; vertical-align: middle; margin-right: .5em; }
+.cr-level i { display: block; width: 4px; background: var(--cr-line); }
+.cr-level i:nth-child(1) { height: 25%; } .cr-level i:nth-child(2) { height: 50%; }
+.cr-level i:nth-child(3) { height: 75%; } .cr-level i:nth-child(4) { height: 100%; }
+.cr-level[data-level="1"] i:nth-child(-n+1), .cr-level[data-level="2"] i:nth-child(-n+2),
+.cr-level[data-level="3"] i:nth-child(-n+3), .cr-level[data-level="4"] i:nth-child(-n+4) { background: var(--cr-text); }
+
+/* countdown with a draining bar, e.g. the hotel login window (#107) */
+.cr-countdown { font-variant-numeric: tabular-nums; }
+.cr-countdown-bar { height: 4px; background: var(--cr-line); margin-top: .3em; }
+.cr-countdown-bar > div { height: 100%; background: var(--cr-warn); transition: width 1s linear; }
+
+/* sub-line under section titles: <h3>Wireless <span class="cr-sub">wlan0 · 5 GHz</span></h3> */
+.cr-sub { display: block; font-size: 10px; color: var(--cr-dim); text-transform: none; letter-spacing: .02em; font-weight: 400; }
+
+/* one beat for everything that blinks (#107): 500 ms on, 500 ms off, never faster; nothing
+   blinks when the system asks for less motion */
+@media (prefers-reduced-motion: no-preference) {
+	.cr-plate[data-tone="alert"], .cr-blink { animation: cr-beat 1s steps(1, end) infinite; }
+	@keyframes cr-beat { 50% { opacity: .45; } }
+}
+
+/* ---- footer --------------------------------------------------------- */
+footer { color: var(--cr-dim); border-top: 1px solid var(--cr-line); font-size: 11px; }
+
+/* Checkboxes that LuCI wraps in <label class="btn"> (the flash dialog: "Keep settings",
+ * "Skip from backup ...", "Include in backup a list of ... packages"): bootstrap gives .btn
+ * white-space: pre, so long texts ran out of the dialog. Wrap them like normal text. */
+label.btn {
+	display: block;
+	max-width: 100%;
+	box-sizing: border-box;
+	white-space: normal !important;
+	height: auto;
+	line-height: 1.4;
+	padding: .45em .7em;
+	text-align: left;
+	text-transform: none;
+	letter-spacing: normal;
+	font-weight: 400;
+}
+label.btn > input[type="checkbox"] { margin-right: .4em; vertical-align: -2px; }
+
+/* easy/advanced view switch in the top bar (#72) */
+header .mg1300-mode {
+	margin: 0 .8em;
+	padding: .25em .7em;
+	border: 1px solid currentColor;
+	border-radius: 1em;
+	font-size: .85em;
+	line-height: 1.6;
+	opacity: .8;
+	text-decoration: none;
+	align-self: center;
+	white-space: nowrap;
+}
+header .mg1300-mode:hover { opacity: 1; }
+
+/* footer: image version, green while a newer release is available (#88) */
+footer a.mg1300-update { color: #2e9d4f !important; font-weight: bold; }

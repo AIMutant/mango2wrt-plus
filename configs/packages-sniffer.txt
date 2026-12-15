@@ -1,0 +1,22 @@
+# Optional extra packages for using the Mango 2 as a capture and analysis hotspot.
+# Not part of the default image. Use only on networks and devices you own or
+# have written permission to test.
+#
+# Custom build:
+#   cat configs/packages.txt configs/packages-sniffer.txt > /tmp/packages.txt
+#   PACKAGES_FILE=/tmp/packages.txt ./build.sh -j"$(nproc)"
+# Without a build: install on the running router with
+#   apk update && apk add nmap iftop mtr bmon ...
+# Image size and RAM use of the full set are not measured.
+
+nmap            # host and port discovery
+iftop           # live bandwidth per connection
+mtr             # traceroute and ping combined
+bmon            # bandwidth per interface
+aircrack-ng     # airodump-ng and friends for monitor-mode capture
+tcpreplay       # replay pcap files
+conntrack-tools # list and watch connections
+nlbwmon         # traffic accounting per client
+luci-app-nlbwmon
+# USB storage for pcap files is in the default image (configs/packages.txt):
+# kernel modules from the official feed do not fit this image's own kernel

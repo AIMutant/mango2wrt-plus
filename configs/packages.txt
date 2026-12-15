@@ -1,0 +1,74 @@
+# Packages built into the image, one per line.
+#   - '#' starts a comment
+#   - a leading '-' removes a package that is selected by default
+# build.sh turns every line into a CONFIG_PACKAGE_* option and stops if a
+# requested package does not exist or was dropped by dependency resolution.
+# Everything else (LuCI, curl, full wpad-mbedtls) is set in build.sh.
+
+# Wi-Fi uplink manager with captive portal detection and VPN hook
+travelmate
+luci-app-travelmate
+
+# Uplink failover: pings every uplink, switches when one has no internet (#63).
+# Uses iptables-nft (the default variant), which works next to fw4.
+mwan3
+luci-app-mwan3
+iptables-nft
+
+# WireGuard (the LuCI protocol package pulls in wireguard-tools and the kernel module)
+wireguard-tools
+luci-proto-wireguard
+
+# USB tethering, Android: RNDIS and CDC
+kmod-usb-net-rndis
+kmod-usb-net-cdc-ether
+kmod-usb-net-cdc-ncm
+
+# USB tethering, iPhone: ipheth needs usbmuxd and the pairing tools
+kmod-usb-net-ipheth
+usbmuxd
+libimobiledevice-utils
+
+# Tools for working on the road
+screen        # terminal multiplexer, keeps sessions alive over SSH drops
+iperf3        # throughput tests (see the Wi-Fi comparison with stock firmware)
+htop
+nano
+
+# LuCI look: Footstrap is installed (System -> Footstrap
+# for colours and dark mode), the dashboard shows clients and traffic
+luci-theme-footstrap
+luci-theme-bootstrap # base of the optional control room theme (also pulled in by luci)
+luci-mod-dashboard
+
+# Encrypted DNS (DoH) for untrusted hotel and airport networks
+https-dns-proxy
+luci-app-https-dns-proxy
+
+# DNS ad blocking, off by default; switch with mg1300-adblock on (#36)
+adblock-fast
+luci-app-adblock-fast
+
+# USB storage (stick, SSD, NVMe adapter). Built in on purpose: the image has its own kernel, so
+# kernel modules (kmod-*) of the official feed cannot be installed afterwards with apk (#34).
+kmod-usb-storage
+kmod-usb-storage-uas
+block-mount
+blkid
+kmod-fs-ext4
+kmod-fs-vfat
+kmod-fs-exfat
+kmod-nls-utf8
+kmod-nls-cp437
+kmod-nls-iso8859-1
+
+# Packet capture, small enough for every image (more in configs/packages-sniffer.txt)
+tcpdump
+usign                # verifies signed releases in gl-upgrade (#4)
+iw                   # monitor interface for the capture page
+
+# Not included on purpose, the board has 128 MB RAM:
+#   sqm-scripts luci-app-sqm kmod-sched-cake   bufferbloat control
+#   tailscale                                  needs a lot of RAM and flash
+#   adguardhome                                GL.iNet does not ship it on this model either
+#   (adblock-fast is in, but off by default and with two small lists only)

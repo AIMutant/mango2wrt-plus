@@ -1,0 +1,60 @@
+#!/bin/sh
+# DNS of the tunnel while it is up (#104). dnsmasq reads its upstream servers from a file of its
+# own (dhcp.@dnsmasq[0].resolvfile, set by uci-defaults/44-mg1300-dns): while the tunnel is up
+# and its configuration names DNS servers, that file holds only those; otherwise it is a copy of
+# netifd's list (the DNS of the uplinks). No DNS question then leaves past the tunnel into the
+# hotel or train network. dnsmasq rereads the file when it changes, without a restart.
+# Runs from the switch daemon every few seconds and from hotplug on every interface change.
+#
+#   mg1300-dns sync      write the file when it has to change
+#   mg1300-dns status    which servers dnsmasq asks, and why
+#
+# mg1300.switch.vpn_dns 0 turns it off: the file then always is the copy of netifd's list.
+
+AUTO=${MG1300_RESOLV_AUTO:-/tmp/resolv.conf.d/resolv.conf.auto}
+OUT=${MG1300_RESOLV_OUT:-/tmp/resolv.conf.d/resolv.conf.mg1300}
+
+cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
+
+# DNS servers of the tunnel, one per line, when it is up and has some
+tunnel_dns() {
+	local st
+	[ "$(cfg vpn_dns 1)" = 1 ] || return 1
+	[ "$(cfg action wireguard)" = wireguard ] || return 1
+	st=$(ifstatus "$(cfg interface wg0)" 2>/dev/null) || return 1
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || return 1
+	printf '%s' "$st" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null | grep . || return 1
+}
+
+wanted() {
+	local d
+	if d=$(tunnel_dns); then
+		echo "# mg1300-dns: the tunnel is up, its DNS only"
+		printf '%s\n' "$d" | sed 's/^/nameserver /'
+	else
+		echo "# mg1300-dns: the DNS of the uplinks (netifd)"
+		grep -v '^#' "$AUTO" 2>/dev/null
+	fi
+}
+
+cmd_sync() {
+	local new
+	new=$(wanted)
+	[ "$new" = "$(cat "$OUT" 2>/dev/null)" ] && return 0
+	mkdir -p "${OUT%/*}"
+	printf '%s\n' "$new" > "$OUT.new" && mv "$OUT.new" "$OUT"
+	logger -t mg1300-dns "$(printf '%s\n' "$new" | head -n 1 | sed 's/^# mg1300-dns: //'): $(printf '%s\n' "$new" | sed -n 's/^nameserver //p' | tr '\n' ' ')" 2>/dev/null
+	return 0
+}
+
+cmd_status() {
+	cmd_sync
+	echo "dnsmasq reads: $(uci -q get 'dhcp.@dnsmasq[0].resolvfile')"
+	sed 's/^# mg1300-dns: /mode: /' "$OUT" 2>/dev/null
+}
+
+case $1 in
+	sync) cmd_sync ;;
+	status) cmd_status ;;
+	*) echo "usage: mg1300-dns sync|status" >&2; exit 2 ;;
+esac

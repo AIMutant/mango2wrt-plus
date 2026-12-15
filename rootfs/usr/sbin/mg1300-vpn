@@ -1,0 +1,439 @@
+#!/bin/sh
+# VPN setup (#78): the backend of the page System ➔ VPN setup. Takes a WireGuard configuration as
+# a VPN provider hands it out (the wg-quick .conf format: [Interface] and [Peer]) and writes it
+# as the tunnel the slide switch controls, the same way mg1300-config-import does for a GL backup:
+# interface with auto=0 (the switch brings it up), metric 1, one wireguard_IFACE section per peer
+# with route_allowed_ips, the interface in the firewall zone "wan".
+#
+#   mg1300-vpn status            JSON: is a tunnel set up, its addresses, endpoints, DNS
+#   mg1300-vpn check             JSON: what the configuration on stdin would set up (no change)
+#   mg1300-vpn import            replace the tunnel by the configuration on stdin
+#   mg1300-vpn remove            delete the tunnel
+#   mg1300-vpn domains [DOMAIN..] the tunnel's internal domains (none: no internal domains)
+#   mg1300-vpn export            JSON: the tunnel as a WireGuard configuration, to edit it (#118)
+#
+# Editing (#118): "export" writes the keys as "(unchanged)", so they never leave the router. An
+# imported configuration that still says "(unchanged)" keeps the stored private key, and for a
+# peer with the same public key its stored preshared key. A new key in its place replaces it.
+#
+# Internal domains (#116): a home or office VPN has names of its own that point to private
+# addresses (nas.corp.example -> 192.168.1.10). dnsmasq drops private answers from upstream
+# servers (DNS rebind protection), so such names did not resolve. A WireGuard configuration
+# names them in its DNS line next to the servers ("DNS = 10.0.0.1, corp.example"); they become
+# the interface's search domains, and for them only, dnsmasq accepts private answers and asks
+# only the tunnel's DNS. Every other name keeps the protection. They can also be set by hand.
+#
+# Keys never appear in the output. PostUp/PreDown and other wg-quick script hooks are ignored
+# (with a warning): nothing from the file is ever run.
+
+NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+IFUP=${MG1300_IFUP:-ifup}
+POSITION=${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position
+
+js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+jarr() { local s='' x; for x in "$@"; do s="$s${s:+,}$(js "$x")"; done; printf '[%s]' "$s"; }
+die() { printf '{"ok":false,"error":%s}\n' "$(js "$*")"; exit 1; }
+get() { uci -q get "$1"; }
+
+iface() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
+
+KEEP='(unchanged)'
+
+# multi-line text as a JSON string
+jtext() { printf '%s' "$1" | awk 'BEGIN { ORS = ""; printf "\"" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/[\001-\037]/, " "); if (NR > 1) print "\\n"; print } END { printf "\"" }'; }
+
+# the stored peer section of a public key
+peer_of() { # iface pubkey
+	local s
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$1$/\1/p"); do
+		[ "$(get "network.$s.public_key")" = "$2" ] && { echo "$s"; return 0; }
+	done
+	return 1
+}
+
+# ---- checks --------------------------------------------------------------
+is_key() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw480]=$'; }
+is_ip4() {
+	printf '%s' "$1" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || return 1
+	local IFS=. o; for o in $1; do [ "$o" -le 255 ] || return 1; done
+}
+# IPv6: groups of 1-4 hex digits, eight of them or fewer with one "::", an IPv4 tail allowed
+is_ip6() {
+	local a=$1 g n=0 IFS=:
+	case $a in *:*) ;; *) return 1 ;; esac
+	case $a in *.*) is_ip4 "${a##*:}" || return 1; a="${a%:*}:0:0" ;; esac
+	printf '%s' "$a" | grep -Eq '^[0-9A-Fa-f:]+$' || return 1
+	case $a in *::*::*|*:::*) return 1 ;; esac
+	case $a in :[!:]*|*[!:]:) return 1 ;; esac
+	for g in $a; do
+		[ -n "$g" ] || continue
+		[ ${#g} -le 4 ] || return 1
+		n=$((n + 1))
+	done
+	case $a in *::*) [ "$n" -le 7 ] ;; *) [ "$n" -eq 8 ] ;; esac
+}
+is_ip() { is_ip4 "$1" || is_ip6 "$1"; }
+is_cidr() {
+	local a=${1%/*} p=
+	case $1 in
+	*/*/*) return 1 ;;
+	*/*) p=${1#*/}; printf '%s' "$p" | grep -Eq '^[0-9]{1,3}$' || return 1 ;;
+	esac
+	if is_ip4 "$a"; then [ -z "$p" ] || { [ "$p" -ge 0 ] 2>/dev/null && [ "$p" -le 32 ]; }
+	elif is_ip6 "$a"; then [ -z "$p" ] || { [ "$p" -ge 0 ] 2>/dev/null && [ "$p" -le 128 ]; }
+	else return 1; fi
+}
+is_host() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$' || is_ip "$1"; }
+is_port() { printf '%s' "$1" | grep -Eq '^[0-9]{1,5}$' && [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+is_num() { printf '%s' "$1" | grep -Eq '^[0-9]{1,5}$'; }
+# a domain name: labels of letters, digits and hyphens, not starting or ending with a hyphen
+is_domain() {
+	[ "${#1}" -le 253 ] || return 1
+	printf '%s' "$1" | grep -Eq '^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*[A-Za-z]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$'
+}
+
+# split a comma list into words
+words() { printf '%s' "$1" | tr ',' ' '; }
+
+# ---- parser --------------------------------------------------------------
+# Reads the configuration from stdin into shell variables:
+#   PRIV ADDR DNS MTU LPORT, NPEERS, and per peer i: PUB_i PSK_i EPH_i EPP_i AIPS_i KA_i
+# Errors go to ERR (first one wins), notes to WARN (one per line).
+parse() {
+	local sec='' line k v n=0
+	ERR=; WARN=; PRIV=; ADDR=; DNS=; MTU=; LPORT=; NPEERS=0
+	while IFS= read -r line || [ -n "$line" ]; do
+		line=$(printf '%s' "$line" | tr -d '\r' | sed 's/[#;].*$//; s/^[[:space:]]*//; s/[[:space:]]*$//')
+		[ -n "$line" ] || continue
+		case $line in
+		\[[Ii]nterface\]) sec=i; continue ;;
+		\[[Pp]eer\]) sec=p; n=$((n + 1)); NPEERS=$n; continue ;;
+		\[*) ERR=${ERR:-"unknown section $line"}; sec=x; continue ;;
+		*=*) ;;
+		*) ERR=${ERR:-"line without '=': $(printf '%s' "$line" | cut -c1-30)"}; continue ;;
+		esac
+		k=$(printf '%s' "${line%%=*}" | sed 's/[[:space:]]*$//' | tr 'A-Z' 'a-z')
+		v=$(printf '%s' "${line#*=}" | sed 's/^[[:space:]]*//')
+		case $sec:$k in
+		i:privatekey) PRIV=$v ;;
+		i:address) ADDR="$ADDR $(words "$v")" ;;
+		i:dns) DNS="$DNS $(words "$v")" ;;
+		i:mtu) MTU=$v ;;
+		i:listenport) LPORT=$v ;;
+		i:preup|i:postup|i:predown|i:postdown|i:saveconfig) WARN="$WARN
+ignored: $k (scripts in the file are never run)" ;;
+		i:table|i:fwmark) WARN="$WARN
+ignored: $k" ;;
+		p:publickey) eval "PUB_$n=\$v" ;;
+		p:presharedkey) eval "PSK_$n=\$v" ;;
+		p:endpoint) eval "EP_$n=\$v" ;;
+		p:allowedips) eval "AIPS_$n=\"\$AIPS_$n \$(words \"\$v\")\"" ;;
+		p:persistentkeepalive) eval "KA_$n=\$v" ;;
+		'':*) ERR=${ERR:-"\"$k\" before [Interface]"} ;;
+		x:*) ;;
+		*) WARN="$WARN
+ignored: unknown option $k" ;;
+		esac
+	done
+	validate
+}
+
+validate() {
+	local a d i pub ep host port aips ka psk ps
+	[ -n "$PRIV" ] || { ERR=${ERR:-"no PrivateKey in [Interface]"}; return; }
+	if [ "$PRIV" = "$KEEP" ]; then
+		PRIV=$(get "network.$(iface).private_key")
+		[ -n "$PRIV" ] || { ERR=${ERR:-"PrivateKey $KEEP, but no VPN is set up to keep it from"}; return; }
+	fi
+	is_key "$PRIV" || { ERR=${ERR:-"PrivateKey is not a WireGuard key"}; return; }
+	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"no Address in [Interface]"}; return; }
+	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"Address $a is not an IP address"}; return; }; done
+	# servers and internal domains (search domains, as wg-quick reads them) (#116)
+	local good=''
+	SEARCH=''
+	for d in $DNS; do
+		if is_ip "$d"; then good="$good $d"
+		elif is_domain "$d"; then SEARCH="$SEARCH $(printf '%s' "$d" | tr 'A-Z' 'a-z')"
+		else WARN="$WARN
+ignored: DNS $d (neither an IP address nor a domain)"; fi
+	done
+	DNS=$good
+	[ -z "$MTU" ] || { is_num "$MTU" && [ "$MTU" -ge 1280 ] && [ "$MTU" -le 9000 ]; } || { ERR=${ERR:-"MTU $MTU is out of range"}; return; }
+	[ -z "$LPORT" ] || is_port "$LPORT" || { ERR=${ERR:-"ListenPort $LPORT is not a port"}; return; }
+	[ "$NPEERS" -ge 1 ] || { ERR=${ERR:-"no [Peer] section"}; return; }
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do
+		eval "pub=\$PUB_$i ep=\$EP_$i aips=\$AIPS_$i ka=\$KA_$i psk=\$PSK_$i"
+		[ -n "$pub" ] || { ERR=${ERR:-"peer $i: no PublicKey"}; return; }
+		is_key "$pub" || { ERR=${ERR:-"peer $i: PublicKey is not a WireGuard key"}; return; }
+		if [ "$psk" = "$KEEP" ]; then
+			ps=$(peer_of "$(iface)" "$pub") && psk=$(get "network.$ps.preshared_key")
+			[ -n "$psk" ] || { ERR=${ERR:-"peer $i: PresharedKey $KEEP, but this peer has none stored"}; return; }
+			eval "PSK_$i=\$psk"
+		fi
+		[ -z "$psk" ] || is_key "$psk" || { ERR=${ERR:-"peer $i: PresharedKey is not a WireGuard key"}; return; }
+		[ -n "$ep" ] || { ERR=${ERR:-"peer $i: no Endpoint (the router has to know where to connect)"}; return; }
+		case $ep in
+		\[*\]:*) host=${ep#\[}; host=${host%%\]*}; port=${ep##*\]:} ;;
+		*:*:*) ERR=${ERR:-"peer $i: IPv6 endpoint needs brackets: [address]:port"}; return ;;
+		*:*) host=${ep%:*}; port=${ep##*:} ;;
+		*) ERR=${ERR:-"peer $i: Endpoint needs a port (host:port)"}; return ;;
+		esac
+		is_host "$host" || { ERR=${ERR:-"peer $i: Endpoint host is not valid"}; return; }
+		is_port "$port" || { ERR=${ERR:-"peer $i: Endpoint port is not valid"}; return; }
+		eval "EPH_$i=\$host EPP_$i=\$port"
+		[ -n "$(echo $aips)" ] || { ERR=${ERR:-"peer $i: no AllowedIPs"}; return; }
+		for a in $aips; do is_cidr "$a" || { ERR=${ERR:-"peer $i: AllowedIPs $a is not a network"}; return; }; done
+		[ -z "$ka" ] || { is_num "$ka" && [ "$ka" -le 65535 ]; } || { ERR=${ERR:-"peer $i: PersistentKeepalive $ka is not a number"}; return; }
+		i=$((i + 1))
+	done
+	coverage
+}
+
+# does the tunnel take all IPv4 / all IPv6 traffic? 0.0.0.0/0, or the halves /1 + /1
+coverage() {
+	local all='' i aips
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do eval "aips=\$AIPS_$i"; all="$all $aips"; i=$((i + 1)); done
+	all=" $all "
+	ALL4=false; ALL6=false
+	case $all in *" 0.0.0.0/0 "*) ALL4=true ;; *" 0.0.0.0/1 "*) case $all in *" 128.0.0.0/1 "*) ALL4=true ;; esac ;; esac
+	case $all in *" ::/0 "*) ALL6=true ;; *" ::/1 "*) case $all in *" 8000::/1 "*) ALL6=true ;; esac ;; esac
+	if [ "$ALL4" = true ] && [ "$ALL6" = false ]; then WARN="$WARN
+IPv6 does not go through the tunnel (AllowedIPs has no ::/0)"; fi
+}
+
+# host:port, IPv6 hosts in brackets
+hostport() { case $1 in *:*) printf '[%s]:%s' "$1" "$2" ;; *) printf '%s:%s' "$1" "$2" ;; esac; }
+
+# JSON summary of what was parsed (no keys)
+summary() {
+	local i peers='' h p aips all=false
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do
+		eval "h=\$EPH_$i p=\$EPP_$i aips=\$AIPS_$i"
+		peers="$peers${peers:+,}{\"endpoint\":$(js "$(hostport "$h" "$p")"),\"allowed_ips\":$(jarr $aips)}"
+		i=$((i + 1))
+	done
+	[ "$ALL4" = true ] && [ "$ALL6" = true ] && all=true
+	printf '"interface":%s,"addresses":%s,"dns":%s,"domains":%s,"peers":[%s],"all_traffic":%s,"all_ipv4":%s,"all_ipv6":%s' \
+		"$(js "$(iface)")" "$(jarr $ADDR)" "$(jarr $DNS)" "$(jarr $SEARCH)" "$peers" "$all" "$ALL4" "$ALL6"
+}
+
+warnings() { printf '%s\n' "$WARN" | sed '/^$/d'; }
+
+# ---- writing -------------------------------------------------------------
+# the interface exists but is not a WireGuard tunnel: never touch it (#83)
+foreign() { local p; p=$(get "network.$1.proto"); [ -n "$p" ] && [ "$p" != wireguard ]; }
+
+# the zones whose network list holds the interface
+zones_of() {
+	local i=0
+	while get "firewall.@zone[$i].name" >/dev/null; do
+		case " $(get "firewall.@zone[$i].network") " in *" $1 "*) echo "@zone[$i]" ;; esac
+		i=$((i + 1))
+	done
+}
+
+wan_zone() {
+	local i=0 name
+	while name=$(get "firewall.@zone[$i].name"); do
+		[ "$name" = wan ] && { echo "@zone[$i]"; return 0; }
+		i=$((i + 1))
+	done
+	return 1
+}
+
+# the interface and its peers; the firewall zones are left alone (import keeps the zone)
+delete_tunnel() {
+	local I=$1 s
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do uci -q delete "network.$s"; done
+	uci -q delete "network.$I"
+}
+
+write_tunnel() {
+	local I=$1 a d i P
+	uci set "network.$I=interface"
+	uci set "network.$I.proto=wireguard"
+	uci set "network.$I.auto=0"
+	uci set "network.$I.metric=1"
+	uci set "network.$I.private_key=$PRIV"
+	for a in $ADDR; do
+		case $a in */*) ;; *:*) a=$a/128 ;; *) a=$a/32 ;; esac
+		uci add_list "network.$I.addresses=$a"
+	done
+	for d in $DNS; do uci add_list "network.$I.dns=$d"; done
+	for d in $SEARCH; do uci add_list "network.$I.dns_search=$d"; done
+	[ -z "$MTU" ] || uci set "network.$I.mtu=$MTU"
+	[ -z "$LPORT" ] || uci set "network.$I.listen_port=$LPORT"
+	i=1
+	while [ "$i" -le "$NPEERS" ]; do
+		P=${I}_peer$i
+		uci set "network.$P=wireguard_$I"
+		uci set "network.$P.description=peer $i"
+		uci set "network.$P.route_allowed_ips=1"
+		eval "uci set \"network.\$P.public_key=\$PUB_$i\""
+		eval "[ -z \"\$PSK_$i\" ] || uci set \"network.\$P.preshared_key=\$PSK_$i\""
+		eval "uci set \"network.\$P.endpoint_host=\$EPH_$i\""
+		eval "uci set \"network.\$P.endpoint_port=\$EPP_$i\""
+		eval "for a in \$AIPS_$i; do uci add_list \"network.\$P.allowed_ips=\$a\"; done"
+		eval "[ -z \"\$KA_$i\" ] || uci set \"network.\$P.persistent_keepalive=\$KA_$i\""
+		i=$((i + 1))
+	done
+	# keep a zone it is in already (set up by hand), else the zone "wan"
+	[ -n "$(zones_of "$I")" ] || { z=$(wan_zone) && uci add_list "firewall.$z.network=$I"; }
+	uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"
+}
+
+# dnsmasq follows the tunnel's internal domains (#116): private answers allowed for them only,
+# and they are asked only at the tunnel's DNS. What was set before is taken back first; the
+# list of what this script added is mg1300.switch.vpn_domains.
+dnsmasq_sec() { uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p' | head -n 1; }
+apply_domains() {
+	local I=$1 s d v dns1
+	s=$(dnsmasq_sec); [ -n "$s" ] || return 0
+	for d in $(get mg1300.switch.vpn_domains); do
+		uci -q del_list "dhcp.$s.rebind_domain=$d"
+		for v in $(get "dhcp.$s.server"); do
+			case $v in "/$d/"*) uci -q del_list "dhcp.$s.server=$v" ;; esac
+		done
+	done
+	uci -q delete mg1300.switch.vpn_domains
+	[ "$(get "network.$I.proto")" = wireguard ] || return 0
+	dns1=$(get "network.$I.dns" | cut -d' ' -f1)
+	for d in $(get "network.$I.dns_search"); do
+		case " $(get "dhcp.$s.rebind_domain") " in *" $d "*) ;; *) uci add_list "dhcp.$s.rebind_domain=$d" ;; esac
+		[ -n "$dns1" ] && uci add_list "dhcp.$s.server=/$d/$dns1"
+		uci -q get mg1300.switch >/dev/null && uci add_list "mg1300.switch.vpn_domains=$d"
+	done
+	return 0
+}
+
+commit_reload() {
+	apply_domains "$(iface)"
+	uci commit network
+	uci commit firewall
+	uci commit dhcp
+	uci commit mg1300
+	"$NET_INITD" reload >/dev/null 2>&1
+	"$DNSMASQ_INITD" reload >/dev/null 2>&1
+	[ -x /etc/init.d/firewall ] && [ -z "$MG1300_NETWORK_INITD" ] && /etc/init.d/firewall reload >/dev/null 2>&1
+	# the kill switch follows at once: no block without a tunnel (#84), block again with one
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	return 0
+}
+
+# with the switch on, bring a new tunnel up (auto=0 keeps netifd from doing it)
+up_if_switched_on() { [ "$(cat "$POSITION" 2>/dev/null)" = on ] && "$IFUP" "$1" >/dev/null 2>&1; return 0; }
+
+# ---- commands ------------------------------------------------------------
+cmd_status() {
+	local I s eps='' h p dns addrs doms
+	I=$(iface)
+	if [ "$(get "network.$I.proto")" != wireguard ]; then
+		printf '{"configured":false,"interface":%s}\n' "$(js "$I")"
+		return
+	fi
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
+		[ -n "$h" ] && eps="$eps $(hostport "$h" "${p:-51820}")"
+	done
+	addrs=$(get "network.$I.addresses"); dns=$(get "network.$I.dns"); doms=$(get "network.$I.dns_search")
+	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"domains":%s,"endpoints":%s}\n' \
+		"$(js "$I")" "$(jarr $addrs)" "$(jarr $dns)" "$(jarr $doms)" "$(jarr $eps)"
+}
+
+cmd_check() {
+	parse
+	[ -z "$ERR" ] || die "$ERR"
+	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
+}
+
+# warnings as a JSON array, one entry per line
+jarr_lines() {
+	local s='' l
+	while IFS= read -r l; do [ -n "$l" ] && s="$s${s:+,}$(js "$l")"; done <<EOF
+$(warnings)
+EOF
+	printf '[%s]' "$s"
+}
+
+cmd_import() {
+	local I
+	parse
+	[ -z "$ERR" ] || die "$ERR"
+	I=$(iface)
+	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under System > Slide switch)"
+	delete_tunnel "$I"
+	write_tunnel "$I"
+	commit_reload
+	up_if_switched_on "$I"
+	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
+}
+
+cmd_remove() {
+	local I z
+	I=$(iface)
+	foreign "$I" && die "$I is not a WireGuard tunnel; not deleted"
+	delete_tunnel "$I"
+	for z in $(zones_of "$I"); do uci -q del_list "firewall.$z.network=$I"; done
+	commit_reload
+	printf '{"ok":true,"interface":%s}\n' "$(js "$I")"
+}
+
+cmd_domains() {
+	local I d
+	I=$(iface)
+	[ "$(get "network.$I.proto")" = wireguard ] || die "no VPN set up"
+	for d in "$@"; do is_domain "$d" || die "not a domain name: $d"; done
+	uci -q delete "network.$I.dns_search"
+	for d in "$@"; do uci add_list "network.$I.dns_search=$(printf '%s' "$d" | tr 'A-Z' 'a-z')"; done
+	commit_reload
+	d=$(get "network.$I.dns_search")
+	printf '{"ok":true,"domains":%s}\n' "$(jarr $d)"
+}
+
+# the tunnel as a WireGuard configuration, keys as (unchanged) (#118)
+cmd_export() {
+	local I s t a d h p v
+	I=$(iface)
+	[ "$(get "network.$I.proto")" = wireguard ] || die "no VPN set up"
+	t="[Interface]
+PrivateKey = $KEEP"
+	a=$(get "network.$I.addresses" | sed 's/ /, /g'); [ -z "$a" ] || t="$t
+Address = $a"
+	d=$(printf '%s %s' "$(get "network.$I.dns")" "$(get "network.$I.dns_search")" | sed 's/^ *//; s/ *$//; s/  */, /g'); [ -z "$d" ] || t="$t
+DNS = $d"
+	v=$(get "network.$I.mtu"); [ -z "$v" ] || t="$t
+MTU = $v"
+	v=$(get "network.$I.listen_port"); [ -z "$v" ] || t="$t
+ListenPort = $v"
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+		t="$t
+
+[Peer]
+PublicKey = $(get "network.$s.public_key")"
+		[ -z "$(get "network.$s.preshared_key")" ] || t="$t
+PresharedKey = $KEEP"
+		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
+		[ -z "$h" ] || t="$t
+Endpoint = $(hostport "$h" "${p:-51820}")"
+		v=$(get "network.$s.allowed_ips" | sed 's/ /, /g'); [ -z "$v" ] || t="$t
+AllowedIPs = $v"
+		v=$(get "network.$s.persistent_keepalive"); [ -z "$v" ] || t="$t
+PersistentKeepalive = $v"
+	done
+	printf '{"ok":true,"config":%s}\n' "$(jtext "$t")"
+}
+
+case $1 in
+status) cmd_status ;;
+export) cmd_export ;;
+domains) shift; cmd_domains "$@" ;;
+check) cmd_check ;;
+import) cmd_import ;;
+remove) cmd_remove ;;
+*) sed -n '2,13p' "$0" >&2; exit 2 ;;
+esac

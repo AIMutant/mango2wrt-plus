@@ -1,0 +1,38 @@
+#!/bin/sh
+# rpcd plugin: ubus object "mg1300-uplink", the page Network ➔ Wi-Fi uplink (#68)
+BIN=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
+
+arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"status": {},
+	"scan": {},
+	"add": { "ssid": "x", "security": "x", "band": "x", "key": "x" },
+	"remove": { "id": "x" },
+	"move": { "id": "x", "dir": "x" },
+	"enable": { "id": "x", "on": 1 },
+	"connect": {},
+	"proactive": { "on": 1 },
+	"band5": { "on": 1 },
+	"minsignal": { "dbm": "x" }
+}
+JSON
+	;;
+call)
+	read -r input
+	case $2 in
+	status|scan|connect) "$BIN" "$2" ;;
+	# the password goes through stdin, not the command line
+	add) arg key | "$BIN" add "$(arg ssid)" "$(arg security)" "$(arg band)" ;;
+	remove) "$BIN" remove "$(arg id)" ;;
+	move) "$BIN" move "$(arg id)" "$(arg dir)" ;;
+	enable) "$BIN" enable "$(arg id)" "$(arg on)" ;;
+	proactive|band5) "$BIN" "$2" "$(arg on)" ;;
+	minsignal) "$BIN" minsignal "$(arg dbm)" ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

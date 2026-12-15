@@ -1,0 +1,169 @@
+#!/bin/sh
+# Uplink failover (#63).
+#
+# mwan3 checks every uplink with pings and steers the traffic of the clients and of the router:
+# through the tunnel while it is up, otherwise through the first uplink that answers. The
+# tunnel's own packets to its endpoint are different: netifd sends them along a host route
+# through the uplink with the lowest metric, and mwan3 leaves them alone (that route counts as
+# "connected"). A cable that is plugged in but dead would keep the tunnel down. "sync" points the
+# endpoint at the first uplink that mwan3 reports online, with a route of metric 0 and protocol
+# 211, and removes that route when the preferred uplink is back. The hotplug script
+# /etc/hotplug.d/iface/25-mg1300-failover runs it on every change. Without mwan3 nothing changes.
+#
+# A socket bound to an uplink device (Travelmate's portal and internet check: curl --interface)
+# must leave on that device. While the tunnel is up, mwan3 sends the router's own traffic into
+# the tunnel, and such a check could not connect at all ("Failed to connect", and Travelmate then
+# reported "no internet" although everything worked, #111). "sync" therefore keeps one rule per
+# uplink device that is up, in front of mwan3's rules: "oif DEVICE lookup main", for IPv4 and
+# IPv6. It only matches sockets bound to that device, never the clients' traffic.
+#
+#   mg1300-failover sync     follow mwan3's view (run by hotplug)
+#   mg1300-failover status   uplinks, their state and the endpoint route
+#   mg1300-failover on|off   start and enable mwan3 / stop and disable it
+
+PROTO=211
+BOUND_PRIO=${MG1300_BOUND_PRIO:-900}   # before mwan3's rules (1001 and up)
+TRACK_DIR=${MG1300_MWAN3TRACK_DIR:-/var/run/mwan3track}
+MWAN3_INITD=${MG1300_MWAN3_INITD:-/etc/init.d/mwan3}
+LOCK=${MG1300_FAILOVER_LOCK:-/var/lock/mg1300-failover.lock}
+
+cfg() { local v; v=$(uci -q get "mg1300.failover.$1"); echo "${v:-$2}"; }
+uplinks() { cfg uplinks "wan tether_usb trm_wwan"; }
+tunnel() { local v; v=$(uci -q get mg1300.switch.interface); echo "${v:-wg0}"; }
+note() { logger -t mg1300-failover "$*" 2>/dev/null; echo "$*"; }
+jf() { printf '%s' "$1" | jsonfilter -e "$2" 2>/dev/null | head -n 1; }
+
+# mwan3's verdict for an uplink: online, offline, ... (empty: not tracked or mwan3 not running)
+state() { cat "$TRACK_DIR/$1/STATUS" 2>/dev/null; }
+
+# first uplink that is up and online: "interface device gateway"
+best() {
+	local i s dev
+	for i in $(uplinks); do
+		[ "$(state "$i")" = online ] || continue
+		s=$(ifstatus "$i" 2>/dev/null)
+		[ "$(jf "$s" '@.up')" = true ] || continue
+		dev=$(jf "$s" '@.l3_device')
+		[ -n "$dev" ] || continue
+		echo "$i $dev $(jf "$s" "@.route[@.target='0.0.0.0'].nexthop")"
+		return 0
+	done
+	return 1
+}
+
+# IPv4 addresses of the tunnel's peers (wg resolves host names when the tunnel starts)
+endpoints() {
+	local dev
+	dev=$(jf "$(ifstatus "$(tunnel)" 2>/dev/null)" '@.l3_device')
+	[ -n "$dev" ] || return 0
+	wg show "$dev" endpoints 2>/dev/null |
+		awk '{ sub(/:[0-9]+$/, "", $2); if ($2 ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) print $2 }'
+}
+
+# our routes: "address device gateway"
+ours() {
+	ip -4 route show proto "$PROTO" 2>/dev/null |
+		awk '{ d = ""; g = ""; for (i = 2; i < NF; i++) { if ($i == "dev") d = $(i + 1); if ($i == "via") g = $(i + 1) } print $1, d, g }'
+}
+
+# device of netifd's host route to an address (the one that is not ours)
+netifd_dev() {
+	ip -4 route show "$1" 2>/dev/null |
+		awk -v p="$PROTO" '{ d = ""; pr = ""; for (i = 2; i < NF; i++) { if ($i == "dev") d = $(i + 1); if ($i == "proto") pr = $(i + 1) } if (pr != p && d != "") { print d; exit } }'
+}
+
+drop() { ip route del "$1" proto "$PROTO" metric 0 2>/dev/null; }
+
+# devices of the uplinks that are up
+up_devs() {
+	local i s
+	for i in $(uplinks); do
+		s=$(ifstatus "$i" 2>/dev/null)
+		[ "$(jf "$s" '@.up')" = true ] && jf "$s" '@.l3_device'
+	done
+}
+
+# "oif DEVICE lookup main" rules for bound sockets (#111): add what is missing, remove the rest
+bound_rules() {
+	local want fam have d
+	want=" $(up_devs | tr '\n' ' ') "
+	for fam in -4 -6; do
+		have=$(ip "$fam" rule show 2>/dev/null | sed -n "s/^$BOUND_PRIO:.* oif \([^ ]*\) lookup main.*/\1/p")
+		for d in $have; do
+			case $want in *" $d "*) ;; *) ip "$fam" rule del priority "$BOUND_PRIO" oif "$d" lookup main 2>/dev/null ;; esac
+		done
+		for d in $want; do
+			case " $(echo $have) " in *" $d "*) ;; *) ip "$fam" rule add priority "$BOUND_PRIO" oif "$d" lookup main 2>/dev/null ;; esac
+		done
+	done
+}
+
+cmd_sync() {
+	local b="" bif="" bdev="" bgw="" eps ip dev gw nd cur
+	exec 9>"$LOCK"
+	flock 9
+	bound_rules
+	b=$(best) && { set -- $b; bif=$1; bdev=$2; bgw=$3; }
+	eps=$(endpoints)
+	# routes for peers that are gone, or the tunnel is down
+	ours | while read -r ip dev gw; do
+		case " $(echo $eps) " in *" $ip "*) ;; *) drop "$ip" ;; esac
+	done
+	for ip in $eps; do
+		nd=$(netifd_dev "$ip")
+		cur=$(ours | awk -v a="$ip" '$1 == a { print $2, $3 }')
+		if [ -z "$bif" ] || [ -z "$nd" ] || [ "$nd" = "$bdev" ]; then
+			# no uplink online (captive portal, ICMP blocked), or netifd's route is fine
+			if [ -n "$cur" ]; then
+				drop "$ip"
+				note "tunnel endpoint back on the normal route${nd:+ ($nd)}"
+			fi
+			continue
+		fi
+		[ "$cur" = "$bdev $bgw" ] && continue
+		# the uplink netifd chose is not online: use the first one that is
+		if [ -n "$bgw" ]; then
+			ip route replace "$ip" via "$bgw" dev "$bdev" metric 0 proto "$PROTO"
+		else
+			ip route replace "$ip" dev "$bdev" metric 0 proto "$PROTO"
+		fi && note "tunnel endpoint via $bif ($bdev): $nd has no internet"
+	done
+	return 0
+}
+
+cmd_status() {
+	local i s up
+	echo "mwan3:     $([ -d "$TRACK_DIR" ] && echo running || echo "not running")"
+	for i in $(uplinks) "$(tunnel)"; do
+		s=$(ifstatus "$i" 2>/dev/null)
+		if [ -z "$s" ]; then up="not configured"
+		elif [ "$(jf "$s" '@.up')" = true ]; then up="up"
+		else up="down"; fi
+		printf '%-10s %-15s %s\n' "$i:" "$up" "$(state "$i")"
+	done
+	if [ -n "$(ours)" ]; then
+		ours | while read -r ip dev gw; do echo "endpoint route: $ip via ${gw:-$dev} ($dev)"; done
+	else
+		echo "endpoint route: normal"
+	fi
+}
+
+case $1 in
+	sync) cmd_sync ;;
+	status) cmd_status ;;
+	on)
+		uci -q get mg1300.failover >/dev/null || uci set mg1300.failover=failover
+		uci set mg1300.failover.enabled=1; uci commit mg1300
+		"$MWAN3_INITD" enable; "$MWAN3_INITD" start
+		note "failover on" ;;
+	off)
+		uci -q get mg1300.failover >/dev/null || uci set mg1300.failover=failover
+		uci set mg1300.failover.enabled=0; uci commit mg1300
+		"$MWAN3_INITD" stop; "$MWAN3_INITD" disable
+		ip route flush proto "$PROTO" 2>/dev/null
+		for fam in -4 -6; do
+			while ip "$fam" rule del priority "$BOUND_PRIO" 2>/dev/null; do :; done
+		done
+		note "failover off" ;;
+	*) echo "usage: mg1300-failover sync|status|on|off" >&2; exit 2 ;;
+esac

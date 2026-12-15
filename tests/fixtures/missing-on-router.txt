@@ -1,0 +1,14 @@
+# Commands that the image does not have (BusyBox applets left out by OpenWrt), checked on a
+# GL-MG1300 running v25.12.6-mg1300.2-rc3. Scripts under rootfs/ must not call them.
+paste
+timeout
+tac
+rev
+column
+base64
+stat
+od
+nohup
+pkill
+realpath
+install

@@ -1,0 +1,137 @@
+{
+	"luci-app-mg1300-uplink": {
+		"description": "Network > Wi-Fi uplink (#68)",
+		"read": {
+			"ubus": {
+				"mg1300-uplink": [
+					"status",
+					"scan"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-uplink": [
+					"add",
+					"remove",
+					"move",
+					"enable",
+					"connect",
+					"proactive",
+					"band5",
+					"minsignal"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-switch": {
+		"description": "System > Slide switch and the dashboard card VPN (#69, #67)",
+		"read": {
+			"ubus": {
+				"mg1300": [
+					"vpn"
+				]
+			},
+			"uci": [
+				"mg1300"
+			]
+		},
+		"write": {
+			"ubus": {
+				"mg1300": [
+					"killswitch"
+				]
+			},
+			"uci": [
+				"mg1300"
+			]
+		}
+	},
+	"luci-app-mg1300-setup": {
+		"description": "System > Setup assistant and the dashboard card Finish setup (#70)",
+		"read": {
+			"ubus": {
+				"mg1300-setup": [
+					"state"
+				],
+				"luci": [
+					"getTimezones"
+				],
+				"iwinfo": [
+					"countrylist"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-setup": [
+					"apply"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-home": {
+		"description": "Start page (#72)",
+		"read": {
+			"ubus": {
+				"mg1300": [
+					"vpn"
+				],
+				"mg1300-uplink": [
+					"status"
+				],
+				"luci-rpc": [
+					"getDHCPLeases"
+				],
+				"gl-upgrade": [
+					"status"
+				],
+				"mg1300-vpn": [
+					"status"
+				]
+			},
+			"file": {
+				"/var/run/mwan3track/*/STATUS": [
+					"read"
+				]
+			},
+			"uci": [
+				"wireless"
+			]
+		},
+		"write": {
+			"ubus": {
+				"mg1300": [
+					"killswitch"
+				],
+				"system": [
+					"reboot"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-vpn": {
+		"description": "VPN setup: import a WireGuard configuration (#78)",
+		"read": {
+			"ubus": {
+				"mg1300-vpn": [
+					"status",
+					"export"
+				],
+				"mg1300": [
+					"vpn"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-vpn": [
+					"check",
+					"import",
+					"remove",
+					"domains"
+				]
+			}
+		}
+	}
+}

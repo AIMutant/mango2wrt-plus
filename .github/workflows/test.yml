@@ -1,0 +1,36 @@
+name: test
+
+# Fast checks (about a minute). The full firmware build is far too long for
+# pull requests and runs from build.yml on main, tags and by hand.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install dash and shellcheck
+        # shellcheck pinned to the release binary: findings differ between versions,
+        # and the distribution package is older
+        env:
+          SC_URL: https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
+          SC_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+        run: |
+          sudo apt-get install -y --no-install-recommends dash
+          curl -fsSL -o /tmp/sc.tar.xz "$SC_URL"
+          echo "$SC_SHA256  /tmp/sc.tar.xz" | sha256sum -c -
+          tar -xJf /tmp/sc.tar.xz -C /tmp
+          sudo install -m 755 /tmp/shellcheck-v0.11.0/shellcheck /usr/local/bin/shellcheck
+          shellcheck --version
+      - name: Tests
+        run: sh tests/run.sh
+      - name: shellcheck (every shell script, warnings fail)
+        run: sh scripts/shellcheck.sh

@@ -1,0 +1,37 @@
+#!/bin/sh
+# rpcd plugin: ubus object "mg1300-vpn", the VPN setup page (#78)
+BIN=${MG1300_VPN_BIN:-/usr/sbin/mg1300-vpn}
+
+arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"status": {},
+	"export": {},
+	"check": { "config": "x" },
+	"import": { "config": "x" },
+	"remove": {},
+	"domains": { "domains": "x" }
+}
+JSON
+	;;
+call)
+	read -r input
+	case $2 in
+	status) "$BIN" status ;;
+	export) "$BIN" export ;;
+	# the configuration (with the private key) goes through stdin, not the command line
+	check|import) printf '%s\n' "$(arg config)" | "$BIN" "$2" ;;
+	remove) "$BIN" remove ;;
+	domains)
+		# space separated, one argument each (no globbing); the backend refuses the list when one
+		# of them is not a domain name
+		set -f
+		# shellcheck disable=SC2046 # one argument per domain
+		"$BIN" domains $(arg domains) ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

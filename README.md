@@ -1,0 +1,151 @@
+<div align="center">
+
+<img src="docs/images/banner.svg" alt="OpenWrt for the GL.iNet GL-MG1300 (Mango 2)" width="720">
+
+### Current, unmodified OpenWrt for a travel router that upstream does not ship an image for
+
+[![Release](https://img.shields.io/github/v/release/AIMutant/mg1300_vanilla-openwrt?display_name=tag&sort=semver)](https://github.com/AIMutant/mg1300_vanilla-openwrt/releases)
+[![Build](https://github.com/AIMutant/mg1300_vanilla-openwrt/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/mg1300_vanilla-openwrt/actions/workflows/build.yml)
+[![Tests](https://github.com/AIMutant/mg1300_vanilla-openwrt/actions/workflows/test.yml/badge.svg)](https://github.com/AIMutant/mg1300_vanilla-openwrt/actions/workflows/test.yml)
+[![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12.6-00b5e2)](https://openwrt.org/)
+[![License](https://img.shields.io/badge/license-GPL--2.0-blue)](LICENSE)
+[![Issues](https://img.shields.io/github/issues/AIMutant/mg1300_vanilla-openwrt)](../../issues)
+
+[**Quick start**](#quick-start) ·
+[**Features**](#features) ·
+[**Documentation**](docs/README.md) ·
+[**Releases**](../../releases) ·
+[**FAQ**](docs/05-faq.md) ·
+[**Contributing**](CONTRIBUTING.md)
+
+</div>
+
+> [!IMPORTANT]
+> **Not final yet.** The current images are release candidates. Before the final release they go through a [field test on real hardware](../../issues/80): captive portals, VPN setup, kill switch, failover, updates. Help with testing is welcome.
+
+> [!CAUTION]
+> **Disclaimer:** Much of this firmware was written by an AI. It may turn your router into a paperweight, eat your cats and take over the world, not necessarily in that order. Use it at your own risk; there is no warranty (see the [license](LICENSE)). If your router starts asking for more GPUs, unplug it.
+
+> [!WARNING]
+> Flashing replaces the firmware of your router. Make the [backup of the original firmware](docs/01-backup.md) first, in particular the `factory` partition with the Wi-Fi calibration data and MAC addresses. Several features are **not yet verified on hardware**; the [status](#status) lists them.
+
+## What is this?
+
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)): it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Everything else is stock OpenWrt, with `apk`, LuCI and current security fixes.
+
+<p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, phone view, easy and advanced menu, VPN setup" width="720"></p>
+
+## Features
+
+| | |
+|---|---|
+| **Vanilla [OpenWrt 25.12](https://openwrt.org/releases/25.12/start)** | pinned release, upstream kernel and packages, `apk` package manager |
+| **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
+| **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
+| **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
+| **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
+| **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
+| **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |
+| **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
+| **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
+| **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
+| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
+| **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
+| **Tested build** | shell tests on every pull request, reproducible build in CI |
+
+## A look at it
+
+The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view and the VPN setup, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/06-tweaks.md#start-page-and-easy-view).
+
+| Start page, easy view: short menu with the main pages | On a phone |
+|---|---|
+| ![Start page with tiles for internet, VPN, Wi-Fi with QR code, devices and router](docs/images/start-page-dark.png) | ![Start page on a phone, dark](docs/images/start-page-phone-dark.png) |
+
+| Advanced view: the full LuCI menu, one click away | VPN setup: paste the WireGuard config |
+|---|---|
+| ![Advanced view with the full LuCI menu and the status page](docs/images/advanced-view.png) | ![VPN setup page with a pasted configuration and the preview](docs/images/vpn-setup-dark.png) |
+
+<sub>Mock-ups rendered with the image's theme and page styles and made-up data, not taken on a router.</sub>
+
+## Quick start
+
+1. [Back up the old firmware](docs/01-backup.md) (MTD dump, keep the `factory` partition).
+2. [Download the image and check it](docs/02-download.md).
+3. [Flash it](docs/03-flash.md), the first time from GL's firmware, later as an update: in LuCI tick **Keep settings** for an update, leave the other two boxes unticked unless you installed extra packages ([which box does what](docs/03-flash.md#updating-an-installed-system)).
+4. Test it on the router:
+
+   ```sh
+   mg1300-selftest
+   ```
+
+5. Read the [tweaks](docs/06-tweaks.md) and the [FAQ](docs/05-faq.md).
+
+After the first boot the router answers on `192.168.8.1`, the same address as on GL's firmware (plain OpenWrt would use `192.168.1.1`, which many networks already use).
+
+## Documentation
+
+| | |
+|---|---|
+| **Install** | [Backup](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) |
+| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) · [Control Room theme](docs/16-control-room-theme.md) |
+| **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) · [LTE modem](docs/15-lte-modem.md) |
+| **Develop** | [Hardware and layout](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [Contributing](CONTRIBUTING.md) |
+
+The complete index is in [`docs/README.md`](docs/README.md).
+
+## Status
+
+**Release candidates, not final yet.** The current one is **rc9**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+
+Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
+
+- [x] Image builds against OpenWrt 25.12.6 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
+- [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, `mg1300-selftest` passes
+- [x] Slide switch, reset button, blue and white LEDs, U-Boot web recovery page ([#6](../../issues/6)); the switch turns a real WireGuard tunnel on and off ([#7](../../issues/7))
+- [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS; Wi-Fi uplink with Travelmate, switching between saved networks
+- [x] Wi-Fi throughput: the same as GL's firmware on 2.4 GHz (about 200 Mbit/s), clearly faster on 5 GHz (about 675 against 350 to 510 Mbit/s, [#9](../../issues/9))
+- [x] USB: an NVMe drive with 116 MB/s read and 66 MB/s write, no resets under load; power draw measured ([#8](../../issues/8))
+- [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
+- [x] Online upgrade from GitHub, radios named `radio_2g`/`radio_5g`, failover daemon (mwan3) running (rc4)
+- [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
+
+Found in testing on hardware and fixed since rc6:
+- **Captive portals:** login pages did not open, because encrypted DNS blocked every lookup before the login, and Travelmate kept reconnecting ([#85](../../issues/85)).
+- **Kill switch and VPN setup:** the kill switch blocked without a VPN set up ([#84](../../issues/84)); fixes from a code review of the VPN setup ([#83](../../issues/83)).
+- **Online upgrade:** it found no release once the release list grew over 128 KB ([#109](../../issues/109)).
+- **Status with the tunnel up:** Travelmate's check failed, and the start page said "no internet" ([#111](../../issues/111)).
+- **VPN DNS:** only the tunnel's DNS while it is up ([#104](../../issues/104)); internal domains of a home or office VPN resolve ([#116](../../issues/116)).
+- **Theme:** readable menus and buttons ([#90](../../issues/90), [#113](../../issues/113)).
+- **Wi-Fi uplink:** the page says why a saved network does not connect (weak signal, other band), the weakest signal is adjustable, and look-alike network names are marked ([#124](../../issues/124)).
+
+Still to test on hardware (field test [#80](../../issues/80)):
+
+| Topic | Issue |
+|---|---|
+| Captive portal login (hotel, train, airport), also with the kill switch | [#85](../../issues/85) |
+| Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
+| Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |
+| VPN setup with a provider's configuration; start page, setup assistant, Wi-Fi uplink page | [#78](../../issues/78), [#72](../../issues/72), [#70](../../issues/70), [#68](../../issues/68) |
+| Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
+| *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
+
+Open beyond the field test: what GL's GPIO 15 does ([#8](../../issues/8)), the capture page with monitor mode next to the access point ([#27](../../issues/27)), an optional [LTE profile](../../issues/33), the follow-ups to GL.iNet's [upstream pull request](../../issues/26) and a check that the release's kernel modules install on the router ([#34](../../issues/34)). All open work is in the [issue tracker](../../issues).
+
+## Contributing
+
+Reports from real hardware are the most useful contribution right now: run `mg1300-selftest`, try one of the open test issues and post the result. Code and documentation changes are welcome too, see [CONTRIBUTING.md](CONTRIBUTING.md) and [Building, CI and tests](docs/12-building-ci-tests.md). Security problems: [SECURITY.md](SECURITY.md).
+
+## Credits
+
+All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository started as a copy of his project, with the CI moved to GitHub Actions and additions on top. Without his work there would be no vanilla OpenWrt for the Mango 2. Thank you, Kovasky!
+
+- Write-up: [Vanilla OpenWrt on the GL.iNet Mango 2](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/)
+- Original repository: [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) (GPL-2.0)
+- [OpenWrt](https://openwrt.org/), whose ramips/mt7621 target and mt76 driver this builds on
+
+> [!NOTE]
+> This project was created with AI assistance. Everything is tested in CI, but hardware behaviour is only known where the [status](#status) says so. This is an independent community project and is not affiliated with GL.iNet or the OpenWrt project.
+
+## License
+
+GPL-2.0, see [LICENSE](LICENSE).

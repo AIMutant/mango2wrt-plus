@@ -1,0 +1,170 @@
+#!/bin/sh
+# Tests for mg1300-sniffer (backend) and its rpcd wrapper with stand-ins for tcpdump, iw and jsonfilter.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+BIN=$ROOT/rootfs/usr/sbin/mg1300-sniffer
+RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-sniffer
+T=$(mktemp -d); trap 'kill $(cat "$T/state/pid" 2>/dev/null) 2>/dev/null; rm -rf "$T"' EXIT
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+has()  { printf '%s' "$1" | grep -qF -- "$2" && ok "$3" || { fail "$3"; echo "     got: $1"; }; }
+hasnt(){ printf '%s' "$1" | grep -qF -- "$2" && { fail "$3"; echo "     got: $1"; } || ok "$3"; }
+
+mkdir -p "$T/net/br-lan" "$T/net/wlan0" "$T/net/lo" "$T/mnt/sda1" "$T/bin"
+printf 'MemAvailable:   60000 kB\n' > "$T/meminfo"
+cat > "$T/bin/tcpdump" <<'X'
+#!/bin/sh
+echo "$@" > "$FAKE_ARGS"
+trap 'exit 0' TERM
+while :; do sleep 1 & wait $!; done
+X
+cat > "$T/bin/iw" <<'X'
+#!/bin/sh
+echo "iw $*" >> "$FAKE_ARGS.iw"
+X
+cat > "$T/bin/ip" <<'X'
+#!/bin/sh
+exit 0
+X
+chmod +x "$T/bin/"*
+export FAKE_ARGS=$T/args
+export MG1300_SNIFFER_STATE=$T/state MG1300_SNIFFER_TMP=$T/tmpcap MG1300_SNIFFER_MNT=$T/mnt
+export MG1300_TCPDUMP=$T/bin/tcpdump MG1300_IW=$T/bin/iw MG1300_MEMINFO=$T/meminfo MG1300_SYSNET=$T/net
+export MG1300_SNIFFER_TICK=1
+PATH=$T/bin:$PATH
+S() { sh "$BIN" "$@"; }
+
+o=$(S status);  has "$o" '"running":false' "idle status"
+for c in status ifaces list; do
+	S $c | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "$c answers valid JSON" || fail "$c answers valid JSON"
+done
+o=$(S ifaces);  has "$o" '"br-lan"' "interfaces listed"; hasnt "$o" '"lo"' "lo is hidden"; has "$o" '"iw":true' "iw detected"
+
+# input checks
+o=$(S start nope);                        has "$o" 'unknown interface' "unknown interface"
+o=$(S start br-lan /etc);                 has "$o" 'directory must be' "directory outside the allowed ones"
+o=$(S start br-lan "$T/mnt/../etc");      has "$o" 'directory must be' "no .. in the directory"
+o=$(S start br-lan "$T/tmpcap" 10 5);     has "$o" 'in RAM at most' "RAM limit"
+o=$(S start br-lan "$T/tmpcap" x 4);      has "$o" 'must be numbers' "numbers only"
+o=$(S start br-lan "$T/tmpcap" 10 4 0 '; reboot'); has "$o" 'filter:' "filter with ;"
+o=$(S start br-lan "$T/tmpcap" 10 4 0 '-w /etc/x'); has "$o" 'must not start with' "filter starting with -"
+o=$(S start br-lan "$T/tmpcap" 10 4 0 '`id`'); has "$o" 'filter:' "filter with backquote"
+[ -f "$T/state/pid" ] && fail "nothing started so far" || ok "nothing started so far"
+
+# start, status, second start, stop
+o=$(S start br-lan "$T/tmpcap" 10 4 0 'host 192.168.1.5 and port 443'); has "$o" '"running":true' "capture starts"
+args=$(cat "$T/args")
+has "$args" '-i br-lan' "tcpdump gets the interface"
+has "$args" '-C 10 -W 4' "ring of 4 x 10 MB"
+has "$args" '-- host 192.168.1.5 and port 443' "filter after --"
+has "$args" "-w $T/tmpcap/cap-" "file name"
+o=$(S status);   has "$o" '"iface":"br-lan"' "status shows the interface"
+o=$(S start br-lan); has "$o" 'already running' "only one capture"
+o=$(S stop);     has "$o" '"running":false' "stop"
+
+# duration
+o=$(S start br-lan "$T/tmpcap" 10 4 2); has "$o" '"running":true' "start with duration"
+sleep 5; o=$(S status); has "$o" '"running":false' "stops after the duration"; has "$o" 'duration reached' "reason is reported"
+
+# low memory while running
+o=$(S start br-lan "$T/tmpcap" 10 4 0); has "$o" '"running":true' "start for low memory test"
+printf 'MemAvailable:   1000 kB\n' > "$T/meminfo"; sleep 4
+o=$(S status); has "$o" '"running":false' "stops on low memory"; has "$o" 'low memory' "reason is reported"
+o=$(S start br-lan "$T/tmpcap" 10 4 0); has "$o" 'not enough free memory' "no start with little memory"
+printf 'MemAvailable:   60000 kB\n' > "$T/meminfo"
+
+# files
+mkdir -p "$T/tmpcap"; echo x > "$T/tmpcap/cap-1.pcap"; echo x > "$T/tmpcap/cap-1.pcap1"; echo x > "$T/tmpcap/notes.txt"; echo x > "$T/mnt/sda1/a.pcap"
+o=$(S list); has "$o" '"name":"cap-1.pcap"' "list: pcap"; has "$o" '"name":"cap-1.pcap1"' "list: ring file"; has "$o" '"name":"a.pcap"' "list: USB stick"; hasnt "$o" 'notes.txt' "list: other files hidden"
+o=$(S delete "$T/tmpcap" ../x.pcap); has "$o" 'bad name' "delete: path in name"
+o=$(S delete "$T/tmpcap" notes.txt); has "$o" 'only pcap' "delete: other files refused"
+o=$(S delete /etc passwd.pcap);      has "$o" 'bad directory' "delete: directory outside"
+o=$(S delete "$T/tmpcap" cap-1.pcap); has "$o" '"ok":true' "delete works"; [ -f "$T/tmpcap/cap-1.pcap" ] && fail "file is gone" || ok "file is gone"
+S start br-lan "$T/tmpcap" 10 4 0 >/dev/null
+o=$(S delete "$T/tmpcap" cap-1.pcap1); has "$o" 'stop the capture first' "no delete in the running directory"
+S stop >/dev/null
+
+# links below /mnt must not lead outside
+mkdir -p "$T/outside"; echo x > "$T/outside/victim.pcap"; ln -s "$T/outside" "$T/mnt/evil"
+o=$(S delete "$T/mnt/evil" victim.pcap); has "$o" 'bad directory' "delete: link out of /mnt refused"
+[ -f "$T/outside/victim.pcap" ] && ok "file outside kept" || fail "file outside kept"
+o=$(S start br-lan "$T/mnt/evil" 10 4 0); has "$o" 'directory must be' "start: link out of /mnt refused"
+o=$(S list); hasnt "$o" 'victim.pcap' "list: link out of /mnt skipped"
+rm "$T/mnt/evil"
+
+# monitor
+o=$(S monitor-add 'phy0;x' 6); has "$o" 'bad phy' "bad phy name"
+o=$(S monitor-add phy0 x);     has "$o" 'bad channel' "bad channel"
+printf '#!/bin/sh\necho "iw $*" >> "$FAKE_ARGS.iw"; echo noise from iw\n' > "$T/bin/iw"
+o=$(S monitor-add phy0 6);     has "$o" '"iface":"mon0"' "mon0 is created"; printf '%s' "$o" | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "monitor-add answers clean JSON" || fail "monitor-add answers clean JSON"; has "$(cat "$T/args.iw")" 'interface add mon0 type monitor' "iw is called"
+mkdir -p "$T/net/mon0"
+o=$(S monitor-add phy0 6);     has "$o" 'mon0 exists' "no second mon0"
+o=$(S monitor-del);            has "$o" '"ok":true' "mon0 is removed"
+
+# rpcd wrapper: stand-in for jsonfilter (python)
+cat > "$T/bin/jsonfilter" <<'X'
+#!/bin/sh
+python3 -c 'import json,sys; d=json.loads(sys.argv[1]); v=d.get(sys.argv[2][2:]); print("" if v is None else v)' "$2" "$4"
+X
+chmod +x "$T/bin/jsonfilter"
+cat > "$T/bin/fakebin" <<'X'
+#!/bin/sh
+printf '%s\n' "$*" > "$FAKE_ARGS.rpc"; echo '{}'
+X
+chmod +x "$T/bin/fakebin"
+export MG1300_SNIFFER_BIN=$T/bin/fakebin
+echo '{"iface":"br-lan","dir":"/tmp/sniffer","size":10,"files":4,"duration":60,"filter":"port 53"}' | sh "$RPC" call start >/dev/null
+has "$(cat "$T/args.rpc")" 'start br-lan /tmp/sniffer 10 4 60 port 53' "rpcd passes the start arguments"
+echo '{"dir":"/mnt/sda1","name":"a.pcap"}' | sh "$RPC" call remove >/dev/null
+has "$(cat "$T/args.rpc")" 'delete /mnt/sda1 a.pcap' "rpcd passes remove"
+has "$(sh "$RPC" list)" '"monitor_add"' "rpcd lists its methods"
+# ---- scan: networks around the router (#27) ---------------------------------------------
+FIX=$ROOT/tests/fixtures/iw-scan.txt
+cat > "$T/bin/iw-scan" <<X
+#!/bin/sh
+case "\$*" in
+	"dev") printf 'phy#1\\n\\tInterface phy1-ap0\\n\\t\\ttype AP\\nphy#0\\n\\tInterface phy0-ap0\\n\\t\\ttype AP\\n' ;;
+	"dev phy1-ap0 scan") ;;
+	"dev phy0-ap0 scan") cat "$FIX" ;;
+	*) echo "unexpected: \$*" >&2; exit 1 ;;
+esac
+X
+chmod +x "$T/bin/iw-scan"
+mkdir -p "$T/net/wlan9"; echo "AA:BB:CC:00:00:01" > "$T/net/wlan9/address"
+mkdir -p "$T/net/phy0-ap0/phy80211" "$T/net/phy1-ap0/phy80211"; echo phy0 > "$T/net/phy0-ap0/phy80211/name"; echo phy1 > "$T/net/phy1-ap0/phy80211/name"
+# shellcheck disable=SC2120 # called with and without an interface name
+scan() { MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=${AGE:-0} sh "$BIN" scan "$@"; }
+rm -rf "$T/scanstate"
+OUT=$(scan)
+has "$OUT" '"iface":"phy1-ap0 phy0-ap0"' "scan: all Wi-Fi interfaces are scanned"
+if command -v python3 >/dev/null 2>&1; then
+	chk() { printf '%s' "$OUT" | python3 -c "import json,sys; d=json.load(sys.stdin); n=d['networks']; $1" 2>/dev/null && ok "$2" || fail "$2"; }
+	chk "assert len(n)==7" "scan: valid JSON with 7 networks"
+	chk "s=[x['signal'] for x in n]; assert s==sorted(s,reverse=True)" "scan: strongest signal first"
+	chk "x=[a for a in n if a['bssid']=='aa:bb:cc:00:00:01'][0]; assert x['own'] and x['channel']==6 and x['width']==40 and x['security']=='WPA2'" "scan: own network marked, channel, width and WPA2"
+	chk "x=[a for a in n if a['ssid']=='CoffeeShop Guest'][0]; assert x['security']=='Open' and x['channel']==1 and x['width']==20 and not x['own']" "scan: open network"
+	chk "x=[a for a in n if a['ssid']=='OldRouter'][0]; assert x['security']=='WEP'" "scan: WEP from the Privacy bit without RSN or WPA"
+	chk "x=[a for a in n if a['hidden']][0]; assert x['ssid']=='' and x['security']=='WPA/WPA2' and x['wps']" "scan: hidden SSID, WPA plus WPA2, WPS"
+	chk "x=[a for a in n if a['bssid']=='44:55:66:77:88:99'][0]; assert x['security']=='WPA3' and x['band']=='5' and x['channel']==36 and x['width']==80 and 'quoted' in x['ssid']" "scan: WPA3 (SAE only), 5 GHz, VHT80, quotes kept in the SSID"
+	chk "x=[a for a in n if a['ssid']=='Office'][0]; assert x['security']=='WPA2-Enterprise' and x['channel']==100" "scan: enterprise, channel 100 from 5500 MHz"
+	chk "x=[a for a in n if a['ssid']=='Transitional'][0]; assert x['security']=='WPA2/WPA3' and x['width']==160" "scan: WPA2/WPA3 transition, 160 MHz"
+	chk "x=[a for a in n if a['ssid']=='OwnNet'][0]; y=[a for a in n if a['ssid']=='Office'][0]; assert x['phy']=='phy0' and y['phy']=='phy1'" "scan: every network names the radio that heard it"
+fi
+# cached for a few seconds, a different interface list is not served from the cache
+rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; sed -i 's/^iface=.*/iface=other/' "$T/scanstate/scan.meta"
+AGE=60 scan | grep -q '"networks"' && ok "scan: cache of another interface list is ignored" || fail "scan: cache of another interface list is ignored"
+rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; : > "$T/bin/iw-scan.calls"
+printf '#!/bin/sh\necho called >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-scan" "$@"\n' "$T" "$T" > "$T/bin/iw-count"; chmod +x "$T/bin/iw-count"
+MG1300_IW="$T/bin/iw-count" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan >/dev/null
+[ "$(grep -c scan "$T/bin/iw-scan.calls" 2>/dev/null)" -eq 0 ] && ok "scan: fresh result is served without scanning again" || fail "scan: cache not used"
+# errors
+OUT=$(MG1300_IW="$T/bin/nothing-here" sh "$BIN" scan); has "$OUT" '"error"' "scan: no iw gives an error"
+printf '#!/bin/sh\n[ "$1 $2" = "dev phy0-ap0" ] && { echo "command failed: Resource busy (-16)" >&2; exit 240; }\nexit 0\n' > "$T/bin/iw-busy"; chmod +x "$T/bin/iw-busy"
+OUT=$(MG1300_IW="$T/bin/iw-busy" MG1300_SNIFFER_STATE="$T/s2" MG1300_SYSNET="$T/net" sh "$BIN" scan phy0-ap0); has "$OUT" 'scan failed' "scan: a busy radio is reported"
+OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
+# rpcd and ACL
+OUT=$(MG1300_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"
+grep -q '"scan"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300-sniffer.json" && ok "ACL allows scan" || fail "ACL allows scan"
+grep -q "callScan" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/sniffer.js" && grep -q "useSelection" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/sniffer.js" && ok "view has scan and selection" || fail "view has scan and selection"
+
+exit $FAIL

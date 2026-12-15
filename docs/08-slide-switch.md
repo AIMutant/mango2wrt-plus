@@ -1,0 +1,58 @@
+# Slide switch and WireGuard
+
+The slide switch controls a tunnel, by default the interface `wg0`. Configuration is in `/etc/config/mg1300`:
+
+| Option | Meaning |
+|---|---|
+| `action` | `wireguard` or `none` |
+| `interface` | netifd interface that the switch controls |
+| `invert` | `1` swaps the two positions (default: GPIO low = "on", as on GL.iNet's firmware) |
+| `probe_host`, `settle` | host that has to answer a ping through the uplink, and seconds to wait afterwards |
+| `disable_auto` | sets `auto=0` on the interface so netifd does not start it before the uplink exists |
+| *(metric)* | not an option: the daemon sets `metric=1` on the tunnel interface if it has none, and the image sets `metric=10` on `wan`. A tunnel that routes `0.0.0.0/0` with the same metric as the WAN would replace the WAN's default route, and the router would have no internet after you switch the tunnel off (found on the device). Keep the tunnel's metric lower than the WAN's |
+| `wait_ntp`, `ntp_timeout` | wait for the clock to be set by NTP before starting the tunnel (default `1`), and start anyway after this many seconds of working uplink without a sync (default `120`, for networks that block NTP) |
+| `vpn_dns` | `1` (default): while the tunnel is up and its configuration names DNS servers, the router asks only those, so no DNS question leaves past the tunnel (#104). `0`: the DNS of every interface, mixed |
+| `killswitch` | `1` (default): while the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed (#67). `0`: no kill switch |
+| `boot_level` | level that `/sys/kernel/debug/gpio` shows in the "on" position (`hi`, `lo`, `auto` = `lo`) |
+
+The tunnel is started only when the router has a working uplink: a default route that does not go through the tunnel and a successful ping to `probe_host`. A hotel network with a captive portal therefore counts as "no uplink" until you are logged in, for example through Travelmate. It also waits until NTP has set the clock: after a power cut the router starts with the last saved time, and a WireGuard peer drops every handshake whose timestamp is older than the last one it accepted. Found in testing: without the wait the tunnel came up, received nothing, and with the default route already in the tunnel NTP could not correct the clock; LAN clients had no internet until the clock was set. `mg1300-switch status` shows the clock state. Moving the switch to "off" stops the tunnel immediately. At boot the position is read from debugfs; if that is not possible, the daemon waits for the first switch event. The white LED shows the tunnel (`netdev` trigger on the interface, created once in `50-mg1300-switch`). The switch is the master. While it is on, the daemon starts the tunnel and brings it back if something takes it down, Travelmate included. With the switch off, the tunnel stops, unless Travelmate is set up to manage this interface (Travelmate's VPN handling is on and `trm_stdvpniface` or an uplink's `vpniface` is the same interface); then Travelmate's settings apply and the switch leaves the tunnel alone. Set `travelmate_when_off '0'` in `/etc/config/mg1300` if off should always stop the tunnel. `mg1300-switch status` shows which case applies. The option names are taken from Travelmate's source; the interplay is tested with stand-ins only, not on hardware (#7).
+
+`mg1300-switch status` prints position, wanted state, tunnel and uplink. GPIO 15 (`usb-control` on GL's firmware) is described in the device tree and logged with `logread -e mg1300-usb`. On GL's firmware it is a "something is plugged in" signal, see [hardware and layout](11-hardware-and-layout.md#usb-port-power-and-gpio-15).
+
+**What was measured on GL's firmware** (the vanilla image is not tested yet, [#6](../../../issues/6), [#7](../../../issues/7)):
+
+- The switch is GPIO 16, active low. **On = pin low (`lo` in debugfs), off = `hi`.** That is why `boot_level auto` means `lo` and `invert` is `0`: moving to "on" gives `pressed`, to "off" `released`.
+- GL's firmware sends **no event at boot**, in neither position. The state after boot comes from its saved configuration, not from the switch, so the two can disagree after the switch was moved while the router was off. This daemon reads the position from debugfs at boot for that reason.
+- On GL's firmware, flipping the switch restarts the network for a few seconds (the LAN link drops briefly); expect the same when the tunnel starts or stops.
+
+Whether debugfs shows the switch on the vanilla kernel still has to be checked with `mg1300-hwtest gpio`. The logic is covered by `tests/switch.sh`, which uses stand-ins for `uci`, `ifup` and `ping`.
+
+## DNS while the tunnel is up
+
+The router answers the clients' DNS questions itself (dnsmasq). While the tunnel is up and its WireGuard configuration has a `DNS =` line, dnsmasq asks **only** those servers, through the tunnel; the DNS of the hotel or train network is not asked at all. With the tunnel down, or without a `DNS =` line, it asks the DNS servers of the uplinks as usual. `mg1300-dns` keeps the list dnsmasq reads (`/tmp/resolv.conf.d/resolv.conf.mg1300`), from the switch daemon every few seconds and on every interface change; `mg1300-switch status` and `mg1300-selftest` show which list is in use. Off: `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` ([#104](../../../issues/104)).
+
+### Internal domains of the VPN
+
+A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. On **System ➔ VPN setup** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
+
+## Kill switch and hotel login
+
+While the switch is on, `mg1300-killswitch` blocks the clients' direct way to the uplinks (cable, USB tethering, Wi-Fi uplink), for IPv4 and IPv6. They reach the internet only through the tunnel:
+- while it is still starting (no uplink yet, waiting for NTP)
+- after it failed
+- while it restarts
+
+The router itself keeps everything it needs to bring the tunnel up: DHCP, DNS, NTP, WireGuard, the failover's pings and Travelmate's checks. The rule lives in a table of its own (`inet mg1300_killswitch`), so a firewall reload leaves it alone. Switch off: the rule goes, clients go out directly. Without a VPN set up (no WireGuard interface `wg0`) the kill switch never blocks, whatever the switch position: there is no tunnel to wait for ([#84](../../../issues/84)). Saving or deleting the VPN on **System ➔ VPN setup** applies the kill switch again right away.
+
+A hotel or airport login page needs a direct connection. Open the kill switch for a few minutes, log in on a device, and the tunnel starts once the uplink works:
+
+- **Dashboard ➔ VPN ➔ Hotel login (5 min)**, also on the start page; while it is open, the start page counts down the time left
+- or on the shell: `mg1300-killswitch open 5` (`close` ends it early, `status` shows the state)
+
+Off for good: **System ➔ Slide switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.
+
+## In LuCI
+
+- **System ➔ Slide switch:** what the switch does, the tunnel interface, direction, kill switch, NTP wait. Below the form it shows the state right now.
+- **Dashboard card VPN:** shows the switch position, the tunnel, the last handshake, the traffic and the kill switch, with the hotel login button.
+

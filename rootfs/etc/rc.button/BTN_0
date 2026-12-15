@@ -1,0 +1,6 @@
+#!/bin/sh
+# Slide switch (GPIO 16, EV_SW). pressed = "on" position, released = "off" position.
+[ -n "$ACTION" ] || exit 0
+logger -t mg1300-switch "BTN_0 $ACTION (seen ${SEEN:-0}s)"
+/usr/sbin/mg1300-switch event "$ACTION"
+return 0

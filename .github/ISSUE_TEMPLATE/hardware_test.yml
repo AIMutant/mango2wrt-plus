@@ -1,0 +1,31 @@
+name: Hardware test report
+description: Result of a test on a real GL-MG1300
+labels: [hardware-test]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Release or commit
+      placeholder: v25.12.6-mg1300.2
+    validations:
+      required: true
+  - type: input
+    id: topic
+    attributes:
+      label: What did you test?
+      placeholder: slide switch, capture page, theme, ...
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options: [Works, Works with problems, Does not work]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details and output
+      description: Remove passwords, WireGuard keys, serial numbers and real MAC addresses first.
+      render: text

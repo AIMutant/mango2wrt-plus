@@ -1,0 +1,197 @@
+'use strict';
+'require view';
+'require rpc';
+'require ui';
+
+/*
+ * VPN setup (#78): paste or upload the WireGuard configuration of a VPN provider (a .conf file
+ * with [Interface] and [Peer]). The router checks it, shows what it would set up, and saves it as
+ * the tunnel the slide switch turns on and off. Keys are only sent to the router, never shown.
+ */
+
+const callStatus = rpc.declare({ object: 'mg1300-vpn', method: 'status', expect: { '': {} } });
+const callCheck = rpc.declare({ object: 'mg1300-vpn', method: 'check', params: ['config'], expect: { '': {} } });
+const callImport = rpc.declare({ object: 'mg1300-vpn', method: 'import', params: ['config'], expect: { '': {} } });
+const callRemove = rpc.declare({ object: 'mg1300-vpn', method: 'remove', expect: { '': {} } });
+const callExport = rpc.declare({ object: 'mg1300-vpn', method: 'export', expect: { '': {} } });
+const callDomains = rpc.declare({ object: 'mg1300-vpn', method: 'domains', params: ['domains'], expect: { '': {} } });
+const callVpn = rpc.declare({ object: 'mg1300', method: 'vpn', expect: { '': {} } });
+
+function list(a) { return (a && a.length) ? a.join(', ') : '–'; }
+
+function table(rows) {
+	return E('table', { 'class': 'table' }, rows.filter(r => r).map(r =>
+		E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td left', 'style': 'width:33%' }, [r[0]]), E('td', { 'class': 'td left' }, [r[1]])])));
+}
+
+return view.extend({
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
+
+	load() {
+		return Promise.all([L.resolveDefault(callStatus(), {}), L.resolveDefault(callVpn(), {})]);
+	},
+
+	statusBox(st, v) {
+		if (!st.configured)
+			return E('div', { 'class': 'alert-message notice' }, [
+				E('strong', {}, [_('No VPN set up yet.')]), ' ',
+				_('Paste the WireGuard configuration from your VPN provider below, or choose the .conf file.')
+			]);
+		return E('div', {}, [
+			table([
+				[_('Tunnel'), st.interface],
+				[_('Server'), list(st.endpoints)],
+				[_('Addresses'), list(st.addresses)],
+				[_('DNS'), list(st.dns)],
+				[_('Internal domains'), list(st.domains)],
+				[_('State'), v.up ? _('connected') : (v.position === 'on' ? _('starting…') : _('off (slide switch)'))]
+			])
+		]);
+	},
+
+	/* what goes through the tunnel, IPv4 and IPv6 separately */
+	traffic(res) {
+		if (res.all_traffic)
+			return _('everything through the tunnel (IPv4 and IPv6)');
+		if (res.all_ipv4)
+			return _('all IPv4 through the tunnel; IPv6 not');
+		return _('only these networks: %s').format(list([].concat.apply([], (res.peers || []).map(p => p.allowed_ips))));
+	},
+
+	preview(res) {
+		return E('div', {}, [
+			E('p', {}, [E('strong', {}, [_('The router would set up:')])]),
+			table([
+				[_('Tunnel'), res.interface],
+				[_('Server'), list((res.peers || []).map(p => p.endpoint))],
+				[_('Addresses'), list(res.addresses)],
+				[_('DNS'), list(res.dns)],
+				[_('Internal domains'), list(res.domains)],
+				[_('Traffic'), this.traffic(res)]
+			]),
+			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : ''
+		]);
+	},
+
+	/* internal domains (#116): names of the home or office network behind the VPN that point to
+	   private addresses; for them only, the router accepts private answers from the VPN's DNS */
+	domainsBox(st) {
+		const input = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%',
+			'value': (st.domains || []).join(' '), 'placeholder': 'corp.example home.arpa' });
+		const save = () => callDomains(input.value.trim()).then(res => {
+			if (!res.ok)
+				return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
+			ui.addNotification(null, E('p', {}, [_('Saved.')]), 'info');
+		});
+		return E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, [_('Internal domains')]),
+			E('p', { 'class': 'cbi-section-descr' }, [_('Names of the network behind the VPN, for example your home or office network (nas.corp.example). They point to private addresses, which the router normally refuses as a protection; for these domains it accepts them from the VPN\'s DNS. Usually taken from the DNS line of the configuration. Separate several with spaces.')]),
+			input,
+			E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-save', 'click': ui.createHandlerFn(this, save) }, [_('Save')])])
+		]);
+	},
+
+	render([st, v]) {
+		const text = E('textarea', {
+			'class': 'cbi-input-textarea', 'rows': 14, 'style': 'width:100%;font-family:monospace',
+			'spellcheck': 'false', 'autocomplete': 'off',
+			'placeholder': '[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\nDNS = 10.0.0.1\n\n[Peer]\nPublicKey = …\nEndpoint = vpn.example.net:51820\nAllowedIPs = 0.0.0.0/0, ::/0'
+		});
+		const file = E('input', { 'type': 'file', 'accept': '.conf,text/plain', 'style': 'display:none', 'change': ev => {
+			const f = ev.target.files && ev.target.files[0];
+			if (!f) return;
+			/* so that picking the same file again fires "change" again */
+			ev.target.value = '';
+			if (f.size > 65536)
+				return ui.addNotification(null, E('p', {}, [_('That file is too large for a WireGuard configuration.')]), 'error');
+			const r = new FileReader();
+			r.onload = () => { text.value = r.result; check(); };
+			r.readAsText(f);
+		} });
+		const out = E('div');
+
+		const check = () => {
+			if (!text.value.trim()) { out.innerHTML = ''; return Promise.resolve(); }
+			return callCheck(text.value).then(res => {
+				out.innerHTML = '';
+				if (!res.ok)
+					return out.appendChild(E('div', { 'class': 'alert-message warning' }, [_('This configuration cannot be used: %s').format(res.error || '?')]));
+				out.appendChild(this.preview(res));
+			});
+		};
+
+		const save = () => {
+			if (!text.value.trim())
+				return ui.addNotification(null, E('p', {}, [_('Paste a configuration first.')]), 'error');
+			if (st.configured && !confirm(editing ? _('Save the changes to the VPN?') : _('Replace the VPN that is set up now?')))
+				return;
+			return callImport(text.value).then(res => {
+				if (!res.ok)
+					return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
+				text.value = '';
+				ui.showModal(_('VPN saved'), [
+					E('p', {}, [_('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
+					(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
+					E('div', { 'class': 'right' }, [
+						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch settings')]), ' ',
+						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])
+					])
+				]);
+			});
+		};
+
+		/* edit (#118): the configuration as it is, keys as "(unchanged)": they stay on the router */
+		let editing = false;
+		const title = E('h3', {}, [st.configured ? _('Replace with a new configuration') : _('WireGuard configuration')]);
+		const edit = () => callExport().then(res => {
+			if (!res.ok)
+				return ui.addNotification(null, E('p', {}, [_('Could not read the VPN: %s').format(res.error || '?')]), 'error');
+			editing = true;
+			text.value = res.config || '';
+			title.textContent = _('Edit the configuration');
+			text.focus();
+			text.scrollIntoView({ block: 'center' });
+			return check();
+		});
+
+		const remove = () => {
+			if (!confirm(_('Delete the VPN? The slide switch then does nothing until you set up a new one.')))
+				return;
+			return callRemove().then(() => location.reload());
+		};
+
+		return E('div', {}, [
+			E('h2', {}, [_('VPN setup')]),
+			E('p', { 'class': 'cbi-map-descr' }, [
+				_('Your VPN provider gives you a WireGuard configuration: a file ending in .conf, or text starting with [Interface]. The slide switch on the side of the router turns this VPN on and off.')
+			]),
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [_('Now')]),
+				this.statusBox(st, v),
+				st.configured ? E('div', { 'class': 'right' }, [
+					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, edit) }, [_('Edit')]), ' ',
+					E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, remove) }, [_('Delete VPN')])
+				]) : ''
+			]),
+			st.configured ? this.domainsBox(st) : '',
+			E('div', { 'class': 'cbi-section' }, [
+				title,
+				E('p', {}, [
+					E('button', { 'class': 'btn cbi-button', 'click': ev => { ev.preventDefault(); file.click(); } }, [_('Choose .conf file…')]),
+					file, ' ', _('or paste the text:')
+				]),
+				text,
+				E('p', { 'class': 'cbi-value-description' }, [
+					_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run. When you edit, the keys show as (unchanged) and stay as they are; put a new key in their place to replace one.')
+				]),
+				out,
+				E('div', { 'class': 'cbi-page-actions' }, [
+					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, check) }, [_('Check')]), ' ',
+					E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
+				])
+			])
+		]);
+	}
+});

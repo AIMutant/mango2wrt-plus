@@ -1,0 +1,97 @@
+# 4. Test it
+
+Right after the first flash, and after every update, run the checks below. Everything here only reads, except the LED test (blinks the LEDs) and the iperf3 run.
+
+## 4.1 Self-test (one command)
+
+```sh
+# mg1300-selftest
+```
+
+It checks the board name, persistent storage, free flash and RAM, both radios, the LAN bridge, uplink and DNS, the clock, USB, LEDs, the switch input, the packages from `configs/packages.txt`, the `mg1300-switch` service, the upgrade keep list and the root password. Without an uplink yet use `mg1300-selftest --offline`.
+
+| Output | Meaning |
+|---|---|
+| `ok` | fine |
+| `WARN` | worth a look, but nothing is broken (no uplink yet, package missing, no root password) |
+| `FAIL` | something that should work does not: wrong board, no `/overlay`, fewer than two radios |
+
+The exit status is 1 if anything failed. Paste the output into the issue if you ask for help.
+
+## 4.2 Hardware checks: switch, reset button, LEDs, GPIO 15
+
+These are the open hardware tests ([#6](../../../issues/6), [#8](../../../issues/8)); your output decides the defaults for the slide switch. The same tests were run on GL's firmware first, the **reference values** are listed after the commands, compare your output with them.
+
+```sh
+# mg1300-hwtest gpio        # asks you to put the switch in both positions
+# mg1300-hwtest events      # log of switch, reset and usb-control events, Ctrl-C ends
+# mg1300-hwtest leds        # blinks every LED one second
+```
+
+What to look at:
+
+- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/mg1300` accordingly, see [tweaks](06-tweaks.md#slide-switch-and-wireguard).
+- **Reset button:** a short press must not reboot unexpectedly in normal use; a long press at boot is OpenWrt's failsafe (see [flash](03-flash.md#openwrts-own-failsafe-mode)). `events` shows whether presses arrive.
+- **GPIO 15 (`usb-control`):** run `mg1300-hwtest gpio` with nothing plugged in, with a phone, and with a power-hungry device. The level and `logread -e mg1300-usb` lines tell what it reacts to.
+- **LEDs:** `white:system` is used for the tunnel state, `blue:run` for boot and running.
+
+Reference values measured on GL's firmware 4.11.2 ([#6](../../../issues/6), [#8](../../../issues/8)):
+
+| Item | GL's firmware |
+|---|---|
+| Switch, GPIO 16, active low | on = `lo`, off = `hi`; `pressed` when moved on, `released` when moved off |
+| Event at boot | none, in either position |
+| Reset, GPIO 18, active low | `hi` idle, `lo` while pressed; under 3 s does nothing (3 to 8 s: network reset, over 8 s: factory reset on GL's firmware) |
+| `white:system` (GPIO 13), `blue:run` (GPIO 14) | both active low, both switchable through `/sys/class/leds/*/brightness`; blue blinks at 1 Hz after boot |
+| GPIO 15, active low | `hi` with nothing plugged in, `lo` as soon as a device is connected, even a power-only cable; GL's driver sets GPIO 12 (USB power) to 0 a moment after unplugging and to 1 about 4 s after plugging in |
+
+GL's firmware also runs a LED daemon (`gl_led`) that rewrites the LEDs every two seconds; on the vanilla image nothing does that, so manual LED writes stay.
+
+## 4.3 Wi-Fi
+
+```sh
+# iwinfo                     # both radios, channels, Tx-Power
+# iw dev | grep -E 'Interface|ssid|channel'
+```
+
+Throughput against GL's firmware ([#9](../../../issues/9), measured and closed): on the router run `iperf3 -s`, on a computer in the same Wi-Fi run `iperf3 -c 192.168.8.1 -t 30` and again with `-R` (router sends), at the same spot and on the same band. For a fair test of a wired path put the server on a wired host behind the router, not on the router, and force 40 MHz on 2.4 GHz (`option noscan '1'` on the radio): with neighbouring networks OpenWrt drops to 20 MHz by itself. Measured with the same laptop at the same spot (1 m, 30 s runs, 3 runs per direction plus `-P 4`):
+
+| Band | GL stock 4.11.2 | This image (rc1) |
+|---|---|---|
+| 2.4 GHz, channel 6, HT40 | 190 to 200 Mbit/s each way | 194 to 201 Mbit/s each way, link rate 300 Mbit/s |
+| 5 GHz, channel 36, VHT80, single runs | 207 to 408 Mbit/s | 374 to 675 Mbit/s |
+| 5 GHz, `-P 4` down / up | 514 / 348 Mbit/s | 673 / 677 Mbit/s, link rate 867 Mbit/s |
+
+No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt default (17 and 18 dBm). The 5 GHz single runs vary a lot, so repeat them and use `-P 4`. Post your own numbers in the issue; distance, band and channel width change the result a lot, so write them down.
+
+## 4.4 Uplinks
+
+- **Wired WAN:** plug the internet cable into the WAN port; `ping -c3 1.1.1.1` and `nslookup openwrt.org` on the router.
+- **Phone tethering (Android):** USB tethering on, cable into the router's USB port, then `ip -br addr show usb0` shows an address. iPhone: see [tweaks](06-tweaks.md#usb-tethering).
+- **Wi-Fi uplink:** Travelmate, see [tweaks](06-tweaks.md#travelmate-hotel-and-airport-wi-fi).
+- **USB port power:** with a USB stick plugged in, `mg1300-usb-power cycle 3`: the stick disappears from `lsusb` and `dmesg` shows it again after a few seconds; `mg1300-usb-power status` says `on` afterwards.
+
+## 4.5 Slide switch and WireGuard
+
+With a WireGuard interface called `wg0` configured (see [tweaks](06-tweaks.md#slide-switch-and-wireguard)):
+
+```sh
+# mg1300-switch status
+# logread -e mg1300-switch | tail -20
+```
+
+Test: switch on with an uplink (tunnel comes up), switch off (tunnel goes down at once), reboot with the switch on (tunnel starts only after the uplink works, the log says "waiting for an uplink"), reboot with the switch off (stays down). On a captive-portal Wi-Fi the tunnel must wait until you have logged in.
+
+## 4.6 Upgrade keeps your files
+
+Before you flash an update, check what would be kept:
+
+```sh
+# sysupgrade -l | grep -E '^/root|wireguard|travelmate|config/network'
+```
+
+After the update, `mg1300-selftest` must still work, and files in `/root` and the WireGuard settings must still be there.
+
+## Report
+
+Post the results in the issues: [#6](../../../issues/6) (switch, buttons, LEDs), [#8](../../../issues/8) (GPIO 15), [#9](../../../issues/9) (Wi-Fi, done), [#7](../../../issues/7) (switch and WireGuard). Black out serial numbers and real MAC addresses if the repository is public.

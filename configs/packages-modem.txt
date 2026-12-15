@@ -1,0 +1,15 @@
+# Optional extra packages for a USB LTE/4G modem (#33). Not part of the default image.
+#
+# On a running router you do not need a build for these: they are plain packages without a
+# kernel dependency and come from the official feed (about 10 MB installed):
+#   apk update && apk add modemmanager luci-proto-modemmanager usbutils
+# The kernel modules for the modem come from kmods-<tag>.tar.gz of the release (docs/15).
+#
+# Custom build with the packages in the image:
+#   cat configs/packages.txt configs/packages-modem.txt > /tmp/packages.txt
+#   PACKAGES_FILE=/tmp/packages.txt ./build.sh -j"$(nproc)"
+# Image size and RAM use are not measured.
+
+modemmanager
+luci-proto-modemmanager
+usbutils

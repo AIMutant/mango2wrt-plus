@@ -52,13 +52,35 @@ The router itself keeps everything it needs to bring the tunnel up: DHCP, DNS, N
 
 A hotel or airport login page needs a direct connection. Open the kill switch for a few minutes, log in on a device, and the tunnel starts once the uplink works:
 
-- **Dashboard ➔ VPN ➔ Hotel login (5 min)**, also on the start page; while it is open, the start page counts down the time left
+- **Hotel login (5 min)** on the start page (VPN tile), under **System ➔ VPN switch**, **System ➔ VPN setup** and on the dashboard; while it is open, the start page counts down the time left
 - or on the shell: `mg1300-killswitch open 5` (`close` ends it early, `status` shows the state)
 
-Off for good: **System ➔ Slide switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.
+Off for good: **System ➔ VPN switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.
+
+## On and off without the slide switch
+
+**Turn off** and **Turn on** on the start page, **VPN switch**, **VPN setup** and the dashboard do the same as the slide switch, for example when the router lies in a bag ([#127](../../../issues/127)). On the shell: `mg1300-switch override on` (`off`, `clear`).
+
+- The choice holds until the slide switch is moved, **Follow the switch again** is tapped or the router restarts; then the switch decides again. While it holds, the pages show both: what the switch says, and what was chosen.
+- The kill switch follows the choice: **Turn off** lets your devices out without the VPN, so the page asks first. **Turn on** blocks the direct way at once, like the switch.
+- `mg1300-switch status` shows the override.
 
 ## In LuCI
 
-- **System ➔ Slide switch:** what the switch does, the tunnel interface, direction, kill switch, NTP wait. Below the form it shows the state right now.
+What the pages call the state of the VPN ([#146](../../../issues/146)):
+
+| State | Meaning |
+|---|---|
+| Protected | the tunnel is up, the server answered, and all IPv4 goes through it (whether IPv6 does too is shown below it) |
+| Connected | the same, but only some networks go through the tunnel |
+| No answer from the server | the tunnel is on, but there was no handshake yet |
+| Starting… | switched on, waiting for an uplink, the clock or the tunnel |
+| Off, Not set up | no tunnel |
+
+If the last handshake is older than five minutes, the tile turns orange: the tunnel is idle, or the server cannot be reached.
+
+
+- **System ➔ VPN switch:** on top the state right now (switch, tunnel, server, handshake, traffic, kill switch) with the buttons, below it what the switch does: the tunnel interface, direction, kill switch, NTP wait.
+- **System ➔ VPN setup** shows the same state and buttons next to the configuration ([#149](../../../issues/149)).
 - **Dashboard card VPN:** shows the switch position, the tunnel, the last handshake, the traffic and the kill switch, with the hotel login button.
 

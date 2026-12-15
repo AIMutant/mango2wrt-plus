@@ -1,52 +1,41 @@
 'use strict';
 'require view';
 'require form';
-'require rpc';
 'require uci';
 'require poll';
 'require network';
+'require mg1300.vpnstate as vs';
+'require mg1300.links as links';
 
-/* System ➔ Slide switch (#69): what the switch does, and its state right now */
-
-const callVpn = rpc.declare({ object: 'mg1300', method: 'vpn', expect: { '': {} } });
-
-function fmtAge(s) {
-	if (s == null || s < 0) return _('never');
-	if (s < 120) return _('%d s ago').format(s);
-	if (s < 7200) return _('%d min ago').format(Math.floor(s / 60));
-	return _('%d h ago').format(Math.floor(s / 3600));
-}
-
-function stateRows(v) {
-	const ks = v.killswitch || {};
-	const ksText = {
-		off: _('off'),
-		open: _('open for the hotel login, %d min left').format(Math.ceil((ks.open_left || 0) / 60)),
-		blocking: _('on: clients only through the tunnel'),
-		pending: _('wanted, not loaded yet')
-	}[ks.state] || '-';
-	return [
-		[_('Switch position'), v.position === 'on' ? _('on') : (v.position === 'off' ? _('off') : _('unknown'))],
-		[_('Tunnel'), v.configured ? '%s: %s'.format(v.interface, v.up ? _('up') : (v.pending ? _('starting') : _('down'))) : _('%s is not set up yet').format(v.interface)],
-		[_('Last handshake'), fmtAge(v.handshake_age)],
-		[_('Kill switch'), ksText],
-		[_('Last message'), v.note || '-']
-	];
-}
-
-function renderState(v) {
-	return E('table', { 'class': 'table', 'id': 'mg1300-switch-state' }, stateRows(v).map(r =>
-		E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td left', 'width': '33%' }, [r[0]]), E('td', { 'class': 'td left' }, [r[1]])])));
-}
+/* System ➔ VPN switch (#69): the state right now, and what the slide switch does */
 
 return view.extend({
 	load() {
-		return Promise.all([L.resolveDefault(callVpn(), {}), network.getNetworks(), uci.load('mg1300')]);
+		return Promise.all([vs.load(), network.getNetworks(), uci.load('mg1300')]);
+	},
+
+	stateBox(v) {
+		const btns = vs.buttons(v, () => this.refreshState());
+		btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')]));
+		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-switch-state' }, [
+			E('h3', {}, [_('Now')]),
+			vs.table(v),
+			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, btns)
+		]);
+	},
+
+	refreshState() {
+		return vs.load().then(v => {
+			const old = document.getElementById('mg1300-switch-state');
+			if (!v || !old) return;
+			const node = this.stateBox(v);
+			if (!old.isEqualNode(node)) old.replaceWith(node);
+		});
 	},
 
 	render([vpn, nets]) {
-		const m = new form.Map('mg1300', _('Slide switch'),
-			_('The slide switch on the side of the router turns the tunnel on and off. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.'));
+		const m = new form.Map('mg1300');
+		const about = _('The slide switch on the side of the router turns the tunnel on and off. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.');
 
 		let s = m.section(form.NamedSection, 'switch', 'switch', _('What the switch does'));
 		let o = s.option(form.ListValue, 'action', _('Function'));
@@ -68,7 +57,7 @@ return view.extend({
 		o.default = '0';
 
 		o = s.option(form.Flag, 'killswitch', _('Kill switch'),
-			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes on the dashboard.'));
+			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes with the button above.'));
 		o.default = '1';
 		o.depends('action', 'wireguard');
 
@@ -88,14 +77,13 @@ return view.extend({
 		o.placeholder = '3';
 
 		return m.render().then(node => {
-			const state = E('div', { 'class': 'cbi-section' }, [E('h3', {}, [_('Now')]), renderState(vpn)]);
-			poll.add(() => L.resolveDefault(callVpn(), null).then(v => {
-				if (v) {
-					const old = document.getElementById('mg1300-switch-state');
-					if (old) old.replaceWith(renderState(v));
-				}
-			}), 5);
-			return E('div', {}, [node, state]);
+			poll.add(() => this.refreshState(), 5);
+			/* the state above the settings (#149); outside the form, which redraws itself on Save and Reset */
+			return E('div', {}, [
+				E('h2', {}, [_('VPN switch')]),
+				E('div', { 'class': 'cbi-map-descr' }, [about]),
+				this.stateBox(vpn), node, links.more(['admin/system/leds', 'admin/network/mwan3', 'admin/system/startup'])
+			]);
 		});
 	}
 });

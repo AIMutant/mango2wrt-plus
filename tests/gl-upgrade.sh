@@ -208,4 +208,11 @@ mv "$R/latest.json.off" "$R/latest.json"
 check "channel: rpcd and ACL know it" sh -c "grep -q set_channel '$ROOT/rootfs/usr/libexec/rpcd/gl-upgrade' && grep -q set_channel '$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-gl-upgrade.json' && grep -q get_channel '$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-gl-upgrade.json'"
 check "channel: view has the selection" grep -q 'sel-channel' "$ROOT/rootfs/www/luci-static/resources/view/system/gl-upgrade.js"
 
+# the status carries the time of the last check (#147)
+mkdir -p "$T/cache"; sed "s|/tmp/gl-upgrade|$T/cache|g" "$RPCD" > "$T/rpcd-cache"
+printf '{\n  "local_version": "v1",\n  "remote_version": "v2"\n}\n' > "$T/cache/cached_status.json"
+echo 'ONLINE_UPGRADE="1"' > "$T/on.conf"
+out=$(GL_UPGRADE_CONF="$T/on.conf" GL_UPGRADE_LOCAL=/nonexistent UPGRADE_BIN=/nonexistent sh "$T/rpcd-cache" call status </dev/null 2>/dev/null)
+check "status: time of the last check" test "$(echo "$out" | python3 -c 'import json,sys,time; d=json.load(sys.stdin); print(d["remote_version"], abs(time.time()-d["checked_at"]) < 60)')" = "v2 True"
+
 exit $FAIL

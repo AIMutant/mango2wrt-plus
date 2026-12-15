@@ -5,7 +5,8 @@
 			"ubus": {
 				"mg1300-uplink": [
 					"status",
-					"scan"
+					"scan",
+					"portal"
 				]
 			}
 		},
@@ -25,7 +26,7 @@
 		}
 	},
 	"luci-app-mg1300-switch": {
-		"description": "System > Slide switch and the dashboard card VPN (#69, #67)",
+		"description": "System > VPN switch and the dashboard card VPN (#69, #67)",
 		"read": {
 			"ubus": {
 				"mg1300": [
@@ -39,7 +40,8 @@
 		"write": {
 			"ubus": {
 				"mg1300": [
-					"killswitch"
+					"killswitch",
+					"override"
 				]
 			},
 			"uci": [
@@ -78,7 +80,8 @@
 					"vpn"
 				],
 				"mg1300-uplink": [
-					"status"
+					"status",
+					"portal"
 				],
 				"luci-rpc": [
 					"getDHCPLeases"
@@ -88,6 +91,9 @@
 				],
 				"mg1300-vpn": [
 					"status"
+				],
+				"system": [
+					"info"
 				]
 			},
 			"file": {
@@ -102,7 +108,8 @@
 		"write": {
 			"ubus": {
 				"mg1300": [
-					"killswitch"
+					"killswitch",
+					"override"
 				],
 				"system": [
 					"reboot"
@@ -130,6 +137,10 @@
 					"import",
 					"remove",
 					"domains"
+				],
+				"mg1300": [
+					"killswitch",
+					"override"
 				]
 			}
 		}

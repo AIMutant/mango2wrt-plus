@@ -3,6 +3,8 @@
 #
 #   mg1300-switch watch            daemon, started by /etc/init.d/mg1300-switch
 #   mg1300-switch event <action>   called by /etc/rc.button/BTN_0 (pressed|released)
+#   mg1300-switch override on|off|clear   turn the tunnel on or off without the switch, until
+#                                  the switch is moved or the router restarts (#127)
 #   mg1300-switch status           position, wanted state, tunnel state, uplink
 #
 # The switch is the master: "on" starts the tunnel and brings it back if
@@ -22,6 +24,9 @@
 STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
 GPIO_DEBUGFS=${MG1300_GPIO_DEBUGFS:-/sys/kernel/debug/gpio}
 STATE=$STATE_DIR/position   # "on" or "off", after "invert" has been applied
+# while overridden, $STATE holds the wanted state (so the kill switch and everything else that
+# reads it follows) and this file where the switch really stands: on, off or unknown
+OVERRIDE=$STATE_DIR/override
 LAST_MSG=$STATE_DIR/last
 TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}   # written by /etc/hotplug.d/ntp/30-mg1300-switch
 UPLINK_SINCE=$STATE_DIR/uplink-since
@@ -123,7 +128,8 @@ travelmate_manages() {
 
 want_down() {
 	local iface=$1
-	if travelmate_manages "$iface"; then
+	# turned off by hand (override): off also for Travelmate
+	if [ ! -f "$OVERRIDE" ] && travelmate_manages "$iface"; then
 		note "switch off, Travelmate manages $iface"
 		return 0
 	fi
@@ -218,13 +224,44 @@ cmd_event() {
 		released) pos=$(position_from_raw off) ;;
 		*) exit 0 ;;
 	esac
-	echo "$pos" > "$STATE"
+	# moving the switch ends an override: the switch decides again
+	rm -f "$OVERRIDE"
+	set_position "$pos"
+}
+
+set_position() {
+	echo "$1" > "$STATE"
 	# the kill switch closes at once when the switch goes on, and opens when it goes off
 	killswitch
 	# Switching off must not wait for the loop
-	if [ "$pos" = "off" ] && [ "$(cfg action wireguard)" = "wireguard" ]; then
+	if [ "$1" = "off" ] && [ "$(cfg action wireguard)" = "wireguard" ]; then
 		iface_exists "$(cfg interface wg0)" && want_down "$(cfg interface wg0)"
 	fi
+}
+
+cmd_override() {
+	local real
+	mkdir -p "$STATE_DIR"
+	real=$(cat "$OVERRIDE" 2>/dev/null || cat "$STATE" 2>/dev/null)
+	real=${real:-unknown}
+	case "$1" in
+		on|off)
+			if [ "$(cfg action wireguard)" != "wireguard" ] || ! iface_exists "$(cfg interface wg0)"; then
+				echo "no VPN set up" >&2; exit 1
+			fi
+			# the same as the switch says: no override needed
+			# (but Travelmate would keep the tunnel up: then the override says it stays off)
+			if [ "$1" = "$real" ] && ! { [ "$1" = off ] && travelmate_manages "$(cfg interface wg0)"; }; then rm -f "$OVERRIDE"; else echo "$real" > "$OVERRIDE"; fi
+			log "turned $1 without the switch (the switch says $real)"
+			set_position "$1" ;;
+		clear)
+			[ -f "$OVERRIDE" ] || return 0
+			rm -f "$OVERRIDE"
+			[ "$real" = unknown ] && { real=$(position_from_gpio); real=${real:-off}; }
+			log "the switch decides again ($real)"
+			set_position "$real" ;;
+		*) echo "usage: $0 override on|off|clear" >&2; exit 1 ;;
+	esac
 }
 
 cmd_status() {
@@ -233,6 +270,7 @@ cmd_status() {
 	echo "action:      $(cfg action wireguard)"
 	echo "interface:   $iface ($(iface_up "$iface" && echo up || echo down))"
 	echo "position:    $(cat "$STATE" 2>/dev/null || echo unknown)"
+	[ -f "$OVERRIDE" ] && echo "override:    yes, the switch itself says $(cat "$OVERRIDE")"
 	travelmate_manages "$iface" && echo "travelmate:  manages $iface when the switch is off" || echo "travelmate:  does not manage $iface"
 	echo "gpio read:   $(position_from_gpio)"
 	uplink_ok "$iface" && echo "uplink:      ok" || echo "uplink:      none"
@@ -244,6 +282,7 @@ cmd_status() {
 case "$1" in
 	watch)  cmd_watch ;;
 	event)  cmd_event "$2" ;;
+	override) cmd_override "$2" ;;
 	status) cmd_status ;;
-	*) echo "usage: $0 watch|event <pressed|released>|status" >&2; exit 1 ;;
+	*) echo "usage: $0 watch|event <pressed|released>|override <on|off|clear>|status" >&2; exit 1 ;;
 esac

@@ -85,6 +85,31 @@ eq "$(echo "$st" | J "[k['ssid'] for k in d['known'] if k['active']]")" "['Cafe'
 eq "$(echo "$st" | J "d['ssid']")" Cafe "status: connected network name"
 eq "$(echo "$st" | J "d['band5']")" False "status: 5 GHz not used for uplinks"
 echo "$st" | grep -q "secret\|new-password" && fail "status shows no password" || ok "status shows no password"
+# the connected uplink in detail (#131): netifd and the Wi-Fi link, documentation addresses only
+printf '#!/bin/sh\n[ "$1" = trm_wwan ] && cat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"
+printf '#!/bin/sh\n[ "$*" = "dev phy0-sta0 link" ] || exit 1\nprintf "Connected to 02:00:00:00:00:01 (on phy0-sta0)\\n\\tSSID: Cafe\\n\\tfreq: 2437.0\\n\\tsignal: -61 dBm\\n\\ttx bitrate: 72.2 MBit/s MCS 7 short GI\\n"\n' > "$T/iw"
+chmod +x "$T/ifstatus" "$T/iw"
+st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
+eq "$(echo "$st" | J "d['link']['ip'], d['link']['ip6'], d['link']['gateway'], d['link']['dns'], d['link']['device'], d['link']['uptime']")" \
+	"10.20.30.40/24 2001:db8::5 10.20.30.1 10.20.30.1 9.9.9.9 phy0-sta0 754" "status: address, IPv6, gateway, DNS once each, device, connected since"
+eq "$(echo "$st" | J "d['link']['signal'], d['link']['channel'], d['link']['band'], d['link']['bitrate']")" "-61 6 2.4 72.2" "status: signal, channel, band and speed of the Wi-Fi link"
+# IPv6 and its DNS from the DHCPv6 interface trm_wwan_6; odd iw values are left out, the JSON stays valid
+cat > "$T/ifstatus" <<X
+#!/bin/sh
+case "\$1" in
+	trm_wwan) cat "$ROOT/tests/fixtures/ifstatus-wwan.json" ;;
+	trm_wwan_6) echo '{"up":true,"ipv6-address":[{"address":"2001:db8:1::7","mask":64}],"dns-server":["2001:db8:1::1","9.9.9.9"]}' ;;
+	*) exit 1 ;;
+esac
+X
+printf '#!/bin/sh\nprintf "\\tfreq: 5180\\n\\tsignal: - dBm\\n\\ttx bitrate: 1.2.3 MBit/s\\n"\n' > "$T/iw"
+st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
+eq "$(echo "$st" | J "d['link']['ip6'], d['link']['dns']")" "2001:db8::5 2001:db8:1::7 10.20.30.1 9.9.9.9 2001:db8:1::1" "status: IPv6 and DNS of the DHCPv6 interface, each once"
+eq "$(echo "$st" | J "d['link']['signal'], d['link']['bitrate'], d['link']['channel'], d['link']['band']")" "None None 36 5" "status: odd signal and speed left out, the JSON stays valid"
+printf '#!/bin/sh\necho "{\\"up\\":false}"\n' > "$T/ifstatus"
+eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "'link' in d")" False "status: no details while the interface is down"
+printf '#!/bin/sh\nexit 1\n' > "$T/iw"; printf '#!/bin/sh\ncat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"
+eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "d['link']['signal'], d['link']['channel'], d['link']['ip']")" "None 0 10.20.30.40/24" "status: no Wi-Fi link data, the addresses still"
 
 # order
 sh "$BIN" move trm_uplink3 up >/dev/null
@@ -141,5 +166,36 @@ grep -q "travelmate restart" "$UCI_LOG" && ok "connect restarts Travelmate" || f
 sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
 echo '{"ssid":"Rpc Net","security":"WPA2","band":"2g","key":"pass word 1"}' | sh "$RPC" call add >/dev/null
 eq "$(uci show wireless | sed -n "s/^wireless\.\([^.]*\)\.ssid='Rpc Net'$/\1/p" | xargs -I{} uci -q get wireless.{}.key)" "pass word 1" "rpcd add: password with spaces"
+
+# login page of the uplink (#148): curl answers the probe from $PROBE, the portal name with $RC
+printf '#!/bin/sh\n[ -n "$IFUP" ] && echo "{\\"up\\":true,\\"l3_device\\":\\"phy0-sta0\\",\\"dns-server\\":[\\"10.20.30.1\\"]}" || echo "{\\"up\\":false}"\n' > "$T/ifst"
+cat > "$T/curl" <<'SH'
+#!/bin/sh
+echo "$*" >> "$CURL_LOG"
+case "$*" in *redirect_url*) printf '%s' "$PROBE" ;; *) exit "${RC:-0}" ;; esac
+SH
+cat > "$T/nslookup" <<'SH'
+#!/bin/sh
+for a in "$@"; do s=$a; done
+[ "$s" = 10.20.30.1 ] && printf 'Server:\t\t10.20.30.1\nAddress:\t10.20.30.1:53\n\nName:\tdetectportal.firefox.com\nAddress: 10.20.30.9\n'
+SH
+chmod +x "$T/ifst" "$T/curl" "$T/nslookup"
+export MG1300_NSLOOKUP=$T/nslookup
+export CURL_LOG=$T/curl.log
+portal() { PROBE=$1 RC=$2 IFUP=${3-1} MG1300_IFSTATUS=$T/ifst MG1300_CURL=$T/curl sh "$BIN" portal | J "(d['portal'], d.get('url'), d.get('direct'), d.get('resolves'))"; }
+NO="(False, None, None, None)"
+eq "$(portal '200 ' 0)" "$NO" "portal: none when the probe answers"
+eq "$(portal '302 http://portal.example/login' 0 '')" "$NO" "portal: none while the uplink is down"
+eq "$(portal '302 http://portal.example/login' 0)" "(True, 'http://portal.example/login', '', True)" "portal: address of the redirect"
+grep -q -- "--interface phy0-sta0" "$T/curl.log" && ok "portal: asked over the uplink" || fail "portal: asked over the uplink"
+grep -q -- "--resolve detectportal.firefox.com:80:10.20.30.9" "$T/curl.log" && ok "portal: name looked up at the uplink's DNS" || fail "portal: name looked up at the uplink's DNS"
+L='302 http://portal.example/?loginurl=https%3a%2f%2flogin.example%2fa%3fip%3d10.20.30.4%26x%3dhttp%253a%252f%252fb.example'
+D='https://login.example/a?ip=10.20.30.4&x=http%3a%2f%2fb.example'
+eq "$(portal "$L" 6 | cut -d, -f3-)" " '$D', False)" "portal: hidden login page, name does not resolve"
+eq "$(portal "$L" 0 | cut -d, -f3-)" " '$D', True)" "portal: hidden login page, name resolves"
+eq "$(portal '302 http://p.example/?loginurl=javascript%3aalert(1)' 0 | cut -d, -f3)" " ''" "portal: only http(s) as login page"
+eq "$(portal '302 javascript:alert(1)' 0)" "$NO" "portal: odd redirect refused"
+eq "$(portal '302 http://p.example/"><script>' 0)" "$NO" "portal: quotes in the redirect refused"
+eq "$(portal '302 http://detectportal.firefox.com/x' 0)" "$NO" "portal: redirect to the probe itself is none"
 
 exit $FAIL

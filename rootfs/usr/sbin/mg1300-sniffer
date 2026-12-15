@@ -201,30 +201,80 @@ cmd_monitor_del() {
 # Works while the access point on IFACE keeps running; the result is kept for SCAN_MAX_AGE seconds
 # so that a page refreshing every few seconds does not make the radio scan all the time.
 SCAN_MAX_AGE=${MG1300_SCAN_MAX_AGE:-10}
+SCAN_WAIT=${MG1300_SCAN_WAIT:-15}
 cmd_scan() {
 	command -v "$IW" >/dev/null 2>&1 || err "iw not installed"
 	# no interface given: every access point or client interface, so both bands are covered
 	if [ -n "$1" ]; then ifs=$1
-	else ifs=$("$IW" dev 2>/dev/null | awk '/Interface/ {i=$2} /type (AP|managed)/ {print i}'); fi
+	# client interfaces first: per radio the first one is scanned, and a client scans without
+	# the access-point scan support a driver may lack
+	else ifs=$("$IW" dev 2>/dev/null | awk '/Interface/ {i=$2} /type managed/ {m = m i "\n"} /type AP/ {a = a i "\n"} END {printf "%s%s", m, a}'); fi
 	iface=$(printf '%s' "$ifs" | tr '\n' ' ' | sed 's/ *$//')
 	[ -n "$iface" ] || err "no usable Wi-Fi interface"
 	for i in $iface; do case $i in *[!A-Za-z0-9_.-]*) err "bad interface name" ;; esac; done
 	mkdir -p "$STATE"
+	asked=$(date +%s)
+	# one scan at a time (flock: the kernel frees the lock when the holder dies, also its scan
+	# children, which inherit it). A second request (the page asking again after LuCI's 20 s)
+	# waits and takes the result that finished meanwhile, instead of a scan the busy radio refuses.
+	exec 9>"$STATE/scan.lock"
+	waited=0
+	# BusyBox flock has no -w (wait with a limit): ask every second
+	while ! flock -n 9; do
+		[ "$waited" -lt "$SCAN_WAIT" ] || err "another scan is still running"
+		sleep 1; waited=$((waited + 1))
+	done
+	trap 'rm -f "$STATE"/scan.$$.*' EXIT
+	trap 'exit 1' INT TERM HUP
 	now=$(date +%s)
 	if [ -s "$STATE/scan.json" ] && [ "$(sed -n 's/^iface=//p' "$STATE/scan.meta" 2>/dev/null)" = "$iface" ]; then
 		t=$(sed -n 's/^time=//p' "$STATE/scan.meta" 2>/dev/null)
 		# a partial result (a radio failed) is kept only briefly, so a retry comes soon
 		age=$SCAN_MAX_AGE; [ -n "$(sed -n 's/^partial=1$/1/p' "$STATE/scan.meta" 2>/dev/null)" ] && [ "$age" -gt 3 ] && age=3
-		num "$t" && [ $((now - t)) -lt "$age" ] && { cat "$STATE/scan.json"; return 0; }
+		if num "$t" && { [ $((now - t)) -lt "$age" ] || { [ "$waited" -gt 0 ] && [ "$t" -ge "$asked" ]; }; }; then
+			cat "$STATE/scan.json"; return 0
+		fi
 	fi
-	raw=""; failed=""; okn=0
+	# one interface per radio (an access point and Travelmate's client share one), and the radios
+	# at the same time: one after the other, 2.4 GHz plus 5 GHz with its passive DFS channels took
+	# longer than LuCI waits for an answer (20 s), so only a second try showed the result (#144)
+	radios=""
 	for i in $iface; do
-		# a radio that fails (busy, being reloaded) is named in "failed", not silently left out
-		r=$("$IW" dev "$i" scan 2>&1) || { sleep 1; r=$("$IW" dev "$i" scan 2>&1); } || {
-			failed="$failed${failed:+; }$i: $(printf '%s' "$r" | head -n 1)"; continue; }
-		raw="$raw
-$r"; okn=$((okn + 1))
+		p=$(cat "$SYSNET/$i/phy80211/name" 2>/dev/null); p=${p:-$i}
+		case " $radios " in *" $p "*) ;; *) radios="$radios $p" ;; esac
 	done
+	scan_if=""
+	for p in $radios; do
+		ifs=""
+		for i in $iface; do
+			r=$(cat "$SYSNET/$i/phy80211/name" 2>/dev/null); [ "${r:-$i}" = "$p" ] && ifs="$ifs $i"
+		done
+		# the radio's first interface names its result; if it cannot scan (down, connecting), the
+		# next one of the same radio may, then the first once more
+		# shellcheck disable=SC2086 # a list of checked interface names
+		set -- $ifs
+		scan_if="$scan_if $1"
+		( first=$1; rc=1
+		  for i in "$@" retry; do
+			[ "$i" = retry ] && { sleep 1; i=$first; }
+			r=$("$IW" dev "$i" scan 2>&1); rc=$?
+			[ "$rc" = 0 ] && break
+		  done
+		  printf '%s\n' "$r" > "$STATE/scan.$$.$first.out"; echo "$rc" > "$STATE/scan.$$.$first.rc" ) &
+	done
+	wait
+	raw=""; failed=""; okn=0
+	for i in $scan_if; do
+		r=$(cat "$STATE/scan.$$.$i.out" 2>/dev/null)
+		# a radio that fails (busy, being reloaded) is named in "failed", not silently left out
+		if [ "$(cat "$STATE/scan.$$.$i.rc" 2>/dev/null)" = 0 ]; then
+			raw="$raw
+$r"; okn=$((okn + 1))
+		else
+			failed="$failed${failed:+; }$i: $(printf '%s' "$r" | head -n 1)"
+		fi
+	done
+	now=$(date +%s)
 	[ "$okn" -gt 0 ] || err "scan failed: $failed"
 	own=""
 	for d in "$SYSNET"/*; do

@@ -111,24 +111,78 @@ if command -v node >/dev/null 2>&1; then
 else
 	echo "skip Wi-Fi uplink diagnosis (no node)"
 fi
-# empty scan list: names the networks hidden because 5 GHz is not allowed (needs Node.js)
+# empty scan list: says when only networks are in range that this page cannot join (needs Node.js)
 if command -v node >/dev/null 2>&1; then
 	out=$(node -e '
 		const src = require("fs").readFileSync(process.argv[1], "utf8");
-		const a = src.indexOf("emptyText(all, st) {"), b = src.indexOf("\n\t},", a);
-		const _ = s => ({ format: (...v) => { let i = 0; return s.replace(/%[ds]/g, () => v[i++]); } });
-		const t = s => Object.assign(new String(s), _(s));
+		const a = src.indexOf("emptyText(all) {"), b = src.indexOf("\n\t},", a);
+		const t = s => Object.assign(new String(s), { format: (...v) => { let i = 0; return s.replace(/%[ds]/g, () => v[i++]); } });
 		const f = new Function("_", "return function " + src.slice(a, b) + "}")(t);
-		const n = (ssid, band, security) => ({ ssid, band, security: security || "Open" });
-		const five = [n("Train", "5"), n("Train", "5"), n("Corp", "5", "WPA2-Enterprise"), n("Cafe", "5", "WPA2")];
-		console.log([f(five, { band5: false }), f(five, { band5: true }), f([], { band5: false })].join("|"));
+		const n = (ssid, security) => ({ ssid, band: "5", security });
+		console.log([f([n("Corp", "WPA2-Enterprise"), n("Corp", "WPA2-Enterprise"), n("Old", "WEP")]), f([])].join("|"));
 	' "$U")
-	[ "$out" = "No network on 2.4 GHz. On 5 GHz: Train, Cafe. Allow 5 GHz above to use them.|No network found.|No network found." ] &&
-		ok "Wi-Fi uplink: an empty list names the 5 GHz networks it hides" || fail "Wi-Fi uplink empty text (got '$out')"
+	[ "$out" = "No network this page can join. Enterprise or WEP: Corp, Old. Use Services ➔ Travelmate for these.|No network found." ] &&
+		ok "Wi-Fi uplink: an empty list names the Enterprise and WEP networks" || fail "Wi-Fi uplink empty text (got '$out')"
 else
 	echo "skip Wi-Fi uplink empty text (no node)"
 fi
-grep -q "callScan().catch" "$U" && ok "Wi-Fi uplink: a failed scan call is shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
+# 5 GHz networks are listed while 5 GHz is off, and connecting allows it (#148)
+grep -q "n.band === '5' && (st.band5 || st.radio_5g)" "$U" && grep -q "Allow 5 GHz and connect" "$U" && grep -q "allow5(b) ? callBand5(1)" "$U" && ok "Wi-Fi uplink: 5 GHz networks listed, connecting allows 5 GHz" || fail "Wi-Fi uplink: 5 GHz networks"
+# state of the VPN and of the updates: never more than the router knows (#146)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const fs = require("fs"), _ = s => s, rpc = { declare: () => null };
+		const vs = new Function("baseclass", "rpc", "_", fs.readFileSync(process.argv[1], "utf8"))({ extend: o => o }, rpc, _);
+		const v = o => vs.summary(Object.assign({ action: "wireguard", configured: true, position: "on", up: true, handshake_age: 20, all_ipv4: true, all_ipv6: true }, o));
+		const t = r => r.state + "/" + r.tone + "/" + r.text;
+		console.log([v({}), v({ handshake_age: -1 }), v({ handshake_age: 900 }), v({ all_ipv4: false }), v({ up: false }), v({ up: false, position: "off" }), v({ configured: false }), vs.summary(null), v({ action: "none" }), v({ action: "none", up: false })].map(t).join("|"));
+		const src = fs.readFileSync(process.argv[2], "utf8");
+		const a = src.indexOf("updateState(upg) {"), b = src.indexOf("\n\t},", a);
+		const u = new Function("_", "return function " + src.slice(a, b) + "}")(_);
+		console.log([{}, { disabled: true, remote_version: "unknown" }, { remote_version: "unknown" }, { remote_version: "v1", update_available: false }, { remote_version: "v2", update_available: true }].map(x => u(x).text).join("|"));
+		const pt = new Function("baseclass", "rpc", "L", "E", "_", fs.readFileSync(process.argv[3], "utf8"))({ extend: o => o }, rpc, {}, null, _);
+		console.log([{ portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: false }, { portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: true },
+			{ portal: true, url: "javascript:alert(1)", direct: "", resolves: true }, { portal: false }, {}].map(x => String(pt.pick(x))).join("|"));
+	' "$R/mg1300/vpnstate.js" "$H" "$R/mg1300/portal.js")
+	[ "$(echo "$out" | sed -n 1p)" = "up/ok/Protected|silent/warn/No answer from the server|up/warn/Protected|up/info/Connected|starting/warn/Starting…|off/info/Off|none/info/Not set up|none/info/Not set up|up/ok/Protected|off/info/Off" ] && ok "VPN state: protected only with a handshake and all traffic" || fail "VPN state (got '$out')"
+	[ "$(echo "$out" | sed -n 2p)" = "Not checked for updates|Update check is off|Not checked for updates|Up to date|Update available" ] && ok "start page: up to date only after a check" || fail "update state (got '$out')"
+	[ "$(echo "$out" | sed -n 3p)" = "https://login.example/|http://p.example/|null|null|null" ] && ok "login page: the direct address when the name does not resolve, only http(s)" || fail "login page address (got '$out')"
+else
+	echo "skip VPN and update state (no node)"
+fi
+# VPN setup: the preview works without warnings, and gives the hint for internal domains (#130)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const s = require("fs").readFileSync(process.argv[1], "utf8"), o = {};
+		const E = (t, a, c) => [].concat(c || []).flat(9).join(" ");
+		new Function("view", "rpc", "ui", "poll", "vs", "links", "E", "_", s.replace("return view.extend(", "view.extend("))({ extend: x => Object.assign(o, x) }, { declare: () => null }, {}, {}, {}, {}, E, x => x);
+		o.traffic = () => "";
+		const r = { interface: "wg0", peers: [], addresses: [], warnings: [] };
+		console.log([{ dns: ["10.0.0.1"], domains: [] }, { dns: ["10.0.0.1"], domains: ["corp.example"] }, { dns: ["9.9.9.9"] }].map(x => /home or office VPN/.test(o.preview(Object.assign({}, r, x)))).join("|"));
+	' "$R/view/mg1300/vpn.js" 2>&1)
+	[ "$out" = "true|false|false" ] && ok "VPN setup: preview without warnings, hint for internal domains" || fail "VPN setup: preview (got '$out')"
+else
+	echo "skip VPN setup preview (no node)"
+fi
+# links to the advanced pages (#129): every target is one the module knows
+for p in $(sed -n "s/.*links\.more(\[\([^]]*\)\]).*/\1/p" "$R"/view/mg1300/*.js "$R"/view/system/gl-upgrade.js | tr -d "' " | tr ',' '\n' | sort -u); do
+	grep -q "'$p':" "$R/mg1300/links.js" && ok "more settings: $p" || fail "more settings: $p is not in links.js"
+done
+grep -q "callScan().catch(() => callScan()).catch" "$U" && ok "Wi-Fi uplink: a scan call that timed out is asked once more, then shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
+# Wi-Fi uplink: details of the connected network (#131; needs Node.js)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("function since"), b = src.indexOf("function linkDetails");
+		const _ = s => ({ format: (...v) => { let i = 0; return s.replace(/%[ds]/g, () => v[i++]); } });
+		const f = new Function("_", src.slice(a, b) + "return since;")(_);
+		console.log([f(42), f(600), f(7500)].join("|"));
+	' "$U")
+	[ "$out" = "42 s|10 min|2 h 5 min" ] && ok "Wi-Fi uplink: connected for, in s, min and h" || fail "Wi-Fi uplink: connected for (got '$out')"
+else
+	echo "skip Wi-Fi uplink connected for (no node)"
+fi
+grep -q "linkDetails(st.link)" "$U" && ok "Wi-Fi uplink: Now shows the connection details" || fail "Wi-Fi uplink: details in Now"
 grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced

@@ -170,7 +170,8 @@ return view.extend({
 		this.autoScan = E('input', { type: 'checkbox' });
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, _('Wi-Fi networks around you')),
-			E('p', { 'class': 'cbi-section-descr' }, _('The router listens on both radios while its own access points keep running. Tick the networks you own or may test and press "Use for capture".')),
+			E('p', { 'class': 'cbi-section-descr' }, _('The router listens on both radios while its own access points keep running. Tick the networks you own or may test and press "Use for capture".') + ' '),
+			E('p', {}, [ _('To connect the router to one of them: '), E('a', { 'href': L.url('admin/network/mg1300-uplink') }, [ _('Wi-Fi uplink') ]) ]),
 			E('div', {}, [
 				E('button', { 'class': 'btn cbi-button cbi-button-action', click: function(ev) { ev.preventDefault(); return self.doScan(); } }, _('Scan now')), ' ',
 				E('label', {}, [ this.autoScan, ' ', _('Refresh every 15 seconds') ])
@@ -181,7 +182,8 @@ return view.extend({
 
 	doScan: function() {
 		var self = this;
-		return callScan().then(function(r) {
+		/* a scan longer than LuCI's 20 s has finished meanwhile: ask once more (#144) */
+		return callScan().catch(function() { return callScan(); }).then(function(r) {
 			if (r && r.error) { report(r); return; }
 			self.drawScan(r || {});
 		}).catch(function(e) { report({ error: String(e && e.message || e) }); });

@@ -208,6 +208,10 @@ OUT=$(MG1300_IW="$T/bin/iw-slow" MG1300_SNIFFER_STATE="$T/s5" MG1300_SYSNET="$T/
 t1=$(date +%s)
 [ $((t1 - t0)) -le 3 ] && ok "scan: the radios are scanned at the same time" || fail "scan: the radios are scanned at the same time ($((t1 - t0)) s)"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: parallel scan keeps the results"
+# the router's BusyBox flock knows only -s -x -u -n
+REAL_FLOCK=$(command -v flock)
+printf '#!/bin/sh\ncase $1 in -[!sxun]*) echo "flock: unrecognized option: $1" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$REAL_FLOCK" > "$T/bin/flock"; chmod +x "$T/bin/flock"
+PATH=$T/bin:$PATH; export PATH
 # a second request while a scan runs waits for it and takes its result, no second scan,
 # also when the result is older than the cache age by then (here: age 0)
 rm -rf "$T/s6"; : > "$T/bin/iw-scan.calls"
@@ -248,6 +252,11 @@ has "$OUT" '"iface":"phy0-sta0 phy1-ap0 phy0-ap0"' "scan: client interfaces are 
 has "$OUT" '"failed":""' "scan: one scan per radio, nothing busy"
 grep -q 'phy0-ap0 scan' "$T/bin/iw-sta.calls" && fail "scan: the access point on the client's radio is not scanned" || ok "scan: the access point on the client's radio is not scanned"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: the client's networks are listed"
+# the client cannot scan (down, or just connecting): the access point on the same radio does
+sed -i 's/"dev phy0-sta0 scan") .*/"dev phy0-ap0 scan") cat "'"$(printf '%s' "$FIX" | sed 's#/#\\/#g')"'" ;;/' "$T/bin/iw-sta"
+OUT=$(MG1300_IW="$T/bin/iw-sta" MG1300_SNIFFER_STATE="$T/s9" MG1300_SYSNET="$T/net" sh "$BIN" scan)
+has "$OUT" '"failed":""' "scan: the client cannot scan, the access point on its radio does"
+has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: and its networks are listed"
 rm -rf "$T/net/phy0-sta0"
 OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
 # rpcd and ACL

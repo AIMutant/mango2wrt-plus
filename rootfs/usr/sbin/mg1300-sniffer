@@ -201,6 +201,7 @@ cmd_monitor_del() {
 # Works while the access point on IFACE keeps running; the result is kept for SCAN_MAX_AGE seconds
 # so that a page refreshing every few seconds does not make the radio scan all the time.
 SCAN_MAX_AGE=${MG1300_SCAN_MAX_AGE:-10}
+SCAN_WAIT=${MG1300_SCAN_WAIT:-15}
 cmd_scan() {
 	command -v "$IW" >/dev/null 2>&1 || err "iw not installed"
 	# no interface given: every access point or client interface, so both bands are covered
@@ -210,6 +211,17 @@ cmd_scan() {
 	[ -n "$iface" ] || err "no usable Wi-Fi interface"
 	for i in $iface; do case $i in *[!A-Za-z0-9_.-]*) err "bad interface name" ;; esac; done
 	mkdir -p "$STATE"
+	# one scan at a time: a second request (the page retrying) waits for the running one and
+	# takes its result instead of starting a scan the busy radio refuses
+	n=0
+	until mkdir "$STATE/scan.lock" 2>/dev/null; do
+		p=$(cat "$STATE/scan.lock/pid" 2>/dev/null)
+		if [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; then rm -rf "$STATE/scan.lock"; continue; fi
+		n=$((n + 1)); [ "$n" -gt "$SCAN_WAIT" ] && err "another scan is still running"
+		sleep 1
+	done
+	echo $$ > "$STATE/scan.lock/pid"
+	trap 'rm -rf "$STATE/scan.lock"' EXIT
 	now=$(date +%s)
 	if [ -s "$STATE/scan.json" ] && [ "$(sed -n 's/^iface=//p' "$STATE/scan.meta" 2>/dev/null)" = "$iface" ]; then
 		t=$(sed -n 's/^time=//p' "$STATE/scan.meta" 2>/dev/null)
@@ -217,13 +229,25 @@ cmd_scan() {
 		age=$SCAN_MAX_AGE; [ -n "$(sed -n 's/^partial=1$/1/p' "$STATE/scan.meta" 2>/dev/null)" ] && [ "$age" -gt 3 ] && age=3
 		num "$t" && [ $((now - t)) -lt "$age" ] && { cat "$STATE/scan.json"; return 0; }
 	fi
+	# all radios at the same time: one after the other, 2.4 GHz plus 5 GHz with its passive DFS
+	# channels took longer than LuCI waits for an answer (20 s), so only a second try showed (#144)
+	# the result from the cache
+	for i in $iface; do
+		( r=$("$IW" dev "$i" scan 2>&1) || { sleep 1; r=$("$IW" dev "$i" scan 2>&1); }
+		  rc=$?; printf '%s\n' "$r" > "$STATE/scan.$i.out"; echo "$rc" > "$STATE/scan.$i.rc" ) &
+	done
+	wait
 	raw=""; failed=""; okn=0
 	for i in $iface; do
+		r=$(cat "$STATE/scan.$i.out" 2>/dev/null)
 		# a radio that fails (busy, being reloaded) is named in "failed", not silently left out
-		r=$("$IW" dev "$i" scan 2>&1) || { sleep 1; r=$("$IW" dev "$i" scan 2>&1); } || {
-			failed="$failed${failed:+; }$i: $(printf '%s' "$r" | head -n 1)"; continue; }
-		raw="$raw
+		if [ "$(cat "$STATE/scan.$i.rc" 2>/dev/null)" = 0 ]; then
+			raw="$raw
 $r"; okn=$((okn + 1))
+		else
+			failed="$failed${failed:+; }$i: $(printf '%s' "$r" | head -n 1)"
+		fi
+		rm -f "$STATE/scan.$i.out" "$STATE/scan.$i.rc"
 	done
 	[ "$okn" -gt 0 ] || err "scan failed: $failed"
 	own=""

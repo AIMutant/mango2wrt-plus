@@ -181,7 +181,8 @@ return view.extend({
 
 	doScan: function() {
 		var self = this;
-		return callScan().then(function(r) {
+		/* a scan longer than LuCI's 20 s has finished meanwhile: ask once more (#144) */
+		return callScan().catch(function() { return callScan(); }).then(function(r) {
 			if (r && r.error) { report(r); return; }
 			self.drawScan(r || {});
 		}).catch(function(e) { report({ error: String(e && e.message || e) }); });

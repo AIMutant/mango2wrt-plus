@@ -193,6 +193,35 @@ hscan; [ "$(grep -c called "$T/bin/iw-scan.calls")" -le 1 ] && ok "scan: a fresh
 sed -i "s/^time=.*/time=$(( $(date +%s) - 5 ))/" "$T/s4/scan.meta"; : > "$T/bin/iw-scan.calls"
 hscan; [ "$(grep -c "called" "$T/bin/iw-scan.calls")" -ge 2 ] && ok "scan: a partial result older than 3 s is scanned again" || fail "scan: a partial result older than 3 s is scanned again"
 OUT=$(scan); has "$OUT" '"failed":""' "scan: nothing failed, failed is empty"
+# both radios at once (#144): two scans of 2 s each take about 2 s, not 4
+cat > "$T/bin/iw-slow" <<X
+#!/bin/sh
+case "\$*" in
+	"dev") printf 'phy#1\\n\\tInterface phy1-ap0\\n\\t\\ttype AP\\nphy#0\\n\\tInterface phy0-ap0\\n\\t\\ttype AP\\n' ;;
+	"dev phy1-ap0 scan") sleep 2 ;;
+	"dev phy0-ap0 scan") sleep 2; cat "$FIX" ;;
+esac
+X
+chmod +x "$T/bin/iw-slow"
+t0=$(date +%s)
+OUT=$(MG1300_IW="$T/bin/iw-slow" MG1300_SNIFFER_STATE="$T/s5" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan)
+t1=$(date +%s)
+[ $((t1 - t0)) -le 3 ] && ok "scan: the radios are scanned at the same time" || fail "scan: the radios are scanned at the same time ($((t1 - t0)) s)"
+has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: parallel scan keeps the results"
+# a second request while a scan runs waits for it and takes its result, no second scan
+rm -rf "$T/s6"; : > "$T/bin/iw-scan.calls"
+printf '#!/bin/sh\necho "$*" >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-slow" "$@"\n' "$T" "$T" > "$T/bin/iw-sc"; chmod +x "$T/bin/iw-sc"
+MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan > "$T/first.out" &
+sleep 1
+OUT=$(MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan)
+wait
+has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: a request during a running scan gets its result"
+[ "$(grep -c 'scan$' "$T/bin/iw-scan.calls")" -eq 2 ] && ok "scan: no second scan while one runs" || fail "scan: no second scan while one runs ($(grep -c 'scan$' "$T/bin/iw-scan.calls") scans)"
+[ -d "$T/s6/scan.lock" ] && fail "scan: the lock is released" || ok "scan: the lock is released"
+# a lock left by a dead process does not block
+mkdir -p "$T/s7/scan.lock"; echo 999999 > "$T/s7/scan.lock/pid"
+OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" MG1300_SCAN_WAIT=2 sh "$BIN" scan)
+has "$OUT" '"networks"' "scan: a stale lock is taken over"
 OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
 # rpcd and ACL
 OUT=$(MG1300_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"

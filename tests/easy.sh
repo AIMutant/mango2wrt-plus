@@ -128,7 +128,7 @@ if command -v node >/dev/null 2>&1; then
 else
 	echo "skip Wi-Fi uplink empty text (no node)"
 fi
-grep -q "callScan().catch" "$U" && ok "Wi-Fi uplink: a failed scan call is shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
+grep -q "callScan().catch(() => callScan()).catch" "$U" && ok "Wi-Fi uplink: a scan call that timed out is asked once more, then shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
 grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced

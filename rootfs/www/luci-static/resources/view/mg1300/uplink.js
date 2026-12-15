@@ -233,7 +233,9 @@ return view.extend({
 	scan(target) {
 		target.replaceChildren(E('em', { 'class': 'spinning' }, [_('Scanning, a few seconds…')]));
 		/* a failed call is an error, not an empty list ("No network found") */
-		return callScan().catch(e => ({ error: _('The scan did not answer: %s').format(e.message || e) })).then(res => {
+		/* LuCI waits 20 s; a scan that took longer has finished meanwhile and waits in the cache,
+		   so ask once more before calling it an error */
+		return callScan().catch(() => callScan()).catch(e => ({ error: _('The scan did not answer: %s').format(e.message || e) })).then(res => {
 			const st = this.status || {};
 			const all = (res.networks || []).filter(n => !n.own && !n.hidden && n.ssid)
 				.map(n => Object.assign({}, n, { ssid: iwName(n.ssid) }));

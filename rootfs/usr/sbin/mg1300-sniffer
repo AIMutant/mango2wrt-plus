@@ -219,10 +219,11 @@ cmd_scan() {
 	# waits and takes the result that finished meanwhile, instead of a scan the busy radio refuses.
 	exec 9>"$STATE/scan.lock"
 	waited=0
-	if ! flock -n 9; then
-		flock -w "$SCAN_WAIT" 9 || err "another scan is still running"
-		waited=1
-	fi
+	# BusyBox flock has no -w (wait with a limit): ask every second
+	while ! flock -n 9; do
+		[ "$waited" -lt "$SCAN_WAIT" ] || err "another scan is still running"
+		sleep 1; waited=$((waited + 1))
+	done
 	trap 'rm -f "$STATE"/scan.$$.*' EXIT
 	trap 'exit 1' INT TERM HUP
 	now=$(date +%s)
@@ -230,22 +231,36 @@ cmd_scan() {
 		t=$(sed -n 's/^time=//p' "$STATE/scan.meta" 2>/dev/null)
 		# a partial result (a radio failed) is kept only briefly, so a retry comes soon
 		age=$SCAN_MAX_AGE; [ -n "$(sed -n 's/^partial=1$/1/p' "$STATE/scan.meta" 2>/dev/null)" ] && [ "$age" -gt 3 ] && age=3
-		if num "$t" && { [ $((now - t)) -lt "$age" ] || { [ "$waited" = 1 ] && [ "$t" -ge "$asked" ]; }; }; then
+		if num "$t" && { [ $((now - t)) -lt "$age" ] || { [ "$waited" -gt 0 ] && [ "$t" -ge "$asked" ]; }; }; then
 			cat "$STATE/scan.json"; return 0
 		fi
 	fi
 	# one interface per radio (an access point and Travelmate's client share one), and the radios
 	# at the same time: one after the other, 2.4 GHz plus 5 GHz with its passive DFS channels took
 	# longer than LuCI waits for an answer (20 s), so only a second try showed the result (#144)
-	scan_if=""; seen=","
+	radios=""
 	for i in $iface; do
 		p=$(cat "$SYSNET/$i/phy80211/name" 2>/dev/null); p=${p:-$i}
-		case $seen in *",$p,"*) continue ;; esac
-		seen="$seen$p,"; scan_if="$scan_if $i"
+		case " $radios " in *" $p "*) ;; *) radios="$radios $p" ;; esac
 	done
-	for i in $scan_if; do
-		( r=$("$IW" dev "$i" scan 2>&1) || { sleep 1; r=$("$IW" dev "$i" scan 2>&1); }
-		  rc=$?; printf '%s\n' "$r" > "$STATE/scan.$$.$i.out"; echo "$rc" > "$STATE/scan.$$.$i.rc" ) &
+	scan_if=""
+	for p in $radios; do
+		ifs=""
+		for i in $iface; do
+			r=$(cat "$SYSNET/$i/phy80211/name" 2>/dev/null); [ "${r:-$i}" = "$p" ] && ifs="$ifs $i"
+		done
+		# the radio's first interface names its result; if it cannot scan (down, connecting), the
+		# next one of the same radio may, then the first once more
+		# shellcheck disable=SC2086 # a list of checked interface names
+		set -- $ifs
+		scan_if="$scan_if $1"
+		( first=$1; rc=1
+		  for i in "$@" retry; do
+			[ "$i" = retry ] && { sleep 1; i=$first; }
+			r=$("$IW" dev "$i" scan 2>&1); rc=$?
+			[ "$rc" = 0 ] && break
+		  done
+		  printf '%s\n' "$r" > "$STATE/scan.$$.$first.out"; echo "$rc" > "$STATE/scan.$$.$first.rc" ) &
 	done
 	wait
 	raw=""; failed=""; okn=0

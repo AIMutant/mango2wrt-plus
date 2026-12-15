@@ -208,20 +208,47 @@ OUT=$(MG1300_IW="$T/bin/iw-slow" MG1300_SNIFFER_STATE="$T/s5" MG1300_SYSNET="$T/
 t1=$(date +%s)
 [ $((t1 - t0)) -le 3 ] && ok "scan: the radios are scanned at the same time" || fail "scan: the radios are scanned at the same time ($((t1 - t0)) s)"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: parallel scan keeps the results"
-# a second request while a scan runs waits for it and takes its result, no second scan
+# a second request while a scan runs waits for it and takes its result, no second scan,
+# also when the result is older than the cache age by then (here: age 0)
 rm -rf "$T/s6"; : > "$T/bin/iw-scan.calls"
 printf '#!/bin/sh\necho "$*" >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-slow" "$@"\n' "$T" "$T" > "$T/bin/iw-sc"; chmod +x "$T/bin/iw-sc"
-MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan > "$T/first.out" &
+MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=0 sh "$BIN" scan > "$T/first.out" &
 sleep 1
-OUT=$(MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan)
+OUT=$(MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=0 sh "$BIN" scan)
 wait
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: a request during a running scan gets its result"
 [ "$(grep -c 'scan$' "$T/bin/iw-scan.calls")" -eq 2 ] && ok "scan: no second scan while one runs" || fail "scan: no second scan while one runs ($(grep -c 'scan$' "$T/bin/iw-scan.calls") scans)"
-[ -d "$T/s6/scan.lock" ] && fail "scan: the lock is released" || ok "scan: the lock is released"
-# a lock left by a dead process does not block
-mkdir -p "$T/s7/scan.lock"; echo 999999 > "$T/s7/scan.lock/pid"
-OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" MG1300_SCAN_WAIT=2 sh "$BIN" scan)
-has "$OUT" '"networks"' "scan: a stale lock is taken over"
+flock -n "$T/s6/scan.lock" true && ok "scan: the lock is released" || fail "scan: the lock is released"
+[ -z "$(find "$T/s6" -name 'scan.*.*.out' -o -name 'scan.*.*.rc')" ] && ok "scan: no temporary files left" || fail "scan: no temporary files left"
+# a scan that holds the lock too long: the next request gives up after SCAN_WAIT
+mkdir -p "$T/s7"; flock "$T/s7/scan.lock" sleep 4 &
+sleep 1; t0=$(date +%s)
+OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" MG1300_SCAN_WAIT=1 sh "$BIN" scan)
+t1=$(date +%s); wait
+has "$OUT" 'another scan is still running' "scan: a held lock is waited for only SCAN_WAIT seconds"
+[ $((t1 - t0)) -le 2 ] && ok "scan: gives up in time" || fail "scan: gives up in time ($((t1 - t0)) s)"
+OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" sh "$BIN" scan)
+has "$OUT" '"networks"' "scan: the lock of a finished process is free again"
+# one interface per radio: Travelmate's client and the access point share phy0, a second scan
+# there would be refused as busy; the client goes first
+cat > "$T/bin/iw-sta" <<X
+#!/bin/sh
+echo "\$*" >> "$T/bin/iw-sta.calls"
+case "\$*" in
+	"dev") printf 'phy#1\\n\\tInterface phy1-ap0\\n\\t\\ttype AP\\nphy#0\\n\\tInterface phy0-ap0\\n\\t\\ttype AP\\n\\tInterface phy0-sta0\\n\\t\\ttype managed\\n' ;;
+	"dev phy1-ap0 scan") ;;
+	"dev phy0-sta0 scan") cat "$FIX" ;;
+	*) echo "command failed: Device or resource busy (-16)"; exit 240 ;;
+esac
+X
+chmod +x "$T/bin/iw-sta"; : > "$T/bin/iw-sta.calls"
+mkdir -p "$T/net/phy0-sta0/phy80211"; echo phy0 > "$T/net/phy0-sta0/phy80211/name"
+OUT=$(MG1300_IW="$T/bin/iw-sta" MG1300_SNIFFER_STATE="$T/s8" MG1300_SYSNET="$T/net" sh "$BIN" scan)
+has "$OUT" '"iface":"phy0-sta0 phy1-ap0 phy0-ap0"' "scan: client interfaces are listed first"
+has "$OUT" '"failed":""' "scan: one scan per radio, nothing busy"
+grep -q 'phy0-ap0 scan' "$T/bin/iw-sta.calls" && fail "scan: the access point on the client's radio is not scanned" || ok "scan: the access point on the client's radio is not scanned"
+has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: the client's networks are listed"
+rm -rf "$T/net/phy0-sta0"
 OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
 # rpcd and ACL
 OUT=$(MG1300_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"

@@ -179,7 +179,8 @@ return view.extend({
 		const manual = !net.ssid;
 		const field = (label, el) => E('div', { 'class': 'cbi-value' }, [E('label', { 'class': 'cbi-value-title' }, [label]), E('div', { 'class': 'cbi-value-field' }, [el])]);
 
-		ui.showModal(manual ? _('Hidden network') : _('Connect to %s').format(net.ssid), [
+		/* a single string would be inserted as HTML: the name comes from the air (#137) */
+		ui.showModal([manual ? _('Hidden network') : _('Connect to %s').format(net.ssid)], [
 			manual ? field(_('Network name'), ssid) : '',
 			manual ? field(_('Security'), sec) : '',
 			manual ? field(_('Band'), band) : '',

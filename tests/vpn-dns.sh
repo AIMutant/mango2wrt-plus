@@ -15,7 +15,8 @@ printf '#!/bin/sh\n[ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"\n' > "$T/bin/ifstatus"
 printf '#!/bin/sh\necho "$*" >> "$T_LOG"\n' > "$T/bin/logger"
 chmod +x "$T/bin/"*
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/ucilog IFDIR=$T/if T_LOG=$T/log
-export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/out
+export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/out MG1300_SERVERS_OUT=$T/servers MG1300_STATE_DIR=$T/state
+export MG1300_DNSMASQ_HUP="sh -c 'echo hup >> $T/hup'"
 servers() { sed -n 's/^nameserver //p' "$T/out" | tr '\n' ' '; }
 sync() { sh "$BIN" sync; }
 
@@ -62,5 +63,47 @@ grep -q '^# mg1300-dns:' "$T/out" && ok "file says why" || fail "file says why"
 grep -q 'mg1300-dns sync' "$ROOT/rootfs/etc/hotplug.d/iface/26-mg1300-dns" && ok "hotplug: every interface change" || fail "hotplug"
 grep -q '^		dnssync$' "$ROOT/rootfs/usr/sbin/mg1300-switch" && ok "switch daemon: every loop" || fail "switch daemon loop"
 grep -q 'resolv.conf.mg1300' "$ROOT/rootfs/etc/uci-defaults/44-mg1300-dns" && ok "dnsmasq pointed at the file" || fail "dnsmasq resolvfile"
+
+# hotel login open (#136): the uplinks' DNS also with the tunnel up, back after the window
+uci set mg1300.switch.interface=wg0; echo '{"up":true,"dns-server":["10.66.0.1"]}' > "$T/if/wg0"
+mkdir -p "$T/state"; echo 999999999 > "$T/state/killswitch-open"; sync
+eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "hotel login open: netifd's list"
+grep -q "hotel login open" "$T/out" && ok "hotel login: file says why" || fail "hotel login: file says why"
+echo 1 > "$T/state/killswitch-open"; sync
+eq "$(servers)" "10.66.0.1 " "hotel login window over: the tunnel's DNS again"
+rm -f "$T/state/killswitch-open"
+grep -q 'mg1300-dns' "$ROOT/rootfs/usr/sbin/mg1300-killswitch" && ok "kill switch open and close follow at once" || fail "kill switch calls mg1300-dns"
+
+# servers file (#136): internal domains while the tunnel is up, VPN server names at the uplinks
+cat >> "$UCI_DB" <<'DB'
+network.wg0=interface
+network.wg0.proto=wireguard
+network.wg0.dns=10.66.0.1
+network.wg0.dns_search=corp.example home.arpa
+network.wg0_peer1=wireguard_wg0
+network.wg0_peer1.endpoint_host=vpn.example.net
+network.wg0_peer2=wireguard_wg0
+network.wg0_peer2.endpoint_host=198.51.100.7
+network.other=wireguard_wg1
+network.other.endpoint_host=other.example.net
+dhcp.@dnsmasq[0]=dnsmasq
+DB
+rm -f "$T/servers" "$T/hup"; sync
+eq "$(cat "$T/servers" | tr '\n' ' ')" "server=/corp.example/10.66.0.1 server=/home.arpa/10.66.0.1 server=/vpn.example.net/192.0.2.53 server=/vpn.example.net/192.0.2.54 " "tunnel up: internal domains at its DNS, the VPN server's name at the uplinks' (not at the tunnel's), addresses and other tunnels skipped"
+[ -f "$T/hup" ] && fail "no servers file configured: dnsmasq not signalled" || ok "no servers file configured: dnsmasq not signalled"
+uci set 'dhcp.@dnsmasq[0].serversfile'="$T/servers"
+echo '{"up":false}' > "$T/if/wg0"; sync
+eq "$(grep corp "$T/servers")" "server=/corp.example/" "tunnel down: internal domains get no answer, never asked over the uplink"
+eq "$(cat "$T/hup" 2>/dev/null)" hup "changed: dnsmasq rereads the file (SIGHUP)"
+: > "$T/hup"; ino=$(stat -c %i "$T/servers"); sync
+eq "$(cat "$T/hup")" "" "unchanged: no signal"
+echo '{"up":true,"dns-server":["10.66.0.1"]}' > "$T/if/wg0"; sync
+eq "$(stat -c %i "$T/servers")" "$ino" "written in place (the jail mounts the file)"
+sh "$BIN" status | grep -q "corp.example/10.66.0.1" && ok "status: per domain servers" || fail "status: per domain servers"
+uci set network.wg0.dns=""; sync
+grep -q corp "$T/servers" && fail "tunnel without DNS: no domain entries" || ok "tunnel without DNS: no domain entries"
+uci set mg1300.switch.action=none; sync
+eq "$(cat "$T/servers")" "" "switch without tunnel: empty"
+[ -x "$ROOT/rootfs/etc/init.d/mg1300-dns" ] && [ "$(readlink "$ROOT/rootfs/etc/rc.d/S18mg1300-dns")" = ../init.d/mg1300-dns ] && grep -q '^START=18' "$ROOT/rootfs/etc/init.d/mg1300-dns" && ok "files written at boot before dnsmasq (S19)" || fail "boot script"
 
 exit $FAIL

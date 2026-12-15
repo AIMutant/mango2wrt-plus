@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+# Writes the DNS files of mg1300-dns before dnsmasq starts (START 19): dnsmasq's jail mounts
+# its servers file, which has to exist then (#136).
+
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=18
+
+boot() { start; }
+start() { /usr/sbin/mg1300-dns sync; }

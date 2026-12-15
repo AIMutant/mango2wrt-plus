@@ -29,6 +29,7 @@
 NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
 DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}
 IFUP=${MG1300_IFUP:-ifup}
 POSITION=${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position
 
@@ -287,25 +288,23 @@ write_tunnel() {
 	uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"
 }
 
-# dnsmasq follows the tunnel's internal domains (#116): private answers allowed for them only,
-# and they are asked only at the tunnel's DNS. What was set before is taken back first; the
-# list of what this script added is mg1300.switch.vpn_domains.
+# dnsmasq follows the tunnel's internal domains (#116): private answers allowed for them only
+# (rebind_domain). Which server dnsmasq asks for them is mg1300-dns's business, at run time: the
+# tunnel's DNS while it is up, nothing while it is down (#136). What this script added before is
+# taken back first; mg1300.switch.vpn_domains lists only what it added, not what was there
+# already (#136).
 dnsmasq_sec() { uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p' | head -n 1; }
 apply_domains() {
-	local I=$1 s d v dns1
+	local I=$1 s d
 	s=$(dnsmasq_sec); [ -n "$s" ] || return 0
 	for d in $(get mg1300.switch.vpn_domains); do
 		uci -q del_list "dhcp.$s.rebind_domain=$d"
-		for v in $(get "dhcp.$s.server"); do
-			case $v in "/$d/"*) uci -q del_list "dhcp.$s.server=$v" ;; esac
-		done
 	done
 	uci -q delete mg1300.switch.vpn_domains
 	[ "$(get "network.$I.proto")" = wireguard ] || return 0
-	dns1=$(get "network.$I.dns" | cut -d' ' -f1)
 	for d in $(get "network.$I.dns_search"); do
-		case " $(get "dhcp.$s.rebind_domain") " in *" $d "*) ;; *) uci add_list "dhcp.$s.rebind_domain=$d" ;; esac
-		[ -n "$dns1" ] && uci add_list "dhcp.$s.server=/$d/$dns1"
+		case " $(get "dhcp.$s.rebind_domain") " in *" $d "*) continue ;; esac
+		uci add_list "dhcp.$s.rebind_domain=$d"
 		uci -q get mg1300.switch >/dev/null && uci add_list "mg1300.switch.vpn_domains=$d"
 	done
 	return 0
@@ -319,6 +318,7 @@ commit_reload() {
 	uci commit mg1300
 	"$NET_INITD" reload >/dev/null 2>&1
 	"$DNSMASQ_INITD" reload >/dev/null 2>&1
+	[ -x "$DNSSYNC" ] && "$DNSSYNC" sync >/dev/null 2>&1
 	[ -x /etc/init.d/firewall ] && [ -z "$MG1300_NETWORK_INITD" ] && /etc/init.d/firewall reload >/dev/null 2>&1
 	# the kill switch follows at once: no block without a tunnel (#84), block again with one
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1

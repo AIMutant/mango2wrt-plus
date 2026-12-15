@@ -31,9 +31,15 @@ Whether debugfs shows the switch on the vanilla kernel still has to be checked w
 
 The router answers the clients' DNS questions itself (dnsmasq). While the tunnel is up and its WireGuard configuration has a `DNS =` line, dnsmasq asks **only** those servers, through the tunnel; the DNS of the hotel or train network is not asked at all. With the tunnel down, or without a `DNS =` line, it asks the DNS servers of the uplinks as usual. `mg1300-dns` keeps the list dnsmasq reads (`/tmp/resolv.conf.d/resolv.conf.mg1300`), from the switch daemon every few seconds and on every interface change; `mg1300-switch status` and `mg1300-selftest` show which list is in use. Off: `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` ([#104](../../../issues/104)).
 
+The router's own lookups (update check, NTP, Travelmate) go through dnsmasq too, so they follow the same rule (`localuse`). Two exceptions ([#136](../../../issues/136)):
+- the host name of the VPN server is always asked at the uplinks' DNS: the router needs it to reach the tunnel, also when the tunnel is up but broken;
+- while the kill switch is open for the hotel login, dnsmasq asks the uplinks' DNS, so the login page resolves. When the window closes, the tunnel's DNS is back.
+
+`mg1300-dns status` shows the list and the servers per domain.
+
 ### Internal domains of the VPN
 
-A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. On **System ➔ VPN setup** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
+A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. While the tunnel is down these names get no answer: they are never asked over the hotel's network ([#136](../../../issues/136)). `mg1300-dns` writes these entries at run time to `/tmp/resolv.conf.d/mg1300.servers`, not into the configuration. On **System ➔ VPN setup** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
 
 ## Kill switch and hotel login
 

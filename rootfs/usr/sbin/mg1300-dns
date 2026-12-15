@@ -6,6 +6,17 @@
 # hotel or train network. dnsmasq rereads the file when it changes, without a restart.
 # Runs from the switch daemon every few seconds and from hotplug on every interface change.
 #
+# While the kill switch is open for the hotel login, the uplinks' DNS: the login page has to
+# resolve, and the clients go out directly then anyway (#136).
+#
+# A second file, read by dnsmasq as servers file (uci-defaults/44-mg1300-dns), holds per domain
+# servers (#136):
+# - the tunnel's internal domains (network.wg0.dns_search): at the tunnel's DNS while it is up;
+#   while it is down they get no answer, so these names never go out over the uplink;
+# - the host names of the VPN servers: always at the uplinks' DNS. The router needs them to
+#   reach the tunnel at all, also when the tunnel is up but broken.
+# dnsmasq rereads that file on SIGHUP. It is written in place: dnsmasq's jail mounts the file.
+#
 #   mg1300-dns sync      write the file when it has to change
 #   mg1300-dns status    which servers dnsmasq asks, and why
 #
@@ -13,6 +24,9 @@
 
 AUTO=${MG1300_RESOLV_AUTO:-/tmp/resolv.conf.d/resolv.conf.auto}
 OUT=${MG1300_RESOLV_OUT:-/tmp/resolv.conf.d/resolv.conf.mg1300}
+SERVERS=${MG1300_SERVERS_OUT:-/tmp/resolv.conf.d/mg1300.servers}
+STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
+HUP=${MG1300_DNSMASQ_HUP:-killall -HUP dnsmasq}
 
 cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
 
@@ -26,9 +40,21 @@ tunnel_dns() {
 	printf '%s' "$st" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null | grep . || return 1
 }
 
+# the kill switch is open for the hotel login (mg1300-killswitch open)
+login_open() {
+	local until now
+	until=$(cat "$STATE_DIR/killswitch-open" 2>/dev/null)
+	case $until in ''|*[!0-9]*) return 1 ;; esac
+	now=$(cut -d. -f1 /proc/uptime 2>/dev/null || date +%s)
+	[ "$until" -gt "$now" ]
+}
+
 wanted() {
 	local d
-	if d=$(tunnel_dns); then
+	if login_open; then
+		echo "# mg1300-dns: hotel login open, the DNS of the uplinks (netifd)"
+		grep -v '^#' "$AUTO" 2>/dev/null
+	elif d=$(tunnel_dns); then
 		echo "# mg1300-dns: the tunnel is up, its DNS only"
 		printf '%s\n' "$d" | sed 's/^/nameserver /'
 	else
@@ -37,8 +63,48 @@ wanted() {
 	fi
 }
 
+# the uplinks' DNS servers: netifd's list without the tunnel's own
+uplink_dns() {
+	awk -v tun="$1" '/^# Interface / { skip = ($3 == tun); next } !skip && $1 == "nameserver" { print $2 }' "$AUTO" 2>/dev/null
+}
+
+servers_wanted() {
+	local I st dns d h a sec
+	[ "$(cfg action wireguard)" = wireguard ] || return 0
+	I=$(cfg interface wg0)
+	[ "$(uci -q get "network.$I.proto")" = wireguard ] || return 0
+	# internal domains: only with DNS servers of the tunnel
+	if [ -n "$(uci -q get "network.$I.dns")" ]; then
+		dns=""
+		st=$(ifstatus "$I" 2>/dev/null)
+		if [ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ]; then
+			dns=$(printf '%s' "$st" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null | head -n 1)
+			[ -n "$dns" ] || dns=$(uci -q get "network.$I.dns" | cut -d' ' -f1)
+		fi
+		for d in $(uci -q get "network.$I.dns_search"); do echo "server=/$d/$dns"; done
+	fi
+	# the VPN servers' names, at the uplinks' DNS
+	for sec in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+		h=$(uci -q get "network.$sec.endpoint_host")
+		case $h in ''|*:*|*[!A-Za-z0-9.-]*) continue ;; esac
+		case $h in *[A-Za-z]*) ;; *) continue ;; esac   # an address: nothing to resolve
+		for a in $(uplink_dns "$I"); do echo "server=/$h/$a"; done
+	done | sort -u
+}
+
+sync_servers() {
+	local new
+	new=$(servers_wanted)
+	[ -e "$SERVERS" ] && [ "$new" = "$(cat "$SERVERS" 2>/dev/null)" ] && return 0
+	mkdir -p "${SERVERS%/*}"
+	printf '%s\n' "$new" > "$SERVERS"
+	[ "$(uci -q get 'dhcp.@dnsmasq[0].serversfile')" = "$SERVERS" ] && eval "$HUP" >/dev/null 2>&1
+	return 0
+}
+
 cmd_sync() {
 	local new
+	sync_servers
 	new=$(wanted)
 	[ "$new" = "$(cat "$OUT" 2>/dev/null)" ] && return 0
 	mkdir -p "${OUT%/*}"
@@ -51,6 +117,8 @@ cmd_status() {
 	cmd_sync
 	echo "dnsmasq reads: $(uci -q get 'dhcp.@dnsmasq[0].resolvfile')"
 	sed 's/^# mg1300-dns: /mode: /' "$OUT" 2>/dev/null
+	grep -q . "$SERVERS" 2>/dev/null && { echo "per domain:"; sed 's/^server=/  /' "$SERVERS"; }
+	return 0
 }
 
 case $1 in

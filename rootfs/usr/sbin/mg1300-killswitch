@@ -21,6 +21,7 @@ POSITION=$STATE_DIR/position
 OPEN=$STATE_DIR/killswitch-open
 APPLIED=$STATE_DIR/killswitch.nft
 NFT=${MG1300_NFT:-nft}
+DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}
 
 cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
 now() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
@@ -55,6 +56,9 @@ open_left() {
 	left=$((until - $(now)))
 	[ "$left" -gt 0 ] && echo "$left" || echo 0
 }
+
+# the hotel login also needs the uplinks' DNS (#136): mg1300-dns follows at once
+dnssync() { [ -x "$DNSSYNC" ] && "$DNSSYNC" sync >/dev/null 2>&1; return 0; }
 
 dev_of() { # interface -> its device
 	local d
@@ -156,8 +160,8 @@ case $1 in
 		mkdir -p "$STATE_DIR"
 		echo $(($(now) + min * 60)) > "$OPEN"
 		log "hotel login: clients may go out directly for $min min"
-		cmd_apply ;;
-	close) rm -f "$OPEN"; cmd_apply ;;
+		cmd_apply; dnssync ;;
+	close) rm -f "$OPEN"; cmd_apply; dnssync ;;
 	status) cmd_status "$2" ;;
 	*) echo "usage: mg1300-killswitch apply|open [minutes]|close|status [json]" >&2; exit 2 ;;
 esac

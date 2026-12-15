@@ -157,6 +157,7 @@ jobs:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
           MG1300_VERSION: ${{ steps.ref.outputs.tag || github.ref_name }}
           RELEASE_TAG: ${{ steps.ref.outputs.tag }}
+          MG1300_FLAVOR: vanilla   # this branch only
           MG1300_CCACHE_DIR: /mnt/ccache
           MG1300_DL_DIR: /mnt/openwrt-dl
           # the toolchain is built anew every run: compare compilers by content, not by date

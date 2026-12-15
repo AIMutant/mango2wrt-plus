@@ -1,0 +1,11 @@
+# The only files taken from rootfs/ for the vanilla test build: the LAN address and the theme.
+etc/board.d/98-mg1300-lan
+etc/uci-defaults/60-mg1300-theme-controlroom
+www/luci-static/controlroom
+usr/share/ucode/luci/template/themes/controlroom
+www/luci-static/controlroom-dark
+www/luci-static/controlroom-light
+www/luci-static/controlroom-mono
+usr/share/ucode/luci/template/themes/controlroom-dark
+usr/share/ucode/luci/template/themes/controlroom-light
+usr/share/ucode/luci/template/themes/controlroom-mono

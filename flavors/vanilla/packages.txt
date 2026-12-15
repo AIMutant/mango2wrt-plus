@@ -1,0 +1,6 @@
+# Vanilla test build: plain OpenWrt plus Travelmate. Everything else (LuCI, curl, wpad-mbedtls)
+# is set in build.sh, the Wi-Fi driver and the like come with the device.
+travelmate
+luci-app-travelmate
+luci-theme-bootstrap # base of the control room theme
+iw

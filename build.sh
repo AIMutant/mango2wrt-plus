@@ -13,6 +13,16 @@ OPENWRT_URL=${OPENWRT_URL:-https://git.openwrt.org/openwrt/openwrt.git}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 TREE=${OPENWRT_DIR:-$ROOT/openwrt}
 
+# MG1300_FLAVOR=vanilla: test build with device support, Travelmate and the theme only; no mt76
+# patches, none of this repo's services, pages and defaults (flavors/vanilla)
+FLAVOR=${MG1300_FLAVOR:-}
+FLAVOR_DIR=$ROOT/flavors/$FLAVOR
+if [ -n "$FLAVOR" ]; then
+	[ -f "$FLAVOR_DIR/rootfs.txt" ] || { echo "unknown flavor: $FLAVOR" >&2; exit 1; }
+	PACKAGES_FILE=$FLAVOR_DIR/packages.txt
+	MODULES_FILE=/dev/null
+fi
+
 if [ ! -d "$TREE/.git" ]; then
 	git clone "$OPENWRT_URL" "$TREE"
 fi
@@ -29,12 +39,19 @@ for dts in "$ROOT"/files/*.dts; do
 done
 
 # Package patches, e.g. package/kernel/mt76/patches/*.patch
-if [ -d "$ROOT/package" ]; then
+if [ -z "$FLAVOR" ] && [ -d "$ROOT/package" ]; then
 	cp -R "$ROOT/package/." package/
 fi
 
 # Rootfs overlay (e.g. rootfs/usr/sbin/gl-upgrade)
-if [ -d "$ROOT/rootfs" ]; then
+if [ -n "$FLAVOR" ]; then
+	while read -r f; do
+		case "$f" in ''|'#'*) continue ;; esac
+		mkdir -p "files/$(dirname "$f")"
+		cp -R "$ROOT/rootfs/$f" "files/$f"
+	done < "$FLAVOR_DIR/rootfs.txt"
+	cp -R "$FLAVOR_DIR/rootfs/." files/
+elif [ -d "$ROOT/rootfs" ]; then
 	mkdir -p files
 	cp -R "$ROOT/rootfs/." files/
 fi
@@ -42,7 +59,7 @@ fi
 # Embed release version into /etc/mg1300_version
 mkdir -p files/etc
 if [ -n "${MG1300_VERSION:-}" ] && [ "$MG1300_VERSION" != "main" ]; then
-	echo "$MG1300_VERSION" > files/etc/mg1300_version
+	echo "$MG1300_VERSION" | tr / - > files/etc/mg1300_version
 else
 	echo "${OPENWRT_REF}-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)" > files/etc/mg1300_version
 fi

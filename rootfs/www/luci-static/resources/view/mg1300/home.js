@@ -215,11 +215,15 @@ return view.extend({
 			if (s.quiet) sub.push(_('The server has not answered for a while: the tunnel is idle, or the server cannot be reached.'));
 		} else if (s.state === 'starting')
 			sub.push(ks.state === 'blocking' ? _('Your devices wait for the tunnel and have no internet until then.') : _('Waiting for the internet.'));
+		else if (v.action !== 'wireguard')
+			sub.push(_('The slide switch has no function (see VPN switch).'));
 		else if (v.override)
 			sub.push(_('Your devices go out without the VPN.'));
 		else
 			sub.push(_('Push the slide switch on the side of the router to turn it on.'));
-		if (v.override)
+		if (v.override && v.position === v['switch'])
+			sub.push(_('Turned %s here, also for Travelmate. Moving the switch or a restart ends this.').format(v.position === 'on' ? _('on') : _('off')));
+		else if (v.override)
 			sub.push(_('Turned %s here; the slide switch says %s. Moving the switch or a restart ends this.').format(
 				v.position === 'on' ? _('on') : _('off'), v['switch'] === 'on' ? _('on') : (v['switch'] === 'off' ? _('off') : _('unknown'))));
 		const details = v.up ? E('table', { 'class': 'mg1300-details' }, [

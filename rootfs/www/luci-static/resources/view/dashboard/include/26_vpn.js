@@ -20,7 +20,7 @@ return baseclass.extend({
 	},
 
 	buttons(v) {
-		const btns = vs.buttons(v, () => location.reload()).concat([
+		const btns = vs.buttons(v, ok => { if (ok) location.reload(); }).concat([
 			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch')]),
 			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')])
 		]);

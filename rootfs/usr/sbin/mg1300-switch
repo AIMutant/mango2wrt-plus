@@ -128,7 +128,8 @@ travelmate_manages() {
 
 want_down() {
 	local iface=$1
-	if travelmate_manages "$iface"; then
+	# turned off by hand (override): off also for Travelmate
+	if [ ! -f "$OVERRIDE" ] && travelmate_manages "$iface"; then
 		note "switch off, Travelmate manages $iface"
 		return 0
 	fi
@@ -249,7 +250,8 @@ cmd_override() {
 				echo "no VPN set up" >&2; exit 1
 			fi
 			# the same as the switch says: no override needed
-			if [ "$1" = "$real" ]; then rm -f "$OVERRIDE"; else echo "$real" > "$OVERRIDE"; fi
+			# (but Travelmate would keep the tunnel up: then the override says it stays off)
+			if [ "$1" = "$real" ] && ! { [ "$1" = off ] && travelmate_manages "$(cfg interface wg0)"; }; then rm -f "$OVERRIDE"; else echo "$real" > "$OVERRIDE"; fi
 			log "turned $1 without the switch (the switch says $real)"
 			set_position "$1" ;;
 		clear)

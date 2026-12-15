@@ -199,4 +199,16 @@ ACTION=periodic stratum=2 sh "$H"; check "hotplug: other actions ignored" test !
 ACTION=stratum stratum=2 sh "$H"; check "hotplug: stratum 2 marks the clock as synced" test -f "$T/time-valid"
 setup_on; fn reconcile
 check "after the sync: ifup" called "ifup wg0"
+# turned off by hand: off also when Travelmate manages the tunnel, and again with the switch off (#127)
+reset; echo on > "$T/state/position"; rm -f "$T/state/override"; touch "$T/wg_up"
+cp "$T/uci.db" "$T/uci.keep"; printf 'travelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=wg0\n' >> "$T/uci.db"
+fn 'cmd_override off'
+check "override off: tunnel down although Travelmate manages it" called "ifdown wg0"
+reset; echo off > "$T/state/position"; rm -f "$T/state/override"; touch "$T/wg_up"
+fn 'cmd_override off'
+check "override off with the switch off: Travelmate's tunnel down" called "ifdown wg0"
+reset; touch "$T/wg_up"; fn 'cmd_event released'
+check "switch moved: Travelmate decides again" notcalled "ifdown wg0"
+mv "$T/uci.keep" "$T/uci.db"; rm -f "$T/wg_up" "$T/state/override"
+
 exit $FAIL

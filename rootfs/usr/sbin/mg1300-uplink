@@ -23,6 +23,7 @@ RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
 IFSTATUS=${MG1300_IFSTATUS:-ifstatus}
 IW=${MG1300_IW:-iw}
 CURL=${MG1300_CURL:-curl}
+NSLOOKUP=${MG1300_NSLOOKUP:-nslookup}
 
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
@@ -296,17 +297,26 @@ plain_url() {
 
 # The login page of a hotel or train network: an open http:// address answers with a redirect to
 # it. Some networks redirect to a name that resolves nowhere, with the address of the real login
-# page in the parameter loginurl; "direct" is that address. Asked over the uplink itself, so the
-# answer is the same with the tunnel up.
+# page in the parameter loginurl; "direct" is that address. Asked over the uplink itself and with its
+# DNS server: with the tunnel up the router's own DNS goes through the tunnel, which may be dead
+# before the login. "resolves" is about the router's own DNS, the one the devices use.
 cmd_portal() {
-	local st dev probe out code url direct="" rc reach=true
+	local st dev probe out code url direct="" rc reach=true host dns addr
 	st=$("$IFSTATUS" "$(trm_iface)" 2>/dev/null)
 	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || { echo '{"portal":false}'; return; }
 	dev=$(printf '%s' "$st" | jsonfilter -e '@.l3_device' 2>/dev/null)
 	case $dev in ''|*[!A-Za-z0-9_.-]*) echo '{"portal":false}'; return ;; esac
 	probe=$(get travelmate.global.trm_captiveurl)
 	case $probe in http://*) ;; *) probe=http://detectportal.firefox.com ;; esac
-	out=$("$CURL" -s -o /dev/null --interface "$dev" --connect-timeout 4 -m 6 -w '%{http_code} %{redirect_url}' "$probe" 2>/dev/null)
+	host=${probe#http://}; host=${host%%/*}; addr=""
+	dns=$(printf '%s' "$st" | jsonfilter -e '@["dns-server"][0]' 2>/dev/null)
+	case $host in *[!A-Za-z0-9.-]*) ;; *)
+		case $dns in ''|*[!0-9A-Fa-f.:]*) ;; *)
+			addr=$("$NSLOOKUP" -type=a -timeout=2 -retry=1 "$host" "$dns" 2>/dev/null | awk '/^Name:/ { n = 1 } n && /^Address/ { print $NF; exit }') ;;
+		esac ;;
+	esac
+	printf '%s' "$addr" | grep -Eqx '([0-9]{1,3}\.){3}[0-9]{1,3}' || addr=""
+	out=$("$CURL" -s -o /dev/null --interface "$dev" ${addr:+--resolve "$host:80:$addr"} --connect-timeout 4 -m 6 -w '%{http_code} %{redirect_url}' "$probe" 2>/dev/null)
 	code=${out%% *}; url=${out#* }
 	case $code in 30[1-8]) ;; *) url="" ;; esac
 	plain_url "$url" || { echo '{"portal":false}'; return; }

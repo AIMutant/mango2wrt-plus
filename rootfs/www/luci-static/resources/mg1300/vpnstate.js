@@ -34,10 +34,10 @@ function age(s) {
 
 /* what is true about the tunnel right now; state: none, off, starting, silent, up */
 function summary(v) {
-	if (!v || v.action !== 'wireguard' || !v.configured)
+	if (!v || !v.configured)
 		return { state: 'none', tone: 'info', text: _('Not set up') };
 	if (!v.up) {
-		if (v.position === 'on') return { state: 'starting', tone: 'warn', text: _('Starting…') };
+		if (v.position === 'on' && v.action === 'wireguard') return { state: 'starting', tone: 'warn', text: _('Starting…') };
 		return { state: 'off', tone: 'info', text: _('Off') };
 	}
 	if (v.handshake_age == null || v.handshake_age < 0)
@@ -69,6 +69,7 @@ function killText(ks) {
 /* the slide switch, and whether the tunnel was turned on or off here instead */
 function switchText(v) {
 	const name = p => p === 'on' ? _('on') : (p === 'off' ? _('off') : _('unknown'));
+	if (v.action !== 'wireguard') return _('%s, no function').format(name(v.position));
 	if (!v.override) return name(v.position);
 	return _('%s; turned %s here, until the switch is moved').format(name(v['switch']), name(v.position));
 }
@@ -92,14 +93,14 @@ function table(v) {
 		E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td left', 'style': 'width:33%' }, [r[0]]), E('td', { 'class': 'td left' }, [r[1]])])));
 }
 
-/* after a button: an error as a notification, then the page updates its state */
+/* after a button: an error as a notification, then refresh(ok) updates the page */
 function done(p, refresh) {
+	let ok = true;
+	const failed = t => { ok = false; ui.addNotification(null, E('p', {}, [String(t)]), 'error'); };
 	return p.then(res => {
 		if (res && (res.error || res.ok === false))
-			ui.addNotification(null, E('p', {}, [String(res.error || res.message || '?')]), 'error');
-	}).catch(e => {
-		ui.addNotification(null, E('p', {}, [String(e.message || e)]), 'error');
-	}).then(refresh);
+			failed(res.error || res.message || '?');
+	}).catch(e => failed(e.message || e)).then(() => refresh(ok));
 }
 
 function button(cls, title, text, fn) {
@@ -116,7 +117,8 @@ function buttons(v, refresh) {
 			_('Hotel login (5 min)'), () => done(callKill('open', 5), refresh)));
 	else if (ks.state === 'open')
 		out.push(button('', '', _('Protect again now'), () => done(callKill('close', 0), refresh)));
-	if (v.position === 'on')
+	/* also a tunnel that Travelmate started while the switch is off */
+	if (v.position === 'on' || v.up)
 		out.push(button('', '', _('Turn off'), () => {
 			if (!confirm(_('Turn the VPN off? Your devices then go out without it, until you turn it on again, move the slide switch or restart the router.'))) return;
 			return done(callOverride('off'), refresh);

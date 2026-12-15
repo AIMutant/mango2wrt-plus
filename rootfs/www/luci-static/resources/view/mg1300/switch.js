@@ -34,8 +34,8 @@ return view.extend({
 	},
 
 	render([vpn, nets]) {
-		const m = new form.Map('mg1300', _('VPN switch'),
-			_('The slide switch on the side of the router turns the tunnel on and off. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.'));
+		const m = new form.Map('mg1300');
+		const about = _('The slide switch on the side of the router turns the tunnel on and off. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.');
 
 		let s = m.section(form.NamedSection, 'switch', 'switch', _('What the switch does'));
 		let o = s.option(form.ListValue, 'action', _('Function'));
@@ -78,11 +78,12 @@ return view.extend({
 
 		return m.render().then(node => {
 			poll.add(() => this.refreshState(), 5);
-			/* the state below the title and above the settings (#149) */
-			const first = node.querySelector('.cbi-section');
-			if (first && first.parentNode) first.parentNode.insertBefore(this.stateBox(vpn), first);
-			else node.appendChild(this.stateBox(vpn));
-			return E('div', {}, [node, links.more(['admin/system/leds', 'admin/network/mwan3', 'admin/system/startup'])]);
+			/* the state above the settings (#149); outside the form, which redraws itself on Save and Reset */
+			return E('div', {}, [
+				E('h2', {}, [_('VPN switch')]),
+				E('div', { 'class': 'cbi-map-descr' }, [about]),
+				this.stateBox(vpn), node, links.more(['admin/system/leds', 'admin/network/mwan3', 'admin/system/startup'])
+			]);
 		});
 	}
 });

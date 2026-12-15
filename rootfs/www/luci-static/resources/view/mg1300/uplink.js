@@ -141,7 +141,8 @@ return view.extend({
 			const old = document.getElementById(id);
 			if (!old || (busy && old.contains(el))) return;
 			const node = fn.call(this, this.status || {});
-			if (!old.isEqualNode(node)) old.replaceWith(node);
+			/* forced: always, as a ticked box does not count as a difference */
+			if (force || !old.isEqualNode(node)) old.replaceWith(node);
 		});
 	},
 

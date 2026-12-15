@@ -91,7 +91,7 @@ return view.extend({
 				[_('Internal domains'), list(res.domains)],
 				[_('Traffic'), this.traffic(res)]
 			]),
-			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : ''
+			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 			/* a VPN in a private network without a domain: its names do not resolve by themselves (#130) */
 			(!(res.domains || []).length && (res.dns || []).some(d => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(d)))
 				? E('p', { 'class': 'cbi-value-description' }, [_('For a home or office VPN: to reach devices there by name, add the domain of that network to the DNS line, for example "DNS = 10.0.0.1, corp.example". A VPN provider needs none.')]) : ''

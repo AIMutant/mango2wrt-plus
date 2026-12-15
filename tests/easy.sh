@@ -135,7 +135,7 @@ if command -v node >/dev/null 2>&1; then
 		const vs = new Function("baseclass", "rpc", "_", fs.readFileSync(process.argv[1], "utf8"))({ extend: o => o }, rpc, _);
 		const v = o => vs.summary(Object.assign({ action: "wireguard", configured: true, position: "on", up: true, handshake_age: 20, all_ipv4: true, all_ipv6: true }, o));
 		const t = r => r.state + "/" + r.tone + "/" + r.text;
-		console.log([v({}), v({ handshake_age: -1 }), v({ handshake_age: 900 }), v({ all_ipv4: false }), v({ up: false }), v({ up: false, position: "off" }), v({ configured: false }), vs.summary(null)].map(t).join("|"));
+		console.log([v({}), v({ handshake_age: -1 }), v({ handshake_age: 900 }), v({ all_ipv4: false }), v({ up: false }), v({ up: false, position: "off" }), v({ configured: false }), vs.summary(null), v({ action: "none" }), v({ action: "none", up: false })].map(t).join("|"));
 		const src = fs.readFileSync(process.argv[2], "utf8");
 		const a = src.indexOf("updateState(upg) {"), b = src.indexOf("\n\t},", a);
 		const u = new Function("_", "return function " + src.slice(a, b) + "}")(_);
@@ -144,11 +144,25 @@ if command -v node >/dev/null 2>&1; then
 		console.log([{ portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: false }, { portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: true },
 			{ portal: true, url: "javascript:alert(1)", direct: "", resolves: true }, { portal: false }, {}].map(x => String(pt.pick(x))).join("|"));
 	' "$R/mg1300/vpnstate.js" "$H" "$R/mg1300/portal.js")
-	[ "$(echo "$out" | sed -n 1p)" = "up/ok/Protected|silent/warn/No answer from the server|up/warn/Protected|up/info/Connected|starting/warn/Starting…|off/info/Off|none/info/Not set up|none/info/Not set up" ] && ok "VPN state: protected only with a handshake and all traffic" || fail "VPN state (got '$out')"
+	[ "$(echo "$out" | sed -n 1p)" = "up/ok/Protected|silent/warn/No answer from the server|up/warn/Protected|up/info/Connected|starting/warn/Starting…|off/info/Off|none/info/Not set up|none/info/Not set up|up/ok/Protected|off/info/Off" ] && ok "VPN state: protected only with a handshake and all traffic" || fail "VPN state (got '$out')"
 	[ "$(echo "$out" | sed -n 2p)" = "Not checked for updates|Update check is off|Not checked for updates|Up to date|Update available" ] && ok "start page: up to date only after a check" || fail "update state (got '$out')"
 	[ "$(echo "$out" | sed -n 3p)" = "https://login.example/|http://p.example/|null|null|null" ] && ok "login page: the direct address when the name does not resolve, only http(s)" || fail "login page address (got '$out')"
 else
 	echo "skip VPN and update state (no node)"
+fi
+# VPN setup: the preview works without warnings, and gives the hint for internal domains (#130)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const s = require("fs").readFileSync(process.argv[1], "utf8"), o = {};
+		const E = (t, a, c) => [].concat(c || []).flat(9).join(" ");
+		new Function("view", "rpc", "ui", "poll", "vs", "links", "E", "_", s.replace("return view.extend(", "view.extend("))({ extend: x => Object.assign(o, x) }, { declare: () => null }, {}, {}, {}, {}, E, x => x);
+		o.traffic = () => "";
+		const r = { interface: "wg0", peers: [], addresses: [], warnings: [] };
+		console.log([{ dns: ["10.0.0.1"], domains: [] }, { dns: ["10.0.0.1"], domains: ["corp.example"] }, { dns: ["9.9.9.9"] }].map(x => /home or office VPN/.test(o.preview(Object.assign({}, r, x)))).join("|"));
+	' "$R/view/mg1300/vpn.js" 2>&1)
+	[ "$out" = "true|false|false" ] && ok "VPN setup: preview without warnings, hint for internal domains" || fail "VPN setup: preview (got '$out')"
+else
+	echo "skip VPN setup preview (no node)"
 fi
 # links to the advanced pages (#129): every target is one the module knows
 for p in $(sed -n "s/.*links\.more(\[\([^]]*\)\]).*/\1/p" "$R"/view/mg1300/*.js "$R"/view/system/gl-upgrade.js | tr -d "' " | tr ',' '\n' | sort -u); do

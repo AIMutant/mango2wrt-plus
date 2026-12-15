@@ -167,4 +167,28 @@ sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd 
 echo '{"ssid":"Rpc Net","security":"WPA2","band":"2g","key":"pass word 1"}' | sh "$RPC" call add >/dev/null
 eq "$(uci show wireless | sed -n "s/^wireless\.\([^.]*\)\.ssid='Rpc Net'$/\1/p" | xargs -I{} uci -q get wireless.{}.key)" "pass word 1" "rpcd add: password with spaces"
 
+# login page of the uplink (#148): curl answers the probe from $PROBE, the portal name with $RC
+printf '#!/bin/sh\n[ -n "$IFUP" ] && echo "{\\"up\\":true,\\"l3_device\\":\\"phy0-sta0\\"}" || echo "{\\"up\\":false}"\n' > "$T/ifst"
+cat > "$T/curl" <<'SH'
+#!/bin/sh
+echo "$*" >> "$CURL_LOG"
+case "$*" in *redirect_url*) printf '%s' "$PROBE" ;; *) exit "${RC:-0}" ;; esac
+SH
+chmod +x "$T/ifst" "$T/curl"
+export CURL_LOG=$T/curl.log
+portal() { PROBE=$1 RC=$2 IFUP=${3-1} MG1300_IFSTATUS=$T/ifst MG1300_CURL=$T/curl sh "$BIN" portal | J "(d['portal'], d.get('url'), d.get('direct'), d.get('resolves'))"; }
+NO="(False, None, None, None)"
+eq "$(portal '200 ' 0)" "$NO" "portal: none when the probe answers"
+eq "$(portal '302 http://portal.example/login' 0 '')" "$NO" "portal: none while the uplink is down"
+eq "$(portal '302 http://portal.example/login' 0)" "(True, 'http://portal.example/login', '', True)" "portal: address of the redirect"
+grep -q -- "--interface phy0-sta0" "$T/curl.log" && ok "portal: asked over the uplink" || fail "portal: asked over the uplink"
+L='302 http://portal.example/?loginurl=https%3a%2f%2flogin.example%2fa%3fip%3d10.20.30.4%26x%3dhttp%253a%252f%252fb.example'
+D='https://login.example/a?ip=10.20.30.4&x=http%3a%2f%2fb.example'
+eq "$(portal "$L" 6 | cut -d, -f3-)" " '$D', False)" "portal: hidden login page, name does not resolve"
+eq "$(portal "$L" 0 | cut -d, -f3-)" " '$D', True)" "portal: hidden login page, name resolves"
+eq "$(portal '302 http://p.example/?loginurl=javascript%3aalert(1)' 0 | cut -d, -f3)" " ''" "portal: only http(s) as login page"
+eq "$(portal '302 javascript:alert(1)' 0)" "$NO" "portal: odd redirect refused"
+eq "$(portal '302 http://p.example/"><script>' 0)" "$NO" "portal: quotes in the redirect refused"
+eq "$(portal '302 http://detectportal.firefox.com/x' 0)" "$NO" "portal: redirect to the probe itself is none"
+
 exit $FAIL

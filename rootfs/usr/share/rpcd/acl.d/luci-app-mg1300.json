@@ -26,7 +26,7 @@
 		}
 	},
 	"luci-app-mg1300-switch": {
-		"description": "System > Slide switch and the dashboard card VPN (#69, #67)",
+		"description": "System > VPN switch and the dashboard card VPN (#69, #67)",
 		"read": {
 			"ubus": {
 				"mg1300": [

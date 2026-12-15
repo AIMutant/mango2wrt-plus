@@ -2,7 +2,7 @@
 # Update check for the LuCI footer (#88): asks GitHub for a newer release and leaves the answer
 # where the online upgrade page keeps it (/tmp/gl-upgrade/cached_status.json); the footer then
 # marks the version green. Runs from cron every 6 hours, and only while the online upgrade is
-# switched on (System > Online upgrade): switched off, the router never contacts GitHub by itself.
+# switched on (System > Updates): switched off, the router never contacts GitHub by itself.
 
 CONF=${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}
 LOCAL=${GL_UPGRADE_LOCAL:-/etc/gl-upgrade.local}

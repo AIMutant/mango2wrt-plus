@@ -1,6 +1,6 @@
 # In-Firmware OTA Upgrades (`gl-upgrade`)
 
-> **Switched off by default.** `gl-upgrade` and the LuCI **Online Upgrade** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, switch it on: in LuCI under **System ➔ Online Upgrade** with the button **Switch on online upgrade** (and **Switch off online upgrade** to undo it), or on the router with `gl-upgrade enable` and `gl-upgrade disable`. The choice is stored in `/etc/gl-upgrade.local`, which is kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
+> **Switched off by default.** `gl-upgrade` and the LuCI **Updates** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, switch it on: in LuCI under **System ➔ Updates** with the button **Switch on online upgrade** (and **Switch off online upgrade** to undo it), or on the router with `gl-upgrade enable` and `gl-upgrade disable`. The choice is stored in `/etc/gl-upgrade.local`, which is kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
 
 Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 
@@ -32,15 +32,16 @@ gl-upgrade download
 
 Firmware images include a native LuCI web application for browser-based OTA updates:
 - **Status Dashboard (`Status ➔ Overview`)**: Adds a firmware card displaying current version, online status badge, and a shortcut link.
-- **Dedicated Upgrade View (`System ➔ Online Upgrade`)**:
+- **Dedicated Upgrade View (`System ➔ Updates`)**:
   - Displays device information, installed version, latest release version, and publish date.
   - **[ Check for Updates ]**: Queries the releases API from `RELEASES_API_URL` via RPCD (`/usr/libexec/rpcd/gl-upgrade`); works only for a public repository, see above.
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
+  - Links to the release notes, the files of the release and `sha256sums`, and to **Backup / Flash Firmware** for a backup or for flashing by hand ([#128](../../../issues/128)).
 - **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
 ## Update hint in the footer
 
-The footer of the Control Room theme shows the running image version with a link to its release page. While a newer release is known, the version turns **green** and a link *→ v… available* leads to **System ➔ Online Upgrade**. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
+The footer of the Control Room theme shows the running image version with a link to its release page. While a newer release is known, the version turns **green** and a link *→ v… available* leads to **System ➔ Updates**. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
 
 ## Signed releases
 

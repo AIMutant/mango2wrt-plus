@@ -275,7 +275,17 @@ cmd_band5() {
 }
 
 # %XX decoded; only for a URL already checked to have no backslash
-urldecode() { printf '%b' "$(printf '%s' "$1" | sed 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"; }
+urldecode() {
+	printf '%s\n' "$1" | awk 'BEGIN { H = "0123456789abcdef" } {
+		o = ""
+		while (match($0, /%[0-9A-Fa-f][0-9A-Fa-f]/)) {
+			h = tolower(substr($0, RSTART + 1, 2))
+			o = o substr($0, 1, RSTART - 1) sprintf("%c", (index(H, substr(h, 1, 1)) - 1) * 16 + index(H, substr(h, 2, 1)) - 1)
+			$0 = substr($0, RSTART + 3)
+		}
+		print o $0
+	}'
+}
 
 # an http(s) address with nothing in it that could leave a string or a link
 plain_url() {

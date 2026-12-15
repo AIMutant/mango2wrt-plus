@@ -26,7 +26,7 @@
 		}
 	},
 	"admin/system/mg1300-switch": {
-		"title": "Slide switch",
+		"title": "VPN switch",
 		"order": 15,
 		"action": {
 			"type": "view",

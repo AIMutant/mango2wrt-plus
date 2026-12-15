@@ -38,7 +38,7 @@ Packages installed with `apk` after the build are not kept. Put them into `confi
 The router is connected (the start page shows an address) but no page loads, not even the login page. Check in this order:
 1. **Slide switch:** with the switch on, the kill switch lets nothing out but the tunnel. Tap **Hotel login (5 min)** on the start page (VPN tile), or move the switch off.
 2. **Encrypted DNS:** it must be off for a login page, because it needs HTTPS, which the portal blocks until you log in. Since rc6 it is off by default ([#85](../../../issues/85)). On an older image, or if you turned it on: `/etc/init.d/https-dns-proxy stop`.
-3. **Open a plain `http://` page** on your phone or laptop, for example `http://neverssl.com`; the network then shows its login page. The start page has a button for it (**Open the login page**) once Travelmate has seen the portal (**Login needed**).
+3. **Open a plain `http://` page** on your phone or laptop, for example `http://neverssl.com`; the network then shows its login page. The button **Open the login page** on the start page and under **Network ➔ Wi-Fi uplink** does that, and goes straight to the login page if the network redirects to a name that does not resolve (browser error *ERR_NAME_NOT_RESOLVED*).
 4. **Travelmate keeps reconnecting** (`logread -e trm-` shows *uplink has no internet* again and again): its own internet check is on. Since rc6 it is off by default; on an older image: `uci set travelmate.global.trm_netcheck=0; uci commit travelmate; /etc/init.d/travelmate restart`.
 
 Before the login, a ping to the internet fails; that is normal for these networks.
@@ -46,7 +46,7 @@ Before the login, a ping to the internet fails; that is normal for these network
 **A saved Wi-Fi is in range, but the router does not connect.**
 `logread -e trm-` shows only *uplink connection could not be established … '-/-/-'*: Travelmate found none of the saved networks good enough. Open **Network ➔ Wi-Fi uplink**: when nothing is connected the page scans and says for every saved network why ([#124](../../../issues/124)):
 - **Too weak** or **At the limit:** Travelmate skips every access point below its minimum signal (default about −82 dBm). At a station or in a large building the same name comes from many access points, often all weak; one scan a bit weaker and the network is skipped. Move closer to an access point, or choose a lower *Weakest signal to connect to* on the page. Weak links are slow and drop often.
-- **Not heard on 2.4 GHz, only on 5 GHz:** tick *Also use 5 GHz networks for the uplink*.
+- **Not heard on 2.4 GHz, only on 5 GHz:** scan and tap **Allow 5 GHz and connect**, or tick *Also use 5 GHz networks for the uplink* under *Options*.
 - **Not in range:** check the name. Network names are case-sensitive: `Cafe-Guest` and `cafe guest` are two different networks.
 - **⚠ Looks like a saved name but is spelled differently:** that is someone else's network, sometimes set up on purpose to catch the users of the real one. Do not connect to it unless you know whose it is.
 

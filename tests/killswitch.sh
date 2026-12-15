@@ -145,4 +145,23 @@ r=$(echo '{"action":"rm -rf"}' | sh "$RPC" call killswitch); echo "$r" | grep -q
 r=$(echo '{"action":"open","minutes":"5;reboot"}' | sh "$RPC" call killswitch)
 eq "$(echo "$r" | J "d['killswitch']['open_left'] > 290")" True "rpcd: odd minutes become the default"
 
+# the tunnel without the slide switch (#127): the override counts like the switch, moving it ends it
+export MG1300_SWITCH_BIN=$T/switch
+printf '#!/bin/sh\nexec sh "%s" "$@"\n' "$ROOT/rootfs/usr/sbin/mg1300-switch" > "$T/switch"; chmod +x "$T/switch"
+ov() { echo "{\"state\":\"$1\"}" | sh "$RPC" call override; }
+vpn() { echo '{}' | sh "$RPC" call vpn | J "(d['override'], d['switch'], d['position'])"; }
+rm -f "$T/state/override"; echo on > "$T/state/position"; ks close >/dev/null
+ov off >/dev/null; eq "$(vpn)" "(True, 'on', 'off')" "override off: the switch still says on"
+[ -f "$NFT_TABLE" ] && fail "override off: kill switch open" || ok "override off: kill switch open"
+ov clear >/dev/null; eq "$(vpn)" "(False, 'on', 'on')" "override cleared: the switch decides"
+[ -f "$NFT_TABLE" ] && ok "override cleared: blocked again" || fail "override cleared: blocked again"
+ov off >/dev/null; ov on >/dev/null; eq "$(vpn)" "(False, 'on', 'on')" "override to what the switch says: none left"
+sh "$T/switch" event released; ov on >/dev/null; eq "$(vpn)" "(True, 'off', 'on')" "override on"
+[ -f "$NFT_TABLE" ] && ok "override on: blocked at once" || fail "override on: blocked at once"
+sh "$T/switch" event released; eq "$(vpn)" "(False, 'off', 'off')" "moving the switch ends the override"
+ov 'on;reboot' | grep -q '"error"' && ok "override: unknown state refused" || fail "override: unknown state refused"
+cp "$UCI_DB" "$T/db.full"; grep -v '^network' "$T/db.full" > "$UCI_DB"
+ov on | grep -q "no VPN set up" && ok "override without a VPN refused" || fail "override without a VPN refused"
+cp "$T/db.full" "$UCI_DB"
+
 exit $FAIL

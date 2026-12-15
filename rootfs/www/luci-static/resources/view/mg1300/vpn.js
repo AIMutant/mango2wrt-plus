@@ -2,6 +2,9 @@
 'require view';
 'require rpc';
 'require ui';
+'require poll';
+'require mg1300.vpnstate as vs';
+'require mg1300.links as links';
 
 /*
  * VPN setup (#78): paste or upload the WireGuard configuration of a VPN provider (a .conf file
@@ -15,7 +18,6 @@ const callImport = rpc.declare({ object: 'mg1300-vpn', method: 'import', params:
 const callRemove = rpc.declare({ object: 'mg1300-vpn', method: 'remove', expect: { '': {} } });
 const callExport = rpc.declare({ object: 'mg1300-vpn', method: 'export', expect: { '': {} } });
 const callDomains = rpc.declare({ object: 'mg1300-vpn', method: 'domains', params: ['domains'], expect: { '': {} } });
-const callVpn = rpc.declare({ object: 'mg1300', method: 'vpn', expect: { '': {} } });
 
 function list(a) { return (a && a.length) ? a.join(', ') : '–'; }
 
@@ -30,7 +32,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([L.resolveDefault(callStatus(), {}), L.resolveDefault(callVpn(), {})]);
+		return Promise.all([L.resolveDefault(callStatus(), {}), vs.load()]);
 	},
 
 	statusBox(st, v) {
@@ -41,14 +43,32 @@ return view.extend({
 			]);
 		return E('div', {}, [
 			table([
-				[_('Tunnel'), st.interface],
 				[_('Server'), list(st.endpoints)],
 				[_('Addresses'), list(st.addresses)],
 				[_('DNS'), list(st.dns)],
-				[_('Internal domains'), list(st.domains)],
-				[_('State'), v.up ? _('connected') : (v.position === 'on' ? _('starting…') : _('off (slide switch)'))]
-			])
+				[_('Internal domains'), list(st.domains)]
+			]),
+			this.stateBox(v)
 		]);
+	},
+
+	/* switch, tunnel, handshake, kill switch: the same as on VPN switch (#149) */
+	stateBox(v) {
+		return E('div', { 'id': 'mg1300-vpn-state' }, [
+			vs.table(v),
+			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0' }, vs.buttons(v, () => this.refreshState()).concat([
+				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch settings')])
+			]))
+		]);
+	},
+
+	refreshState() {
+		return vs.load().then(v => {
+			const old = document.getElementById('mg1300-vpn-state');
+			if (!v || !old) return;
+			const node = this.stateBox(v);
+			if (!old.isEqualNode(node)) old.replaceWith(node);
+		});
 	},
 
 	/* what goes through the tunnel, IPv4 and IPv6 separately */
@@ -72,6 +92,9 @@ return view.extend({
 				[_('Traffic'), this.traffic(res)]
 			]),
 			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : ''
+			/* a VPN in a private network without a domain: its names do not resolve by themselves (#130) */
+			(!(res.domains || []).length && (res.dns || []).some(d => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(d)))
+				? E('p', { 'class': 'cbi-value-description' }, [_('For a home or office VPN: to reach devices there by name, add the domain of that network to the DNS line, for example "DNS = 10.0.0.1, corp.example". A VPN provider needs none.')]) : ''
 		]);
 	},
 
@@ -97,7 +120,7 @@ return view.extend({
 		const text = E('textarea', {
 			'class': 'cbi-input-textarea', 'rows': 14, 'style': 'width:100%;font-family:monospace',
 			'spellcheck': 'false', 'autocomplete': 'off',
-			'placeholder': '[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\nDNS = 10.0.0.1\n\n[Peer]\nPublicKey = …\nEndpoint = vpn.example.net:51820\nAllowedIPs = 0.0.0.0/0, ::/0'
+			'placeholder': '[Interface]\nPrivateKey = …\nAddress = 10.0.0.2/32\nDNS = 10.0.0.1, corp.example\n\n[Peer]\nPublicKey = …\nEndpoint = vpn.example.net:51820\nAllowedIPs = 0.0.0.0/0, ::/0'
 		});
 		const file = E('input', { 'type': 'file', 'accept': '.conf,text/plain', 'style': 'display:none', 'change': ev => {
 			const f = ev.target.files && ev.target.files[0];
@@ -132,10 +155,10 @@ return view.extend({
 					return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
 				text.value = '';
 				ui.showModal(_('VPN saved'), [
-					E('p', {}, [_('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
+					E('p', {}, [v && v.position === 'on' ? _('The VPN starts now: the switch is on. The white light shows when the tunnel is up.') : _('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
 					(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 					E('div', { 'class': 'right' }, [
-						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch settings')]), ' ',
+						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch settings')]), ' ',
 						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])
 					])
 				]);
@@ -162,6 +185,7 @@ return view.extend({
 			return callRemove().then(() => location.reload());
 		};
 
+		if (st.configured) poll.add(() => this.refreshState(), 5);
 		return E('div', {}, [
 			E('h2', {}, [_('VPN setup')]),
 			E('p', { 'class': 'cbi-map-descr' }, [
@@ -183,6 +207,7 @@ return view.extend({
 					file, ' ', _('or paste the text:')
 				]),
 				text,
+				E('p', { 'class': 'cbi-value-description' }, [_('Names in the DNS line (here corp.example) are the domains of the network behind the VPN; its DNS answers for them. Leave them out if your configuration has none.')]),
 				E('p', { 'class': 'cbi-value-description' }, [
 					_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run. When you edit, the keys show as (unchanged) and stay as they are; put a new key in their place to replace one.')
 				]),
@@ -191,7 +216,8 @@ return view.extend({
 					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, check) }, [_('Check')]), ' ',
 					E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
 				])
-			])
+			]),
+			links.more(['admin/network/network', 'admin/network/firewall', 'admin/network/dhcp'])
 		]);
 	}
 });

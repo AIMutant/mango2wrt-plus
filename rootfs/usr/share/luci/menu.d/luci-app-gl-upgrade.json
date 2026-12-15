@@ -1,6 +1,6 @@
 {
 	"admin/system/gl-upgrade": {
-		"title": "Online Upgrade",
+		"title": "Updates",
 		"action": {
 			"type": "view",
 			"path": "system/gl-upgrade"

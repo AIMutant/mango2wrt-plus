@@ -3,6 +3,7 @@
 'require rpc';
 'require ui';
 'require dom';
+'require mg1300.links as links';
 
 var callStatus = rpc.declare({
 	object: 'gl-upgrade',
@@ -43,6 +44,16 @@ var callUpgrade = rpc.declare({
 	expect: {}
 });
 
+/* the page of a release; from its download address, so a fork links to itself (#128) */
+function releaseLinks(st) {
+	var m = /^(https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9._\/-]+)\/releases\/download\/([A-Za-z0-9._-]+)\//.exec((st && st.download_url) || '');
+	if (!m) return [];
+	return [
+		' ', E('a', { 'href': m[1] + '/releases/tag/' + m[2], 'target': '_blank', 'rel': 'noreferrer' }, [ _('Release notes and files') ]),
+		' · ', E('a', { 'href': m[1] + '/releases/download/' + m[2] + '/sha256sums', 'target': '_blank', 'rel': 'noreferrer' }, [ 'sha256sums' ])
+	];
+}
+
 return view.extend({
 	load: function() {
 		return Promise.all([ L.resolveDefault(callStatus(), {}), L.resolveDefault(callGetChannel(), {}) ]);
@@ -61,7 +72,7 @@ return view.extend({
 		var disabled = !!statusData.disabled || statusData.online_upgrade === false;
 
 		var body = E('div', { 'class': 'cbi-map' }, [
-			E('h2', {}, _('GL-MG1300 Online Firmware Upgrade')),
+			E('h2', {}, _('Updates')),
 			E('p', { 'class': 'cbi-map-descr' },
 				_('Check and install firmware releases directly from the GitHub releases of this project.')
 			)
@@ -104,7 +115,7 @@ return view.extend({
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Latest Release')),
-				E('td', { 'class': 'td left', 'id': 'val-remote-ver' }, [ remoteVer ])
+				E('td', { 'class': 'td left', 'id': 'val-remote-ver' }, [ remoteVer === 'unknown' ? _('not checked yet') : remoteVer ].concat(releaseLinks(statusData)))
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Published Date')),
@@ -156,7 +167,10 @@ return view.extend({
 					if (elLocal) elLocal.innerText = res.local_version || 'unknown';
 
 					var elRemote = document.getElementById('val-remote-ver');
-					if (elRemote) elRemote.innerText = res.remote_version || 'unknown';
+					if (elRemote) {
+						dom.content(elRemote, [ res.remote_version || 'unknown' ].concat(releaseLinks(res)));
+						remoteVer = res.remote_version || 'unknown';
+					}
 
 					var elPub = document.getElementById('val-published');
 					if (elPub) elPub.innerText = res.published_at || '-';
@@ -197,8 +211,7 @@ return view.extend({
 			'disabled': updateAvailable ? null : 'disabled',
 			'click': ui.createHandlerFn(this, function() {
 				var keep = keepSettingsCb.checked;
-				var elTarget = document.getElementById('val-remote-ver');
-				var targetVer = elTarget ? elTarget.innerText : (remoteVer || 'latest');
+				var targetVer = remoteVer || 'latest';
 
 				var confirmMsg = keep ?
 					_('Flash firmware %s and keep existing configuration? The device will reboot automatically.').format(targetVer) :
@@ -276,6 +289,13 @@ return view.extend({
 
 		body.appendChild(section);
 		body.appendChild(actionsSection);
+
+		body.appendChild(E('div', { 'class': 'cbi-section' }, [
+			E('h3', {}, [ _('Backup, or flash a file by hand') ]),
+			E('p', {}, [ _('Save a backup of the settings before an update. The same page flashes a firmware file you downloaded: compare its SHA256 with sha256sums of the release first, and keep the settings for an update; leave them behind only for a fresh start.') ]),
+			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/flash') }, [ _('Backup / Flash Firmware') ])
+		]));
+		body.appendChild(links.more([ 'admin/system/package-manager' ]));
 
 		return body;
 	},

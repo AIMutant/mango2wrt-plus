@@ -2,6 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
+'require mg1300.links as links';
 
 /* System ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
 
@@ -91,10 +92,10 @@ return view.extend({
 					E('ul', {}, [
 						E('li', {}, [E('a', { 'href': L.url('admin/network/mg1300-uplink') }, [_('Wi-Fi uplink')]), ' – ', _('hotel, airport or phone hotspot as internet')]),
 						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-vpn') }, [_('VPN setup')]), ' – ', _('paste the WireGuard configuration of your VPN provider')]),
-						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-switch') }, [_('Slide switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
-						E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Online upgrade')]), ' – ', _('updates from GitHub')])
+						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
+						E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]), ' – ', _('updates from GitHub')])
 					]),
-					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/dashboard') }, [_('To the dashboard')])])
+					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])])
 				]);
 			});
 		};
@@ -130,7 +131,8 @@ return view.extend({
 				E('h3', {}, ['4. ' + _('VPN (optional)')]),
 				E('p', {}, [_('Paste or upload the WireGuard configuration from your VPN provider. The slide switch on the side then turns the VPN on and off.')]),
 				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-vpn') }, [_('Set up VPN')])
-			])
+			]),
+			links.more(['admin/system/admin', 'admin/system/system', 'admin/network/wireless'])
 		]);
 	}
 });

@@ -45,10 +45,13 @@ KEEP='(unchanged)'
 # multi-line text as a JSON string
 jtext() { printf '%s' "$1" | awk 'BEGIN { ORS = ""; printf "\"" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/[\001-\037]/, " "); if (NR > 1) print "\\n"; print } END { printf "\"" }'; }
 
+# the peer sections of a tunnel interface
+peers_of() { uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$1$/\1/p"; }
+
 # the stored peer section of a public key
 peer_of() { # iface pubkey
 	local s
-	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$1$/\1/p"); do
+	for s in $(peers_of "$1"); do
 		[ "$(get "network.$s.public_key")" = "$2" ] && { echo "$s"; return 0; }
 	done
 	return 1
@@ -250,7 +253,7 @@ wan_zone() {
 # the interface and its peers; the firewall zones are left alone (import keeps the zone)
 delete_tunnel() {
 	local I=$1 s
-	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do uci -q delete "network.$s"; done
+	for s in $(peers_of "$I"); do uci -q delete "network.$s"; done
 	uci -q delete "network.$I"
 }
 
@@ -336,7 +339,7 @@ cmd_status() {
 		printf '{"configured":false,"interface":%s}\n' "$(js "$I")"
 		return
 	fi
-	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+	for s in $(peers_of "$I"); do
 		h=$(get "network.$s.endpoint_host"); p=$(get "network.$s.endpoint_port")
 		[ -n "$h" ] && eps="$eps $(hostport "$h" "${p:-51820}")"
 	done
@@ -410,7 +413,7 @@ DNS = $d"
 MTU = $v"
 	v=$(get "network.$I.listen_port"); [ -z "$v" ] || t="$t
 ListenPort = $v"
-	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+	for s in $(peers_of "$I"); do
 		t="$t
 
 [Peer]

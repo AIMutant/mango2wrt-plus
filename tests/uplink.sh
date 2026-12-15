@@ -93,6 +93,19 @@ st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
 eq "$(echo "$st" | J "d['link']['ip'], d['link']['ip6'], d['link']['gateway'], d['link']['dns'], d['link']['device'], d['link']['uptime']")" \
 	"10.20.30.40/24 2001:db8::5 10.20.30.1 10.20.30.1 9.9.9.9 phy0-sta0 754" "status: address, IPv6, gateway, DNS once each, device, connected since"
 eq "$(echo "$st" | J "d['link']['signal'], d['link']['channel'], d['link']['band'], d['link']['bitrate']")" "-61 6 2.4 72.2" "status: signal, channel, band and speed of the Wi-Fi link"
+# IPv6 and its DNS from the DHCPv6 interface trm_wwan_6; odd iw values are left out, the JSON stays valid
+cat > "$T/ifstatus" <<X
+#!/bin/sh
+case "\$1" in
+	trm_wwan) cat "$ROOT/tests/fixtures/ifstatus-wwan.json" ;;
+	trm_wwan_6) echo '{"up":true,"ipv6-address":[{"address":"2001:db8:1::7","mask":64}],"dns-server":["2001:db8:1::1","9.9.9.9"]}' ;;
+	*) exit 1 ;;
+esac
+X
+printf '#!/bin/sh\nprintf "\\tfreq: 5180\\n\\tsignal: - dBm\\n\\ttx bitrate: 1.2.3 MBit/s\\n"\n' > "$T/iw"
+st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
+eq "$(echo "$st" | J "d['link']['ip6'], d['link']['dns']")" "2001:db8::5 2001:db8:1::7 10.20.30.1 9.9.9.9 2001:db8:1::1" "status: IPv6 and DNS of the DHCPv6 interface, each once"
+eq "$(echo "$st" | J "d['link']['signal'], d['link']['bitrate'], d['link']['channel'], d['link']['band']")" "None None 36 5" "status: odd signal and speed left out, the JSON stays valid"
 printf '#!/bin/sh\necho "{\\"up\\":false}"\n' > "$T/ifstatus"
 eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "'link' in d")" False "status: no details while the interface is down"
 printf '#!/bin/sh\nexit 1\n' > "$T/iw"; printf '#!/bin/sh\ncat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"

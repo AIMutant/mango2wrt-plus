@@ -82,7 +82,7 @@ rt() { # field of Travelmate's runtime file (older versions without the "data" o
 # the connected uplink in detail (#131): addresses, gateway, DNS and device from netifd, signal,
 # channel and speed from the Wi-Fi link; nothing while the interface is down
 link_json() {
-	local st dev ip ip6 gw dns up sig freq rate band ch i a t w
+	local st dev ip ip6 gw dns up sig freq rate band ch i a t w x s6
 	st=$("$IFSTATUS" "$(trm_iface)" 2>/dev/null) || return 0
 	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || return 0
 	jf() { printf '%s' "$st" | jsonfilter -e "$1" 2>/dev/null; }
@@ -92,14 +92,25 @@ link_json() {
 	while a=$(jf "@[\"ipv4-address\"][$i].address") && [ -n "$a" ]; do
 		ip="$ip${ip:+ }$a/$(jf "@[\"ipv4-address\"][$i].mask")"; i=$((i + 1))
 	done
-	ip6=$(jf '@["ipv6-address"][*].address' | tr '\n' ' ')
+	ip6=$(jf '@["ipv6-address"][*].address')
+	dns=$(jf '@["dns-server"][*]')
+	# IPv6 comes from the DHCPv6 interface netifd adds by itself (proto dhcp, ipv6 auto): <iface>_6
+	for x in "$(trm_iface)_6" "$(trm_iface)6"; do
+		s6=$("$IFSTATUS" "$x" 2>/dev/null) || continue
+		[ "$(printf '%s' "$s6" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || continue
+		ip6="$ip6
+$(printf '%s' "$s6" | jsonfilter -e '@["ipv6-address"][*].address' 2>/dev/null)"
+		dns="$dns
+$(printf '%s' "$s6" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null)"
+	done
+	ip6=$(printf '%s\n' "$ip6" | awk 'NF && !s[$0]++' | tr '\n' ' ')
+	dns=$(printf '%s\n' "$dns" | awk 'NF && !s[$0]++' | tr '\n' ' ')
 	# default route: the nexthop of the route with target 0.0.0.0
 	gw=""; i=0
 	while t=$(jf "@.route[$i].target") && [ -n "$t" ]; do
 		[ "$t" = 0.0.0.0 ] && { gw=$(jf "@.route[$i].nexthop"); break; }
 		i=$((i + 1))
 	done
-	dns=$(jf '@["dns-server"][*]' | awk '!s[$0]++' | tr '\n' ' ')
 	up=$(jf '@.uptime')
 	case $dev in ''|*[!A-Za-z0-9_.-]*) ;; *)
 		w=$("$IW" dev "$dev" link 2>/dev/null)
@@ -107,8 +118,9 @@ link_json() {
 		sig=$(f signal:); freq=$(f freq:); freq=${freq%%.*}; rate=$(printf '%s\n' "$w" | awk '$1 == "tx" && $2 == "bitrate:" { print $3; exit }') ;;
 	esac
 	case $freq in ''|*[!0-9]*) freq=0 ;; esac
-	case $sig in ''|*[!0-9-]*) sig="" ;; esac
-	case $rate in ''|*[!0-9.]*) rate="" ;; esac
+	# strict numbers only: they go into the JSON unquoted
+	printf '%s' "$sig" | grep -Eqx -- '-?[0-9]{1,3}' || sig=""
+	printf '%s' "$rate" | grep -Eqx '[0-9]{1,5}(\.[0-9]{1,2})?' || rate=""
 	case $up in ''|*[!0-9]*) up=0 ;; esac
 	if [ "$freq" -eq 0 ]; then band=""; ch=0
 	elif [ "$freq" -lt 3000 ]; then band=2.4; ch=$(( freq == 2484 ? 14 : (freq - 2407) / 5 ))

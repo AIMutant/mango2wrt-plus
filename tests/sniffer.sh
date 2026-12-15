@@ -31,6 +31,7 @@ export FAKE_ARGS=$T/args
 export MG1300_SNIFFER_STATE=$T/state MG1300_SNIFFER_TMP=$T/tmpcap MG1300_SNIFFER_MNT=$T/mnt
 export MG1300_TCPDUMP=$T/bin/tcpdump MG1300_IW=$T/bin/iw MG1300_MEMINFO=$T/meminfo MG1300_SYSNET=$T/net
 export MG1300_SNIFFER_TICK=1
+printf '/dev/root / squashfs ro 0 0\n/dev/sda1 %s/mnt/sda1 vfat rw 0 0\n' "$T" > "$T/mounts"; export MG1300_MOUNTS=$T/mounts
 PATH=$T/bin:$PATH
 S() { sh "$BIN" "$@"; }
 
@@ -49,6 +50,11 @@ o=$(S start br-lan "$T/tmpcap" x 4);      has "$o" 'must be numbers' "numbers on
 o=$(S start br-lan "$T/tmpcap" 10 4 0 '; reboot'); has "$o" 'filter:' "filter with ;"
 o=$(S start br-lan "$T/tmpcap" 10 4 0 '-w /etc/x'); has "$o" 'must not start with' "filter starting with -"
 o=$(S start br-lan "$T/tmpcap" 10 4 0 '`id`'); has "$o" 'filter:' "filter with backquote"
+# below /mnt only on a mounted drive, never into the flash (#137)
+mkdir -p "$T/mnt/sdb1"
+o=$(S start br-lan "$T/mnt/sdb1" 10 4 0); has "$o" 'no drive mounted' "folder below /mnt without a drive refused"
+o=$(S start br-lan "$T/mnt" 10 4 0);      has "$o" 'directory must be' "/mnt itself refused"
+o=$(S status); has "$o" "\"$T/mnt/sda1\"" "mounted drive offered"; hasnt "$o" 'sdb1' "folder without a drive not offered"
 [ -f "$T/state/pid" ] && fail "nothing started so far" || ok "nothing started so far"
 
 # start, status, second start, stop
@@ -72,6 +78,10 @@ printf 'MemAvailable:   1000 kB\n' > "$T/meminfo"; sleep 4
 o=$(S status); has "$o" '"running":false' "stops on low memory"; has "$o" 'low memory' "reason is reported"
 o=$(S start br-lan "$T/tmpcap" 10 4 0); has "$o" 'not enough free memory' "no start with little memory"
 printf 'MemAvailable:   60000 kB\n' > "$T/meminfo"
+
+# on the mounted drive, also in a folder on it
+o=$(S start br-lan "$T/mnt/sda1/caps" 10 4 0); has "$o" '"running":true' "capture to a folder on the mounted drive"
+S stop >/dev/null
 
 # files
 mkdir -p "$T/tmpcap"; echo x > "$T/tmpcap/cap-1.pcap"; echo x > "$T/tmpcap/cap-1.pcap1"; echo x > "$T/tmpcap/notes.txt"; echo x > "$T/mnt/sda1/a.pcap"

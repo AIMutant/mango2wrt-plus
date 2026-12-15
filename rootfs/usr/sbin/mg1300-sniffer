@@ -22,6 +22,7 @@ export LC_ALL=C
 STATE=${MG1300_SNIFFER_STATE:-/tmp/mg1300-sniffer-state}
 TMPDIR_CAP=${MG1300_SNIFFER_TMP:-/tmp/sniffer}
 MNT=${MG1300_SNIFFER_MNT:-/mnt}
+MOUNTS=${MG1300_MOUNTS:-/proc/mounts}
 TCPDUMP=${MG1300_TCPDUMP:-tcpdump}
 IW=${MG1300_IW:-iw}
 MEMINFO=${MG1300_MEMINFO:-/proc/meminfo}
@@ -68,9 +69,24 @@ cmd_ifaces() {
 	printf '{"ifaces":[%s],"iw":%s}\n' "$out" "$has_iw"
 }
 
+# mount points below /mnt: a folder there without a drive is part of the router's own flash
+mnt_points() { awk -v m="$MNT/" 'index($2, m) == 1 { print $2 }' "$MOUNTS" 2>/dev/null; }
+
+# a capture goes to RAM or to a mounted drive, never into the flash (#137)
+on_drive() {
+	local p r
+	case $1 in "$TMPDIR_CAP"|"$TMPDIR_CAP"/*) return 0 ;; esac
+	r=$(readlink -f "$1" 2>/dev/null) || r=$1
+	for p in $(mnt_points); do
+		case $1 in "$p"|"$p"/*) return 0 ;; esac
+		case $r in "$p"|"$p"/*) return 0 ;; esac
+	done
+	return 1
+}
+
 cmd_dirs() {
 	out="\"$TMPDIR_CAP\""
-	for d in "$MNT"/*; do [ -d "$d" ] && out="$out,\"$(js "$d")\""; done
+	for d in $(mnt_points); do [ -d "$d" ] && out="$out,\"$(js "$d")\""; done
 	echo "$out"
 }
 
@@ -94,6 +110,7 @@ cmd_start() {
 	[ -d "$SYSNET/$iface" ] || err "unknown interface"
 	case $iface in *[!A-Za-z0-9_.-]*|-*) err "bad interface name" ;; esac
 	check_dir "$dir" || err "directory must be /tmp/sniffer or below /mnt"
+	on_drive "$dir" || err "no drive mounted at $dir: the capture would fill the router's flash"
 	num "$size" && num "$files" && num "$dur" || err "size, files and duration must be numbers"
 	[ "$size" -ge 1 ] && [ "$size" -le 1000 ] && [ "$files" -ge 1 ] && [ "$files" -le 100 ] || err "size 1-1000 MB, files 1-100"
 	case $dir in "$TMPDIR_CAP"*)

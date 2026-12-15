@@ -25,7 +25,7 @@ return baseclass.extend({
 			statusNode = E('span', { 'style': 'color: #888;' }, _('Online upgrade is switched off'));
 		} else if (updateAvailable) {
 			statusNode = E('span', { 'class': 'badge badge-success' },
-				_('Update Available: ') + remoteVer
+				[ _('Update Available: ') + remoteVer ]
 			);
 		} else if (remoteVer && remoteVer !== 'unknown') {
 			statusNode = E('span', { 'class': 'badge badge-info' }, _('Up to date'));
@@ -36,7 +36,7 @@ return baseclass.extend({
 		var table = E('table', { 'class': 'table' }, [
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left', 'width': '33%' }, _('Installed Version')),
-				E('td', { 'class': 'td left' }, localVer)
+				E('td', { 'class': 'td left' }, [ localVer ])
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Online Status')),

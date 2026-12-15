@@ -25,7 +25,7 @@ USB stick for the recordings (the RAM is only 128 MB, `/tmp` is RAM). The driver
 # /etc/init.d/fstab enable; reboot
 ```
 
-Format the stick as ext4 on your computer first. It is then mounted below `/mnt/`; check with `mount | grep /mnt`. The full list of optional packages is [`configs/packages-sniffer.txt`](07-packages.md#optional-capture-and-analysis-set).
+Format the stick as ext4 on your computer first. It is then mounted below `/mnt/`; check with `mount | grep /mnt`. **Services ➔ Capture** offers only folders on a mounted drive (and the RAM folder `/tmp/sniffer`): an empty folder below `/mnt` without a drive is part of the router's own flash, and a capture there would fill it ([#137](../../../issues/137)). The full list of optional packages is [`configs/packages-sniffer.txt`](07-packages.md#optional-capture-and-analysis-set).
 
 ## Which Wi-Fi networks are around? (LuCI)
 

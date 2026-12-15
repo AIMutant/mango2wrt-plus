@@ -55,11 +55,16 @@ function countdown(left, total) {
 	const txt = E('span', { 'class': 'cr-countdown' });
 	const fill = E('div');
 	const box = E('div', {}, [E('div', {}, [_('Login window open: '), txt]), E('div', { 'class': 'cr-countdown-bar' }, [fill])]);
+	/* the first tick runs before the box is on the page: stop only once it was there and is gone
+	   again, when the 10 s refresh replaced the tile (#136) */
+	let shown = false;
 	const tick = () => {
+		if (box.isConnected) shown = true;
+		else if (shown) return;
 		const s = Math.max(0, Math.round((end - Date.now()) / 1000));
 		txt.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 		fill.style.width = Math.min(100, s / total * 100) + '%';
-		if (s > 0 && box.isConnected !== false) window.setTimeout(tick, 1000);
+		if (s > 0) window.setTimeout(tick, 1000);
 	};
 	tick();
 	return box;

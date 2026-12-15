@@ -113,4 +113,45 @@ else
 fi
 grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
+# hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("function countdown"), b = src.indexOf("\nfunction tile");
+		const timers = [];
+		const window = { setTimeout: f => timers.push(f) };
+		const mk = () => ({ style: {}, textContent: "", isConnected: false });
+		const E = (tag, attrs, kids) => mk();
+		const _ = s => s;
+		let now = 1000000; const D = { now: () => now };
+		const countdown = new Function("E", "_", "window", "Date", src.slice(a, b) + "return countdown;")(E, _, window, D);
+		const box = countdown(300, 300);
+		const res = [];
+		res.push(timers.length);                       // first tick before the box is on the page: still scheduled
+		box.isConnected = true; now += 1000; timers.shift()();
+		res.push(timers.length);                       // on the page: next tick scheduled
+		box.isConnected = false; now += 1000; timers.shift()();
+		res.push(timers.length);                       // replaced: stops
+		console.log(res.join(","));
+	' "$H")
+	[ "$out" = "1,1,0" ] && ok "start page: countdown ticks once shown and stops when replaced" || fail "start page: countdown (got $out)"
+else
+	echo "skip countdown (no node)"
+fi
+# Wi-Fi uplink: iw's escaped network names decoded (#136)
+if command -v node >/dev/null 2>&1; then
+	out=$(node -e '
+		const src = require("fs").readFileSync(process.argv[1], "utf8");
+		const a = src.indexOf("function iwName"), b = src.indexOf("\n}\n", a) + 2;
+		const iwName = new Function(src.slice(a, b) + "return iwName;")();
+		const bs = String.fromCharCode(92);
+		console.log([iwName("Caf" + bs + "xc3" + bs + "xa9"), iwName(bs + "x20Lobby" + bs + "x20"), iwName("a" + bs + "x5cb"),
+			iwName("Plain"), iwName("bad" + bs + "xff"), iwName("G" + bs + "xc3" + bs + "xa4ste " + bs + "xf0" + bs + "x9f" + bs + "x93" + bs + "xb6")].join("|"));
+	' "$U")
+	bs=$(printf '\\')
+	want="Café| Lobby |a${bs}b|Plain|bad${bs}xff|Gäste 📶"
+	[ "$out" = "$want" ] && ok "Wi-Fi uplink: escaped names decoded (UTF-8, spaces, backslash; invalid left as is)" || fail "Wi-Fi uplink: names (got '$out')"
+else
+	echo "skip name decoding (no node)"
+fi
 exit $FAIL

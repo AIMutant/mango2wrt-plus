@@ -11,14 +11,49 @@
 # that mg1300-dns keeps. And the proxy's own entries go, also where the proxy left no backup
 # behind (found in testing: its listeners 127.0.0.1#5053/5054 stayed as servers).
 #
+# (3) The router's own lookups through dnsmasq too (#136): with a resolv file of its own,
+# OpenWrt's dnsmasq init leaves /tmp/resolv.conf at the uplinks' servers (localuse 0), so the
+# update check, NTP and the like asked the hotel's DNS while the tunnel was up. And the tunnel's
+# internal domains move from the configuration to a servers file mg1300-dns writes at run time,
+# only while the tunnel is up (#136).
+#
+# Only the proxy's own entries are removed: its listeners (127.0.0.1 or ::1 on the ports of
+# /etc/config/https-dns-proxy, 5053 and 5054 by default) and its canary domains. Another local
+# resolver of yours (stubby, AdGuard Home, unbound) stays (#136).
+#
 # Each part once, also on routers that ran an earlier part before; what you change afterwards
 # stays.
 
 INITD=${MG1300_HDP_INITD:-/etc/init.d/https-dns-proxy}
 AUTO=/tmp/resolv.conf.d/resolv.conf.auto
 OURS=/tmp/resolv.conf.d/resolv.conf.mg1300
+SERVERS=/tmp/resolv.conf.d/mg1300.servers
 
 dnsmasqs() { uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p'; }
+
+# ports the DNS proxy listens on
+proxy_ports() {
+	{ echo 5053; echo 5054; uci -q show https-dns-proxy | sed -n "s/^https-dns-proxy\.[^.]*\.listen_port='\{0,1\}\([0-9]*\)'\{0,1\}$/\1/p"; } | sort -u
+}
+PROXY_PORTS=" $(proxy_ports | tr '\n' ' ') "
+
+# remove the proxy's entries from dnsmasq section $1: its listeners, what it recorded as its
+# own (doh_server), its canary domains
+drop_proxy_entries() {
+	local s=$1 v p own
+	own=" $(uci -q get "dhcp.$s.doh_server") "
+	for v in $(uci -q get "dhcp.$s.server"); do
+		case $v in
+			/use-application-dns.net/|/mask.icloud.com/|/mask-h2.icloud.com/) uci -q del_list "dhcp.$s.server=$v"; continue ;;
+		esac
+		case $own in *" $v "*) uci -q del_list "dhcp.$s.server=$v"; continue ;; esac
+		case $v in
+			127.0.0.1\#*|::1\#*)
+				p=${v#*\#}
+				case $PROXY_PORTS in *" $p "*) uci -q del_list "dhcp.$s.server=$v" ;; esac ;;
+		esac
+	done
+}
 
 uci -q get mg1300.defaults >/dev/null || uci set mg1300.defaults=defaults
 
@@ -34,11 +69,7 @@ if [ "$(uci -q get mg1300.defaults.dns)" != 1 ]; then
 		fi
 		if uci -q get "dhcp.$s.doh_backup_server" >/dev/null; then
 			backup=$(uci -q get "dhcp.$s.doh_backup_server")
-			for v in $(uci -q get "dhcp.$s.server"); do
-				case $v in
-					127.0.0.1\#*|::1\#*|/use-application-dns.net/|/mask.icloud.com/|/mask-h2.icloud.com/) uci -q del_list "dhcp.$s.server=$v" ;;
-				esac
-			done
+			drop_proxy_entries "$s"
 			for v in $backup; do
 				case " $(uci -q get "dhcp.$s.server") " in *" $v "*) ;; *) uci add_list "dhcp.$s.server=$v" ;; esac
 			done
@@ -56,14 +87,27 @@ if [ "$(uci -q get mg1300.defaults.dns_vpn)" != 1 ]; then
 		case $(uci -q get "dhcp.$s.resolvfile") in ''|"$AUTO") uci set "dhcp.$s.resolvfile=$OURS" ;; esac
 		# switched on again by you: its entries are its own business
 		[ "$proxy_on" = 1 ] && continue
-		for v in $(uci -q get "dhcp.$s.server"); do
-			case $v in
-				127.0.0.1\#*|::1\#*|/use-application-dns.net/|/mask.icloud.com/|/mask-h2.icloud.com/) uci -q del_list "dhcp.$s.server=$v" ;;
-			esac
-		done
+		drop_proxy_entries "$s"
 		uci -q delete "dhcp.$s.doh_server"
 	done
 	uci set mg1300.defaults.dns_vpn='1'
+fi
+
+# ---- (3) ------------------------------------------------------------------
+if [ "$(uci -q get mg1300.defaults.dns_local)" != 1 ]; then
+	vif=$(uci -q get mg1300.switch.interface); vif=${vif:-wg0}
+	vdns=$(uci -q get "network.$vif.dns" | cut -d' ' -f1)
+	for s in $(dnsmasqs); do
+		[ "$(uci -q get "dhcp.$s.resolvfile")" = "$OURS" ] || continue
+		uci -q get "dhcp.$s.localuse" >/dev/null || uci set "dhcp.$s.localuse=1"
+		uci -q get "dhcp.$s.serversfile" >/dev/null || uci set "dhcp.$s.serversfile=$SERVERS"
+		# the internal domains' entries the VPN setup wrote into the configuration (rc9): now at
+		# run time. Exactly those: /domain/ and the tunnel's first DNS server.
+		for d in $(uci -q get mg1300.switch.vpn_domains); do
+			[ -n "$vdns" ] && uci -q del_list "dhcp.$s.server=/$d/$vdns"
+		done
+	done
+	uci set mg1300.defaults.dns_local='1'
 fi
 
 uci commit dhcp

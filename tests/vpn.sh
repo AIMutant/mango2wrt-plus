@@ -288,14 +288,15 @@ echo "$out" | grep -q "ignored: DNS -bad-" && ok "check: an invalid entry is ign
 eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "import: search domains of the interface"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "corp.example home.arpa" "import: private answers allowed for these domains only"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_protection')" 1 "import: rebind protection stays on"
-eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9 /corp.example/10.66.0.1 /home.arpa/10.66.0.1" "import: asked only at the tunnel's DNS; other entries kept"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "import: no server entries in the configuration (mg1300-dns sets them at run time, #136); other entries kept"
+grep -q 'DNSSYNC" sync' "$BIN" && ok "import: mg1300-dns follows at once" || fail "import: mg1300-dns sync"
 grep -q "commit dhcp" "$UCI_LOG" && grep -q "dnsmasq reload" "$UCI_LOG" && ok "import: dnsmasq reloaded" || fail "import: dnsmasq reloaded"
 eq "$(sh "$BIN" status | J "d['domains']")" "['corp.example', 'home.arpa']" "status: internal domains"
 # set by hand: the old ones go, the new ones come
 out=$(sh "$BIN" domains intra.example)
 eq "$(echo "$out" | J "d['domains']")" "['intra.example']" "domains: set by hand"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "intra.example" "domains: old exceptions removed"
-eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9 /intra.example/10.66.0.1" "domains: old server entries removed, others kept"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "domains: server entries untouched"
 out=$(sh "$BIN" domains 'bad;rm'); eq "$(echo "$out" | J "d['ok']")" False "domains: shell characters refused"
 sh "$BIN" domains >/dev/null
 eq "$(get network.wg0.dns_search)" "" "domains: none"
@@ -304,7 +305,13 @@ eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "" "domains: none, no exceptions"
 uci add_list 'dhcp.@dnsmasq[0].rebind_domain=own.example'
 sh "$BIN" domains corp.example >/dev/null; sh "$BIN" remove >/dev/null
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "own.example" "remove: own exception kept, ours removed"
-eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "remove: our server entries removed"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "remove: other server entries kept"
+# an exception that was there before the tunnel's domain is not ours: it stays (#136)
+uci add_list 'dhcp.@dnsmasq[0].rebind_domain=corp.example'
+printf '%s' "$CD" | sh "$BIN" import >/dev/null
+eq "$(get mg1300.switch.vpn_domains)" "home.arpa" "import: only what was added is recorded"
+sh "$BIN" domains >/dev/null
+eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "own.example corp.example" "domains changed: the exceptions that were there before stay"
 printf '%s' "$CD" | sh "$BIN" import >/dev/null
 out=$(echo '{"domains":"a.example $(touch /tmp/pwned-mg1300) b.example;reboot"}' | sh "$RPC" call domains)
 [ -e /tmp/pwned-mg1300 ] && fail "rpcd: no command runs from the domain list" || ok "rpcd: no command runs from the domain list"

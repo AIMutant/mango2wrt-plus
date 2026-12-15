@@ -100,15 +100,15 @@ return view.extend({
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Installed Version')),
-				E('td', { 'class': 'td left', 'id': 'val-local-ver' }, localVer)
+				E('td', { 'class': 'td left', 'id': 'val-local-ver' }, [ localVer ])
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Latest Release')),
-				E('td', { 'class': 'td left', 'id': 'val-remote-ver' }, remoteVer)
+				E('td', { 'class': 'td left', 'id': 'val-remote-ver' }, [ remoteVer ])
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Published Date')),
-				E('td', { 'class': 'td left', 'id': 'val-published' }, publishedAt)
+				E('td', { 'class': 'td left', 'id': 'val-published' }, [ publishedAt ])
 			]),
 			E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, _('Status')),
@@ -148,7 +148,7 @@ return view.extend({
 						if (errStr.indexOf('Failed') === -1 && errStr.indexOf('failed') === -1 && errStr.indexOf('[ERROR]') === -1) {
 							errStr = _('Failed to check for updates: ') + errStr;
 						}
-						ui.addNotification(null, E('p', errStr), 'danger');
+						ui.addNotification(null, E('p', [ errStr ]), 'danger');
 						return;
 					}
 
@@ -179,14 +179,14 @@ return view.extend({
 					}
 
 					if (res.update_available) {
-						ui.addNotification(null, E('p', _('A new firmware release (%s) is available!').format(res.remote_version)), 'success');
+						ui.addNotification(null, E('p', [ _('A new firmware release (%s) is available!').format(res.remote_version) ]), 'success');
 					} else {
 						ui.addNotification(null, E('p', _('Firmware is already up to date.')), 'info');
 					}
 				}).catch(function(err) {
 					checkBtn.removeAttribute('disabled');
 					checkBtn.innerText = _('Check for Updates');
-					ui.addNotification(null, E('p', err.message || err), 'danger');
+					ui.addNotification(null, E('p', [ err.message || err ]), 'danger');
 				});
 			})
 		}, _('Check for Updates'));
@@ -224,7 +224,7 @@ return view.extend({
 					ui.awaitReconnect(window.location.host, '192.168.8.1');
 				}).catch(function(err) {
 					ui.hideModal();
-					ui.addNotification(null, E('p', err.message || err), 'danger');
+					ui.addNotification(null, E('p', [ err.message || err ]), 'danger');
 				});
 			})
 		}, _('Upgrade Firmware'));

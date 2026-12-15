@@ -96,6 +96,26 @@ eq "$(get wireless.default_radio_2g.key)" "wifi-pass-1" "the password stays"
 eq "$(sh "$BIN" state | J "d['wpa3']")" False "state: WPA3 off"
 apply "" "new-wifi-pass" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 1 >/dev/null
 eq "$(get wireless.default_radio_2g.encryption)" sae-mixed "WPA2/WPA3 mixed"
+# the password stays and the WPA3 choice is unchanged: the security stays as it is (#136)
+uci set wireless.default_radio_2g.encryption=sae; uci set wireless.default_radio_5g.encryption=psk-mixed
+apply "" "" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 1 >/dev/null
+eq "$(get wireless.default_radio_2g.encryption)" sae "pure WPA3 stays when WPA3 stays ticked"
+eq "$(get wireless.default_radio_5g.encryption)" sae-mixed "WPA/WPA2 gets WPA3 when it is ticked"
+uci set wireless.default_radio_5g.encryption=psk-mixed
+apply "" "" "Travel" "" DE Europe/Berlin "CET-1CEST,M3.5.0,M10.5.0/3" 0 >/dev/null
+eq "$(get wireless.default_radio_2g.encryption)" psk2 "WPA3 off: pure WPA3 becomes WPA2"
+eq "$(get wireless.default_radio_5g.encryption)" psk-mixed "WPA3 off: WPA/WPA2 stays"
+# WPA3 on a switched-off access point is still reported, so saving does not turn it off
+uci set wireless.default_radio_2g.encryption=sae-mixed; uci set wireless.default_radio_2g.disabled=1
+uci set wireless.default_radio_5g.encryption=sae-mixed; uci set wireless.default_radio_5g.disabled=1
+eq "$(sh "$BIN" state | J "d['wpa3']")" True "state: WPA3 of switched-off access points"
+uci set wireless.default_radio_2g.disabled=0; uci set wireless.default_radio_5g.disabled=0
+
+# time zones as LuCI lists them: a space in the name, <+04>-4 as rule (#137)
+out=$(apply "" "" "Travel" "" DE "Asia/Dubai" "<+04>-4" 0); eq "$out" '{"ok":true}' "time zone rule with < and >"
+eq "$(get 'system.@system[0].timezone')" "<+04>-4" "time zone rule stored as given"
+out=$(apply "" "" "Travel" "" DE "America/Argentina/Buenos Aires" "<-03>3" 0); eq "$out" '{"ok":true}' "time zone name with a space"
+eq "$(get 'system.@system[0].zonename')" "America/Argentina/Buenos Aires" "zone name with a space stored"
 
 # refused, nothing changed
 fresh; cp "$UCI_DB" "$T/before"
@@ -107,6 +127,7 @@ A
 	[ $rc -ne 0 ] && echo "$out" | grep -q '"error"' && ok "refused: $why" || fail "refused: $why ($out)"
 done
 out=$(apply adminpw1 wifi-pass-1 Travel "" DE 'Europe/Berlin;reboot' CET 0); echo "$out" | grep -q error && ok "refused: odd time zone name" || fail "refused: odd time zone name"
+out=$(apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin 'CET$(reboot)' 0); echo "$out" | grep -q error && ok "refused: odd time zone rule" || fail "refused: odd time zone rule"
 cmp -s "$UCI_DB" "$T/before" && ok "refused input changes nothing" || fail "refused input changes nothing"
 [ -f "$T/pw" ] && fail "refused input sets no password" || ok "refused input sets no password"
 PASSWD_FAIL=1 apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin CET 0 >/dev/null

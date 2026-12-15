@@ -92,8 +92,9 @@ fi
 for o in start limit leasetime; do
 	[ -n "$(val dhcp.$o)" ] && emit "set dhcp.lan.$o=" "$(val dhcp.$o)"
 done
-i=0
-while [ -n "$(val lease.$i.mac)" ]; do
+# every lease.N in the file, also with gaps in the numbers (exports before #137 skipped
+# incomplete hosts and kept their number)
+for i in $(sed -n "s/^lease\.\([0-9]*\)\.mac$TAB.*/\1/p" "$CONF"); do
 	raw "set dhcp.lease_gl$i=host"
 	emit "set dhcp.lease_gl$i.name=" "$(val lease.$i.name)"
 	emit "set dhcp.lease_gl$i.mac=" "$(val lease.$i.mac)"
@@ -157,7 +158,7 @@ if [ "$WG" = 1 ]; then
 	done
 	if [ $n -gt 0 ]; then
 		# the apply step replaces WANZONE by the zone named 'wan'
-		note "WireGuard: $n profile(s) imported as wg0..; only wg0 is controlled by the slide switch (auto=0)."
+		note "WireGuard: $n profile(s) imported as wg0..; only wg0 is controlled by the slide switch (auto=0). A tunnel of the same name is replaced, with its peers."
 		note "allowed_ips and address format of GL's file are not verified; check with: uci show network | grep -i wg"
 	fi
 fi
@@ -204,7 +205,7 @@ cat "$NOTES"
 # ---- apply --------------------------------------------------------------
 [ -n "$MG1300_KEEP_BATCH" ] && cp "$BATCH" "$MG1300_KEEP_BATCH"
 command -v uci >/dev/null 2>&1 || { echo "uci not found: --apply only works on the router" >&2; exit 1; }
-B=/root/config-before-import-$(date +%Y%m%d-%H%M%S).tar.gz
+B=${MG1300_IMPORT_BACKUP_DIR:-/root}/config-before-import-$(date +%Y%m%d-%H%M%S).tar.gz
 tar -czf "$B" -C / etc/config 2>/dev/null && chmod 600 "$B" && echo "backup: $B (restore: tar -xzf $B -C /)"
 
 # the firewall zone is found by name; wg interfaces are added to it
@@ -215,6 +216,18 @@ while [ -n "$(uci -q get "firewall.@zone[$z]")" ]; do
 done
 sed -i "s/^add_list firewall.WANZONE.network='\(.*\)'\$/add_list firewall.${WANZ:-@zone[1]}.network='\1'/" "$BATCH"
 grep -q "trm_wwan" "$BATCH" && [ -n "$WANZ" ] && echo "add_list firewall.$WANZ.network='trm_wwan'" >> "$BATCH"
+# an interface already in the zone is not added again (#137)
+grep "^add_list firewall\.[^.]*\.network='" "$BATCH" | while IFS= read -r l; do
+	zs=${l#add_list firewall.}; zs=${zs%%.network=*}
+	i=${l#*network=\'}; i=${i%\'}
+	case " $(uci -q get "firewall.$zs.network") " in *" $i "*) printf '%s\n' "$l" ;; esac
+done > "$T/in_zone"
+[ -s "$T/in_zone" ] && grep -vxF -f "$T/in_zone" "$BATCH" > "$BATCH.new" && mv "$BATCH.new" "$BATCH"
+# a tunnel of the same name is replaced, not merged: its old options and peers go first (#137)
+for I in $(sed -n "s/^set network\.\(wg[0-9]*\)=interface$/\1/p" "$BATCH"); do
+	for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do uci -q delete "network.$s"; done
+	uci -q delete "network.$I"
+done
 
 uci batch < "$BATCH" || { echo "uci batch failed; restore with the backup above" >&2; exit 1; }
 uci commit

@@ -107,4 +107,56 @@ touch "$T/hdp_on"; run; rm -f "$T/hdp_on"
 eq "$(get dhcp.cfg01411c.server)" "127.0.0.1#5053" "proxy switched on again: its entries stay"
 eq "$(get dhcp.cfg01411c.resolvfile)" /etc/my-resolv.conf "an own resolv file stays"
 
+# only the proxy's own listeners go; another local resolver stays (#136)
+cat > "$UCI_DB" <<'DB'
+dhcp.cfg01411c=dnsmasq
+dhcp.cfg01411c.server=127.0.0.1#5053
+dhcp.cfg01411c.server=::1#5054
+dhcp.cfg01411c.server=127.0.0.1#5055
+dhcp.cfg01411c.server=127.0.0.1#5453
+dhcp.cfg01411c.server=::1#53535
+dhcp.cfg01411c.server=/use-application-dns.net/
+https-dns-proxy.inst1=https-dns-proxy
+https-dns-proxy.inst1.listen_port=5055
+mg1300.defaults=defaults
+mg1300.defaults.dns=1
+DB
+run
+eq "$(get dhcp.cfg01411c.server)" "127.0.0.1#5453 ::1#53535" "proxy's ports (5053, 5054, its configured 5055) removed, a local resolver on other ports stays"
+
+# part 3 (#136): the router's own lookups through dnsmasq; internal domains from a servers file
+cat > "$UCI_DB" <<'DB'
+dhcp.cfg01411c=dnsmasq
+dhcp.cfg01411c.resolvfile=/tmp/resolv.conf.d/resolv.conf.mg1300
+dhcp.cfg01411c.server=/corp.example/10.66.0.1
+dhcp.cfg01411c.server=/corp.example/192.0.2.7
+dhcp.cfg01411c.server=/other.example/10.66.0.1
+dhcp.cfg01411c.rebind_domain=corp.example
+network.wg0=interface
+network.wg0.dns=10.66.0.1 10.66.0.2
+mg1300.switch=switch
+mg1300.switch.vpn_domains=corp.example
+mg1300.defaults=defaults
+mg1300.defaults.dns=1
+mg1300.defaults.dns_vpn=1
+DB
+run
+eq "$(get dhcp.cfg01411c.localuse)" 1 "part 3: the router's own lookups through dnsmasq"
+eq "$(get dhcp.cfg01411c.serversfile)" /tmp/resolv.conf.d/mg1300.servers "part 3: dnsmasq reads the servers file of mg1300-dns"
+eq "$(get dhcp.cfg01411c.server)" "/corp.example/192.0.2.7 /other.example/10.66.0.1" "part 3: only the VPN setup's own domain entry moves to run time"
+eq "$(get dhcp.cfg01411c.rebind_domain)" corp.example "part 3: private answers for the domain stay allowed"
+eq "$(get mg1300.defaults.dns_local)" 1 "marker of part 3 set"
+uci set dhcp.cfg01411c.localuse=0; uci -q delete mg1300.defaults.dns_local; run
+eq "$(get dhcp.cfg01411c.localuse)" 0 "part 3: localuse set by you stays"
+# an own resolv file: left alone
+cat > "$UCI_DB" <<'DB'
+dhcp.cfg01411c=dnsmasq
+dhcp.cfg01411c.resolvfile=/etc/my-resolv.conf
+mg1300.defaults=defaults
+mg1300.defaults.dns=1
+mg1300.defaults.dns_vpn=1
+DB
+run
+eq "$(get dhcp.cfg01411c.localuse)$(get dhcp.cfg01411c.serversfile)" "" "part 3: an own resolv file: nothing set"
+
 exit $FAIL

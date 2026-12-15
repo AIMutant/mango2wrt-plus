@@ -79,7 +79,7 @@ function channelChart(nets, band, channels) {
 
 function report(res) {
 	if (res && res.error)
-		ui.addNotification(null, E('p', {}, res.error), 'danger');
+		ui.addNotification(null, E('p', {}, [ res.error ]), 'danger');
 }
 
 function download(dir, name) {
@@ -104,10 +104,10 @@ return view.extend({
 		var filesBox = E('div', { 'class': 'cbi-section' });
 
 		var iface = E('select', { 'class': 'cbi-input-select' },
-			(ifs.ifaces || []).map(function(n) { return E('option', { value: n, selected: n === 'br-lan' ? '' : null }, n); }));
+			(ifs.ifaces || []).map(function(n) { return E('option', { value: n, selected: n === 'br-lan' ? '' : null }, [ n ]); }));
 		var dir = E('select', { 'class': 'cbi-input-select' },
 			(st.dirs || [ '/tmp/sniffer' ]).map(function(d) { return E('option', { value: d },
-				d === '/tmp/sniffer' ? d + ' (RAM, at most 40 MB)' : d); }));
+				[ d === '/tmp/sniffer' ? d + ' (RAM, at most 40 MB)' : d ]); }));
 		var size = E('input', { type: 'number', min: 1, max: 1000, value: 10, 'class': 'cbi-input-text', style: 'width:6em' });
 		var files = E('input', { type: 'number', min: 1, max: 100, value: 4, 'class': 'cbi-input-text', style: 'width:6em' });
 		var dur = E('input', { type: 'number', min: 0, value: 0, 'class': 'cbi-input-text', style: 'width:6em' });
@@ -222,9 +222,9 @@ return view.extend({
 						E('div', { style: 'height:8px;width:' + barWidth(n.signal) + '%;background:' + STRENGTH_COLOR[strength(n.signal)] })),
 					' ' + n.signal + ' dBm'
 				]),
-				E('td', { 'class': 'td' }, n.channel + ' (' + n.band + ' GHz, ' + n.width + ' MHz)'),
-				E('td', { 'class': 'td' }, [ E('span', { 'class': 'label' + (risky ? ' warning' : '') }, n.security), n.wps ? ' WPS' : '' ]),
-				E('td', { 'class': 'td' }, E('code', {}, n.bssid))
+				E('td', { 'class': 'td' }, [ n.channel + ' (' + n.band + ' GHz, ' + n.width + ' MHz)' ]),
+				E('td', { 'class': 'td' }, [ E('span', { 'class': 'label' + (risky ? ' warning' : '') }, [ n.security ]), n.wps ? ' WPS' : '' ]),
+				E('td', { 'class': 'td' }, E('code', {}, [ n.bssid ]))
 			]);
 		});
 
@@ -237,7 +237,7 @@ return view.extend({
 		body.appendChild(channelChart(nets, '2.4', CHANNELS_24));
 		body.appendChild(E('h4', {}, _('Networks per channel, 5 GHz')));
 		body.appendChild(channelChart(nets, '5', CHANNELS_5));
-		body.appendChild(E('p', { 'class': 'cbi-value-description' }, _('Height = number of networks, colour = strongest signal on the channel, * = channel of this router. Scanned %s.').format(new Date((r.time || 0) * 1000).toLocaleTimeString())));
+		body.appendChild(E('p', { 'class': 'cbi-value-description' }, [ _('Height = number of networks, colour = strongest signal on the channel, * = channel of this router. Scanned %s.').format(new Date((r.time || 0) * 1000).toLocaleTimeString()) ]));
 		update();
 	},
 
@@ -253,7 +253,7 @@ return view.extend({
 		this.filterInput.value = parts.length > 1 ? parts.map(function(p) { return '(' + p + ')'; }).join(' or ') : parts[0];
 		for (var i = 0; i < this.ifaceSelect.options.length; i++)
 			if (this.ifaceSelect.options[i].value === 'mon0') this.ifaceSelect.selectedIndex = i;
-		ui.addNotification(null, E('p', {}, _('Filter and radio filled in. Create mon0 on channel %d below if it does not exist, pick mon0 as interface and start the capture.').format(first.channel)), 'info');
+		ui.addNotification(null, E('p', {}, [ _('Filter and radio filled in. Create mon0 on channel %d below if it does not exist, pick mon0 as interface and start the capture.').format(first.channel) ]), 'info');
 	},
 
 	monitorForm: function(ifs) {
@@ -280,10 +280,10 @@ return view.extend({
 		while (el.firstChild) el.removeChild(el.firstChild);
 		el.appendChild(E('h3', {}, _('Status')));
 		if (st.running) {
-			el.appendChild(E('p', {}, _('Running on %s, %s, filter: %s').format(st.iface, fmtTime(st.elapsed || 0), st.filter || _('none'))));
-			el.appendChild(E('p', {}, _('Files in %s: %s, free memory %s').format(st.dir, fmtSize((st.used_kb || 0) * 1024), fmtSize((st.free_kb || 0) * 1024))));
+			el.appendChild(E('p', {}, [ _('Running on %s, %s, filter: %s').format(st.iface, fmtTime(st.elapsed || 0), st.filter || _('none')) ]));
+			el.appendChild(E('p', {}, [ _('Files in %s: %s, free memory %s').format(st.dir, fmtSize((st.used_kb || 0) * 1024), fmtSize((st.free_kb || 0) * 1024)) ]));
 		} else {
-			el.appendChild(E('p', {}, _('No capture running.') + (st.warning ? ' ' + st.warning : '')));
+			el.appendChild(E('p', {}, [ _('No capture running.') + (st.warning ? ' ' + st.warning : '') ]));
 		}
 	},
 
@@ -298,9 +298,10 @@ return view.extend({
 		]);
 		list.forEach(function(f) {
 			tbl.appendChild(E('tr', { 'class': 'tr' }, [
-				E('td', { 'class': 'td' }, f.dir + '/' + f.name),
-				E('td', { 'class': 'td' }, fmtSize(f.size)),
-				E('td', { 'class': 'td' }, f.mtime ? new Date(f.mtime * 1000).toLocaleString() : '-'),
+				/* names from a USB drive: text, never HTML (#137) */
+				E('td', { 'class': 'td' }, [ f.dir + '/' + f.name ]),
+				E('td', { 'class': 'td' }, [ fmtSize(f.size) ]),
+				E('td', { 'class': 'td' }, [ f.mtime ? new Date(f.mtime * 1000).toLocaleString() : '-' ]),
 				E('td', { 'class': 'td' }, [
 					E('button', { 'class': 'btn cbi-button', click: function() { download(f.dir, f.name); } }, _('Download')), ' ',
 					E('button', { 'class': 'btn cbi-button cbi-button-remove', click: function() {

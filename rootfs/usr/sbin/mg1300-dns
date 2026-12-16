@@ -53,7 +53,9 @@ wanted() {
 	local d
 	if login_open; then
 		echo "# mg1300-dns: hotel login open, the DNS of the uplinks (netifd)"
-		grep -v '^#' "$AUTO" 2>/dev/null
+		# netifd's list has the tunnel's servers too while it is up: leave them out, they do not
+		# know the login page, and before the login they may not answer at all (#153)
+		awk -v tun="$(cfg interface wg0)" '/^# Interface / { skip = ($3 == tun); next } !skip && !/^#/' "$AUTO" 2>/dev/null
 	elif d=$(tunnel_dns); then
 		echo "# mg1300-dns: the tunnel is up, its DNS only"
 		printf '%s\n' "$d" | sed 's/^/nameserver /'

@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc12**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc13**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -107,6 +107,7 @@ Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and up
 - [x] USB: an NVMe drive with 116 MB/s read and 66 MB/s write, no resets under load; power draw measured ([#8](../../issues/8))
 - [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
 - [x] Online upgrade from GitHub, radios named `radio_2g`/`radio_5g`, failover daemon (mwan3) running (rc4)
+- [x] Scan of both bands at the first try (4 s), switching between saved uplinks, a 5 GHz uplink, VPN on and off without the slide switch (rc12 with the fixes of rc13)
 - [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
 
 Found in testing on hardware and fixed since rc6:
@@ -133,13 +134,15 @@ New in rc12:
 - **Wi-Fi uplink:** details of the connection ([#131](../../issues/131)), the scan shows both bands on the first try ([#144](../../issues/144)), 5 GHz networks are always listed, and the login page opens also when its name does not resolve ([#148](../../issues/148)).
 - **Updates:** links to the release notes, the backup and flashing by hand ([#128](../../issues/128)); links to the advanced pages everywhere ([#129](../../issues/129)).
 
+Found in testing on hardware and fixed in rc13:
+- **Wi-Fi uplink:** every saved network has a **Connect** button; moving, switching off or forgetting a network now takes effect while another one is connected ([#151](../../issues/151)). Hidden networks ask for the BSSID, without it Travelmate never found them.
+- **Hotel login with the tunnel up:** names are asked only at the network's own DNS, no longer at the tunnel's, which may not answer before the login ([#153](../../issues/153)).
+
 Still to test on hardware (field test [#80](../../issues/80)):
 
 | Topic | Issue |
 |---|---|
 | Captive portal login (hotel, train, airport), also with the kill switch | [#85](../../issues/85), [#148](../../issues/148) |
-| Both bands on the first scan; a 5 GHz uplink from *Allow 5 GHz and connect* | [#144](../../issues/144), [#148](../../issues/148) |
-| VPN on and off without the slide switch | [#127](../../issues/127) |
 | DNS of rc10: dnsmasq starts after a reboot, `mg1300-dns status`, internal domains with the tunnel up and down, the hotel login | [#136](../../issues/136) |
 | Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
 | Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |

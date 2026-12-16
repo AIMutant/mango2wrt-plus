@@ -160,8 +160,8 @@ sh "$BIN" minsignal default >/dev/null; get travelmate.global.trm_minquality >/d
 echo '{"dbm":"-91"}' | sh "$RPC" call minsignal >/dev/null; eq "$(get travelmate.global.trm_minquality)" 18 "rpcd minsignal"
 sh "$BIN" minsignal default >/dev/null
 # connect (#151): Travelmate keeps a working connection, so it is dropped before another one is tried
-printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"; printf '#!/bin/sh\necho "{}"\n' > "$T/bin/ubus"; printf '#!/bin/sh\n:\n' > "$T/bin/flock"
-chmod +x "$T/wifi" "$T/bin/ubus" "$T/bin/flock"
+printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"; printf '#!/bin/sh\necho "{}"\n' > "$T/bin/ubus"
+chmod +x "$T/wifi" "$T/bin/ubus"
 export MG1300_WIFI=$T/wifi MG1300_CONNECT_LOCK=$T/lock
 cp "$UCI_DB" "$T/before"
 cat > "$UCI_DB" <<'DB'
@@ -176,7 +176,12 @@ DB
 for n in One:2g Two:2g Five:5g; do add "${n%:*}" WPA2 "${n#*:}" "password1" >/dev/null; done
 uci set wireless.trm_uplink1.disabled=0
 order() { uci show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p" | xargs; }
-uplink_log() { : > "$UCI_LOG"; sh "$BIN" "$@" > "$T/out"; sleep 1; grep -E '^(wifi|travelmate (stop|restart))' "$UCI_LOG" | xargs; }
+# the reconnect runs in the background: wait until its lock is free again (real flock, up to 10 s)
+uplink_log() {
+	: > "$UCI_LOG"; sh "$BIN" "$@" > "$T/out"; sleep 0.3
+	flock -w 10 "$T/lock" true
+	grep -E '^(wifi|travelmate (stop|restart))' "$UCI_LOG" | xargs
+}
 DROP="travelmate stop wifi reload travelmate restart"
 eq "$(uplink_log connect)" "travelmate restart" "connect: already on the first one, not dropped"
 eq "$(uplink_log move trm_uplink2 up)" "" "move alone interrupts nothing"
@@ -189,7 +194,7 @@ eq "$(order)" "trm_uplink3 trm_uplink2 trm_uplink1" "connect to one: it is first
 eq "$(get 'travelmate.@uplink[2].enabled')" 1 "connect to one: switched on"
 eq "$(get travelmate.global.trm_radio) $(get travelmate.global.trm_revradio)" "radio_2g radio_5g 1" "connect to one on 5 GHz: allowed, its radio first"
 uci set wireless.trm_uplink3.disabled=0
-echo '{"id":"trm_uplink1"}' | sh "$RPC" call connect >/dev/null; sleep 1
+echo '{"id":"trm_uplink1"}' | sh "$RPC" call connect >/dev/null; sleep 0.3; flock -w 10 "$T/lock" true
 eq "$(order) $(get travelmate.global.trm_revradio)" "trm_uplink1 trm_uplink3 trm_uplink2 0" "rpcd connect to one; 2.4 GHz radio first again"
 uci set wireless.trm_uplink1.disabled=0
 eq "$(uplink_log enable trm_uplink2 0)" "" "off: one not in use interrupts nothing"

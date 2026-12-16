@@ -67,7 +67,7 @@ grep -q 'resolv.conf.mg1300' "$ROOT/rootfs/etc/uci-defaults/44-mg1300-dns" && ok
 # hotel login open (#136): the uplinks' DNS also with the tunnel up, back after the window
 uci set mg1300.switch.interface=wg0; echo '{"up":true,"dns-server":["10.66.0.1"]}' > "$T/if/wg0"
 mkdir -p "$T/state"; echo 999999999 > "$T/state/killswitch-open"; sync
-eq "$(servers)" "192.0.2.53 192.0.2.54 10.66.0.1 " "hotel login open: netifd's list"
+eq "$(servers)" "192.0.2.53 192.0.2.54 " "hotel login open: the uplinks' DNS, without the tunnel's (#153)"
 grep -q "hotel login open" "$T/out" && ok "hotel login: file says why" || fail "hotel login: file says why"
 echo 1 > "$T/state/killswitch-open"; sync
 eq "$(servers)" "10.66.0.1 " "hotel login window over: the tunnel's DNS again"

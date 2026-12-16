@@ -136,17 +136,22 @@ if command -v node >/dev/null 2>&1; then
 		const text = x => x && x.tag ? x.kids.map(text).join(x.tag === "tr" ? "," : "") + (x.tag === "tr" ? ";" : "") : String(x);
 		const store = {}, window = { localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; } } };
 		const f = new Function("_", "E", "window", "bars", "nameKey", "TONE_COLOR", part("const noPassword", "const ENC_NAME") +
-			"return { hideLocked, page: { emptyText(all) { return \"empty\"; }, " + part("drawScan(target) {", "\n\t},") + "\n} } };")(t, E, window, s => s, s => s, {});
+			"return { hideLocked, imitates, page: { emptyText(all) { return \"empty\"; }, " + part("drawScan(target) {", "\n\t},") + "\n} } };")(t, E, window, s => s, s => s, {});
 		const n = (ssid, security, signal, band) => ({ ssid, security, signal, band: band || "2.4" });
 		const show = (hide, all, res) => { let r; Object.assign(f.page, { status: {}, hideLocked: hide, lastScan: { res: res || {}, all } }).drawScan({ replaceChildren: (...k) => { r = k.map(text).join(""); } }); return r; };
 		const all = [n("Cafe", "WPA2", -40), n("Cafe", "Open", -60), n("Home", "WPA3", -50), n("Owe", "OWE", -70), n("Corp", "WPA2-Enterprise", -30)];
 		const names = s => ["Cafe", "Home", "Owe", "Corp"].filter(x => s.includes(x)).join("+") + "/" + (s.match(/password: (\d+)/) || [0, "-"])[1];
 		console.log([names(show(false, all)), names(show(true, all)), show(true, all).includes("-60"), show(true, [n("Home", "WPA3", -50)]), show(true, [])].join("|"));
+		const kn = [{ ssid: "Home", encryption: "sae" }, { ssid: "Cafe", encryption: "none" }, { ssid: "Owe", encryption: "owe" }];
+		const im = (s, e) => f.imitates(n(s, e, -50), kn);
+		console.log([im("Home", "Open"), im("Home", "OWE"), im("Home", "WPA2"), im("Cafe", "Open"), im("Owe", "Open"), im("Other", "Open"), f.imitates(n("Home", "Open", -50))].join("|"));
 		console.log([f.hideLocked(), f.hideLocked(true), f.hideLocked(), f.hideLocked(false), f.hideLocked()].join("|"));
 	' "$U" 2>&1)
 	[ "$(echo "$out" | sed -n 1p)" = "Cafe+Home+Owe/-|Cafe+Owe/2|true|No network without a password in range. Hidden because they need a password: 1.|empty" ] &&
 		ok "Wi-Fi uplink: networks with a password hidden and counted, the open one of the same name stays" || fail "Wi-Fi uplink: hide networks with a password (got '$out')"
-	[ "$(echo "$out" | sed -n 2p)" = "false|true|true|false|false" ] && ok "Wi-Fi uplink: the switch is remembered" || fail "Wi-Fi uplink: switch remembered (got '$out')"
+	[ "$(echo "$out" | sed -n 2p)" = "true|true|false|false|false|false|false" ] && grep -c "imitates(n, st.known)\|imitates(net, st.known)" "$U" | grep -qx 2 &&
+		ok "Wi-Fi uplink: warns about an open network with the name of a saved protected one" || fail "Wi-Fi uplink: imitated network (got '$out')"
+	[ "$(echo "$out" | sed -n 3p)" = "false|true|true|false|false" ] && ok "Wi-Fi uplink: the switch is remembered" || fail "Wi-Fi uplink: switch remembered (got '$out')"
 else
 	echo "skip Wi-Fi uplink: hide networks with a password (no node)"
 fi

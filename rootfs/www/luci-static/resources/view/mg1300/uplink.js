@@ -25,6 +25,9 @@ const callMinSignal = rpc.declare({ object: 'mg1300-uplink', method: 'minsignal'
 const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
 /* joined without a password: open, and OWE (encrypted, but no password) */
 const noPassword = n => n.security === 'Open' || n.security === 'OWE';
+/* an access point without a password that has the name of a saved network with one: often not the
+   same network but somebody imitating it, and connecting replaces the saved password (#156) */
+const imitates = (n, known) => noPassword(n) && (known || []).some(k => k.ssid === n.ssid && k.encryption && k.encryption !== 'none' && k.encryption !== 'owe');
 /* the switch "hide networks that need a password" (#156), remembered by the browser; without
    storage (private window) it works until the page is left */
 const HIDE_KEY = 'mg1300-uplink-hide-locked';
@@ -287,6 +290,7 @@ return view.extend({
 				E('div', { 'class': 'cbi-value-description' }, [_('Address of the access point; a hidden network is found only by it. After a scan the field offers the hidden ones in range.')])])) : '',
 			manual ? field(_('Security'), sec) : '',
 			manual ? field(_('Band'), band) : '',
+			!manual && imitates(net, st.known) ? E('p', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation. Connecting replaces the saved network and its password.')]) : '',
 			(open && !manual) ? E('p', {}, [_('Open network: anyone nearby can read what is not encrypted. With the slide switch on, your devices go through the tunnel.')]) : field(_('Password'), key),
 			!manual && allow5(net.band === '5' ? '5g' : '2g') ? E('p', {}, [_('This network is on 5 GHz. Connecting allows 5 GHz for the uplink; the router\'s own 5 GHz Wi-Fi then follows its channel, and devices on it may reconnect.')]) : '',
 			E('div', { 'class': 'right' }, [
@@ -367,6 +371,7 @@ return view.extend({
 			E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
 		].concat(list.map(n => E('tr', { 'class': 'tr' }, [
 			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
+				imitates(n, st.known) ? E('div', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation.')]) : '',
 				saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
 					['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)]))]),
 			E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),

@@ -43,7 +43,7 @@ iface() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
 KEEP='(unchanged)'
 
 # multi-line text as a JSON string
-jtext() { printf '%s' "$1" | awk 'BEGIN { ORS = ""; printf "\"" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); gsub(/[\001-\037]/, " "); if (NR > 1) print "\\n"; print } END { printf "\"" }'; }
+jtext() { printf '%s' "$1" | awk 'BEGIN { ORS = ""; printf "\"" } { gsub(/\\/, "\\\\&"); gsub(/"/, "\\\\&"); gsub(/[\001-\037]/, " "); if (NR > 1) print "\\n"; print } END { printf "\"" }'; }
 
 # the peer sections of a tunnel interface
 peers_of() { uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$1$/\1/p"; }

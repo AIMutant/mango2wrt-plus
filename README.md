@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc13**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc14**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -108,6 +108,7 @@ Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and up
 - [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
 - [x] Online upgrade from GitHub, radios named `radio_2g`/`radio_5g`, failover daemon (mwan3) running (rc4)
 - [x] Scan of both bands at the first try (4 s), switching between saved uplinks, a 5 GHz uplink, VPN on and off without the slide switch (rc12 with the fixes of rc13)
+- [x] Login page of a real captive portal opens behind the router (rc12, [#85](../../issues/85)); DNS after a reboot and with the tunnel up and down ([#136](../../issues/136))
 - [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
 
 Found in testing on hardware and fixed since rc6:
@@ -138,19 +139,21 @@ Found in testing on hardware and fixed in rc13:
 - **Wi-Fi uplink:** every saved network has a **Connect** button; moving, switching off or forgetting a network now takes effect while another one is connected ([#151](../../issues/151)). Hidden networks ask for the BSSID, without it Travelmate never found them.
 - **Hotel login with the tunnel up:** names are asked only at the network's own DNS, no longer at the tunnel's, which may not answer before the login ([#153](../../issues/153)).
 
+Found in testing on the road and fixed in rc14:
+- **Wi-Fi scan:** one network in range with an umlaut, an emoji or a quote in its name left the whole list empty ([#154](../../issues/154)).
+
 Still to test on hardware (field test [#80](../../issues/80)):
 
 | Topic | Issue |
 |---|---|
-| Captive portal login (hotel, train, airport), also with the kill switch | [#85](../../issues/85), [#148](../../issues/148) |
-| DNS of rc10: dnsmasq starts after a reboot, `mg1300-dns status`, internal domains with the tunnel up and down, the hotel login | [#136](../../issues/136) |
+| Captive portal login (hotel, train, airport) with the VPN and the kill switch on | [#80](../../issues/80) |
 | Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
 | Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |
 | VPN setup with a provider's configuration; start page, setup assistant, Wi-Fi uplink page | [#78](../../issues/78), [#72](../../issues/72), [#70](../../issues/70), [#68](../../issues/68) |
 | Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
 | *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
 
-Open beyond the field test: what GL's GPIO 15 does ([#8](../../issues/8)), the capture page with monitor mode next to the access point ([#27](../../issues/27)), an optional [LTE profile](../../issues/33), the follow-ups to GL.iNet's [upstream pull request](../../issues/26) and a check that the release's kernel modules install on the router ([#34](../../issues/34)). All open work is in the [issue tracker](../../issues).
+Open beyond the field test: DNS lookups while the tunnel restarts ([#132](../../issues/132)). All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

@@ -160,6 +160,31 @@ if command -v python3 >/dev/null 2>&1; then
 	chk "x=[a for a in n if a['ssid']=='Transitional'][0]; assert x['security']=='WPA2/WPA3' and x['width']==160" "scan: WPA2/WPA3 transition, 160 MHz"
 	chk "x=[a for a in n if a['ssid']=='OwnNet'][0]; y=[a for a in n if a['ssid']=='Office'][0]; assert x['phy']=='phy0' and y['phy']=='phy1'" "scan: every network names the radio that heard it"
 fi
+# names with characters iw escapes (\xc3\xa4) or quotes: one of them made the whole answer invalid
+# JSON, so the list stayed empty. Only with BusyBox awk, which reads "\\\\" in gsub differently (#154)
+cat > "$T/iw-names.txt" <<'X'
+BSS 02:00:00:00:00:21(on phy0-ap0)
+	freq: 2437.0
+	signal: -60.00 dBm
+	SSID: Caf\xc3\xa9 "Nord"
+BSS 02:00:00:00:00:22(on phy0-ap0)
+	freq: 2412.0
+	signal: -70.00 dBm
+	SSID: Plain
+X
+printf '#!/bin/sh\ncase "$*" in dev) printf "\\tInterface phy0-ap0\\n\\t\\ttype AP\\n" ;; *) cat "%s" ;; esac\n' "$T/iw-names.txt" > "$T/bin/iw-names"; chmod +x "$T/bin/iw-names"
+names() { # label, PATH
+	OUT=$(PATH=$2 MG1300_IW="$T/bin/iw-names" MG1300_SNIFFER_STATE="$T/s-names" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=0 sh "$BIN" scan)
+	printf '%s' "$OUT" | python3 -c 'import json,sys; n=[x["ssid"] for x in json.load(sys.stdin)["networks"]]; assert n==["Caf\\xc3\\xa9 \"Nord\"","Plain"], n' 2>/dev/null \
+		&& ok "scan: escaped and quoted names ($1)" || fail "scan: escaped and quoted names ($1): $OUT"
+}
+if command -v python3 >/dev/null 2>&1; then
+	names "awk of this machine" "$PATH"
+	if command -v busybox >/dev/null 2>&1; then
+		mkdir -p "$T/bb"; printf '#!/bin/sh\nexec busybox awk "$@"\n' > "$T/bb/awk"; chmod +x "$T/bb/awk"
+		names "BusyBox awk" "$T/bb:$PATH"
+	fi
+fi
 # cached for a few seconds, a different interface list is not served from the cache
 rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; sed -i 's/^iface=.*/iface=other/' "$T/scanstate/scan.meta"
 AGE=60 scan | grep -q '"networks"' && ok "scan: cache of another interface list is ignored" || fail "scan: cache of another interface list is ignored"

@@ -286,7 +286,7 @@ $r"; okn=$((okn + 1))
 		phys="$phys,$i=$(cat "$SYSNET/$i/phy80211/name" 2>/dev/null)"
 	done
 	list=$(printf '%s\n' "$raw" | awk -v own="$own" -v phys="$phys," '
-	function esc(x) { gsub(/\\/, "\\\\", x); gsub(/"/, "\\\"", x); gsub(/[\001-\037]/, "", x); return x }
+	function esc(x) { gsub(/\\/, "\\\\&", x); gsub(/"/, "\\\\&", x); gsub(/[\001-\037]/, "", x); return x }
 	function band(f) { return f < 3000 ? "2.4" : (f < 5900 ? "5" : "6") }
 	function chan(f) { return f == 2484 ? 14 : (f < 3000 ? (f - 2407) / 5 : (f < 5900 ? (f - 5000) / 5 : (f - 5950) / 5)) }
 	function phy_of(i,   p) { p = index(phys, "," i "="); if (!p) return ""; p = substr(phys, p + length(i) + 2); return substr(p, 1, index(p, ",") - 1) }

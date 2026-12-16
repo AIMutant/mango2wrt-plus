@@ -10,7 +10,7 @@ list)
 {
 	"status": {},
 	"scan": {},
-	"add": { "ssid": "x", "security": "x", "band": "x", "key": "x" },
+	"add": { "ssid": "x", "security": "x", "band": "x", "key": "x", "bssid": "x" },
 	"remove": { "id": "x" },
 	"move": { "id": "x", "dir": "x" },
 	"enable": { "id": "x", "on": 1 },
@@ -27,7 +27,7 @@ call)
 	case $2 in
 	status|scan|portal) "$BIN" "$2" ;;
 	# the password goes through stdin, not the command line
-	add) arg key | "$BIN" add "$(arg ssid)" "$(arg security)" "$(arg band)" ;;
+	add) arg key | "$BIN" add "$(arg ssid)" "$(arg security)" "$(arg band)" "$(arg bssid)" ;;
 	connect) "$BIN" connect "$(arg id)" ;;
 	remove) "$BIN" remove "$(arg id)" ;;
 	move) "$BIN" move "$(arg id)" "$(arg dir)" ;;

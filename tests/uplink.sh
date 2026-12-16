@@ -197,6 +197,26 @@ eq "$(uplink_log enable trm_uplink1 0)" "$DROP" "off: the one in use is dropped"
 uci set wireless.trm_uplink3.disabled=0
 eq "$(uplink_log remove trm_uplink3)" "$DROP" "forget: the one in use is dropped"
 before=$(order); uplink_log connect 'x;reboot' >/dev/null; grep -q '"error"' "$T/out" && [ "$(order)" = "$before" ] && ok "connect: unknown network refused" || fail "connect: unknown network refused"
+# review of #152
+uci set wireless.trm_uplink1.disabled=1
+add Hid WPA2 5g password1 >/dev/null
+out=$(printf password1 | sh "$BIN" add Hid2 WPA2 2g 02:00:00:00:00:01); id=$(echo "$out" | J "d['id']")
+eq "$(get "wireless.$id.bssid")" 02:00:00:00:00:01 "add: BSSID of a hidden network"
+eq "$(get 'travelmate.@uplink[-1].bssid')" 02:00:00:00:00:01 "add: BSSID for Travelmate too"
+printf password1 | sh "$BIN" add X WPA2 2g '02:00;x' | grep -q '"error"' && ok "add: odd BSSID refused" || fail "add: odd BSSID refused"
+H=$(uci show wireless | sed -n "s/^wireless\.\(.*\)\.ssid='Hid'$/\1/p")
+uplink_log connect "$H" >/dev/null; eq "$(get travelmate.global.trm_revradio)" 1 "5 GHz network on top: its radio first"
+uci set "wireless.$H.disabled=0"
+uplink_log enable "$H" 0 >/dev/null; eq "$(get travelmate.global.trm_revradio)" 0 "it is off: the radio of the next one first"
+# a station without a Travelmate section, and two stations left enabled
+uci set wireless.extra=wifi-iface; uci set wireless.extra.mode=sta; uci set wireless.extra.network=trm_wwan; uci set wireless.extra.device=radio_2g; uci set wireless.extra.ssid=Extra
+uci set wireless.trm_uplink2.disabled=0
+eq "$(uplink_log connect extra)" "$DROP" "connect: network without a Travelmate section"
+eq "$(get 'travelmate.@uplink[-1].ssid') $(get 'travelmate.@uplink[-1].enabled')" "Extra 1" "connect: the section is created"
+uci set wireless.extra.disabled=0; uci set wireless.trm_uplink2.disabled=0
+eq "$(uplink_log enable trm_uplink2 0)" "$DROP" "off: also when two stations are enabled"
+uci set wireless.extra.disabled=0; uci set "wireless.$id.disabled=0"
+eq "$(uplink_log connect extra)" "$DROP" "connect: a leftover second station is dropped"
 cp "$T/before" "$UCI_DB"
 
 # rpcd: the password goes through stdin; list is valid JSON

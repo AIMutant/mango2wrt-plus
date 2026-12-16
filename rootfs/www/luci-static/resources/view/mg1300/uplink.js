@@ -13,7 +13,7 @@
 
 const callStatus = rpc.declare({ object: 'mg1300-uplink', method: 'status', expect: { '': {} } });
 const callScan = rpc.declare({ object: 'mg1300-uplink', method: 'scan', expect: { '': {} } });
-const callAdd = rpc.declare({ object: 'mg1300-uplink', method: 'add', params: ['ssid', 'security', 'band', 'key'], expect: { '': {} } });
+const callAdd = rpc.declare({ object: 'mg1300-uplink', method: 'add', params: ['ssid', 'security', 'band', 'key', 'bssid'], expect: { '': {} } });
 const callRemove = rpc.declare({ object: 'mg1300-uplink', method: 'remove', params: ['id'], expect: { '': {} } });
 const callMove = rpc.declare({ object: 'mg1300-uplink', method: 'move', params: ['id', 'dir'], expect: { '': {} } });
 const callEnable = rpc.declare({ object: 'mg1300-uplink', method: 'enable', params: ['id', 'on'], expect: { '': {} } });
@@ -259,6 +259,9 @@ return view.extend({
 			E('option', { 'value': '5g', 'selected': net.band === '5' ? '' : null }, ['5 GHz'])
 		]);
 		const manual = !net.ssid;
+		/* Travelmate recognises a hidden network only by the BSSID (the address of the access point) */
+		const bssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'list': 'mg1300-hidden', 'placeholder': '02:00:00:00:00:01',
+			'value': manual && (this.hidden || []).length === 1 ? this.hidden[0].bssid : '' });
 		/* 5 GHz uplinks are off: connecting to this network turns them on (#148) */
 		const st = this.status || {};
 		const allow5 = b => b === '5g' && !st.band5;
@@ -267,6 +270,9 @@ return view.extend({
 		/* a single string would be inserted as HTML: the name comes from the air (#137) */
 		ui.showModal([manual ? _('Hidden network') : _('Connect to %s').format(net.ssid)], [
 			manual ? field(_('Network name'), ssid) : '',
+			manual ? field(_('BSSID'), E('div', {}, [bssid,
+				E('datalist', { 'id': 'mg1300-hidden' }, (this.hidden || []).map(n => E('option', { 'value': n.bssid }, ['%s GHz, %d dBm, %s'.format(n.band, n.signal, n.security)]))),
+				E('div', { 'class': 'cbi-value-description' }, [_('Address of the access point; a hidden network is found only by it. After a scan the field offers the hidden ones in range.')])])) : '',
 			manual ? field(_('Security'), sec) : '',
 			manual ? field(_('Band'), band) : '',
 			(open && !manual) ? E('p', {}, [_('Open network: anyone nearby can read what is not encrypted. With the slide switch on, your devices go through the tunnel.')]) : field(_('Password'), key),
@@ -279,7 +285,12 @@ return view.extend({
 						const s = manual ? ssid.value : net.ssid;
 						const security = manual ? sec.value : net.security;
 						const b = manual ? band.value : (net.band === '5' ? '5g' : '2g');
-						return callAdd(s, security, b, key.value).then(check)
+						if (manual && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(bssid.value.trim())) {
+							ui.addNotification(null, E('p', {}, [_('A hidden network needs the BSSID of its access point, like 02:00:00:00:00:01.')]), 'error');
+							bssid.focus();
+							return;
+						}
+						return callAdd(s, security, b, key.value, manual ? bssid.value.trim() : '').then(check)
 							.then(res => (allow5(b) ? callBand5(1).then(check) : Promise.resolve()).then(() => callConnect(res.id)).then(check)).then(() => {
 							ui.hideModal();
 							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');
@@ -306,6 +317,7 @@ return view.extend({
 		   so ask once more before calling it an error */
 		return callScan().catch(() => callScan()).catch(e => ({ error: _('The scan did not answer: %s').format(e.message || e) })).then(res => {
 			const st = this.status || {};
+			this.hidden = (res.networks || []).filter(n => !n.own && (n.hidden || !n.ssid));
 			const all = (res.networks || []).filter(n => !n.own && !n.hidden && n.ssid)
 				.map(n => Object.assign({}, n, { ssid: iwName(n.ssid) }));
 			if (!res.error) {

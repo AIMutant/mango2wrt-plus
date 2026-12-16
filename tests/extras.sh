@@ -1,0 +1,463 @@
+#!/bin/sh
+# Tests for the functions added in rc16 (#132, #158 to #170): devices, guest Wi-Fi, schedule,
+# VPN exceptions, address range, WireGuard server, login pages, diagnose, the functions of the
+# slide switch, and the pages' wiring. Invented names and documentation addresses only.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+S=$ROOT/rootfs/usr/sbin
+T=$(mktemp -d); trap 'kill $SRV 2>/dev/null; rm -rf "$T"' EXIT
+SRV=""
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+eq()   { [ "$1" = "$2" ] && ok "$3" || fail "$3 (got '$1', want '$2')"; }
+has()  { case $1 in *"$2"*) ok "$3" ;; *) fail "$3 ('$2' not in '$1')" ;; esac; }
+hasnt() { case $1 in *"$2"*) fail "$3 ('$2' in '$1')" ;; *) ok "$3" ;; esac; }
+
+mkdir -p "$T/bin" "$T/state" "$T/if" "$T/sys/ap0" "$T/sys/br-lan/brif/ap0" "$T/sys/br-lan/brif/lan"
+cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
+cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
+printf '#!/bin/sh\n[ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"\n' > "$T/bin/ifstatus"
+printf '#!/bin/sh\necho "log $*" >> "$UCI_LOG"\n' > "$T/bin/logger"
+printf '#!/bin/sh\n:\n' > "$T/bin/ping"
+printf '#!/bin/sh\necho "${0##*/} $*" >> "$UCI_LOG"\n' > "$T/bin/svc"
+for c in ifup wifi netinit fwinit dnsinit led cron trm reboot; do cp "$T/bin/svc" "$T/bin/$c"; done
+# nft: one file per table
+cat > "$T/bin/nft" <<'SH'
+#!/bin/sh
+case "$1 $2 $3" in
+	"list table inet") cat "$NFTDIR/$4" 2>/dev/null ;;
+	"delete table inet") rm "$NFTDIR/$4" 2>/dev/null ;;
+	"-f - ") cat > "$NFTDIR/new"; t=$(sed -n 's/^table inet \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
+	*) exit 1 ;;
+esac
+SH
+cat > "$T/bin/ip" <<'SH'
+#!/bin/sh
+echo "ip $*" >> "$UCI_LOG"
+case "$*" in
+	"-4 neigh show dev br-lan") cat "$NEIGH" ;;
+	"-4 route show table main scope link") printf '10.66.0.0/24 dev wg0 scope link\n192.168.8.0/24 dev br-lan scope link\n' ;;
+	"-4 rule del"*) exit 1 ;;
+esac
+exit 0
+SH
+cat > "$T/bin/iw" <<'SH'
+#!/bin/sh
+case "$*" in
+	dev) printf 'phy#0\n\tInterface ap0\n\t\ttype AP\n\t\tchannel 6 (2437 MHz), width: 20 MHz\n\tInterface sta0\n\t\ttype managed\n\t\tchannel 6 (2437 MHz), width: 20 MHz\n' ;;
+	"dev ap0 station dump") printf 'Station 02:00:00:00:00:01 (on ap0)\n\tinactive time:\t10 ms\n\tsignal:  \t-48 [-50, -52] dBm\n' ;;
+esac
+SH
+cat > "$T/bin/brctl" <<'SH'
+#!/bin/sh
+printf 'port no\tmac addr\t\tis local?\tageing timer\n  1\t02:00:00:00:00:03\tno\t\t   1.00\n  2\t02:00:00:00:00:02\tno\t\t   1.00\n'
+SH
+cat > "$T/bin/wg" <<'SH'
+#!/bin/sh
+case $1 in genkey) echo PRIV$$ ;; genpsk) echo PSK ;; pubkey) read -r k; echo "PUB-$k" ;; show) printf 'PUB\t0\n' ;; esac
+SH
+ln -s ../br-lan "$T/sys/ap0/master"
+echo 0x1 > "$T/sys/br-lan/brif/ap0/port_no"; echo 0x2 > "$T/sys/br-lan/brif/lan/port_no"
+mkdir "$T/nft"
+chmod +x "$T/bin/"*
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if NFTDIR=$T/nft NEIGH=$T/neigh
+export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_LATER=0 MG1300_STATE_DIR=$T/state
+export MG1300_LEASES=$T/leases MG1300_SYSNET=$T/sys MG1300_WIFI=wifi MG1300_NETWORK_INITD=netinit
+export MG1300_FIREWALL_INITD=fwinit MG1300_DNSMASQ_INITD=dnsinit MG1300_LED_INITD=led MG1300_CRON_INITD=cron
+export MG1300_TRM_INITD=trm MG1300_REBOOT=reboot MG1300_CRONTAB=$T/crontab MG1300_SCHED_RUN=$T/sched
+export MG1300_SCHED_LOCK=$T/sched.lock MG1300_CONNECT_LOCK=$T/connect.lock MG1300_TIME_VALID=$T/time-valid
+export MG1300_KILLSWITCH=$S/mg1300-killswitch MG1300_FAILOVER_BIN=$S/mg1300-failover MG1300_SPLIT_BIN=$S/mg1300-split
+export MG1300_UPLINK_BIN=$S/mg1300-uplink MG1300_GUEST_BIN=$S/mg1300-guest MG1300_LAN_BIN=$S/mg1300-lan
+export MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
+export MG1300_UCI_SAVEDIR=$T/none MG1300_TRM_RUNTIME=$T/trm.json MG1300_GPIO_DEBUGFS=$T/gpio MG1300_DNSMASQ_HUP="echo hup >> $T/log"
+export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/resolv MG1300_SERVERS_OUT=$T/servers
+get() { uci -q get "$1"; }
+J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+# background work of "later"
+settle() { sleep 0.4; }
+
+cat > "$UCI_DB" <<'DB'
+mg1300.switch=switch
+mg1300.switch.action=wireguard
+mg1300.switch.interface=wg0
+network.br=device
+network.br.name=br-lan
+network.br.ports=lan
+network.lan=interface
+network.lan.device=br-lan
+network.lan.ipaddr=192.168.8.1/24
+network.wan=interface
+network.wan.device=wan
+network.wan6=interface
+network.wan6.device=wan
+network.wg0=interface
+network.wg0.proto=wireguard
+network.wg0.addresses=10.66.0.2/32
+network.wg0.dns=10.66.0.1
+network.wg0_peer1=wireguard_wg0
+network.wg0_peer1.endpoint_host=vpn.example.net
+system.ntp=timeserver
+system.ntp.server=0.pool.example.org
+system.ntp.server=1.pool.example.org
+firewall.@zone[0]=zone
+firewall.@zone[0].name=lan
+firewall.@zone[0].network=lan
+firewall.@zone[1]=zone
+firewall.@zone[1].name=wan
+firewall.@zone[1].network=wan
+dhcp.@dnsmasq[0]=dnsmasq
+travelmate.global=travelmate
+travelmate.global.trm_enabled=1
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+wireless.radio_5g=wifi-device
+wireless.radio_5g.band=5g
+wireless.own=wifi-iface
+wireless.own.device=radio_2g
+wireless.own.mode=ap
+wireless.own.network=lan
+wireless.own.ssid=Own
+wireless.own5=wifi-iface
+wireless.own5.device=radio_5g
+wireless.own5.mode=ap
+wireless.own5.network=lan
+wireless.own5.ssid=Own
+wireless.own5.disabled=1
+wireless.trm_uplink1=wifi-iface
+wireless.trm_uplink1.device=radio_2g
+wireless.trm_uplink1.mode=sta
+wireless.trm_uplink1.network=trm_wwan
+wireless.trm_uplink1.ssid=Hotel
+wireless.trm_uplink1.disabled=1
+DB
+echo '{"up":true,"l3_device":"br-lan"}' > "$T/if/lan"
+echo '{"up":true,"uptime":10,"l3_device":"up0","ipv4-address":[{"address":"192.0.2.10","mask":24}],"dns-server":["192.0.2.53"],"route":[{"target":"0.0.0.0","nexthop":"192.0.2.1"}]}' > "$T/if/wan"
+echo '{"up":false,"l3_device":"wg0"}' > "$T/if/wg0"
+printf '# Interface wan\nnameserver 192.0.2.53\n' > "$T/auto"
+
+# ---- DNS while the tunnel is down (#132) ----
+echo on > "$T/state/position"; sh "$S/mg1300-dns" sync
+eq "$(grep -c nameserver "$T/resolv")" 0 "VPN wanted, not up: no general DNS server"
+eq "$(tr '\n' ' ' < "$T/servers")" "server=/0.pool.example.org/192.0.2.53 server=/1.pool.example.org/192.0.2.53 server=/detectportal.firefox.com/192.0.2.53 server=/vpn.example.net/192.0.2.53 " "only the names the router needs, at the uplink"
+sh "$S/mg1300-killswitch" open 5; sh "$S/mg1300-dns" sync
+eq "$(grep -c nameserver "$T/resolv")" 1 "hotel login open: the uplink's DNS"
+sh "$S/mg1300-killswitch" close; sh "$S/mg1300-dns" sync
+eq "$(grep -c nameserver "$T/resolv")" 0 "closed again: held back"
+uci set mg1300.switch.killswitch=0; sh "$S/mg1300-dns" sync
+eq "$(grep -c nameserver "$T/resolv")" 1 "without the kill switch: the uplink's DNS as before"
+uci -q delete mg1300.switch.killswitch
+echo off > "$T/state/position"; sh "$S/mg1300-dns" sync
+eq "$(grep -c nameserver "$T/resolv")" 1 "VPN off: the uplink's DNS"
+hasnt "$(cat "$T/servers")" pool "VPN off: no extra entries"
+
+# ---- VPN exceptions (#166) ----
+echo on > "$T/state/position"; : > "$T/log"
+eq "$(sh "$S/mg1300-split" device 02:00:00:00:00:0A 1 | J "d['ok']")" True "exception for a device"
+eq "$(get mg1300.split.mac)" 02:00:00:00:00:0a "stored in lower case"
+has "$(cat "$T/nft/mg1300_split")" "elements = { 02:00:00:00:00:0a }" "in the rules"
+has "$(cat "$T/nft/mg1300_killswitch")" "meta mark & 0x10000 == 0x10000 accept" "kill switch lets the mark pass"
+has "$(cat "$T/nft/mg1300_killswitch")" "oifname != { \"wg0\", \"br-lan\" } counter reject" "and still blocks the rest"
+has "$(cat "$T/log")" "ip -4 route add default via 192.0.2.1 dev up0 table 210" "route of the exceptions: the uplink"
+hasnt "$(grep 'table 210' "$T/log")" wg0 "never the tunnel's routes"
+has "$(cat "$T/log")" "rule add priority 800 fwmark 0x10000/0x10000 lookup 210" "rule for the mark"
+sh "$S/mg1300-split" domains Example.com media.example.org >/dev/null
+eq "$(get mg1300.split.domain)" "example.com media.example.org" "domains stored"
+eq "$(get dhcp.mg1300_split.name)" "dom4 dom6" "dnsmasq fills the sets"
+has "$(cat "$T/log")" hup "new sets: dnsmasq's cache emptied"
+rm "$T/nft/mg1300_split"; sh "$S/mg1300-split" apply
+[ -f "$T/nft/mg1300_split" ] && ok "firewall restarted: rules loaded again" || fail "firewall restarted: rules loaded again"
+has "$(cat "$T/nft/mg1300_split")" "dnat ip to 192.0.2.53" "a device on the list asks the uplink's DNS"
+sh "$S/mg1300-dns" sync; has "$(cat "$T/servers")" "server=/example.com/192.0.2.53" "VPN down: domains on the list still resolve"
+for bad in 'bad;x' 'localhost' '$(x).example' '/etc/x.y'; do has "$(sh "$S/mg1300-split" domains "$bad")" error "refused: $bad"; done
+: > "$T/nft/log"; sh "$S/mg1300-split" apply; sh "$S/mg1300-split" apply
+eq "$(cat "$T/nft/log")" "" "unchanged: rules not loaded again (the sets would be empty)"
+echo off > "$T/state/position"; sh "$S/mg1300-split" apply; sh "$S/mg1300-killswitch" apply
+[ -f "$T/nft/mg1300_split" ] && fail "VPN off: no rules" || ok "VPN off: no rules"
+echo on > "$T/state/position"
+sh "$S/mg1300-split" domains >/dev/null; sh "$S/mg1300-split" device 02:00:00:00:00:0a 0 >/dev/null
+[ -f "$T/nft/mg1300_split" ] && fail "empty list: no rules" || ok "empty list: no rules"
+hasnt "$(cat "$T/nft/mg1300_killswitch")" mark "empty list: the kill switch lets nothing pass"
+eq "$(get dhcp.mg1300_split)" "" "dnsmasq section removed"
+
+# ---- guest Wi-Fi (#162) ----
+g() { printf '%s' "$2" | sh "$S/mg1300-guest" set "$1" "${3:-0}"; }
+has "$(g Own guestpass)" error "guest Wi-Fi needs a name of its own"
+has "$(g Guests short)" error "password too short"
+eq "$(g "Guests" "guest pass" | J "d['ok']")" True "guest Wi-Fi set up"; settle
+eq "$(get network.guest.ipaddr)" 192.168.9.1 "a free range"
+eq "$(get wireless.guest_radio_5g.ssid)" Guests "on both radios"
+eq "$(get wireless.guest_radio_2g.isolate)$(get wireless.guest_radio_2g.bridge_isolate)" 11 "guests do not reach each other"
+eq "$(get firewall.guest.input)$(get firewall.guest.forward)" REJECTREJECT "neither the router nor the own network"
+eq "$(uci show firewall | grep -c "=forwarding")" 1 "only to the internet"
+has "$(cat "$T/nft/mg1300_killswitch")" 'iifname { "br-lan", "br-guest" }' "kill switch holds before the guest network is up"
+eq "$(sh "$S/mg1300-guest" status | J "(d['on'],d['key'])")" "(True, 'guest pass')" "status"
+sh "$S/mg1300-guest" off >/dev/null; eq "$(sh "$S/mg1300-guest" status | J "d['on']")" False "off"
+g Guests2 "" >/dev/null; settle
+eq "$(get wireless.guest_radio_2g.key)" "guest pass" "empty password keeps the old one"
+uci -q delete mg1300.guest; has "$(g X guestpass)" "left alone" "a guest network of somebody else is left alone"; uci set mg1300.guest=guest
+
+uci set 'firewall.@zone[1].network=wan'; uci set firewall.myvpn=zone; uci set firewall.myvpn.name=vpn; uci set firewall.myvpn.network=wg0
+g Guests2 "" >/dev/null; settle; eq "$(get firewall.guest_vpn.dest)" vpn "VPN in a zone of its own: guests may go there too"
+uci -q delete firewall.myvpn
+
+# ---- devices (#160) ----
+printf '1 02:00:00:00:00:01 192.168.8.11 phone *\n1 02:00:00:00:00:04 192.168.8.14 * *\n' > "$T/leases"
+printf '192.168.8.11 lladdr 02:00:00:00:00:01 STALE\n192.168.8.12 lladdr 02:00:00:00:00:02 REACHABLE\n192.168.8.13 lladdr 02:00:00:00:00:03 REACHABLE\n' > "$NEIGH"
+C() { sh "$S/mg1300-clients" "$@"; }
+l=$(C list)
+eq "$(printf '%s\n' "$l" | J "d['connected']")" 2 "connected: the Wi-Fi station and the wired one, not a mere lease"
+eq "$(printf '%s\n' "$l" | J "[(c['via'],c['signal'],c['name']) for c in d['clients'] if c['mac'][-1]=='1'][0]")" "('2.4 GHz', -48, 'phone')" "Wi-Fi: band and signal"
+eq "$(printf '%s\n' "$l" | J "[c['via'] for c in d['clients'] if c['mac'][-1]=='2'][0]")" cable "wired"
+eq "$(printf '%s\n' "$l" | J "[c['connected'] for c in d['clients'] if c['mac'][-1]=='3'][0]")" False "just left the Wi-Fi: not taken for a wired device"
+eq "$(C name 02:00:00:00:00:04 'TV "big" \ kitchen' | J "d['ok']")" True "own name"
+eq "$(C list | J "[c['name'] for c in d['clients'] if c['mac'][-1]=='4'][0]")" 'TV "big" \ kitchen' "quotes and backslash survive"
+if command -v busybox >/dev/null 2>&1; then
+	printf '#!/bin/sh\nexec busybox awk "$@"\n' > "$T/bin/awk"; chmod +x "$T/bin/awk"
+	eq "$(C list | J "[c['name'] for c in d['clients'] if c['mac'][-1]=='4'][0]")" 'TV "big" \ kitchen' "the same with BusyBox awk"
+	rm "$T/bin/awk"
+fi
+C block 02:00:00:00:00:04 1 >/dev/null
+has "$(cat "$T/nft/mg1300_clients")" "ether saddr { 02:00:00:00:00:04 } counter reject" "blocked"
+rm "$T/nft/mg1300_clients"; C ensure; [ -f "$T/nft/mg1300_clients" ] && ok "firewall restarted: blocked again" || fail "firewall restarted: blocked again"
+C block 02:00:00:00:00:04 0 >/dev/null
+[ -f "$T/nft/mg1300_clients" ] && fail "nobody blocked: no table" || ok "nobody blocked: no table"
+C name 02:00:00:00:00:04 "" >/dev/null; eq "$(uci show mg1300 | grep -c =client)" 0 "nothing left to remember: section removed"
+has "$(C block 'x; reboot' 1)" error "not a MAC address"
+
+# ---- schedule (#164) ----
+P() { sh "$S/mg1300-schedule" "$@"; }
+# date stand-in: NOW="weekday hour minute"
+cat > "$T/bin/date" <<'SH'
+#!/bin/sh
+case $1 in "+%w %H %M") echo "$NOW" ;; "+%a %H:%M") echo "Mon 12:00" ;; *) exec /bin/date "$@" ;; esac
+SH
+chmod +x "$T/bin/date"; export NOW="1 12 00"
+has "$(P set wifi 1 23:00 23:00 1)" error "off and on at the same time"
+has "$(P set wifi 1 24:00 06:30 1)" error "not a time"
+has "$(P set wifi 1 23:00 06:30 '')" error "no day"
+echo '15 3 * * * /root/own-job' > "$T/crontab"
+P set wifi 1 23:00 06:30 "1" >/dev/null; P set reboot 1 04:30 - "0 3" >/dev/null
+has "$(cat "$T/crontab")" "00 23 * * * /usr/sbin/mg1300-schedule sync" "cron: off time"
+has "$(cat "$T/crontab")" "30 04 * * 0,3 /usr/sbin/mg1300-schedule reboot" "cron: restart on its days"
+has "$(cat "$T/crontab")" own-job "other jobs stay"
+NOW="1 23 00" P sync; eq "$(get wireless.own.disabled)" "" "clock not set: nothing is switched off"
+touch "$T/time-valid"
+NOW="1 22 59" P sync; eq "$(get wireless.own.disabled)" "" "before the time"
+NOW="1 23 00" P sync; eq "$(get wireless.own.disabled)" 1 "off at the time"
+NOW="2 06 29" P sync; eq "$(get wireless.own.disabled)" 1 "still off the next morning"
+NOW="2 06 30" P sync; eq "$(get wireless.own.disabled)" 0 "on again"
+eq "$(get wireless.own5.disabled)" 1 "an access point that was off before stays off"
+NOW="2 23 30" P sync; eq "$(get wireless.own.disabled)" 0 "not a chosen day"
+NOW="1 23 00" P sync; uci set wireless.own.disabled=0; NOW="1 23 30" P sync
+eq "$(get wireless.own.disabled)" 0 "switched on by hand in between: stays on"
+P set wifi 1 23:00 06:30 6 >/dev/null; rm -rf "$T/sched"; uci -q delete wireless.own.mg1300_off
+NOW="6 23 00" P sync; NOW="0 06 00" P sync; eq "$(get wireless.own.disabled)" 1 "over the end of the week"
+P boot; eq "$(get wireless.own.disabled)" 0 "restart: on until the clock is set"
+P set leds 1 08:00 09:00 "1" >/dev/null; : > "$T/log"; NOW="1 08 09" P sync; has "$(cat "$T/log")" "led turnoff" "LEDs, with 08 and 09 in the time"
+NOW="1 08 30" P set leds 0 08:00 09:00 1 >/dev/null; settle; has "$(cat "$T/log")" "led turnon" "schedule removed while off: on again"
+sed 's/cut -d. -f1 \/proc\/uptime/echo 600/' "$MG1300_LIB" > "$T/lib-young"; sed 's/cut -d. -f1 \/proc\/uptime/echo 7200/' "$MG1300_LIB" > "$T/lib-old"
+: > "$T/log"; MG1300_LIB=$T/lib-young P reboot; hasnt "$(cat "$T/log")" "reboot " "no restart loop: skipped within the first hour"
+MG1300_LIB=$T/lib-old P reboot; has "$(cat "$T/log")" "reboot " "restart"
+
+# ---- address range and WAN socket (#165, #169) ----
+L() { sh "$S/mg1300-lan" "$@"; }
+eq "$(L status | J "d['conflict']")" None "no conflict"
+echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"192.168.8.77","mask":24}]}' > "$T/if/trm_wwan"
+eq "$(L status | J "(d['conflict']['network'],d['conflict']['uplink'],d['free'])")" "('lan', 'trm_wwan', '192.168.18.1')" "conflict with the uplink, a free range"
+echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"192.168.0.5","mask":16}]}' > "$T/if/trm_wwan"
+eq "$(L status | J "d['conflict']['network']")" lan "also a larger network that contains ours"
+echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"10.20.30.4","mask":24}]}' > "$T/if/trm_wwan"
+for bad in 8.8.8.1 192.168.8.2 192.168.300.1 192.168.08.1 10.20.30.1 192.168.9.1 "1;x"; do has "$(L address "$bad")" error "address refused: $bad"; done
+eq "$(L address 192.168.28.1 | J "d['address']")" 192.168.28.1 "new address"; settle
+eq "$(get network.lan.ipaddr) $(get network.lan.netmask)" "192.168.28.1 255.255.255.0" "stored"
+L wanport lan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)$(get network.wan6.disabled)" "lan wan 11" "WAN socket in the bridge"
+eq "$(L status | J "d['wanport']")" lan "status says so"
+L wanport wan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)" "lan " "and back"
+uci set network.wan.device=br-wan; has "$(L wanport lan)" error "own bridge on the WAN side: not changed"; uci set network.wan.device=wan
+
+# ---- WireGuard server (#168) ----
+W() { sh "$S/mg1300-wgserver" "$@"; }
+has "$(W on 'a b')" error "address checked"; has "$(W on vpn.example.net 70000)" error "port checked"
+W on vpn.example.net 51821 >/dev/null; settle
+eq "$(get network.wgs0.listen_port)$(get firewall.wgserver_port.dest_port)" 5182151821 "server and firewall on the port"
+eq "$(get network.wgs0.fwmark)" 0x10000 "its packets do not enter the tunnel"
+out=$(W add Phone lan); settle
+has "$(printf '%s\n' "$out" | J "d['config']")" "Endpoint = vpn.example.net:51821" "configuration of the device"
+has "$(printf '%s\n' "$out" | J "d['config']")" "AllowedIPs = 192.168.8.0/24, 192.168.28.0/24" "only this network"
+key=$(printf '%s\n' "$out" | J "d['config'].split('PrivateKey = ')[1].split()[0]")
+hasnt "$(get network.wgs_peer2.public_key) $(uci show network | grep wgs_peer2 | grep -v public_key)" "=$key" "its private key is not stored"
+hasnt "$(W status)" PSK "no key in the status"
+sh "$S/mg1300-killswitch" apply; has "$(cat "$T/nft/mg1300_killswitch")" '"wgs0"' "its devices follow the kill switch"
+eq "$(W add Two all | J "d['id']")" wgs_peer3 "second device, next address"
+has "$(W remove lan)" error "removes only its own devices"
+settle; : > "$T/log"; W remove wgs_peer2 >/dev/null; settle; has "$(cat "$T/log")" "ifup wgs0" "removed: the running server forgets the device"; W remove wgs_peer3 >/dev/null; W off >/dev/null; settle
+eq "$(get network.wgs0)$(get firewall.wgserver)" "" "off without devices: nothing left"
+
+# ---- per network: MAC address, access point, login (#158, #163, #167) ----
+U() { sh "$S/mg1300-uplink" "$@"; }
+m=$(U mac trm_uplink1 random | J "d['mac']")
+echo "$m" | grep -Eqx '[0-9a-f][26ae](:[0-9a-f]{2}){5}' && ok "random address: locally administered, one device" || fail "random address ($m)"
+eq "$(get 'travelmate.@uplink[0].macaddr')" "$m" "for Travelmate, stays until changed"
+has "$(U mac trm_uplink1 01:00:00:00:00:01)" error "group address refused"
+U mac trm_uplink1 real >/dev/null; eq "$(get 'travelmate.@uplink[0].macaddr')" "" "the router's own again"
+U pin trm_uplink1 02:00:00:00:00:99 >/dev/null
+eq "$(get wireless.trm_uplink1.bssid_whitelist)$(get wireless.trm_uplink1.bssid)" 02:00:00:00:00:99 "pinned without Travelmate's bssid (it would switch the network off)"
+U autologin trm_uplink1 1 >/dev/null
+eq "$(U status | J "(lambda k:(k['pin'],k['autologin']))(d['known'][0])")" "('02:00:00:00:00:99', True)" "status"
+U pin trm_uplink1 off >/dev/null; U autologin trm_uplink1 0 >/dev/null
+eq "$(get wireless.trm_uplink1.bssid_whitelist)$(get 'travelmate.@uplink[0].script')" "" "both off again"
+has "$(U mac own random)" error "only for uplinks"
+
+# ---- hotel login by itself (#159) ----
+cat > "$T/bin/portal" <<'SH'
+#!/bin/sh
+cat "$PORTAL"
+SH
+chmod +x "$T/bin/portal"; export PORTAL=$T/portal
+A() { MG1300_UPLINK_BIN=portal sh "$S/mg1300-killswitch" auto; }
+K() { sh "$S/mg1300-killswitch" status json | J "d['state']"; }
+echo '{"up":true,"uptime":100,"l3_device":"w0"}' > "$T/if/trm_wwan"
+echo "{\"data\":{\"travelmate_status\":\"connected, net cp 'login.example'/60\"}}" > "$T/trm.json"
+echo '{"portal":true}' > "$T/portal"
+echo on > "$T/state/position"; sh "$S/mg1300-killswitch" apply
+A; eq "$(K)" blocking "off by default"
+uci set mg1300.switch.auto_login=1; A; eq "$(K)" open "login page: opened"
+A; eq "$(K)" open "still not logged in: stays open"
+echo '{"portal":false,"online":true}' > "$T/portal"; A; eq "$(K)" blocking "internet works: closed at once"
+echo '{"portal":true}' > "$T/portal"; A; eq "$(K)" blocking "once per connection"
+echo '{"up":true,"uptime":3,"l3_device":"w0"}' > "$T/if/trm_wwan"; A; eq "$(K)" open "a new connection: again"
+echo '{"up":true,"uptime":1000,"l3_device":"w0"}' > "$T/if/trm_wwan"; echo '{"data":{}}' > "$T/trm.json"; A
+eq "$(K)" blocking "another network without a login page: closed"
+echo '{"portal":true}' > "$T/portal"; echo "{\"data\":{\"travelmate_status\":\"connected, net cp 'x'/60\"}}" > "$T/trm.json"
+echo '{"up":true,"uptime":2,"l3_device":"w0"}' > "$T/if/trm_wwan"; A; eq "$(K)" open "opened again"
+echo '{"up":false}' > "$T/if/trm_wwan"; A; eq "$(K)" blocking "that Wi-Fi is gone: closed"
+echo '{"up":true,"uptime":2,"l3_device":"w0"}' > "$T/if/trm_wwan"
+uci -q delete mg1300.switch.auto_login; rm -f "$T/state/auto-login"
+
+# ---- the slide switch's functions (#161) ----
+SW() { sh "$S/mg1300-switch" "$@"; }
+sed '/^case "\$1" in$/,$d' "$S/mg1300-switch" > "$T/switch-lib"
+mode() { sh -c ". '$T/switch-lib'; sync_mode"; }
+echo on > "$T/state/position"; rm -f "$T/state/mode" "$T/state/override"; mode
+uci set mg1300.switch.action=leds; : > "$T/log"; mode
+eq "$(get mg1300.switch.vpn)" on "other function while the VPN is on: it stays on"
+eq "$(K)" blocking "and the kill switch closed"
+has "$(cat "$T/log")" "led turnon" "the function follows the switch as it stands"
+SW event released; has "$(cat "$T/log")" "led turnoff" "switch off: LEDs off"
+eq "$(cat "$T/state/position")" on "the VPN is left alone"
+printf '#!/bin/sh\necho "${0##*/} $*" >> "$UCI_LOG"\n' > "$T/bin/ifdown"; chmod +x "$T/bin/ifdown"
+SW override off; eq "$(get mg1300.switch.vpn)$(cat "$T/state/position")" offoff "VPN off on the page"
+SW override on; rm -rf "$T/state"; mkdir "$T/state"; mode
+eq "$(cat "$T/state/position")" on "restart: the VPN is on again"
+echo off > "$T/state/slide"; uci set mg1300.switch.action=wireguard; mode
+eq "$(cat "$T/state/position")$(get mg1300.switch.vpn)" off "back to the tunnel: the switch decides"
+uci set mg1300.switch.action=none; mode; eq "$(get mg1300.switch.vpn)" "" "nothing: the tunnel is not touched"
+uci set mg1300.switch.action=wireguard; mode; echo on > "$T/state/position"
+uci set mg1300.switch.action=none; mode; eq "$(get mg1300.switch.vpn) $(K)" "on blocking" "nothing, chosen while the VPN is on: still protected"
+uci set mg1300.switch.action=wireguard; mode; echo off > "$T/state/position"
+uci set mg1300.switch.action=uplink; mode; eq "$(get travelmate.global.trm_enabled)" 0 "Wi-Fi uplink off"; settle
+SW event pressed; eq "$(get travelmate.global.trm_enabled)" 1 "Wi-Fi uplink on"; settle
+uci set mg1300.switch.action=guest; mode; eq "$(sh "$S/mg1300-guest" status | J "d['on']")" True "guest Wi-Fi on"
+SW event released; eq "$(sh "$S/mg1300-guest" status | J "d['on']")" False "guest Wi-Fi off"; settle
+uci set mg1300.switch.action=wireguard; rm -rf "$T/state"; mkdir "$T/state"
+
+# ---- login pages (#167) ----
+cat > "$T/srv.py" <<'PY'
+import http.server, sys, urllib.parse
+state = {'in': False}
+MODE = sys.argv[2]
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def send(self, code, body='', **h):
+        self.send_response(code)
+        for k, v in h.items(): self.send_header(k.replace('_', '-'), v)
+        self.end_headers(); self.wfile.write(body.encode())
+    def do_GET(self):
+        if self.path == '/probe':
+            return self.send(204) if state['in'] else self.send(302, Location='/start?a=1')
+        if self.path.startswith('/start'): return self.send(302, Location='/portal/index.html', Set_Cookie='s=42')
+        if MODE == 'ask': return self.send(200, '<form action="go" method=post><input name=room type="text"><input type=submit></form>')
+        if MODE == 'js': return self.send(200, '<div id=app></div><script>go()</script>')
+        self.send(200, '<html><form method=post action=lang><input type=hidden name=lang value=de></form><form action="/search"><input type=radio name=r value=9><input name=q type=text></form>\n<FORM class="x" METHOD="post"\n action="../do?x=1&amp;y=2"><input type="hidden" name="tok" value="a b&amp;c=\'d\'">'
+            '<input type=checkbox name=terms value=yes><input type="checkbox" name=news><input type="radio" name=r value=1><input type=radio name=r value=2 checked><button type="submit" name="go" value="1">OK</button></form>')
+    def do_POST(self):
+        d = self.rfile.read(int(self.headers['Content-Length'])).decode()
+        open(sys.argv[3], 'w').write(self.path + ' ' + d + ' ' + str(self.headers.get('Cookie')))
+        f = dict(urllib.parse.parse_qsl(d))
+        if f.get('tok') == "a b&c='d'" and f.get('terms') == 'yes' and 's=42' in (self.headers.get('Cookie') or ''): state['in'] = True
+        self.send(200, 'thanks')
+s = http.server.HTTPServer(('127.0.0.1', 0), H)
+open(sys.argv[1], 'w').write(str(s.server_port)); s.serve_forever()
+PY
+# curl without the interface; the uplink's portal check asks the server
+cat > "$T/bin/curlx" <<'SH'
+#!/bin/sh
+n=$#; i=0
+while [ $i -lt $n ]; do a=$1; shift; i=$((i + 1)); if [ "$a" = --interface ]; then shift; i=$((i + 1)); else set -- "$@" "$a"; fi; done
+exec curl "$@"
+SH
+cat > "$T/bin/portalx" <<'SH'
+#!/bin/sh
+o=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$(cat "$PORTF")/probe")
+[ "$o" = 204 ] && echo '{"portal":false,"online":true}' || echo "{\"portal\":true,\"url\":\"http://127.0.0.1:$(cat "$PORTF")/start?a=1\",\"direct\":\"\",\"resolves\":true}"
+SH
+chmod +x "$T/bin/curlx" "$T/bin/portalx"; export PORTF=$T/port
+login() { # page kind: exit status of the login
+	rm -f "$T/port"; python3 "$T/srv.py" "$T/port" "$1" "$T/post" & SRV=$!
+	while [ ! -s "$T/port" ]; do sleep 0.1; done
+	MG1300_CURL=curlx MG1300_UPLINK_BIN=portalx sh "$S/mg1300-portal-login" 2>/dev/null; echo $?
+	kill $SRV; wait $SRV 2>/dev/null
+}
+if command -v curl >/dev/null 2>&1; then
+	eq "$(login click)" 0 "simple login page: logged in"
+	eq "$(cat "$T/post")" "/do?x=1&y=2 tok=a%20b%26c%3D%27d%27&terms=yes&r=2&go=1 s=42" "the form as a browser sends it"
+	eq "$(login ask)" 2 "page that asks for a room number: left alone"
+	eq "$(login js)" 1 "page without a form: left alone"
+fi
+
+# a plain button, options without a choice
+mkdir "$T/page"; printf '%s' '<form method="post" action="/accept"><input type=radio name=p value=a><input type=radio name=p value=b><button>Accept</button></form>' > "$T/page/page"
+sed -n '/^form() {$/,/^}$/p' "$S/mg1300-portal-login" > "$T/form.sh"
+eq "$(sh -c "T='$T/page'; . '$T/form.sh'; form" | tr '\n' ' ')" "POST /accept p=a " "a plain button, the first of the options"
+
+# ---- diagnose (#170) ----
+echo '{"portal":true}' > "$T/portal"; touch "$T/time-valid"
+printf '#!/bin/sh\n:\n' > "$T/bin/nslookup"; chmod +x "$T/bin/nslookup"
+D() { MG1300_UPLINK_BIN=portal sh "$S/mg1300-diagnose"; }
+d=$(D); has "$(printf '%s\n' "$d" | J "d['summary']")" "wants a login" "login page named as the problem"
+hasnt "$(printf '%s\n' "$d" | J "d['report']")" 192.0.2 "report without addresses"
+hasnt "$(printf '%s\n' "$d" | J "d['report']")" Own "report without names"
+printf '#!/bin/sh\nprintf "Server: x\\nAddress: 192.0.2.53\\n\\nName: openwrt.org\\nAddress: 192.0.2.99\\n"\n' > "$T/bin/nslookup"
+echo '{"portal":false,"online":true}' > "$T/portal"
+eq "$(D | J "(d['result'],d['summary'])")" "('ok', 'Everything works.')" "all fine"
+rm "$T/if/wan" "$T/if/trm_wwan"; echo '{"enabled":true,"known":[]}' > "$T/portal"
+has "$(D | J "d['summary']")" "no Wi-Fi network is saved" "nothing connected"
+
+# ---- pages ----
+python3 - "$ROOT" <<'PY' && ok "menu, ACL and plugin fit together" || fail "menu, ACL and plugin"
+import json, re, subprocess, sys, os
+r = sys.argv[1] + '/rootfs/'
+acl = json.load(open(r + 'usr/share/rpcd/acl.d/luci-app-mg1300.json'))
+menu = json.load(open(r + 'usr/share/luci/menu.d/luci-app-mg1300.json'))
+have = set(json.loads(subprocess.check_output(['sh', r + 'usr/libexec/rpcd/mg1300-tools', 'list'])))
+src = open(r + 'usr/libexec/rpcd/mg1300-tools').read()
+used = set()
+for a in acl.values():
+    for k in ('read', 'write'):
+        used |= set(a.get(k, {}).get('ubus', {}).get('mg1300-tools', []))
+assert used == have, used ^ have
+for m in have: assert re.search(r'^\t%s\)' % m, src, re.M), m
+js = open(r + 'www/luci-static/resources/mg1300/tools.js').read()
+assert set(re.findall(r"call\('([a-z_]+)'", js)) == have
+for p, e in menu.items():
+    assert os.path.exists(r + 'www/luci-static/resources/view/' + e['action']['path'] + '.js'), p
+    for d in e['depends']['acl']: assert d in acl, d
+easy = open(r + 'www/luci-static/resources/menu-mg1300-easy.js').read()
+for p in ('devices', 'guest', 'extras', 'diagnose'): assert 'mg1300-' + p in easy, p
+PY
+if command -v node >/dev/null 2>&1; then
+	for f in "$ROOT"/rootfs/www/luci-static/resources/view/mg1300/*.js "$ROOT"/rootfs/www/luci-static/resources/mg1300/tools.js; do
+		node -e 'new Function(require("fs").readFileSync(process.argv[1],"utf8"))' "$f" 2>/dev/null && ok "${f##*/} parses" || fail "${f##*/} does not parse"
+	done
+fi
+exit $FAIL

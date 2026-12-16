@@ -1,0 +1,68 @@
+'use strict';
+'require view';
+'require ui';
+'require mg1300.qrcode as qr';
+'require mg1300.tools as tools';
+'require mg1300.links as links';
+
+/* Network ➔ Guest Wi-Fi (#162) */
+
+return view.extend({
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
+
+	load() { return L.resolveDefault(tools.guest(), {}); },
+
+	refresh() {
+		return this.load().then(g => document.getElementById('mg1300-guest').replaceWith(this.page(g)));
+	},
+
+	restarting() {
+		tools.info(_('The Wi-Fi restarts. Your device may lose the connection for a moment, the Wi-Fi uplink too.'));
+		return this.refresh();
+	},
+
+	page(g) {
+		if (g.foreign)
+			return E('div', { 'id': 'mg1300-guest', 'class': 'cbi-section' }, [E('p', {}, [_('There already is a network "guest" that this page did not make. It is left alone; see Network ➔ Interfaces.')])]);
+		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': '32', 'value': g.ssid || '', 'placeholder': _('Name of the guest Wi-Fi') });
+		const key = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': '63', 'autocomplete': 'off', 'value': g.key || '', 'placeholder': _('8 to 63 characters') });
+		const wpa3 = E('input', { 'type': 'checkbox', 'checked': /^sae/.test(g.encryption || '') ? '' : null });
+		const suggest = E('button', { 'class': 'btn cbi-button', 'click': ev => {
+			ev.preventDefault();
+			/* no letters that are easily confused; rejecting the rest keeps all equally likely */
+			const abc = 'abcdefghjkmnpqrstuvwxyz23456789', out = [];
+			while (out.length < 12) window.crypto.getRandomValues(new Uint8Array(24)).forEach(b => { if (b < 248 && out.length < 12) out.push(abc[b % 31]); });
+			key.value = out.join('');
+		} }, [_('Suggest one')]);
+		const code = E('div', { 'style': 'width:12em;height:12em;background:#fff;padding:.3em;border-radius:.3em' });
+		try { if (g.on) code.appendChild(qr.svg(qr.wifiText(g.ssid, g.key, g.encryption, false))); } catch (e) { code.style.display = 'none'; }
+		return E('div', { 'id': 'mg1300-guest' }, [
+			g.configured ? E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [g.on ? _('On') : (g.by_schedule ? _('Switched off by the schedule') : _('Off'))]),
+				g.on ? E('div', { 'style': 'display:flex;gap:1em;align-items:center;flex-wrap:wrap;margin-bottom:.8em' }, [code,
+					E('div', {}, [E('strong', {}, [g.ssid]), E('div', { 'style': 'font-family:monospace' }, [g.key]), E('div', {}, [_('Scan the code with the phone camera to join.')])])]) : '',
+				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () =>
+					tools.check(tools.guestPower(g.on ? 0 : 1)).then(res => res && this.restarting())) }, [g.on ? _('Turn off') : _('Turn on')])
+			]) : '',
+			E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [g.configured ? _('Settings') : _('Set up')]),
+				tools.field(_('Name'), ssid),
+				tools.field(_('Password'), E('div', {}, [key, ' ', suggest])),
+				tools.field(_('WPA3'), wpa3, _('WPA2 and WPA3 side by side. Some older devices then do not connect.')),
+				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button cbi-button-save', 'click': ui.createHandlerFn(this, () =>
+					tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res && this.restarting())) }, [_('Save and turn on')])])
+			])
+		]);
+	},
+
+	render(g) {
+		return E('div', {}, [
+			E('h2', {}, [_('Guest Wi-Fi')]),
+			E('p', { 'class': 'cbi-map-descr' }, [_('A second Wi-Fi with a network of its own. Guests reach the internet, but neither your devices nor this router\'s pages, nor each other. With the VPN on they go through it, and the kill switch holds for them too.')]),
+			this.page(g),
+			links.more(['admin/network/wireless', 'admin/network/firewall', 'admin/network/network'])
+		]);
+	}
+});

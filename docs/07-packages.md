@@ -6,6 +6,7 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 |---|---|
 | Wi-Fi uplink, captive portals | `travelmate`, `luci-app-travelmate` |
 | WireGuard | `wireguard-tools`, `luci-proto-wireguard` |
+| DNS and DHCP | `dnsmasq-full` instead of `dnsmasq`: puts the addresses of domains into a firewall set, for the [VPN exceptions](17-more-functions.md#vpn-exceptions) |
 | USB tethering, Android | `kmod-usb-net-rndis`, `kmod-usb-net-cdc-ether`, `kmod-usb-net-cdc-ncm` |
 | USB tethering, iPhone | `kmod-usb-net-ipheth`, `usbmuxd`, `libimobiledevice-utils` |
 | Tools | `screen`, `iperf3`, `htop`, `nano`, `tcpdump`, `iw` |

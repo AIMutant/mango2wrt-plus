@@ -1,0 +1,54 @@
+'use strict';
+'require baseclass';
+'require rpc';
+'require ui';
+
+/* Calls of the pages Devices, Guest Wi-Fi, More functions and Diagnose (ubus object
+   "mg1300-tools"), and what these pages share. */
+
+const call = (method, params) => rpc.declare({ object: 'mg1300-tools', method: method, params: params, expect: { '': {} } });
+
+return baseclass.extend({
+	clients: call('clients'),
+	clientName: call('client_name', ['mac', 'name']),
+	clientBlock: call('client_block', ['mac', 'on']),
+	exceptions: call('exceptions'),
+	exceptionDevice: call('exception_device', ['mac', 'on']),
+	exceptionDomains: call('exception_domains', ['domains']),
+	guest: call('guest'),
+	guestSet: call('guest_set', ['ssid', 'key', 'wpa3']),
+	guestPower: call('guest_power', ['on']),
+	schedule: call('schedule'),
+	scheduleSet: call('schedule_set', ['what', 'enabled', 'off', 'on', 'days']),
+	lan: call('lan'),
+	lanAddress: call('lan_address', ['address', 'network']),
+	lanWanport: call('lan_wanport', ['role']),
+	server: call('server'),
+	serverOn: call('server_on', ['host', 'port']),
+	serverOff: call('server_off'),
+	serverAdd: call('server_add', ['name', 'scope']),
+	serverRemove: call('server_remove', ['id']),
+	diagnose: call('diagnose'),
+
+	/* the answer, or null after showing its error */
+	check(p) {
+		const failed = t => { ui.addNotification(null, E('p', {}, [String(t)]), 'error'); return null; };
+		return p.then(res => (!res || res.error) ? failed((res && res.error) || _('The router did not answer.')) : res)
+			.catch(e => failed(e.message || e));
+	},
+
+	info(text) { ui.addNotification(null, E('p', {}, [text]), 'info'); },
+
+	field(label, el, help) {
+		return E('div', { 'class': 'cbi-value' }, [
+			E('label', { 'class': 'cbi-value-title' }, [label]),
+			E('div', { 'class': 'cbi-value-field' }, [el, help ? E('div', { 'class': 'cbi-value-description' }, [help]) : ''])
+		]);
+	},
+
+	/* the one name of a network in plain words */
+	networkName(n) {
+		return { lan: _('your own network'), guest: _('the guest Wi-Fi'), wgs0: _('the WireGuard server'),
+			wan: _('the cable'), tether_usb: _('the phone'), trm_wwan: _('the Wi-Fi uplink') }[n] || n;
+	}
+});

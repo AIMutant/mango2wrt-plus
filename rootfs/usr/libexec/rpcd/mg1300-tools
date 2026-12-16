@@ -1,0 +1,65 @@
+#!/bin/sh
+# rpcd plugin: ubus object "mg1300-tools", the pages Devices, Guest Wi-Fi, More functions and
+# Diagnose (#158 to #170). Each method hands its arguments to the script behind it.
+BIN=${MG1300_BIN_DIR:-/usr/sbin}
+
+arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"clients": {},
+	"client_name": { "mac": "x", "name": "x" },
+	"client_block": { "mac": "x", "on": 1 },
+	"exceptions": {},
+	"exception_device": { "mac": "x", "on": 1 },
+	"exception_domains": { "domains": "x" },
+	"guest": {},
+	"guest_set": { "ssid": "x", "key": "x", "wpa3": 1 },
+	"guest_power": { "on": 1 },
+	"schedule": {},
+	"schedule_set": { "what": "x", "enabled": 1, "off": "x", "on": "x", "days": "x" },
+	"lan": {},
+	"lan_address": { "address": "x", "network": "x" },
+	"lan_wanport": { "role": "x" },
+	"server": {},
+	"server_on": { "host": "x", "port": "x" },
+	"server_off": {},
+	"server_add": { "name": "x", "scope": "x" },
+	"server_remove": { "id": "x" },
+	"diagnose": {}
+}
+JSON
+	;;
+call)
+	read -r input
+	case $2 in
+	clients) "$BIN/mg1300-clients" list ;;
+	client_name) "$BIN/mg1300-clients" name "$(arg mac)" "$(arg name)" ;;
+	client_block) "$BIN/mg1300-clients" block "$(arg mac)" "$(arg on)" ;;
+	exceptions) "$BIN/mg1300-split" status ;;
+	exception_device) "$BIN/mg1300-split" device "$(arg mac)" "$(arg on)" ;;
+	exception_domains)
+		set -f
+		# shellcheck disable=SC2046 # one word per domain; no globbing
+		"$BIN/mg1300-split" domains $(arg domains | tr ',;' '  ') ;;
+	guest) "$BIN/mg1300-guest" status ;;
+	# the password goes through stdin, not the command line
+	guest_set) arg key | tr -d '\n' | "$BIN/mg1300-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
+	guest_power) "$BIN/mg1300-guest" "$([ "$(arg on)" = 1 ] && echo on || echo off)" ;;
+	schedule) "$BIN/mg1300-schedule" status ;;
+	schedule_set) "$BIN/mg1300-schedule" set "$(arg what)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
+	lan) "$BIN/mg1300-lan" status ;;
+	lan_address) "$BIN/mg1300-lan" address "$(arg address)" "$(arg network)" ;;
+	lan_wanport) "$BIN/mg1300-lan" wanport "$(arg role)" ;;
+	server) "$BIN/mg1300-wgserver" status ;;
+	server_on) "$BIN/mg1300-wgserver" on "$(arg host)" "$(arg port)" ;;
+	server_off) "$BIN/mg1300-wgserver" off ;;
+	server_add) "$BIN/mg1300-wgserver" add "$(arg name)" "$(arg scope)" ;;
+	server_remove) "$BIN/mg1300-wgserver" remove "$(arg id)" ;;
+	diagnose) "$BIN/mg1300-diagnose" ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

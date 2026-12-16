@@ -35,23 +35,26 @@ return view.extend({
 
 	render([vpn, nets]) {
 		const m = new form.Map('mg1300');
-		const about = _('The slide switch on the side of the router turns the tunnel on and off. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.');
+		const about = _('The slide switch on the side of the router turns the tunnel on and off. Other functions can be chosen below. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.');
 
 		let s = m.section(form.NamedSection, 'switch', 'switch', _('What the switch does'));
 		let o = s.option(form.ListValue, 'action', _('Function'));
 		o.value('wireguard', _('Tunnel on/off (WireGuard)'));
+		o.value('guest', _('Guest Wi-Fi on/off'));
+		o.value('uplink', _('Wi-Fi uplink on/off'));
+		o.value('leds', _('LEDs on/off'));
 		o.value('none', _('Nothing'));
+		o.description = _('It takes effect right away, as the switch stands now. With another function than the tunnel, the VPN is turned on and off with the button above and on the start page, and stays that way over a restart.');
 		o.default = 'wireguard';
 
 		o = s.option(form.ListValue, 'interface', _('Tunnel interface'));
-		const tunnels = nets.filter(n => n.getProtocol() === 'wireguard');
+		const tunnels = nets.filter(n => n.getProtocol() === 'wireguard' && n.getName() !== 'wgs0');
 		tunnels.forEach(n => o.value(n.getName()));
 		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
 		   option's key list on the first value, so do not read it */
 		if (!tunnels.length) o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
 		if (!tunnels.length) o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': L.url('admin/system/mg1300-vpn') }, [_('VPN setup')])]);
 		o.default = 'wg0';
-		o.depends('action', 'wireguard');
 
 		o = s.option(form.Flag, 'invert', _('Reverse direction'), _('Off where GL.iNet has on.'));
 		o.default = '0';
@@ -59,7 +62,15 @@ return view.extend({
 		o = s.option(form.Flag, 'killswitch', _('Kill switch'),
 			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes with the button above.'));
 		o.default = '1';
-		o.depends('action', 'wireguard');
+
+		o = s.option(form.Flag, 'auto_login', _('Hotel login by itself'),
+			_('When the Wi-Fi uplink has a login page, open the kill switch on its own, once per connection, and close it as soon as the internet works. Off by default: any Wi-Fi with a login page can then make the router let your devices out directly for this time.'));
+		o.default = '0';
+		o.depends('killswitch', '1');
+		o = s.option(form.Value, 'auto_login_minutes', _('At most (min)'));
+		o.datatype = 'range(1,60)';
+		o.placeholder = '10';
+		o.depends('auto_login', '1');
 
 		s = m.section(form.NamedSection, 'switch', 'switch', _('Starting the tunnel'));
 		o = s.option(form.Flag, 'wait_ntp', _('Wait for the clock (NTP)'),

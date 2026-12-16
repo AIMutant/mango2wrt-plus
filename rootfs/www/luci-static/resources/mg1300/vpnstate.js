@@ -37,7 +37,7 @@ function summary(v) {
 	if (!v || !v.configured)
 		return { state: 'none', tone: 'info', text: _('Not set up') };
 	if (!v.up) {
-		if (v.position === 'on' && v.action === 'wireguard') return { state: 'starting', tone: 'warn', text: _('Starting…') };
+		if (v.position === 'on' && (v.action === 'wireguard' || v.vpn)) return { state: 'starting', tone: 'warn', text: _('Starting…') };
 		return { state: 'off', tone: 'info', text: _('Off') };
 	}
 	if (v.handshake_age == null || v.handshake_age < 0)
@@ -69,7 +69,8 @@ function killText(ks) {
 /* the slide switch, and whether the tunnel was turned on or off here instead */
 function switchText(v) {
 	const name = p => p === 'on' ? _('on') : (p === 'off' ? _('off') : _('unknown'));
-	if (v.action !== 'wireguard') return _('%s, no function').format(name(v.position));
+	const other = { guest: _('%s (guest Wi-Fi)'), uplink: _('%s (Wi-Fi uplink)'), leds: _('%s (LEDs)') }[v.action];
+	if (v.action !== 'wireguard') return (other || _('%s, no function')).format(name(v['switch']));
 	if (!v.override) return name(v.position);
 	return _('%s; turned %s here, until the switch is moved').format(name(v['switch']), name(v.position));
 }
@@ -111,7 +112,8 @@ function button(cls, title, text, fn) {
 function buttons(v, refresh) {
 	v = v || {};
 	const ks = v.killswitch || {}, out = [];
-	if (v.action !== 'wireguard' || !v.configured) return out;
+	if (!v.configured) return out;
+	const bySwitch = v.action === 'wireguard';
 	if (ks.state === 'blocking' || ks.state === 'pending')
 		out.push(button('', _('Lets the devices out directly for 5 minutes, to log in to a hotel or airport Wi-Fi. Then the kill switch closes again.'),
 			_('Hotel login (5 min)'), () => done(callKill('open', 5), refresh)));
@@ -120,7 +122,8 @@ function buttons(v, refresh) {
 	/* also a tunnel that Travelmate started while the switch is off */
 	if (v.position === 'on' || v.up)
 		out.push(button('', '', _('Turn off'), () => {
-			if (!confirm(_('Turn the VPN off? Your devices then go out without it, until you turn it on again, move the slide switch or restart the router.'))) return;
+			if (!confirm(bySwitch ? _('Turn the VPN off? Your devices then go out without it, until you turn it on again, move the slide switch or restart the router.')
+				: _('Turn the VPN off? Your devices then go out without it, until you turn it on again.'))) return;
 			return done(callOverride('off'), refresh);
 		}));
 	else

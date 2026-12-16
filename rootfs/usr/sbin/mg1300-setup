@@ -16,6 +16,7 @@ SHADOW=${MG1300_SHADOW:-/etc/shadow}
 WIFI=${MG1300_WIFI_BIN:-wifi}
 SYSTEM_INITD=${MG1300_SYSTEM_INITD:-/etc/init.d/system}
 PASSWD=${MG1300_PASSWD_BIN:-passwd}
+CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
@@ -123,6 +124,7 @@ cmd_apply() {
 			esac
 		fi
 		uci set "wireless.$s.disabled=0"
+		uci -q delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
 		uci set "wireless.$r.disabled=0"
 		uci set "wireless.$r.country=$country"
 	done
@@ -131,6 +133,8 @@ cmd_apply() {
 	uci commit wireless
 	uci commit system
 	"$SYSTEM_INITD" reload >/dev/null 2>&1
+	# crond keeps the time zone it started with (#164)
+	[ -x "$CRON" ] && "$CRON" restart >/dev/null 2>&1
 	# let the answer reach the browser before the Wi-Fi restarts
 	( sleep 2; "$WIFI" reload ) >/dev/null 2>&1 &
 	echo '{"ok":true}'

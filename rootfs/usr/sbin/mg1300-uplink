@@ -12,6 +12,11 @@
 #   mg1300-uplink proactive 0|1           switch to a better saved network on its own
 #   mg1300-uplink band5 0|1               also use the 5 GHz radio for uplinks
 #   mg1300-uplink portal                  JSON: login page of the uplink (captive portal), if any (#148)
+#   mg1300-uplink mac ID real|random|MAC  address this network sees (#158); random: made once, so a
+#                                         login stays valid; "random" again makes a new one
+#   mg1300-uplink pin ID BSSID|off        only this access point of the network (#163)
+#   mg1300-uplink autologin ID 0|1        confirm a simple login page by itself (#167)
+#   mg1300-uplink power 0|1               Wi-Fi uplink off and on again (slide switch, #161)
 #   mg1300-uplink minsignal DBM|default   weakest signal Travelmate connects to (#124)
 #
 # SECURITY: a name from the scan (Open, WPA2, WPA/WPA2, WPA3, WPA2/WPA3, OWE, WPA) or an OpenWrt
@@ -23,6 +28,7 @@ RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
 IFSTATUS=${MG1300_IFSTATUS:-ifstatus}
 IW=${MG1300_IW:-iw}
 CURL=${MG1300_CURL:-curl}
+CLICK=/etc/travelmate/mg1300-click.login
 WIFI=${MG1300_WIFI:-wifi}
 CONNECT_LOCK=${MG1300_CONNECT_LOCK:-/var/lock/mg1300-uplink.lock}
 NSLOOKUP=${MG1300_NSLOOKUP:-nslookup}
@@ -137,7 +143,7 @@ $(printf '%s' "$s6" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null)"
 }
 
 cmd_status() {
-	local st sid ssid dev band enc en active first=1 cur_radio cur_ssid r5
+	local st sid ssid dev band enc en active first=1 cur_radio cur_ssid r5 mac auto
 	st=$(rt travelmate_status)
 	sid=$(rt station_id)
 	cur_radio=${sid%%/*}; cur_ssid=${sid#*/}; cur_ssid=${cur_ssid%/*}
@@ -152,13 +158,17 @@ cmd_status() {
 	for s in $(stations); do
 		ssid=$(get "wireless.$s.ssid"); dev=$(get "wireless.$s.device")
 		band=$(get "wireless.$dev.band"); enc=$(get "wireless.$s.encryption")
-		en=1
-		for t in $(trm_of "$dev" "$ssid"); do [ "$(get "travelmate.$t.enabled")" = 0 ] && en=0; done
+		en=1; mac=""; auto=0
+		for t in $(trm_of "$dev" "$ssid"); do
+			[ "$(get "travelmate.$t.enabled")" = 0 ] && en=0
+			mac=$(get "travelmate.$t.macaddr"); [ "$(get "travelmate.$t.script")" = "$CLICK" ] && auto=1
+		done
 		active=0; [ -n "$cur_ssid" ] && [ "$ssid" = "$cur_ssid" ] && [ "$dev" = "$cur_radio" ] && active=1
 		[ $first = 1 ] || printf ','
 		first=0
-		printf '{"id":%s,"ssid":%s,"band":%s,"encryption":%s,"enabled":%s,"active":%s}' \
-			"$(js "$s")" "$(js "$ssid")" "$(js "$band")" "$(js "${enc:-none}")" "$(tf $en)" "$(tf $active)"
+		printf '{"id":%s,"ssid":%s,"band":%s,"encryption":%s,"enabled":%s,"active":%s,"mac":%s,"pin":%s,"autologin":%s}' \
+			"$(js "$s")" "$(js "$ssid")" "$(js "$band")" "$(js "${enc:-none}")" "$(tf $en)" "$(tf $active)" \
+			"$(js "$mac")" "$(js "$(get "wireless.$s.bssid_whitelist")")" "$(tf $auto)"
 	done
 	printf ']'
 	case $st in connected*) link_json ;; esac
@@ -266,7 +276,7 @@ reconnect() {
 				sleep 1; i=$((i + 1))
 			done
 		fi
-		"$TRM_INITD" restart 8>&-
+		[ "$(get travelmate.global.trm_enabled)" = 0 ] || "$TRM_INITD" restart 8>&-
 	) >/dev/null 2>&1 </dev/null &
 }
 
@@ -358,6 +368,75 @@ cmd_enable() {
 	echo '{"ok":true}'
 }
 
+# the Travelmate section of a station, made when it has none
+trm_need() {
+	local dev ssid
+	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
+	[ -n "$(trm_of "$dev" "$ssid")" ] || { trm_section "$dev" "$ssid" "$(get "wireless.$1.bssid")"; uci set "travelmate.@uplink[-1].enabled=1"; }
+	trm_of "$dev" "$ssid"
+}
+# a changed setting of the network in use: connect anew
+again_if_used() { in_use | grep -qxF "$1" && reconnect gone; }
+
+is_mac() { printf '%s' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'; }
+
+cmd_mac() {
+	local m=$2 t b
+	valid_id "$1" || die "unknown network"
+	case $m in
+		real) m="" ;;
+		random)
+			# a locally administered address of a single device: second digit 2, 6, a or e
+			m=$(head -c 6 /dev/urandom | hexdump -v -e '1/1 "%02x "')
+			b=$((0x${m%% *} & 252 | 2)); m=$(printf '%02x %s' "$b" "${m#* }" | sed 's/ *$//; s/ /:/g') ;;
+	esac
+	if [ -n "$m" ]; then
+		is_mac "$m" && [ "$m" != 00:00:00:00:00:00 ] || die "MAC address: like 02:00:00:00:00:01"
+		[ $((0x${m%%:*} & 1)) = 0 ] || die "this is a group address, not one of a device"
+	fi
+	for t in $(trm_need "$1"); do
+		if [ -n "$m" ]; then uci set "travelmate.$t.macaddr=$m"; else uci -q delete "travelmate.$t.macaddr"; fi
+	done
+	uci commit travelmate
+	again_if_used "$1"
+	printf '{"ok":true,"mac":%s}\n' "$(js "$m")"
+}
+
+# bssid_whitelist, not bssid: with a BSSID Travelmate switches a network off as an "evil twin" as
+# soon as it hears another access point of the same name
+cmd_pin() {
+	valid_id "$1" || die "unknown network"
+	uci -q delete "wireless.$1.bssid_whitelist"
+	if [ "$2" != off ]; then
+		is_mac "$2" || die "BSSID: like 02:00:00:00:00:01"
+		uci add_list "wireless.$1.bssid_whitelist=$2"
+	fi
+	uci commit wireless
+	again_if_used "$1"
+	echo '{"ok":true}'
+}
+
+cmd_autologin() {
+	local t
+	valid_id "$1" || die "unknown network"
+	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
+	for t in $(trm_need "$1"); do
+		if [ "$2" = 1 ]; then uci set "travelmate.$t.script=$CLICK"
+		elif [ "$(get "travelmate.$t.script")" = "$CLICK" ]; then uci -q delete "travelmate.$t.script"; fi
+	done
+	uci commit travelmate
+	echo '{"ok":true}'
+}
+
+cmd_power() {
+	case $1 in 0|1) ;; *) die "0 or 1" ;; esac
+	[ "$(get travelmate.global.trm_enabled)" = "$1" ] && { echo '{"ok":true}'; return; }
+	uci set "travelmate.global.trm_enabled=$1"; uci commit travelmate
+	if [ "$1" = 1 ]; then "$TRM_INITD" enable >/dev/null 2>&1; reconnect
+	else reconnect gone; fi
+	echo '{"ok":true}'
+}
+
 cmd_flag() { # option 0|1
 	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
 	uci set "travelmate.global.$1=$2"
@@ -401,9 +480,13 @@ plain_url() {
 # page in the parameter loginurl; "direct" is that address. Asked over the uplink itself and with its
 # DNS server: with the tunnel up the router's own DNS goes through the tunnel, which may be dead
 # before the login. "resolves" is about the router's own DNS, the one the devices use.
+#
+# "online": the probe came back as it should, so there is a way to the internet. For another
+# uplink than the Wi-Fi one: portal INTERFACE.
 cmd_portal() {
-	local st dev probe out code url direct="" rc reach=true host dns addr
-	st=$("$IFSTATUS" "$(trm_iface)" 2>/dev/null)
+	local want st dev probe out code url direct="" rc reach=true host dns addr
+	case $1 in *[!A-Za-z0-9_-]*) die "interface" ;; esac
+	st=$("$IFSTATUS" "${1:-$(trm_iface)}" 2>/dev/null)
 	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || { echo '{"portal":false}'; return; }
 	dev=$(printf '%s' "$st" | jsonfilter -e '@.l3_device' 2>/dev/null)
 	case $dev in ''|*[!A-Za-z0-9_.-]*) echo '{"portal":false}'; return ;; esac
@@ -417,10 +500,17 @@ cmd_portal() {
 		esac ;;
 	esac
 	printf '%s' "$addr" | grep -Eqx '([0-9]{1,3}\.){3}[0-9]{1,3}' || addr=""
-	out=$("$CURL" -s -o /dev/null --interface "$dev" ${addr:+--resolve "$host:80:$addr"} --connect-timeout 4 -m 6 -w '%{http_code} %{redirect_url}' "$probe" 2>/dev/null)
+	want=$(mktemp)
+	out=$("$CURL" -s -o "$want" --interface "$dev" ${addr:+--resolve "$host:80:$addr"} --connect-timeout 4 -m 6 -w '%{http_code} %{redirect_url}' "$probe" 2>/dev/null)
 	code=${out%% *}; url=${out#* }
 	case $code in 30[1-8]) ;; *) url="" ;; esac
-	plain_url "$url" || { echo '{"portal":false}'; return; }
+	# Firefox's address answers "success"; a login page in its place can also come with 200
+	case $code in
+		204) code=ok ;;
+		200) case $host in detectportal.firefox.com) grep -q '^success' "$want" && code=ok ;; *) code=ok ;; esac ;;
+	esac
+	rm -f "$want"
+	plain_url "$url" || { printf '{"portal":false,"online":%s}\n' "$([ "$code" = ok ] && echo true || echo false)"; return; }
 	# a redirect of the probe address to itself (http to https) is no login page
 	case ${url#*://} in "${probe#*://}"|"${probe#*://}"/*) echo '{"portal":false}'; return ;; esac
 	case $url in
@@ -457,7 +547,11 @@ case $1 in
 	proactive) cmd_flag trm_proactive "$2" ;;
 	band5) cmd_band5 "$2" ;;
 	minsignal) cmd_minsignal "$2" ;;
-	portal) cmd_portal ;;
+	portal) cmd_portal "$2" ;;
+	mac) cmd_mac "$2" "$3" ;;
+	pin) cmd_pin "$2" "$3" ;;
+	autologin) cmd_autologin "$2" "$3" ;;
+	power) cmd_power "$2" ;;
 	connect) cmd_connect "$2" ;;
-	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal|portal" >&2; exit 2 ;;
+	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal|portal|mac|pin|autologin|power" >&2; exit 2 ;;
 esac

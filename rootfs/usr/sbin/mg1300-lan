@@ -1,0 +1,98 @@
+#!/bin/sh
+# The router's own network: address range (#169) and the WAN socket as a LAN socket (#165).
+#
+#   mg1300-lan status            JSON: address, conflict with an uplink, a free one, WAN socket
+#   mg1300-lan address ADDRESS   new address of the router (192.168.N.1 and the like, /24)
+#   mg1300-lan wanport lan|wan   what the WAN socket is
+#
+# When an uplink uses the same range as the own network, the router cannot tell the two apart:
+# it is connected and still nothing works.
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
+WIFI=${MG1300_WIFI:-wifi}
+
+# first overlap of one of our networks with an uplink: "network uplink range"
+conflict() {
+	local u r n o
+	uplink_nets | while read -r u r; do
+		for n in lan guest wgs0; do
+			o=$(own_net "$n") || continue
+			case $o in *.*/*) ;; *) continue ;; esac
+			overlap "$o" "$r" && { echo "$n $u $r"; break 2; }
+		done
+	done
+}
+
+bridge() { uci -q show network | sed -n "s/^network\.\(.*\)\.name='br-lan'$/\1/p" | head -n 1; }
+wan_dev() { local d; d=$(get mg1300.wanport.device); [ -n "$d" ] || d=$(get network.wan.device); echo "$d"; }
+wan_is_lan() { case " $(get "network.$(bridge).ports") " in *" $(wan_dev) "*) [ -n "$(wan_dev)" ] ;; *) return 1 ;; esac; }
+
+cmd_status() {
+	local c u n r
+	c=$(conflict); n=${c%% *}; r=${c##* }; u=${c#* }; u=${u%% *}
+	printf '{"address":%s,"conflict":%s,"free":%s,"wanport":%s,"wan_up":%s}\n' "$(js "$(own_net lan)")" \
+		"$([ -n "$c" ] && printf '{"network":%s,"uplink":%s,"range":%s}' "$(js "$n")" "$(js "$u")" "$(js "$r")" || echo null)" \
+		"$(js "$(free_addr "${n:-lan}")")" "$(wan_is_lan && echo '"lan"' || echo '"wan"')" \
+		"$([ "$(jf "$(ifstatus wan 2>/dev/null)" '@.up')" = true ] && echo true || echo false)"
+}
+
+# the guest network or the VPN server in the way: move that one, the own devices stay
+cmd_address() { # address [network]
+	local a=$1 net=${2:-lan} o r
+	case $net in lan|guest|wgs0) ;; *) die "network: lan, guest or wgs0" ;; esac
+	is_ip4 "$a" || die "not an address"
+	case $a in
+		192.168.*.1|10.*.1) ;;
+		172.*.1) r=${a#172.}; r=${r%%.*}; [ "$r" -ge 16 ] && [ "$r" -le 31 ] || die "use a private range: 192.168.N.1, 10.N.N.1 or 172.16-31.N.1" ;;
+		*) die "use a private range: 192.168.N.1, 10.N.N.1 or 172.16-31.N.1" ;;
+	esac
+	for o in lan guest wgs0 "$(get mg1300.switch.interface || echo wg0)"; do
+		[ "$o" = "$net" ] && continue
+		r=$(own_net "$o") || continue
+		case $r in *.*/*) overlap "$a/24" "$r" && die "this range is in use by $o" ;; esac
+	done
+	uplink_nets | while read -r o r; do overlap "$a/24" "$r" && echo x; done | grep -q x && die "the uplink uses this range"
+	if [ "$net" = wgs0 ]; then
+		die "switch the WireGuard server off and on again: it takes a free range, its devices need new codes"
+	fi
+	uci -q delete "network.$net.ipaddr"
+	uci set "network.$net.ipaddr=$a"
+	uci set "network.$net.netmask=255.255.255.0"
+	uci commit network
+	later renumber
+	printf '{"ok":true,"address":%s}\n' "$(js "$a")"
+}
+# the devices only ask for a new address when they connect again: the Wi-Fi restarts
+renumber() { "$NET_INITD" reload; sleep 3; "$DNSMASQ_INITD" restart; "$WIFI"; }
+
+cmd_wanport() {
+	local b d
+	case $1 in lan|wan) ;; *) die "lan or wan" ;; esac
+	b=$(bridge); d=$(wan_dev)
+	[ -n "$b" ] || die "no bridge br-lan"
+	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "the WAN interface does not use the socket directly (own VLAN or bridge); not changed" ;; esac
+	if [ "$1" = lan ]; then
+		wan_is_lan && { done_ok; return; }
+		uci set mg1300.wanport=wanport; uci set "mg1300.wanport.device=$d"
+		uci add_list "network.$b.ports=$d"
+		for d in wan wan6; do [ -z "$(get "network.$d")" ] || uci set "network.$d.disabled=1"; done
+	else
+		wan_is_lan || { done_ok; return; }
+		uci -q del_list "network.$b.ports=$d"
+		for d in wan wan6; do [ -z "$(get "network.$d")" ] || uci -q delete "network.$d.disabled"; done
+		uci -q delete mg1300.wanport
+	fi
+	uci commit network; uci commit mg1300
+	later "$NET_INITD" reload
+	done_ok
+}
+
+case $1 in
+	status) cmd_status ;;
+	address) cmd_address "$2" "$3" ;;
+	wanport) cmd_wanport "$2" ;;
+	*) echo "usage: mg1300-lan status|address ADDRESS [lan|guest]|wanport lan|wan" >&2; exit 2 ;;
+esac

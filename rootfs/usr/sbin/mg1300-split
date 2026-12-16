@@ -1,0 +1,210 @@
+#!/bin/sh
+# VPN exceptions (#166): devices and domains that go out directly although the VPN is on.
+#
+#   mg1300-split status                    JSON: devices, domains, whether they apply right now
+#   mg1300-split device MAC 0|1            this device goes past the VPN
+#   mg1300-split domains [DOMAIN...]       these domains (and what is below them) do
+#   mg1300-split apply                     rules and routes as wanted (mg1300-switch, hotplug)
+#
+# A table of its own marks the packets of exactly these devices, and those to the addresses
+# dnsmasq hands out for these domains (nftset). A rule in front of mwan3's sends marked packets
+# to routing table 210: the networks the router is in, and the uplink that works. The kill
+# switch lets marked packets pass and nothing else. The mark is set nowhere but here.
+# A device on the list asks the uplink's DNS server instead of the router's, as it would without
+# the VPN: the router's DNS follows the VPN and is silent while that is down.
+# IPv4 only: IPv6 of an exception is refused, so that the device takes IPv4 at once instead of
+# going through the tunnel. Without an uplink table 210 is empty, and the tunnel's route applies.
+#
+# The WireGuard server (mg1300-wgserver) marks its own packets the same way: its answers must
+# not go into the tunnel either.
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+NFT=${MG1300_NFT:-nft}
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+FAILOVER=${MG1300_FAILOVER_BIN:-/usr/sbin/mg1300-failover}
+DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
+HUP=${MG1300_DNSMASQ_HUP:-killall -HUP dnsmasq}
+STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
+APPLIED=$STATE_DIR/split.nft
+TABLE=mg1300_split
+MARK=0x10000
+RT=210
+PRIO=800
+
+vpn_if() { get mg1300.switch.interface || echo wg0; }
+macs() { local m; for m in $(get mg1300.split.mac); do is_mac "$m" && echo "$m"; done; }
+domains() { get mg1300.split.domain; }
+some() { [ -n "$(macs)$(domains)" ]; }
+# only while the VPN is wanted: without it everything goes out directly anyway
+wanted() { some && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] && [ "$(get "network.$(vpn_if).proto")" = wireguard ]; }
+server_on() { [ "$(get network.wgs0.proto)" = wireguard ] && [ "$(get network.wgs0.disabled)" != 1 ]; }
+
+ruleset() {
+	local lan m="" i dns="" d nat="" pre=""
+	# shellcheck disable=SC2046 # interface, device, gateway
+	set -- $("$FAILOVER" best)
+	if [ -n "$(macs)" ] && [ -n "$1" ]; then
+		for d in $(ifstatus "$1" 2>/dev/null | jsonfilter -e '@["dns-server"][*]' 2>/dev/null); do is_ip4 "$d" && { dns=$d; break; }; done
+	fi
+	[ -z "$dns" ] || nat="chain devdns {
+		type nat hook prerouting priority dstnat; policy accept;
+		meta mark & $MARK == $MARK fib daddr type local meta l4proto { tcp, udp } th dport 53 dnat ip to $dns
+	}"
+	[ -z "$dns" ] || pre="meta nfproto ipv4 ether saddr @dev fib daddr type local meta l4proto { tcp, udp } th dport 53 meta mark set meta mark or $MARK"
+	lan=$("$KILLSWITCH" lan)
+	for i in $(macs); do m="$m${m:+, }$i"; done
+	[ -z "$m" ] || m="elements = { $m }"
+	cat <<NFT
+table inet $TABLE
+delete table inet $TABLE
+table inet $TABLE {
+	set dev { type ether_addr; $m }
+	set dom4 { type ipv4_addr; }
+	set dom6 { type ipv6_addr; }
+	chain prerouting {
+		type filter hook prerouting priority mangle + 5; policy accept;
+		iifname != { $lan } return
+		$pre
+		fib daddr type { local, broadcast, multicast } return
+		meta nfproto ipv4 ether saddr @dev meta mark set meta mark or $MARK
+		ip daddr @dom4 meta mark set meta mark or $MARK
+	}
+	$nat
+	chain forward {
+		type filter hook forward priority filter - 15; policy accept;
+		iifname != { $lan } return
+		oifname { $lan } return
+		meta nfproto ipv6 ether saddr @dev reject with icmpv6 type admin-prohibited
+		ip6 daddr @dom6 reject with icmpv6 type admin-prohibited
+	}
+}
+NFT
+}
+
+rules_off() {
+	[ -f "$APPLIED" ] || "$NFT" list table inet $TABLE >/dev/null 2>&1 || return 0
+	"$NFT" delete table inet $TABLE 2>/dev/null
+	rm -f "$APPLIED"
+}
+
+routes_off() {
+	while ip -4 rule del priority $PRIO 2>/dev/null; do :; done
+	ip -4 route flush table $RT 2>/dev/null
+}
+
+routes_on() {
+	local b want tun
+	tun=$(jf "$(ifstatus "$(vpn_if)" 2>/dev/null)" '@.l3_device'); tun=${tun:-$(vpn_if)}
+	# shellcheck disable=SC2046 # interface, device, gateway
+	set -- $("$FAILOVER" best)
+	want=$(
+		ip -4 route show table main scope link 2>/dev/null | awk -v t="$tun" '
+			{ d = ""; for (i = 2; i < NF; i++) if ($i == "dev") d = $(i + 1); if (d != "" && d != t && $1 != "default") print $1, "dev", d }'
+		[ -z "$2" ] || echo "default ${3:+via $3 }dev $2"
+	)
+	want=$(printf '%s\n' "$want" | sort)
+	# what is really there: the kernel drops routes when a link goes down
+	b=$(ip -4 route show table $RT 2>/dev/null | awk '{ d = ""; v = ""; for (i = 2; i < NF; i++) { if ($i == "dev") d = $(i + 1); if ($i == "via") v = $(i + 1) } print $1, (v == "" ? "" : "via " v " ") "dev", d }' | sort)
+	if [ "$want" != "$b" ] || ! ip -4 rule show 2>/dev/null | grep -q "^$PRIO:.*lookup $RT"; then
+		ip -4 route flush table $RT 2>/dev/null
+		printf '%s\n' "$want" | while read -r i; do
+			# shellcheck disable=SC2086 # a route in words
+			[ -z "$i" ] || ip -4 route add $i table $RT 2>/dev/null
+		done
+		ip -4 rule show 2>/dev/null | grep -q "^$PRIO:.*lookup $RT" || ip -4 rule add priority $PRIO fwmark $MARK/$MARK lookup $RT
+	fi
+	: > "$STATE_DIR/split.routes"   # ours to take away again
+}
+
+cmd_apply() {
+	local rc
+	mkdir -p "$STATE_DIR"
+	# the daemon, hotplug and the pages; let go before anything is started in the background
+	exec 9>"$STATE_DIR/split.lock"; flock 9
+	apply; rc=$?
+	exec 9>&-
+	return $rc
+}
+
+apply() {
+	local rs
+	if wanted || server_on; then routes_on
+	elif [ -f "$STATE_DIR/split.routes" ]; then routes_off; rm -f "$STATE_DIR/split.routes"; fi
+	if ! wanted; then rules_off; return 0; fi
+	rs=$(ruleset)
+	# a restart of the firewall deletes every table
+	[ "$rs" = "$(cat "$APPLIED" 2>/dev/null)" ] && "$NFT" list table inet $TABLE >/dev/null 2>&1 && return 0
+	if printf '%s\n' "$rs" | "$NFT" -f -; then
+		printf '%s\n' "$rs" > "$APPLIED"
+		# the sets are empty now and dnsmasq only fills them when it asks upstream: empty its cache
+		[ -z "$(domains)" ] || eval "$HUP" >/dev/null 2>&1
+		logger -t mg1300-split "exceptions of the VPN loaded" 2>/dev/null
+	else
+		rm -f "$APPLIED"; return 1
+	fi
+}
+
+# a change: kill switch and rules follow at once
+changed() {
+	uci commit mg1300
+	cmd_apply || die "could not load the rules"
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	done_ok
+}
+section() { get mg1300.split >/dev/null || uci set mg1300.split=split; }
+
+cmd_device() {
+	local m
+	is_mac "$1" || die "not a MAC address"
+	is_flag "$2"
+	section
+	m=$(lower "$1")
+	uci -q del_list "mg1300.split.mac=$m"
+	[ "$2" = 0 ] || uci add_list "mg1300.split.mac=$m"
+	changed
+}
+
+cmd_domains() {
+	local d l=""
+	for d in "$@"; do
+		is_domain "$d" || die "not a domain: $d"
+		d=$(printf '%s' "$d" | tr 'A-Z' 'a-z')
+		case " $l " in *" $d "*) ;; *) l="$l $d" ;; esac
+	done
+	section
+	uci -q delete mg1300.split.domain
+	uci -q delete dhcp.mg1300_split
+	for d in $l; do uci add_list "mg1300.split.domain=$d"; done
+	if [ -n "$l" ]; then
+		uci set dhcp.mg1300_split=ipset
+		uci set dhcp.mg1300_split.table=$TABLE
+		uci set dhcp.mg1300_split.table_family=inet
+		uci add_list dhcp.mg1300_split.name=dom4
+		uci add_list dhcp.mg1300_split.name=dom6
+		for d in $l; do uci add_list "dhcp.mg1300_split.domain=$d"; done
+	fi
+	uci commit dhcp
+	# an address of a domain no longer on the list must not stay in the set
+	rm -f "$APPLIED"
+	uci commit mg1300
+	cmd_apply || die "could not load the rules"
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	later "$DNSMASQ_INITD" restart
+	done_ok
+}
+
+list() { local s="" i; for i in "$@"; do s="$s${s:+,}$(js "$i")"; done; printf '[%s]' "$s"; }
+cmd_status() {
+	# shellcheck disable=SC2046 # MAC addresses and domains have no spaces
+	printf '{"devices":%s,"domains":%s,"active":%s}\n' "$(list $(macs))" "$(list $(domains))" \
+		"$([ -f "$APPLIED" ] && echo true || echo false)"
+}
+
+case $1 in
+	status) cmd_status ;;
+	device) cmd_device "$2" "$3" ;;
+	domains) shift; cmd_domains "$@" ;;
+	apply) cmd_apply ;;
+	*) echo "usage: mg1300-split status|device MAC 0|1|domains [DOMAIN...]|apply" >&2; exit 2 ;;
+esac

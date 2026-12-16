@@ -19,6 +19,7 @@
 #
 #   mg1300-failover sync     follow mwan3's view (run by hotplug)
 #   mg1300-failover status   uplinks, their state and the endpoint route
+#   mg1300-failover best     "interface device gateway" of the uplink in use, also without mwan3
 #   mg1300-failover on|off   start and enable mwan3 / stop and disable it
 
 PROTO=211
@@ -131,6 +132,20 @@ cmd_sync() {
 	return 0
 }
 
+# the first uplink that works; if none is known to, the first that is up
+cmd_best() {
+	local i s dev
+	best && return 0
+	for i in $(uplinks); do
+		s=$(ifstatus "$i" 2>/dev/null)
+		[ "$(jf "$s" '@.up')" = true ] || continue
+		dev=$(jf "$s" '@.l3_device'); [ -n "$dev" ] || continue
+		echo "$i $dev $(jf "$s" "@.route[@.target='0.0.0.0'].nexthop")"
+		return 0
+	done
+	return 1
+}
+
 cmd_status() {
 	local i s up
 	echo "mwan3:     $([ -d "$TRACK_DIR" ] && echo running || echo "not running")"
@@ -151,6 +166,7 @@ cmd_status() {
 case $1 in
 	sync) cmd_sync ;;
 	status) cmd_status ;;
+	best) cmd_best ;;
 	on)
 		uci -q get mg1300.failover >/dev/null || uci set mg1300.failover=failover
 		uci set mg1300.failover.enabled=1; uci commit mg1300
@@ -165,5 +181,5 @@ case $1 in
 			while ip "$fam" rule del priority "$BOUND_PRIO" 2>/dev/null; do :; done
 		done
 		note "failover off" ;;
-	*) echo "usage: mg1300-failover sync|status|on|off" >&2; exit 2 ;;
+	*) echo "usage: mg1300-failover sync|status|best|on|off" >&2; exit 2 ;;
 esac

@@ -288,7 +288,12 @@ write_tunnel() {
 	done
 	# keep a zone it is in already (set up by hand), else the zone "wan"
 	[ -n "$(zones_of "$I")" ] || { z=$(wan_zone) && uci add_list "firewall.$z.network=$I"; }
-	uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"
+	# the slide switch takes over, unless it was given another function: then the VPN is turned on
+	# and off on the pages, and stays as it is (#161)
+	case $(get mg1300.switch.action) in
+		guest|uplink|leds) ;;
+		*) [ -n "$(get mg1300.switch.vpn)" ] || { uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"; } ;;
+	esac
 }
 
 # dnsmasq follows the tunnel's internal domains (#116): private answers allowed for them only

@@ -1,0 +1,100 @@
+#!/bin/sh
+# Diagnose (#170): checks the way to the internet step by step and names the first problem.
+# JSON: steps with state (ok, warn, bad, skip) and text, the summary, and a report without
+# names, addresses or keys. The checks that wait for an answer run side by side (about 10 s).
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+UPLINK=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+FAILOVER=${MG1300_FAILOVER_BIN:-/usr/sbin/mg1300-failover}
+LAN=${MG1300_LAN_BIN:-/usr/sbin/mg1300-lan}
+NSLOOKUP=${MG1300_NSLOOKUP:-nslookup}
+TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}
+STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
+T=$(mktemp -d) || die "no space in /tmp"
+trap 'rm -rf "$T"' EXIT
+
+steps=""; report=""; firstbad=""; firstwarn=""; worst=ok
+step() { # id state title text [problem, named in the summary]
+	steps="$steps${steps:+,}{\"id\":$(js "$1"),\"state\":$(js "$2"),\"title\":$(js "$3"),\"text\":$(js "$4")}"
+	report="$report
+$1: $2"
+	case $2 in
+		bad) worst=bad; firstbad=${firstbad:-${5:-$4}} ;;
+		warn) [ $worst = bad ] || worst=warn; firstwarn=${firstwarn:-${5:-$4}} ;;
+	esac
+}
+# a name looked up at a server: an address, or nothing
+lookup() { "$NSLOOKUP" -type=a -timeout=3 -retry=1 "$1" "$2" 2>/dev/null | awk '/^Name:/ { n = 1 } n && /^Address/ { print $NF; exit }'; }
+
+# the uplink in use; without a working one the first that is up
+# shellcheck disable=SC2046 # interface, device, gateway
+set -- $("$FAILOVER" best)
+up=$1; dev=$2; gw=$3
+kind() { case $1 in wan) echo "cable" ;; tether_usb) echo "phone (USB)" ;; trm_wwan) echo "Wi-Fi uplink" ;; *) echo "$1" ;; esac; }
+
+if [ -z "$up" ]; then
+	wifi=$("$UPLINK" status)
+	if [ "$(jf "$wifi" '@.enabled')" != true ]; then t="No cable, no phone, and the Wi-Fi uplink is off."
+	elif [ -z "$(jf "$wifi" '@.known[0].id')" ]; then t="No cable, no phone, and no Wi-Fi network is saved."
+	else t="No cable, no phone, and none of the saved Wi-Fi networks is connected: out of range, too weak, or a wrong password."; fi
+	step uplink bad "Connection" "$t" "The router is not connected to anything: $t"
+	for i in address:Address\ range dns:DNS login:Login\ page internet:Internet; do step "${i%%:*}" skip "${i#*:}" "Needs a connection first."; done
+else
+	st=$(ifstatus "$up" 2>/dev/null)
+	dns=$(jf "$st" '@["dns-server"][0]')
+	( lookup openwrt.org "$dns" > "$T/dns" ) &
+	( ping -c 2 -W 3 -I "$dev" 1.1.1.1 >/dev/null 2>&1 && echo ok > "$T/ping" ) &
+	( [ -n "$gw" ] && ping -c 2 -W 2 -I "$dev" "$gw" >/dev/null 2>&1 && echo ok > "$T/gw" ) &
+	( "$UPLINK" portal "$up" > "$T/portal" ) &
+	( lookup openwrt.org 127.0.0.1 > "$T/own" ) &
+	wait
+	step uplink ok "Connection" "Connected over the $(kind "$up")$([ -s "$T/gw" ] && echo ", the other side answers").$([ -s "$T/gw" ] || [ -z "$gw" ] || echo " The other side does not answer a ping (many do not).")"
+	if [ -n "$(jf "$("$LAN" status)" '@.conflict.uplink')" ]; then
+		step address bad "Address range" "The uplink uses the same address range as this router." "The uplink uses the same address range as this router: choose another one under More functions."
+	else step address ok "Address range" "No conflict with the uplink."; fi
+	portal=$(jf "$(cat "$T/portal")" '@.portal'); online=$(jf "$(cat "$T/portal")" '@.online')
+	if [ -s "$T/dns" ]; then step dns ok "DNS" "The uplink's DNS answers."
+	elif [ "$portal" = true ]; then step dns warn "DNS" "The uplink's DNS does not answer before the login."
+	else step dns bad "DNS" "The uplink's DNS does not answer." "The connection is there, but its DNS server does not answer."; fi
+	if [ "$portal" = true ]; then step login bad "Login page" "The network wants a login." "The network wants a login: open the login page from the start page."
+	else step login ok "Login page" "No login page in the way."; fi
+	if [ "$online" = true ] || [ -s "$T/ping" ]; then step internet ok "Internet" "The router reaches the internet."
+	elif [ "$portal" = true ]; then step internet skip "Internet" "After the login."
+	else step internet bad "Internet" "The router does not reach the internet." "Connected, but the network behind it has no internet."; fi
+fi
+
+if [ -f "$TIME_VALID" ]; then step clock ok "Clock" "Set."
+else step clock warn "Clock" "Not set yet. The VPN waits up to two minutes for it." "The clock is not set yet; the VPN waits for it."; fi
+
+I=$(get mg1300.switch.interface || echo wg0)
+pos=$(cat "$STATE_DIR/position" 2>/dev/null)
+vst=$(ifstatus "$I" 2>/dev/null)
+if [ "$(get "network.$I.proto")" != wireguard ]; then step vpn skip "VPN" "Not set up."
+elif [ "$pos" != on ] && [ "$(jf "$vst" '@.up')" != true ]; then step vpn skip "VPN" "Switched off."
+elif [ "$(jf "$vst" '@.up')" != true ]; then step vpn bad "VPN" "Wanted, but not up yet." "The VPN is switched on but does not come up."
+else
+	hs=$(wg show "$(jf "$vst" '@.l3_device')" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
+	age=$(($(date +%s) - ${hs:-0}))
+	if [ "${hs:-0}" -eq 0 ]; then step vpn bad "VPN" "The server has never answered." "The VPN server does not answer: wrong configuration, server off, or the network blocks VPN."
+	elif [ $age -gt 300 ]; then step vpn warn "VPN" "The server last answered $((age / 60)) minutes ago." "The VPN server has not answered for $((age / 60)) minutes."
+	else step vpn ok "VPN" "The server answers."; fi
+fi
+ks=$(jf "$("$KILLSWITCH" status json)" '@.state')
+case $ks in
+	blocking) step killswitch ok "Kill switch" "On: devices only through the VPN." ;;
+	open) step killswitch warn "Kill switch" "Open for the hotel login." "The kill switch is open for the hotel login." ;;
+	pending) step killswitch warn "Kill switch" "Wanted, not loaded yet." ;;
+	*) step killswitch skip "Kill switch" "Off." ;;
+esac
+if [ -n "$up" ]; then
+	if [ -s "$T/own" ]; then step names ok "DNS of the devices" "The router answers."
+	else step names bad "DNS of the devices" "The router finds no names." "The internet works for the router, but the devices get no names: the VPN's DNS server does not answer, or the VPN is not up."; fi
+fi
+
+first=${firstbad:-${firstwarn:-Everything works.}}
+report="mg1300 $(head -n 1 /etc/mg1300_version 2>/dev/null | tr -cd 'A-Za-z0-9.-' | cut -c1-40)
+uplink kind: $(kind "${up:-none}")$report
+uptime: $(($(uptime_s) / 60)) min, free RAM: $(($(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0) / 1024)) MB"
+printf '{"steps":[%s],"result":%s,"summary":%s,"report":%s}\n' "$steps" "$(js "$worst")" "$(js "$first")" "$(jtext "$report")"

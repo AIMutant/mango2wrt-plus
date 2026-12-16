@@ -19,6 +19,10 @@ for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-selftest rootfs/us
 	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
 done
 
+# awk: gsub(/\\/, "\\\\") doubles a backslash with mawk and gawk, but not with the router's BusyBox
+# awk, and the JSON built from it is invalid (#154). "\\\\&" works with all of them.
+if grep -rnF 'gsub(/\\/, "\\\\"' "$ROOT/rootfs" >/dev/null; then fail "awk: backslash escape that BusyBox awk does not do"; else ok "awk: backslash escapes work with BusyBox awk"; fi
+
 # the init script is enabled through a symlink
 [ "$(readlink "$ROOT/rootfs/etc/rc.d/S99mg1300-switch")" = "../init.d/mg1300-switch" ] && ok "rc.d link" || fail "rc.d link"
 

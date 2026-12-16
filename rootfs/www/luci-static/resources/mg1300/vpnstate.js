@@ -37,7 +37,7 @@ function summary(v) {
 	if (!v || !v.configured)
 		return { state: 'none', tone: 'info', text: _('Not set up') };
 	if (!v.up) {
-		if (v.position === 'on') return { state: 'starting', tone: 'warn', text: _('Starting…') };
+		if (v.position === 'on' && (v.action === 'wireguard' || v.vpn)) return { state: 'starting', tone: 'warn', text: _('Starting…') };
 		return { state: 'off', tone: 'info', text: _('Off') };
 	}
 	if (v.handshake_age == null || v.handshake_age < 0)

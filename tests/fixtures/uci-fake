@@ -9,11 +9,13 @@ last() {
 	case $1 in
 	*"[-1]"*) local pre t n; pre=${1%%\[-1\]*}; t=${pre#*.@}
 		n=$(grep -c "^${pre%%.*}\.@$t\[[0-9]*\]=" "$DB"); echo "${pre}[$((n - 1))]${1#*\[-1\]}" ;;
-	# config.@type[N] also counts named sections, as uci does
+	# config.@type[N] also counts named sections, as uci does (here: after the anonymous ones)
 	*.@*"["[0-9]*"]"*) local c t n r
 		c=${1%%.@*}; t=${1#*.@}; n=${t#*[}; n=${n%%]*}; r=${1#*]}; t=${t%%[*}
 		grep -q "^$c\.@$t\[$n\]=" "$DB" && { echo "$1"; return; }
-		t=$(grep "^$c\.[^.=]*=$t\$" "$DB" | sed -n "$((n + 1))s/=.*//p")
+		n=$((n - $(grep -c "^$c\.@$t\[[0-9]*\]=" "$DB")))
+		[ $n -ge 0 ] || { echo "$1"; return; }
+		t=$(grep "^$c\.[^.=@]*=$t\$" "$DB" | sed -n "$((n + 1))s/=.*//p")
 		[ -n "$t" ] && echo "$t$r" || echo "$1" ;;
 	*) echo "$1" ;;
 	esac

@@ -269,11 +269,11 @@ return view.extend({
 	/* the uplink uses the router's own address range (#169): connected, and nothing works */
 	conflictBox(l) {
 		const c = l && l.conflict;
-		return E('div', {}, c ? [E('div', { 'class': 'alert-message warning' }, [
+		return E('div', {}, [c ? E('div', { 'class': 'alert-message warning' }, [
 			E('h4', {}, [_('Address conflict')]),
 			E('p', {}, [_('%s uses the same address range (%s) as %s. Until one of them changes, nothing works reliably.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]),
 			E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-extras') + '#mg1300-x-lan' }, [_('Choose another range')])
-		])] : []);
+		]) : '']);
 	},
 
 	/* only devices that are connected now (#160) */

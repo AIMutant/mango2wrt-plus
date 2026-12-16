@@ -7,4 +7,6 @@ case $ACTION in
 	*) exit 0 ;;
 esac
 [ -x /usr/sbin/mg1300-failover ] && /usr/sbin/mg1300-failover sync >/dev/null
+# routes of the VPN exceptions follow the uplink (#166)
+[ -x /usr/sbin/mg1300-split ] && /usr/sbin/mg1300-split apply >/dev/null 2>&1
 exit 0

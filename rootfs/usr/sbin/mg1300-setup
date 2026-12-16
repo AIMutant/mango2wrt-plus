@@ -123,6 +123,7 @@ cmd_apply() {
 			esac
 		fi
 		uci set "wireless.$s.disabled=0"
+		uci -q delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
 		uci set "wireless.$r.disabled=0"
 		uci set "wireless.$r.country=$country"
 	done

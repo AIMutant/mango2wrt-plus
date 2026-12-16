@@ -70,6 +70,10 @@ Checks that are bound to one uplink, like Travelmate's portal and internet check
 
 See [TX power](09-tx-power.md). It is opt-in and the regulatory limit of your country still applies.
 
+## Devices, guest Wi-Fi, schedule, VPN exceptions, WireGuard server
+
+See [17. Devices, guest Wi-Fi, schedule and more](17-more-functions.md), also for the MAC address, the access point and the simple login per Wi-Fi network.
+
 ## Files and sessions that survive updates
 
 - Put your own scripts into `/root/`. They are kept across updates.
@@ -95,12 +99,12 @@ The title of a tile leads to the page behind it ([#147](../../../issues/147)):
 | Internet | the way out, address, gateway, DNS, for Wi-Fi the signal and band, since when, and which other uplinks are ready | Wi-Fi uplink, or the interfaces for cable and USB |
 | VPN | state, server, last handshake, traffic, kill switch; hotel login, turn on and off | VPN setup; *Kill switch* leads to VPN switch |
 | My Wi-Fi | name, security, channels, QR code | Setup |
-| Devices | names and addresses | DHCP and DNS; *Traffic* leads to the dashboard |
+| Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
 | Router | version, last update check, time since the start | Updates |
 
 The tiles refresh on their own and claim only what the router knows ([#146](../../../issues/146)): *Protected* only after the VPN server answered and when all IPv4 goes through the tunnel ([the states](08-slide-switch.md#in-luci)), *Up to date* only after a check. Every page of the easy view ends with *More settings*, links to the LuCI pages with all options ([#129](../../../issues/129)).
 
-With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, VPN setup, VPN switch, Setup, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
+With the Control Room theme the menu starts in the **easy view**: Start, Wi-Fi uplink, Devices, Guest Wi-Fi, VPN setup, VPN switch, Setup, More functions, Diagnose, Updates. The button **Advanced view** in the top bar shows the full LuCI menu, **Easy view** goes back; each browser remembers its choice. This only changes the menu, not what can be opened: every page stays reachable by its address, and the password protects the router as before. Other themes always show the full menu ([#72](../../../issues/72)).
 
 | Start page | On a phone |
 |---|---|

@@ -4,7 +4,9 @@ The slide switch controls a tunnel, by default the interface `wg0`. Configuratio
 
 | Option | Meaning |
 |---|---|
-| `action` | `wireguard` or `none` |
+| `action` | `wireguard`, `guest`, `uplink`, `leds` or `none`, see [other functions](#other-functions-of-the-switch) |
+| `vpn` | `on` or `off`: whether the VPN is wanted while the switch has another function; set by the buttons |
+| `auto_login`, `auto_login_minutes` | `1`: open the kill switch by itself at a login page, for at most this many minutes (default `0` and `10`) |
 | `interface` | netifd interface that the switch controls |
 | `invert` | `1` swaps the two positions (default: GPIO low = "on", as on GL.iNet's firmware) |
 | `probe_host`, `settle` | host that has to answer a ping through the uplink, and seconds to wait afterwards |
@@ -57,6 +59,14 @@ A hotel or airport login page needs a direct connection. Open the kill switch fo
 
 Off for good: **System ➔ VPN switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.
 
+### Hotel login by itself
+
+**System ➔ VPN switch ➔ Hotel login by itself** ([#159](../../../issues/159)), off by default: when the Wi-Fi uplink has a login page, the kill switch opens on its own, at most for the time set there (10 minutes) and once per connection, and closes as soon as the internet works. It is off by default because it leaves the decision to the network: any Wi-Fi that shows a login page then gets your devices' direct traffic for that time.
+
+### DNS while the VPN is not up
+
+While the switch is on, the kill switch holds and the tunnel is not up, the devices' DNS questions stay in the router too ([#132](../../../issues/132)): it has no general DNS server then. Only the names the router itself needs are still asked at the uplink's DNS: the VPN servers, the time servers and the check for a login page.
+
 ## On and off without the slide switch
 
 **Turn off** and **Turn on** on the start page, **VPN switch**, **VPN setup** and the dashboard do the same as the slide switch, for example when the router lies in a bag ([#127](../../../issues/127)). On the shell: `mg1300-switch override on` (`off`, `clear`).
@@ -64,6 +74,12 @@ Off for good: **System ➔ VPN switch ➔ Kill switch**, or `uci set mg1300.swit
 - The choice holds until the slide switch is moved, **Follow the switch again** is tapped or the router restarts; then the switch decides again. While it holds, the pages show both: what the switch says, and what was chosen.
 - The kill switch follows the choice: **Turn off** lets your devices out without the VPN, so the page asks first. **Turn on** blocks the direct way at once, like the switch.
 - `mg1300-switch status` shows the override.
+
+## Other functions of the switch
+
+**System ➔ VPN switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
+
+The VPN is then turned on and off with the buttons on the pages or with `mg1300-switch override on`. That choice is kept over a restart, so a restart never drops the protection, and if the VPN was on when you changed the function, it stays on. Back on *Tunnel*, the switch decides again as it stands.
 
 ## In LuCI
 

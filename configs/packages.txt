@@ -72,3 +72,7 @@ iw                   # monitor interface for the capture page
 #   tailscale                                  needs a lot of RAM and flash
 #   adguardhome                                GL.iNet does not ship it on this model either
 #   (adblock-fast is in, but off by default and with two small lists only)
+
+# dnsmasq with nftset: addresses of domains into a firewall set, for the VPN exceptions (#166)
+-dnsmasq
+dnsmasq-full

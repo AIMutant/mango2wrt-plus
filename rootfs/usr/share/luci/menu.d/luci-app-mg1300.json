@@ -63,5 +63,57 @@
 				"luci-app-mg1300-vpn"
 			]
 		}
+	},
+	"admin/network/mg1300-devices": {
+		"title": "Devices",
+		"order": 26,
+		"action": {
+			"type": "view",
+			"path": "mg1300/devices"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-devices"
+			]
+		}
+	},
+	"admin/network/mg1300-guest": {
+		"title": "Guest Wi-Fi",
+		"order": 27,
+		"action": {
+			"type": "view",
+			"path": "mg1300/guest"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-guest"
+			]
+		}
+	},
+	"admin/system/mg1300-extras": {
+		"title": "More functions",
+		"order": 16,
+		"action": {
+			"type": "view",
+			"path": "mg1300/extras"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-extras"
+			]
+		}
+	},
+	"admin/status/mg1300-diagnose": {
+		"title": "Diagnose",
+		"order": 80,
+		"action": {
+			"type": "view",
+			"path": "mg1300/diagnose"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-diagnose"
+			]
+		}
 	}
 }

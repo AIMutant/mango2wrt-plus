@@ -1,6 +1,6 @@
 #!/bin/sh
 # jsonfilter stand-in for tests: -i FILE or -s STRING (or stdin) with one -e path, through python3.
-# Paths: @.a.b, @["key-with-dash"], [*] for every element, [N] for one; one value per line.
+# Paths: [@.key='value'] for the matching elements, @.a.b, @["key-with-dash"], [*] for every element, [N] for one; one value per line.
 src=""; expr=""
 while [ $# -gt 0 ]; do
 	case $1 in -i) src=$(cat "$2" 2>/dev/null) || exit 1; shift ;; -s) src=$2; shift ;; -e) expr=$2; shift ;; esac
@@ -16,10 +16,14 @@ except Exception:
 expr = sys.argv[1]
 if not expr.startswith("@"):
     sys.exit(1)
-toks = re.findall(r"\.([A-Za-z0-9_]+)|\[\"([^\"]*)\"\]|\[(\*|[0-9]+)\]", expr[1:])
+toks = re.findall(r"\.([A-Za-z0-9_]+)|\[\"([^\"]*)\"\]|\[(\*|[0-9]+)\]|\[@\.(\w+=.[^\x27\"]*.)\]", expr[1:])
 vals = [d]
-for name, qname, idx in toks:
+for name, qname, idx, cond in toks:
     out = []
+    if cond:
+        k, w = cond.split("=", 1)
+        vals = [e for v in vals if isinstance(v, list) for e in v if str(e.get(k)) == w[1:-1]]
+        continue
     for v in vals:
         if name or qname:
             k = name or qname

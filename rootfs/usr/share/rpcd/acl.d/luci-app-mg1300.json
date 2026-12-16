@@ -7,6 +7,9 @@
 					"status",
 					"scan",
 					"portal"
+				],
+				"mg1300-tools": [
+					"clients"
 				]
 			}
 		},
@@ -20,7 +23,10 @@
 					"connect",
 					"proactive",
 					"band5",
-					"minsignal"
+					"minsignal",
+					"mac",
+					"pin",
+					"autologin"
 				]
 			}
 		}
@@ -83,9 +89,6 @@
 					"status",
 					"portal"
 				],
-				"luci-rpc": [
-					"getDHCPLeases"
-				],
 				"gl-upgrade": [
 					"status"
 				],
@@ -94,6 +97,10 @@
 				],
 				"system": [
 					"info"
+				],
+				"mg1300-tools": [
+					"clients",
+					"lan"
 				]
 			},
 			"file": {
@@ -141,6 +148,84 @@
 				"mg1300": [
 					"killswitch",
 					"override"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-devices": {
+		"description": "Network > Devices (#160, #166)",
+		"read": {
+			"ubus": {
+				"mg1300-tools": [
+					"clients",
+					"exceptions"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-tools": [
+					"client_name",
+					"client_block",
+					"exception_device"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-guest": {
+		"description": "Network > Guest Wi-Fi (#162)",
+		"read": {
+			"ubus": {
+				"mg1300-tools": [
+					"guest"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-tools": [
+					"guest_set",
+					"guest_power"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-extras": {
+		"description": "System > More functions (#164, #165, #166, #168, #169)",
+		"read": {
+			"ubus": {
+				"mg1300-tools": [
+					"schedule",
+					"exceptions",
+					"server",
+					"lan"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-tools": [
+					"schedule_set",
+					"exception_domains",
+					"server_on",
+					"server_off",
+					"server_add",
+					"server_remove",
+					"lan_address",
+					"lan_wanport"
+				]
+			}
+		}
+	},
+	"luci-app-mg1300-diagnose": {
+		"description": "Status > Diagnose (#170)",
+		"read": {
+			"ubus": {
+				"mg1300-tools": [
+					"diagnose"
+				],
+				"mg1300-uplink": [
+					"portal"
 				]
 			}
 		}

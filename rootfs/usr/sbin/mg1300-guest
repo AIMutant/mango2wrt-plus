@@ -1,0 +1,146 @@
+#!/bin/sh
+# Guest Wi-Fi (#162): a second Wi-Fi with a network of its own. Guests reach the internet,
+# but neither the own devices nor the router's pages, nor each other. The kill switch and the
+# device block treat them like the own devices (firewall zone "guest").
+#
+#   mg1300-guest status              JSON: on, name, password, security, range
+#   mg1300-guest set SSID [WPA3]     name; password on stdin (empty: keep the one there is)
+#   mg1300-guest on|off
+#
+# The sections are created by the first "set" and named guest...; off only disables the access
+# points. A network "guest" that was made by hand or by another tool is left alone.
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+WIFI=${MG1300_WIFI:-wifi}
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+FW_INITD=${MG1300_FIREWALL_INITD:-/etc/init.d/firewall}
+DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
+
+ours() { [ "$(get mg1300.guest)" = guest ]; }
+radios() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"; }
+is_on() {
+	local s
+	for s in $(aps_of guest); do [ "$(get "wireless.$s.disabled")" = 1 ] || return 0; done
+	return 1
+}
+
+cmd_status() {
+	local s net
+	ours || { printf '{"configured":false,"on":false,"foreign":%s}\n' "$([ -n "$(get network.guest)" ] && echo true || echo false)"; return; }
+	s=$(aps_of guest | head -n 1); net=$(own_net guest)
+	printf '{"configured":%s,"on":%s,"ssid":%s,"key":%s,"encryption":%s,"network":%s,"by_schedule":%s}\n' \
+		"$([ -n "$s" ] && echo true || echo false)" "$(is_on && echo true || echo false)" \
+		"$(js "$(get "wireless.$s.ssid")")" "$(js "$(get "wireless.$s.key")")" "$(js "$(get "wireless.$s.encryption")")" \
+		"$(js "$net")" "$(tf "$(get "wireless.$s.mg1300_off")")"
+}
+
+# network, DHCP and firewall; existing sections are brought to the wanted state
+network_up() {
+	local a
+	a=$(own_net guest); a=${a%/*}
+	[ -n "$a" ] || a=$(free_addr guest) || die "no free address range"
+	uci -q batch <<UCI
+set network.guest_dev=device
+set network.guest_dev.type=bridge
+set network.guest_dev.name=br-guest
+set network.guest_dev.bridge_empty=1
+set network.guest=interface
+set network.guest.proto=static
+set network.guest.device=br-guest
+set network.guest.ipaddr=$a
+set network.guest.netmask=255.255.255.0
+set dhcp.guest=dhcp
+set dhcp.guest.interface=guest
+set dhcp.guest.start=100
+set dhcp.guest.limit=100
+set dhcp.guest.leasetime=2h
+set firewall.guest=zone
+set firewall.guest.name=guest
+set firewall.guest.input=REJECT
+set firewall.guest.output=ACCEPT
+set firewall.guest.forward=REJECT
+set firewall.guest_wan=forwarding
+set firewall.guest_wan.src=guest
+set firewall.guest_wan.dest=wan
+set firewall.guest_dhcp=rule
+set firewall.guest_dhcp.name=Guest-DHCP
+set firewall.guest_dhcp.src=guest
+set firewall.guest_dhcp.proto=udp
+set firewall.guest_dhcp.dest_port=67
+set firewall.guest_dhcp.family=ipv4
+set firewall.guest_dhcp.target=ACCEPT
+set firewall.guest_dns=rule
+set firewall.guest_dns.name=Guest-DNS
+set firewall.guest_dns.src=guest
+set firewall.guest_dns.dest_port=53
+set firewall.guest_dns.target=ACCEPT
+UCI
+	uci -q delete firewall.guest.network; uci add_list firewall.guest.network=guest
+	uci -q delete firewall.guest_dns.proto; uci add_list firewall.guest_dns.proto=tcp; uci add_list firewall.guest_dns.proto=udp
+}
+
+cmd_set() { # ssid wpa3; key on stdin
+	local ssid=$1 enc=psk2 key n r s
+	key=$(head -c 200)
+	ours || [ -z "$(get network.guest)" ] || die "there already is a network \"guest\" that this page did not make; it is left alone"
+	case $ssid in *[[:cntrl:]]*) die "Wi-Fi name with control characters" ;; esac
+	[ -n "$ssid" ] && [ "$(printf '%s' "$ssid" | wc -c)" -le 32 ] || die "Wi-Fi name: 1 to 32 bytes"
+	[ "$2" = 1 ] && enc=sae-mixed
+	[ -n "$key" ] || key=$(get "wireless.$(aps_of guest | head -n 1).key")
+	case $key in *[[:cntrl:]]*) die "password with control characters" ;; esac
+	n=$(printf '%s' "$key" | wc -c)
+	[ "$n" -ge 8 ] && [ "$n" -le 63 ] || die "password: 8 to 63 characters"
+	for s in $(aps_of lan); do
+		[ "$(get "wireless.$s.ssid")" = "$ssid" ] && die "the guest Wi-Fi needs another name than your own Wi-Fi"
+	done
+	[ -n "$(radios)" ] || die "no Wi-Fi radio"
+	network_up
+	uci set mg1300.guest=guest
+	for r in $(radios); do
+		s=guest_$r
+		uci set "wireless.$s=wifi-iface"
+		uci set "wireless.$s.device=$r"
+		uci set "wireless.$s.mode=ap"
+		uci set "wireless.$s.network=guest"
+		uci set "wireless.$s.ssid=$ssid"
+		uci set "wireless.$s.encryption=$enc"
+		uci set "wireless.$s.key=$key"
+		# not each other: on one radio, and through the bridge between the two
+		uci set "wireless.$s.isolate=1"
+		uci set "wireless.$s.bridge_isolate=1"
+		uci set "wireless.$s.disabled=0"
+		uci -q delete "wireless.$s.mg1300_off"
+	done
+	for s in network dhcp firewall mg1300 wireless; do uci commit $s; done
+	# the block first, then the Wi-Fi
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	later start_all
+	done_ok
+}
+
+start_all() {
+	"$FW_INITD" reload; "$NET_INITD" reload; "$DNSMASQ_INITD" reload
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply
+	"$WIFI" reload
+}
+
+cmd_switch() { # 0: on, 1: off
+	local s changed=0
+	ours && [ -n "$(aps_of guest)" ] || die "no guest Wi-Fi set up yet"
+	for s in $(aps_of guest); do
+		[ "$(get "wireless.$s.disabled" || echo 0)" = "$1" ] && [ -z "$(get "wireless.$s.mg1300_off")" ] && continue
+		uci set "wireless.$s.disabled=$1"; uci -q delete "wireless.$s.mg1300_off"; changed=1
+	done
+	if [ $changed = 1 ]; then uci commit wireless; later "$WIFI" reload; fi
+	done_ok
+}
+
+case $1 in
+	status) cmd_status ;;
+	set) cmd_set "$2" "$3" ;;
+	on) cmd_switch 0 ;;
+	off) cmd_switch 1 ;;
+	*) echo "usage: mg1300-guest status|set SSID [WPA3]|on|off" >&2; exit 2 ;;
+esac

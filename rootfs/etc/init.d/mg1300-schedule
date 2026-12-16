@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+# Whatever the schedule switched off is on again after a restart, before the network starts
+# (START 20); mg1300-schedule switches it off again once the clock is set (#164).
+
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=15
+
+boot() { /usr/sbin/mg1300-schedule boot; }
+start() { :; }

@@ -1,0 +1,166 @@
+#!/bin/sh
+# Devices (#160): who is connected right now, with names of one's own and a switch that cuts a
+# device off from the internet.
+#
+#   mg1300-clients list              JSON: the devices, connected ones first
+#   mg1300-clients name MAC [NAME]   a name of one's own; empty: the one the device sends
+#   mg1300-clients block MAC 0|1     no internet for this device (it still reaches the router)
+#   mg1300-clients apply             load the block rules (at boot, by mg1300-switch)
+#
+# Connected means: in the station list of an access point, or for a wired device an answer to
+# the kernel's neighbour check. A DHCP lease alone says nothing, it lasts for hours after a
+# device has left. The block is a table of its own next to fw4's and goes by the MAC address: a
+# device that uses a random one can come back as a new device.
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+NFT=${MG1300_NFT:-nft}
+IW=${MG1300_IW:-iw}
+LEASES=${MG1300_LEASES:-/tmp/dhcp.leases}
+SYSNET=${MG1300_SYSNET:-/sys/class/net}
+TABLE=mg1300_clients
+
+sections() { uci -q show mg1300 | sed -n 's/^mg1300\.\([^.=]*\)=client$/\1/p'; }
+sec_of() { echo "client_$(printf '%s' "$1" | tr -d ':' | tr 'A-F' 'a-f')"; }
+
+# our own bridges: "device network"
+nets() {
+	local n d
+	for n in lan guest; do
+		d=$(jf "$(ifstatus "$n" 2>/dev/null)" '@.l3_device'); [ -n "$d" ] || d=$(get "network.$n.device")
+		[ -n "$d" ] && echo "$d $n"
+	done
+}
+
+# lines for the merge: L lease, N neighbour, S station, P bridge port, C setting
+facts() {
+	local d n i f s m p
+	while read -r _ m p n _; do [ -n "$m" ] && printf 'L %s %s %s\n' "$m" "$p" "$n"; done < "$LEASES" 2>/dev/null
+	"$IW" dev 2>/dev/null | awk '$1 == "Interface" { i = $2; t = ""; } $1 == "type" { t = $2 }
+		$1 == "channel" && t == "AP" { f = $3; sub(/\(/, "", f); print i, (f < 3000 ? "2.4" : "5") }' |
+	while read -r i f; do
+		d=$(readlink "$SYSNET/$i/master" 2>/dev/null); d=${d##*/}
+		n=$(nets | awk -v d="$d" '$1 == d { print $2; exit }')
+		[ -n "$n" ] || continue
+		echo "A $i"
+		"$IW" dev "$i" station dump 2>/dev/null | awk -v f="$f" -v n="$n" '
+			function out() { if (m != "") print "S", m, (s == "" ? "-" : s), f, n }
+			$1 == "Station" { out(); m = $2; s = "" } $1 == "signal:" { s = $2 } END { out() }'
+	done
+	nets | while read -r d n; do
+		ip -4 neigh show dev "$d" 2>/dev/null | awk -v n="$n" '{ for (i = 2; i < NF; i++) if ($i == "lladdr") print "N", $(i + 1), $1, $NF, n }'
+		# port of the bridge a device was last seen on: somebody who just left the Wi-Fi still
+		# answers the neighbour check for a moment and is not a wired device
+		for i in "$SYSNET/$d/brif"/*; do
+			[ -r "$i/port_no" ] && echo "I ${i##*/} $(($(cat "$i/port_no")))"
+		done
+		brctl showmacs "$d" 2>/dev/null | awk '$3 == "no" { print "P", $2, $1 }'
+	done
+	for s in $(sections); do
+		m=$(get "mg1300.$s.mac"); [ -n "$m" ] || continue
+		printf 'C %s %s %s\n' "$m" "$(get "mg1300.$s.blocked" || echo 0)" "$(get "mg1300.$s.name" | tr -d '\000-\037')"
+	done
+}
+
+cmd_list() {
+	facts > "/tmp/mg1300-clients.$$"
+	# a quiet wired device is "STALE": ask it, the next list knows
+	awk '$1 == "S" { w[$2] = 1 } $1 == "N" && $4 == "STALE" && n++ < 20 { q[$2] = $3 } END { for (m in q) if (!(m in w)) print q[m] }' "/tmp/mg1300-clients.$$" |
+	while read -r p; do is_ip4 "$p" && ping -c 1 -W 1 "$p" >/dev/null 2>&1 </dev/null & done
+	awk '
+		function esc(s) { gsub(/["\\]/, "\\\\&", s); gsub(/[\001-\037]/, "", s); return "\"" s "\"" }
+		function see(m) { if (!(m in seen)) { seen[m] = 1; order[++n] = m } }
+		function rest(k,  i, s) { s = $0; for (i = 1; i < k; i++) sub(/^[^ ]* /, "", s); return s }
+		{ $2 = ($1 == "I" || $1 == "A") ? $2 : tolower($2) }
+		$1 == "L" { see($2); ip[$2] = $3; if ($4 != "*") host[$2] = rest(4) }
+		$1 == "A" { ap[$2] = 1 }
+		$1 == "S" { see($2); sta[$2] = 1; sig[$2] = $3; band[$2] = $4; net[$2] = $5 }
+		$1 == "N" && $4 != "FAILED" && $4 != "INCOMPLETE" { see($2); if (!($2 in ip) || $4 == "REACHABLE") ip[$2] = $3; st[$2] = $4; net[$2] = $5 }
+		$1 == "I" { port[$3] = $2 }
+		$1 == "P" { at[$2] = $3 }
+		$1 == "C" { see($2); blocked[$2] = $3; own[$2] = (NF >= 4) ? rest(4) : "" }
+		END {
+			printf "{\"clients\":["
+			c = 0
+			for (pass = 1; pass <= 2; pass++) for (i = 1; i <= n; i++) {
+				m = order[i]
+				up = (m in sta) || (st[m] ~ /^(REACHABLE|DELAY|PROBE|PERMANENT)$/ && !((m in at) && (port[at[m]] in ap)))
+				if (up != (pass == 1)) continue
+				if (up) total++
+				name = own[m] != "" ? own[m] : host[m]
+				printf "%s{\"mac\":%s,\"name\":%s,\"own_name\":%s,\"host\":%s,\"ip\":%s,\"connected\":%s,\"via\":%s,\"signal\":%s,\"network\":%s,\"blocked\":%s}", (c++ ? "," : ""),
+					esc(m), esc(name), esc(own[m]), esc(host[m]), esc(ip[m]), (up ? "true" : "false"),
+					esc((m in sta) ? band[m] " GHz" : (up ? "cable" : "")), (sig[m] ~ /^-?[0-9]+$/ ? sig[m] : "null"), esc(net[m]), (blocked[m] == 1 ? "true" : "false")
+			}
+			printf "],\"connected\":%d}\n", total
+		}' "/tmp/mg1300-clients.$$"
+	rm -f "/tmp/mg1300-clients.$$"
+}
+
+# the section of a device; only created when there is something to store
+section() {
+	local s
+	is_mac "$1" || die "not a MAC address"
+	s=$(sec_of "$1")
+	if [ -z "$(get "mg1300.$s")" ]; then
+		uci set "mg1300.$s=client"
+		uci set "mg1300.$s.mac=$(lower "$1")"
+	fi
+	echo "$s"
+}
+tidy() { # nothing left to remember
+	[ -z "$(get "mg1300.$1.name")" ] && [ "$(get "mg1300.$1.blocked")" != 1 ] && uci -q delete "mg1300.$1"
+	uci commit mg1300
+}
+
+cmd_name() {
+	local s
+	case $2 in *[[:cntrl:]]*) die "name with control characters" ;; esac
+	[ "$(printf '%s' "$2" | wc -c)" -le 60 ] || die "name: at most 60 bytes"
+	is_mac "$1" || die "not a MAC address"
+	s=$(section "$1")
+	if [ -n "$2" ]; then uci set "mg1300.$s.name=$2"; else uci -q delete "mg1300.$s.name"; fi
+	tidy "$s"
+	done_ok
+}
+
+cmd_block() {
+	local s
+	is_flag "$2"
+	is_mac "$1" || die "not a MAC address"
+	s=$(section "$1")
+	uci set "mg1300.$s.blocked=$2"
+	tidy "$s"
+	cmd_apply || die "could not load the rules"
+	done_ok
+}
+
+cmd_apply() {
+	local s m list=""
+	for s in $(sections); do
+		[ "$(get "mg1300.$s.blocked")" = 1 ] || continue
+		m=$(get "mg1300.$s.mac"); is_mac "$m" && list="$list${list:+, }$m"
+	done
+	if [ -z "$list" ]; then
+		"$NFT" list table inet $TABLE >/dev/null 2>&1 && "$NFT" delete table inet $TABLE
+		return 0
+	fi
+	"$NFT" -f - <<NFT
+table inet $TABLE
+delete table inet $TABLE
+table inet $TABLE {
+	chain forward {
+		type filter hook forward priority filter - 20; policy accept;
+		ether saddr { $list } counter reject with icmpx type admin-prohibited
+	}
+}
+NFT
+}
+
+case $1 in
+	list) cmd_list ;;
+	name) cmd_name "$2" "$3" ;;
+	block) cmd_block "$2" "$3" ;;
+	apply) cmd_apply ;;
+	*) echo "usage: mg1300-clients list|name MAC [NAME]|block MAC 0|1|apply" >&2; exit 2 ;;
+esac

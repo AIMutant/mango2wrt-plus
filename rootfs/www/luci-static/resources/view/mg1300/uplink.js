@@ -5,6 +5,7 @@
 'require poll';
 'require mg1300.portal as portalpage';
 'require mg1300.links as links';
+'require mg1300.tools as tools';
 
 /*
  * Network ➔ Wi-Fi uplink (#68): connect the router to a hotel, airport or phone Wi-Fi with a few
@@ -21,6 +22,10 @@ const callConnect = rpc.declare({ object: 'mg1300-uplink', method: 'connect', pa
 const callProactive = rpc.declare({ object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
 const callBand5 = rpc.declare({ object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
 const callMinSignal = rpc.declare({ object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
+
+const callMac = rpc.declare({ object: 'mg1300-uplink', method: 'mac', params: ['id', 'mac'], expect: { '': {} } });
+const callPin = rpc.declare({ object: 'mg1300-uplink', method: 'pin', params: ['id', 'bssid'], expect: { '': {} } });
+const callAutologin = rpc.declare({ object: 'mg1300-uplink', method: 'autologin', params: ['id', 'on'], expect: { '': {} } });
 
 const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
 /* joined without a password: open, and OWE (encrypted, but no password) */
@@ -186,8 +191,13 @@ return view.extend({
 				look.length ? E('div', { 'style': 'color:' + TONE_COLOR.warn }, ['⚠ ' + _('Nearby: "%s" looks like this name but is spelled differently, so it is a different network. Do not use it unless you know whose it is.').format(look[0].ssid)]) : ''
 			]);
 		};
+		/* settings of this network that differ from the usual */
+		const extras = k => {
+			const l = [k.mac ? _('MAC address %s').format(k.mac) : '', k.pin ? _('only access point %s').format(k.pin) : '', k.autologin ? _('logs in by itself') : ''].filter(Boolean);
+			return l.length ? E('div', { 'style': 'opacity:.7;font-size:.9em' }, [l.join(', ')]) : '';
+		};
 		const rows = known.map((k, i) => E('tr', { 'class': 'tr' + (k.enabled ? '' : ' mg1300-off'), 'style': k.enabled ? '' : 'opacity:.55' }, [
-			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [k.ssid]), k.active ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('connected')]) : '', why(k)]),
+			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [k.ssid]), k.active ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('connected')]) : '', why(k), extras(k)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [bandName(k.band)]),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [ENC_NAME[k.encryption] || k.encryption]),
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
@@ -199,6 +209,7 @@ return view.extend({
 					'click': ui.createHandlerFn(this, () => this.act(callMove(k.id, 'down'))) }, ['↓']),
 				E('button', { 'class': 'btn cbi-button',
 					'click': ui.createHandlerFn(this, () => this.act(callEnable(k.id, k.enabled ? 0 : 1))) }, [k.enabled ? _('Off') : _('On')]),
+				E('button', { 'class': 'btn cbi-button', 'click': () => this.moreDialog(k) }, [_('More…')]),
 				E('button', { 'class': 'btn cbi-button cbi-button-remove',
 					'click': ui.createHandlerFn(this, () => { if (confirm(_('Forget %s?').format(k.ssid))) return this.act(callRemove(k.id)); }) }, [_('Forget')])
 			])])
@@ -262,6 +273,47 @@ return view.extend({
 			if (res && !res.error) ui.addNotification(null, E('p', {}, [_('Connecting to %s, this takes up to a minute. The router\'s own Wi-Fi may drop for a moment. If it does not work, the next one of the list is tried.').format(k.ssid)]), 'info');
 			return res;
 		}));
+	},
+
+	/* per network: MAC address (#158), one access point (#163), simple login pages (#167) */
+	moreDialog(k) {
+		const want = k.band === '5g' ? '5' : '2.4';
+		const aps = (this.nets || []).filter(n => n.ssid === k.ssid && n.band === want && n.bssid).sort((a, b) => b.signal - a.signal);
+		const mac = E('select', { 'class': 'cbi-input-select' }, [
+			k.mac ? E('option', { 'value': '' }, [_('as now: %s').format(k.mac)]) : '',
+			E('option', { 'value': 'real' }, [_('the router\'s own')]),
+			E('option', { 'value': 'random' }, [k.mac ? _('a new random one') : _('a random one, only for this network')]),
+			E('option', { 'value': 'other' }, [_('that of a device…')])
+		]);
+		const other = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'display:none;margin-top:.4em', 'placeholder': '02:00:00:00:00:01', 'list': 'mg1300-macs' });
+		const macs = E('datalist', { 'id': 'mg1300-macs' });
+		mac.addEventListener('change', () => { other.style.display = mac.value === 'other' ? '' : 'none'; });
+		L.resolveDefault(tools.clients(), {}).then(c => (c.clients || []).forEach(d => macs.appendChild(E('option', { 'value': d.mac }, [d.name || d.ip || d.mac]))));
+		const pin = E('select', { 'class': 'cbi-input-select' }, [E('option', { 'value': 'off' }, [_('any of this name')])].concat(
+			k.pin && !aps.some(n => n.bssid.toLowerCase() === k.pin.toLowerCase()) ? [E('option', { 'value': k.pin, 'selected': '' }, [k.pin])] : [],
+			aps.map(n => E('option', { 'value': n.bssid, 'selected': k.pin && n.bssid.toLowerCase() === k.pin.toLowerCase() ? '' : null }, ['%s (%d dBm)'.format(n.bssid, Math.round(n.signal))]))));
+		const auto = E('input', { 'type': 'checkbox', 'checked': k.autologin ? '' : null });
+		const save = () => {
+			const steps = [];
+			if (mac.value === 'other' ? other.value.trim() : (mac.value === 'random' || (mac.value === 'real' && k.mac)))
+				steps.push(() => callMac(k.id, mac.value === 'other' ? other.value.trim() : mac.value).then(check));
+			if (pin.value !== (k.pin || 'off')) steps.push(() => callPin(k.id, pin.value).then(check));
+			if (auto.checked !== !!k.autologin) steps.push(() => callAutologin(k.id, auto.checked ? 1 : 0).then(check));
+			return steps.reduce((p, f) => p.then(f), Promise.resolve()).then(() => {
+				ui.hideModal();
+				if (steps.length && k.active) tools.info(_('Saved. The connection is made anew, this takes up to a minute.'));
+				return this.refresh(true);
+			}).catch(() => {});
+		};
+		ui.showModal([k.ssid], [
+			tools.field(_('MAC address'), E('div', {}, [mac, other, macs]), _('What this network sees. Some networks tie the login to it: with the address of a device that is already logged in, the router is logged in too. Switch that device\'s Wi-Fi to this router only afterwards.')),
+			tools.field(_('Access point'), pin, aps.length || this.nets ? _('When several have this name and a far one is taken. It is then not used where this access point is missing.') : _('Scan first: then the access points in range are listed here.')),
+			tools.field(_('Log in by itself'), auto, _('For login pages that only want a click on "accept": the router sends the form and thereby agrees to the terms in your name. Pages that want a name, a room number or a code stay yours.')),
+			E('div', { 'class': 'right' }, [
+				E('button', { 'class': 'btn', 'click': ui.hideModal }, [_('Cancel')]), ' ',
+				E('button', { 'class': 'btn cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
+			])
+		]);
 	},
 
 	connectDialog(net) {

@@ -10,6 +10,7 @@
 'require mg1300.vpnstate as vs';
 'require mg1300.portal as portalpage';
 'require mg1300.links as links';
+'require mg1300.tools as tools';
 
 /*
  * Start (#72): the page after the login. Big tiles for what matters on the road: internet,
@@ -21,7 +22,6 @@
  */
 
 const callUplink = rpc.declare({ object: 'mg1300-uplink', method: 'status', expect: { '': {} } });
-const callLeases = rpc.declare({ object: 'luci-rpc', method: 'getDHCPLeases', expect: { '': {} } });
 const callUpgrade = rpc.declare({ object: 'gl-upgrade', method: 'status', expect: { '': {} } });
 const callInfo = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
 const callReboot = rpc.declare({ object: 'system', method: 'reboot', expect: { result: 0 } });
@@ -142,8 +142,9 @@ return view.extend({
 			vs.load(),
 			L.resolveDefault(uci.load('wireless'), null),
 			L.resolveDefault(network.getWifiNetworks(), []),
-			L.resolveDefault(callLeases(), {}),
-			this.loadRouter()
+			L.resolveDefault(tools.clients(), {}),
+			this.loadRouter(),
+			L.resolveDefault(tools.lan(), {})
 		]);
 	},
 
@@ -184,6 +185,7 @@ return view.extend({
 		if (!working)
 			return tile('warn', '🌐', _('Internet'), _('Connected, but no internet'), [
 				E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')]),
+				E('div', {}, [E('a', { 'href': L.url('admin/status/mg1300-diagnose') }, [_('Find out where it hangs')])]),
 				netDetails(rows[0].net, rows[0] === wifi ? up.link : null)
 			], wifi ? [portalpage.link(), go] : [go], page);
 		const viaWifi = working.u.id === 'trm_wwan';
@@ -216,7 +218,7 @@ return view.extend({
 		} else if (s.state === 'starting')
 			sub.push(ks.state === 'blocking' ? _('Your devices wait for the tunnel and have no internet until then.') : _('Waiting for the internet.'));
 		else if (v.action !== 'wireguard')
-			sub.push(_('The slide switch has no function (see VPN switch).'));
+			sub.push(_('Turn it on here: the slide switch has another function or none (see VPN switch).'));
 		else if (v.override)
 			sub.push(_('Your devices go out without the VPN.'));
 		else
@@ -264,13 +266,25 @@ return view.extend({
 		], [show, setup], 'admin/system/mg1300-setup');
 	},
 
-	devicesTile(leases) {
-		const list = (leases.dhcp_leases || []).filter(l => l.hostname || l.ipaddr);
+	/* the uplink uses the router's own address range (#169): connected, and nothing works */
+	conflictBox(l) {
+		const c = l && l.conflict;
+		return E('div', {}, c ? [E('div', { 'class': 'alert-message warning' }, [
+			E('h4', {}, [_('Address conflict')]),
+			E('p', {}, [_('%s uses the same address range (%s) as %s. Until one of them changes, nothing works reliably.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]),
+			E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-extras') + '#mg1300-x-lan' }, [_('Choose another range')])
+		])] : []);
+	},
+
+	/* only devices that are connected now (#160) */
+	devicesTile(clients) {
+		const list = (clients.clients || []).filter(c => c.connected);
 		return tile('info', '💻', _('Devices'), list.length === 1 ? _('1 device') : _('%d devices').format(list.length), [
 			list.length ? E('table', { 'class': 'mg1300-details' }, list.slice(0, 6).map(l =>
-				E('tr', {}, [E('td', {}, [l.hostname || _('no name')]), E('td', {}, [l.ipaddr || ''])]))) : '',
+				E('tr', {}, [E('td', {}, [l.name || _('no name')]), E('td', {}, [l.ip || ''])]))) : '',
 			list.length > 6 ? E('div', {}, [_('and %d more').format(list.length - 6)]) : ''
-		], [E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/dashboard') }, [_('Traffic')])], 'admin/network/dhcp');
+		], [E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mg1300-devices') }, [_('Names, block')]),
+			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/dashboard') }, [_('Traffic')])], 'admin/network/mg1300-devices');
 	},
 
 	/* "up to date" only after a check (#146) */
@@ -314,19 +328,21 @@ return view.extend({
 			.then(d => { this.put('mg1300-internet-tile', this.internetTile(...d)); }).catch(() => {});
 	},
 
-	render([internet, vpn, , radios, leases, router]) {
+	render([internet, vpn, , radios, clients, router, lan]) {
 		poll.add(() => this.refreshVpn(), 10);
 		poll.add(() => this.refreshInternet(), 15);
-		poll.add(() => L.resolveDefault(callLeases(), null).then(l => { if (l) this.put('mg1300-devices-tile', this.devicesTile(l)); }), 30);
+		poll.add(() => L.resolveDefault(tools.clients(), null).then(c => { if (c) this.put('mg1300-devices-tile', this.devicesTile(c)); }), 30);
+		poll.add(() => L.resolveDefault(tools.lan(), null).then(l => { if (l) this.put('mg1300-conflict', this.conflictBox(l)); }), 60);
 		poll.add(() => this.loadRouter().then(d => { this.put('mg1300-router-tile', this.routerTile(d)); }), 60);
 		return E('div', {}, [
 			E('style', {}, [STYLE]),
 			E('h2', {}, [_('Start')]),
+			this.put('mg1300-conflict', this.conflictBox(lan)),
 			E('div', { 'class': 'mg1300-tiles' }, [
 				this.put('mg1300-internet-tile', this.internetTile(...internet)),
 				this.put('mg1300-vpn-tile', this.vpnTile(vpn)),
 				this.wifiTile(radios),
-				this.put('mg1300-devices-tile', this.devicesTile(leases)),
+				this.put('mg1300-devices-tile', this.devicesTile(clients)),
 				this.put('mg1300-router-tile', this.routerTile(router))
 			]),
 			links.more(['admin/network/network', 'admin/network/mwan3', 'admin/network/wireless', 'admin/network/dhcp']),

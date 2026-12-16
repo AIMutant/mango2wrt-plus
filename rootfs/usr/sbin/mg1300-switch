@@ -13,6 +13,12 @@
 # plus trm_stdvpniface or an uplink with vpn=1 and vpniface); then Travelmate's
 # settings apply. Option mg1300.switch.travelmate_when_off=0 turns that off.
 #
+# With another function (mg1300.switch.action guest, uplink or leds: the guest Wi-Fi, the Wi-Fi
+# uplink or the LEDs on and off, #161) the switch leaves the tunnel alone. The VPN is then turned on
+# and off on the pages or with "override", and mg1300.switch.vpn (on or off) keeps that over a
+# restart, so that a restart never drops the protection. With "none" and no such setting this
+# script does not touch the tunnel at all.
+#
 # The tunnel is only brought up once the router has a working uplink and its clock
 # is set by NTP (WireGuard peers drop handshakes whose timestamp is older than the last
 # one they saw; after a power cut the clock restarts at the last saved time, and with the
@@ -27,11 +33,19 @@ STATE=$STATE_DIR/position   # "on" or "off", after "invert" has been applied
 # while overridden, $STATE holds the wanted state (so the kill switch and everything else that
 # reads it follows) and this file where the switch really stands: on, off or unknown
 OVERRIDE=$STATE_DIR/override
+# where the slide switch stands when it has another function, and the function it had last
+SLIDE=$STATE_DIR/slide
+MODE=$STATE_DIR/mode
 LAST_MSG=$STATE_DIR/last
 TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}   # written by /etc/hotplug.d/ntp/30-mg1300-switch
 UPLINK_SINCE=$STATE_DIR/uplink-since
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}   # #67
 DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}   # #104
+SPLIT=${MG1300_SPLIT_BIN:-/usr/sbin/mg1300-split}   # #166
+CLIENTS=${MG1300_CLIENTS_BIN:-/usr/sbin/mg1300-clients}   # #160
+GUEST=${MG1300_GUEST_BIN:-/usr/sbin/mg1300-guest}   # #162
+UPLINK=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
+LED_INITD=${MG1300_LED_INITD:-/etc/init.d/led}
 
 log() { logger -t mg1300-switch "$*"; }
 
@@ -39,6 +53,57 @@ cfg() { uci -q get "mg1300.switch.$1" || echo "$2"; }
 
 # Kill switch (#67): blocks the clients' direct way out while the switch is on
 killswitch() { [ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply; }
+
+# the switch controls the tunnel / the pages do, with another function of the switch
+by_switch() { [ "$(cfg action wireguard)" = wireguard ]; }
+managed() { by_switch || case $(cfg vpn "") in on|off) ;; *) return 1 ;; esac; }
+
+# what else the switch can do (#161)
+run_function() { # function on|off
+	case $1 in
+		guest) "$GUEST" "$2" ;;
+		uplink) "$UPLINK" power "$([ "$2" = on ] && echo 1 || echo 0)" ;;
+		leds) if [ "$2" = on ]; then "$LED_INITD" turnon; else "$LED_INITD" turnoff; fi ;;
+		*) return 0 ;;
+	esac >/dev/null 2>&1
+	log "switch $2: $1 $2"
+}
+
+set_vpn() { uci set "mg1300.switch.vpn=$1"; uci commit mg1300; }
+
+# The function of the switch was changed, or the router has just started
+sync_mode() {
+	local a old pos vpn
+	a=$(cfg action wireguard); old=$(cat "$MODE" 2>/dev/null)
+	if [ "$a" = wireguard ]; then
+		if [ -n "$old" ] && [ "$old" != wireguard ]; then
+			# the switch decides about the tunnel again, as it stands now
+			rm -f "$OVERRIDE"
+			pos=$(cat "$SLIDE" 2>/dev/null); [ -n "$pos" ] || pos=$(position_from_gpio)
+			[ -n "$pos" ] && echo "$pos" > "$STATE"
+			uci -q delete mg1300.switch.vpn && uci commit mg1300
+		fi
+	else
+		if [ "$old" = wireguard ]; then
+			# where the switch stands; its old word about the tunnel stays in force
+			cat "$OVERRIDE" 2>/dev/null > "$SLIDE.new" || cat "$STATE" 2>/dev/null > "$SLIDE.new"
+			mv "$SLIDE.new" "$SLIDE"; rm -f "$OVERRIDE"
+		fi
+		vpn=$(cfg vpn "")
+		if [ -z "$vpn" ] && [ "$a" != none ]; then
+			# taking over from the switch must not open the kill switch unnoticed
+			vpn=$([ "$old" = wireguard ] && cat "$STATE" 2>/dev/null); vpn=${vpn:-off}
+			set_vpn "$vpn"
+		fi
+		if [ -n "$vpn" ] && [ "$vpn" != "$(cat "$STATE" 2>/dev/null)" ]; then echo "$vpn" > "$STATE"; fi
+		if [ "$old" != "$a" ]; then
+			pos=$(cat "$SLIDE" 2>/dev/null)
+			case $pos in on|off) ;; *) pos=$(position_from_gpio); [ -n "$pos" ] && echo "$pos" > "$SLIDE" ;; esac
+			[ -n "$pos" ] && run_function "$a" "$pos"
+		fi
+	fi
+	[ "$old" = "$a" ] || echo "$a" > "$MODE"
+}
 
 # DNS of the tunnel while it is up (#104)
 dnssync() { [ -x "$DNSSYNC" ] && "$DNSSYNC" sync; }
@@ -141,9 +206,8 @@ want_down() {
 }
 
 reconcile() {
-	local action iface pos
-	action=$(cfg action wireguard)
-	[ "$action" = "wireguard" ] || return 0
+	local iface pos
+	managed || return 0
 	iface=$(cfg interface wg0)
 	iface_exists "$iface" || { note "interface $iface is not configured yet, waiting"; return 0; }
 
@@ -203,15 +267,19 @@ ensure_metric() {
 cmd_watch() {
 	mkdir -p "$STATE_DIR"
 	rm -f "$LAST_MSG"
-	if [ ! -s "$STATE" ]; then
+	[ -x "$CLIENTS" ] && "$CLIENTS" apply
+	if [ ! -s "$STATE" ] && by_switch; then
 		pos=$(position_from_gpio)
 		[ -n "$pos" ] && echo "$pos" > "$STATE" && log "boot: switch reads $pos"
 	fi
 	while :; do
+		sync_mode
 		disable_auto "$(cfg interface wg0)"
 		ensure_metric "$(cfg interface wg0)"
 		reconcile
+		[ -x "$SPLIT" ] && "$SPLIT" apply
 		killswitch
+		[ -x "$KILLSWITCH" ] && "$KILLSWITCH" auto
 		dnssync
 		sleep 3
 	done
@@ -224,6 +292,11 @@ cmd_event() {
 		released) pos=$(position_from_raw off) ;;
 		*) exit 0 ;;
 	esac
+	if ! by_switch; then
+		echo "$pos" > "$SLIDE"
+		run_function "$(cfg action wireguard)" "$pos"
+		return
+	fi
 	# moving the switch ends an override: the switch decides again
 	rm -f "$OVERRIDE"
 	set_position "$pos"
@@ -234,7 +307,7 @@ set_position() {
 	# the kill switch closes at once when the switch goes on, and opens when it goes off
 	killswitch
 	# Switching off must not wait for the loop
-	if [ "$1" = "off" ] && [ "$(cfg action wireguard)" = "wireguard" ]; then
+	if [ "$1" = "off" ] && managed; then
 		iface_exists "$(cfg interface wg0)" && want_down "$(cfg interface wg0)"
 	fi
 }
@@ -244,9 +317,18 @@ cmd_override() {
 	mkdir -p "$STATE_DIR"
 	real=$(cat "$OVERRIDE" 2>/dev/null || cat "$STATE" 2>/dev/null)
 	real=${real:-unknown}
+	if ! by_switch; then
+		# the switch has nothing to do with the tunnel: no override, a setting (#161)
+		case $1 in on|off) ;; clear) return 0 ;; *) echo "usage: $0 override on|off" >&2; exit 1 ;; esac
+		iface_exists "$(cfg interface wg0)" || { echo "no VPN set up" >&2; exit 1; }
+		set_vpn "$1"
+		log "VPN turned $1"
+		set_position "$1"
+		return
+	fi
 	case "$1" in
 		on|off)
-			if [ "$(cfg action wireguard)" != "wireguard" ] || ! iface_exists "$(cfg interface wg0)"; then
+			if ! iface_exists "$(cfg interface wg0)"; then
 				echo "no VPN set up" >&2; exit 1
 			fi
 			# the same as the switch says: no override needed
@@ -270,6 +352,7 @@ cmd_status() {
 	echo "action:      $(cfg action wireguard)"
 	echo "interface:   $iface ($(iface_up "$iface" && echo up || echo down))"
 	echo "position:    $(cat "$STATE" 2>/dev/null || echo unknown)"
+	by_switch || echo "slide:       $(cat "$SLIDE" 2>/dev/null || echo unknown) (the VPN is turned on and off on the pages)"
 	[ -f "$OVERRIDE" ] && echo "override:    yes, the switch itself says $(cat "$OVERRIDE")"
 	travelmate_manages "$iface" && echo "travelmate:  manages $iface when the switch is off" || echo "travelmate:  does not manage $iface"
 	echo "gpio read:   $(position_from_gpio)"

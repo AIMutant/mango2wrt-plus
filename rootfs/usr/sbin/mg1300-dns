@@ -17,6 +17,11 @@
 #   reach the tunnel at all, also when the tunnel is up but broken.
 # dnsmasq rereads that file on SIGHUP. It is written in place: dnsmasq's jail mounts the file.
 #
+# While the VPN is wanted but not up (starting, broken, waiting for an uplink) and the kill switch
+# holds the devices back, their names stay here too (#132): dnsmasq then has no general server at
+# all. Only the names the router itself needs are still asked at the uplinks: the VPN servers, the
+# time servers and Travelmate's check for a login page.
+#
 #   mg1300-dns sync      write the file when it has to change
 #   mg1300-dns status    which servers dnsmasq asks, and why
 #
@@ -30,11 +35,28 @@ HUP=${MG1300_DNSMASQ_HUP:-killall -HUP dnsmasq}
 
 cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
 
+# the switch controls the tunnel, or with another function of the switch the pages do (#161)
+vpn_managed() {
+	[ "$(cfg action wireguard)" = wireguard ] && return 0
+	case $(cfg vpn "") in on|off) return 0 ;; esac
+	return 1
+}
+
+# the VPN is wanted, the kill switch on, and the tunnel not up
+held_back() {
+	[ "$(cfg vpn_dns 1)" = 1 ] && [ "$(cfg killswitch 1)" = 1 ] || return 1
+	vpn_managed || return 1
+	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] || return 1
+	[ "$(uci -q get "network.$(cfg interface wg0).proto")" = wireguard ] || return 1
+	login_open && return 1
+	[ "$(ifstatus "$(cfg interface wg0)" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" != true ]
+}
+
 # DNS servers of the tunnel, one per line, when it is up and has some
 tunnel_dns() {
 	local st
 	[ "$(cfg vpn_dns 1)" = 1 ] || return 1
-	[ "$(cfg action wireguard)" = wireguard ] || return 1
+	vpn_managed || return 1
 	st=$(ifstatus "$(cfg interface wg0)" 2>/dev/null) || return 1
 	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] || return 1
 	printf '%s' "$st" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null | grep . || return 1
@@ -59,6 +81,8 @@ wanted() {
 	elif d=$(tunnel_dns); then
 		echo "# mg1300-dns: the tunnel is up, its DNS only"
 		printf '%s\n' "$d" | sed 's/^/nameserver /'
+	elif held_back; then
+		echo "# mg1300-dns: the VPN is not up, only the names the router needs"
 	else
 		echo "# mg1300-dns: the DNS of the uplinks (netifd)"
 		grep -v '^#' "$AUTO" 2>/dev/null
@@ -70,9 +94,19 @@ uplink_dns() {
 	awk -v tun="$1" '/^# Interface / { skip = ($3 == tun); next } !skip && $1 == "nameserver" { print $2 }' "$AUTO" 2>/dev/null
 }
 
+# names the router needs while nothing else is asked: time servers, the login page check
+needed() {
+	local n
+	held_back || return 0
+	for n in $(uci -q get system.ntp.server); do echo "$n"; done
+	n=$(uci -q get travelmate.global.trm_captiveurl)
+	case $n in http*://*) ;; *) n=http://detectportal.firefox.com ;; esac
+	n=${n#*://}; echo "${n%%[:/?]*}"
+}
+
 servers_wanted() {
 	local I st dns d h a sec
-	[ "$(cfg action wireguard)" = wireguard ] || return 0
+	vpn_managed || return 0
 	I=$(cfg interface wg0)
 	[ "$(uci -q get "network.$I.proto")" = wireguard ] || return 0
 	# internal domains: only with DNS servers of the tunnel
@@ -86,8 +120,8 @@ servers_wanted() {
 		for d in $(uci -q get "network.$I.dns_search"); do echo "server=/$d/$dns"; done
 	fi
 	# the VPN servers' names, at the uplinks' DNS
-	for sec in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
-		h=$(uci -q get "network.$sec.endpoint_host")
+	for h in $(for sec in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
+		uci -q get "network.$sec.endpoint_host"; done; needed); do
 		case $h in ''|*:*|*[!A-Za-z0-9.-]*) continue ;; esac
 		case $h in *[A-Za-z]*) ;; *) continue ;; esac   # an address: nothing to resolve
 		for a in $(uplink_dns "$I"); do echo "server=/$h/$a"; done

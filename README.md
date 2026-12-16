@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc15**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc16**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -145,6 +145,15 @@ Found in testing on the road and fixed in rc14:
 New in rc15:
 - **Wi-Fi uplink:** a switch hides the networks that need a password in the scan list ([#156](../../issues/156)).
 
+New in rc16 ([all of it](docs/17-more-functions.md), off until you switch it on):
+- Devices page: who is really connected, own names, block the internet ([#160](../../issues/160))
+- guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164))
+- VPN exceptions by device or domain ([#166](../../issues/166)), WireGuard server with QR code ([#168](../../issues/168))
+- per Wi-Fi network: MAC address ([#158](../../issues/158)), one access point ([#163](../../issues/163)), simple login pages confirmed by the router ([#167](../../issues/167))
+- the slide switch can also control the guest Wi-Fi, the Wi-Fi uplink or the LEDs ([#161](../../issues/161)); the kill switch can open by itself at a login page ([#159](../../issues/159))
+- WAN socket as a second LAN socket ([#165](../../issues/165)), warning about an address conflict with the uplink ([#169](../../issues/169)), diagnose page ([#170](../../issues/170))
+- fixed: while the VPN is wanted but not up, the devices' DNS questions no longer reach the uplink ([#132](../../issues/132))
+
 Still to test on hardware (field test [#80](../../issues/80)):
 
 | Topic | Issue |
@@ -156,7 +165,7 @@ Still to test on hardware (field test [#80](../../issues/80)):
 | Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
 | *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
 
-Open beyond the field test: DNS lookups while the tunnel restarts ([#132](../../issues/132)). All open work is in the [issue tracker](../../issues).
+All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

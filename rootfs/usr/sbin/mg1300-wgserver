@@ -1,0 +1,157 @@
+#!/bin/sh
+# WireGuard server (#168): reach the router and its network from outside. Not the tunnel of the
+# slide switch, an interface of its own (wgs0).
+#
+#   mg1300-wgserver status              JSON: on, port, address from outside, devices
+#   mg1300-wgserver on HOST [PORT]      name or address the devices connect to
+#   mg1300-wgserver off                 keeps the devices
+#   mg1300-wgserver add NAME [all|lan]  a device; prints its configuration once
+#   mg1300-wgserver remove ID
+#
+# The private key of a device is made here, shown once and not stored. Its traffic follows the
+# kill switch (firewall zone "wgserver", see lan_devs in mg1300-killswitch). The server's own
+# packets carry the mark of mg1300-split, so that they leave through the uplink, not the tunnel.
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+WG=${MG1300_WG:-wg}
+KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+SPLIT=${MG1300_SPLIT_BIN:-/usr/sbin/mg1300-split}
+NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
+FW_INITD=${MG1300_FIREWALL_INITD:-/etc/init.d/firewall}
+I=wgs0
+
+peers() { uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"; }
+exists() { [ "$(get network.$I.proto)" = wireguard ]; }
+
+cmd_status() {
+	local p first=1 hs now a
+	exists || { echo '{"on":false,"devices":[]}'; return; }
+	hs=$("$WG" show $I latest-handshakes 2>/dev/null); now=$(date +%s)
+	printf '{"on":%s,"host":%s,"port":%s,"network":%s,"devices":[' \
+		"$([ "$(get network.$I.disabled)" = 1 ] && echo false || echo true)" "$(js "$(get mg1300.wgserver.host)")" \
+		"$(js "$(get network.$I.listen_port)")" "$(js "$(own_net $I)")"
+	for p in $(peers); do
+		a=$(printf '%s\n' "$hs" | awk -v k="$(get "network.$p.public_key")" -v now="$now" '$1 == k && $2 > 0 { print now - $2 }')
+		[ $first = 1 ] || printf ','
+		first=0
+		printf '{"id":%s,"name":%s,"address":%s,"handshake_age":%s}' "$(js "$p")" "$(js "$(get "network.$p.description")")" \
+			"$(js "$(get "network.$p.allowed_ips")")" "${a:--1}"
+	done
+	echo ']}'
+}
+
+reload() {
+	uci commit network; uci commit firewall; uci commit mg1300
+	later start_all
+}
+start_all() {
+	"$FW_INITD" reload; "$NET_INITD" reload
+	sleep 2
+	[ -x "$SPLIT" ] && "$SPLIT" apply
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply
+}
+
+cmd_on() {
+	local host=$1 port=${2:-51820} a
+	is_ip4 "$host" || is_domain "$host" || die "address: a name like vpn.example.net, or an IPv4 address"
+	case $port in ''|*[!0-9]*) die "port: 1 to 65535" ;; esac
+	[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "port: 1 to 65535"
+	if ! exists; then
+		a=$(free_addr $I) || die "no free address range"
+		uci set network.$I=interface
+		uci set network.$I.proto=wireguard
+		uci set "network.$I.private_key=$("$WG" genkey)"
+		uci -q delete network.$I.addresses; uci add_list "network.$I.addresses=$a/24"
+		uci set network.$I.fwmark=0x10000
+		uci -q batch <<UCI
+set firewall.wgserver=zone
+set firewall.wgserver.name=wgserver
+set firewall.wgserver.input=ACCEPT
+set firewall.wgserver.output=ACCEPT
+set firewall.wgserver.forward=REJECT
+set firewall.wgserver_lan=forwarding
+set firewall.wgserver_lan.src=wgserver
+set firewall.wgserver_lan.dest=lan
+set firewall.wgserver_wan=forwarding
+set firewall.wgserver_wan.src=wgserver
+set firewall.wgserver_wan.dest=wan
+set firewall.wgserver_port=rule
+set firewall.wgserver_port.name=WireGuard-server
+set firewall.wgserver_port.src=wan
+set firewall.wgserver_port.proto=udp
+set firewall.wgserver_port.target=ACCEPT
+UCI
+		uci -q delete firewall.wgserver.network; uci add_list firewall.wgserver.network=$I
+	fi
+	uci set "network.$I.listen_port=$port"
+	uci set "firewall.wgserver_port.dest_port=$port"
+	uci -q delete firewall.wgserver_port.enabled
+	uci -q delete network.$I.disabled
+	uci set mg1300.wgserver=wgserver; uci set "mg1300.wgserver.host=$host"
+	reload
+	done_ok
+}
+
+cmd_off() {
+	exists || { done_ok; return; }
+	uci set network.$I.disabled=1
+	uci set firewall.wgserver_port.enabled=0
+	# without devices nothing is worth keeping; a new start takes a free range
+	if [ -z "$(peers)" ]; then
+		uci delete network.$I
+		for a in wgserver wgserver_lan wgserver_wan wgserver_port; do uci -q delete firewall.$a; done
+	fi
+	reload
+	done_ok
+}
+
+cmd_add() {
+	local name=$1 net base n p priv psk ips conf
+	exists && [ "$(get network.$I.disabled)" != 1 ] || die "switch the server on first"
+	case $name in *[[:cntrl:]]*) die "name with control characters" ;; esac
+	[ -n "$name" ] && [ "$(printf '%s' "$name" | wc -c)" -le 40 ] || die "name: 1 to 40 bytes"
+	net=$(own_net $I); base=${net%/*}; base=${base%.*}
+	n=2
+	while uci -q show network | grep -qF "'$base.$n/32'"; do n=$((n + 1)); done
+	[ $n -le 250 ] || die "too many devices"
+	priv=$("$WG" genkey); psk=$("$WG" genpsk)
+	[ -n "$priv" ] && [ -n "$psk" ] || die "could not make a key"
+	p=wgs_peer$n
+	uci set "network.$p=wireguard_$I"
+	uci set "network.$p.description=$name"
+	uci set "network.$p.public_key=$(printf '%s\n' "$priv" | "$WG" pubkey)"
+	uci set "network.$p.preshared_key=$psk"
+	uci -q delete "network.$p.allowed_ips"; uci add_list "network.$p.allowed_ips=$base.$n/32"
+	if [ "$2" = lan ]; then ips="$base.0/24, $(own_net lan | sed 's#[0-9]*/#0/#')"; else ips="0.0.0.0/0, ::/0"; fi
+	conf="[Interface]
+PrivateKey = $priv
+Address = $base.$n/32
+DNS = $base.1
+
+[Peer]
+PublicKey = $(get network.$I.private_key | "$WG" pubkey)
+PresharedKey = $psk
+Endpoint = $(get mg1300.wgserver.host):$(get network.$I.listen_port)
+AllowedIPs = $ips
+PersistentKeepalive = 25"
+	reload
+	printf '{"ok":true,"id":%s,"config":%s}\n' "$(js "$p")" "$(jtext "$conf")"
+}
+
+cmd_remove() {
+	case $1 in ''|*[!A-Za-z0-9_]*) die "unknown device" ;; esac
+	peers | grep -qx "$1" || die "unknown device"
+	uci delete "network.$1"
+	reload
+	done_ok
+}
+
+case $1 in
+	status) cmd_status ;;
+	on) cmd_on "$2" "$3" ;;
+	off) cmd_off ;;
+	add) cmd_add "$2" "$3" ;;
+	remove) cmd_remove "$2" ;;
+	*) echo "usage: mg1300-wgserver status|on HOST [PORT]|off|add NAME [all|lan]|remove ID" >&2; exit 2 ;;
+esac

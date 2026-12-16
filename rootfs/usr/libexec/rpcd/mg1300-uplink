@@ -14,7 +14,7 @@ list)
 	"remove": { "id": "x" },
 	"move": { "id": "x", "dir": "x" },
 	"enable": { "id": "x", "on": 1 },
-	"connect": {},
+	"connect": { "id": "x" },
 	"portal": {},
 	"proactive": { "on": 1 },
 	"band5": { "on": 1 },
@@ -25,9 +25,10 @@ JSON
 call)
 	read -r input
 	case $2 in
-	status|scan|connect|portal) "$BIN" "$2" ;;
+	status|scan|portal) "$BIN" "$2" ;;
 	# the password goes through stdin, not the command line
 	add) arg key | "$BIN" add "$(arg ssid)" "$(arg security)" "$(arg band)" ;;
+	connect) "$BIN" connect "$(arg id)" ;;
 	remove) "$BIN" remove "$(arg id)" ;;
 	move) "$BIN" move "$(arg id)" "$(arg dir)" ;;
 	enable) "$BIN" enable "$(arg id)" "$(arg on)" ;;

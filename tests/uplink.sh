@@ -159,8 +159,45 @@ cmp -s "$UCI_DB" "$T/before" && ok "refused minimum changes nothing" || fail "re
 sh "$BIN" minsignal default >/dev/null; get travelmate.global.trm_minquality >/dev/null && fail "default: option removed" || ok "default: option removed"
 echo '{"dbm":"-91"}' | sh "$RPC" call minsignal >/dev/null; eq "$(get travelmate.global.trm_minquality)" 18 "rpcd minsignal"
 sh "$BIN" minsignal default >/dev/null
-sh "$BIN" connect >/dev/null; sleep 1
-grep -q "travelmate restart" "$UCI_LOG" && ok "connect restarts Travelmate" || fail "connect restarts Travelmate"
+# connect (#151): Travelmate keeps a working connection, so it is dropped before another one is tried
+printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"; printf '#!/bin/sh\necho "{}"\n' > "$T/bin/ubus"; printf '#!/bin/sh\n:\n' > "$T/bin/flock"
+chmod +x "$T/wifi" "$T/bin/ubus" "$T/bin/flock"
+export MG1300_WIFI=$T/wifi MG1300_CONNECT_LOCK=$T/lock
+cp "$UCI_DB" "$T/before"
+cat > "$UCI_DB" <<'DB'
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+wireless.radio_5g=wifi-device
+wireless.radio_5g.band=5g
+travelmate.global=travelmate
+travelmate.global.trm_iface=trm_wwan
+travelmate.global.trm_radio=radio_2g
+DB
+for n in One:2g Two:2g Five:5g; do add "${n%:*}" WPA2 "${n#*:}" "password1" >/dev/null; done
+uci set wireless.trm_uplink1.disabled=0
+order() { uci show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p" | xargs; }
+uplink_log() { : > "$UCI_LOG"; sh "$BIN" "$@" > "$T/out"; sleep 1; grep -E '^(wifi|travelmate (stop|restart))' "$UCI_LOG" | xargs; }
+DROP="travelmate stop wifi reload travelmate restart"
+eq "$(uplink_log connect)" "travelmate restart" "connect: already on the first one, not dropped"
+eq "$(uplink_log move trm_uplink2 up)" "" "move alone interrupts nothing"
+eq "$(uplink_log connect)" "$DROP" "connect after a move: dropped, the list from the top"
+eq "$(get wireless.trm_uplink1.disabled)" 1 "connect: no station left enabled"
+uci set wireless.trm_uplink2.disabled=0
+uci set 'travelmate.@uplink[2].enabled=0'
+eq "$(uplink_log connect trm_uplink3)" "$DROP" "connect to one network"
+eq "$(order)" "trm_uplink3 trm_uplink2 trm_uplink1" "connect to one: it is first now"
+eq "$(get 'travelmate.@uplink[2].enabled')" 1 "connect to one: switched on"
+eq "$(get travelmate.global.trm_radio) $(get travelmate.global.trm_revradio)" "radio_2g radio_5g 1" "connect to one on 5 GHz: allowed, its radio first"
+uci set wireless.trm_uplink3.disabled=0
+echo '{"id":"trm_uplink1"}' | sh "$RPC" call connect >/dev/null; sleep 1
+eq "$(order) $(get travelmate.global.trm_revradio)" "trm_uplink1 trm_uplink3 trm_uplink2 0" "rpcd connect to one; 2.4 GHz radio first again"
+uci set wireless.trm_uplink1.disabled=0
+eq "$(uplink_log enable trm_uplink2 0)" "" "off: one not in use interrupts nothing"
+eq "$(uplink_log enable trm_uplink1 0)" "$DROP" "off: the one in use is dropped"
+uci set wireless.trm_uplink3.disabled=0
+eq "$(uplink_log remove trm_uplink3)" "$DROP" "forget: the one in use is dropped"
+before=$(order); uplink_log connect 'x;reboot' >/dev/null; grep -q '"error"' "$T/out" && [ "$(order)" = "$before" ] && ok "connect: unknown network refused" || fail "connect: unknown network refused"
+cp "$T/before" "$UCI_DB"
 
 # rpcd: the password goes through stdin; list is valid JSON
 sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"

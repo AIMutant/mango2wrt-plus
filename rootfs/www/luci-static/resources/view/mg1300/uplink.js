@@ -17,7 +17,7 @@ const callAdd = rpc.declare({ object: 'mg1300-uplink', method: 'add', params: ['
 const callRemove = rpc.declare({ object: 'mg1300-uplink', method: 'remove', params: ['id'], expect: { '': {} } });
 const callMove = rpc.declare({ object: 'mg1300-uplink', method: 'move', params: ['id', 'dir'], expect: { '': {} } });
 const callEnable = rpc.declare({ object: 'mg1300-uplink', method: 'enable', params: ['id', 'on'], expect: { '': {} } });
-const callConnect = rpc.declare({ object: 'mg1300-uplink', method: 'connect', expect: { '': {} } });
+const callConnect = rpc.declare({ object: 'mg1300-uplink', method: 'connect', params: ['id'], expect: { '': {} } });
 const callProactive = rpc.declare({ object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
 const callBand5 = rpc.declare({ object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
 const callMinSignal = rpc.declare({ object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
@@ -176,6 +176,8 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [bandName(k.band)]),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [ENC_NAME[k.encryption] || k.encryption]),
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
+				k.active ? '' : E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.connectSaved(k)) },
+					[k.band === '5g' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')]),
 				E('button', { 'class': 'btn cbi-button', 'title': _('Try earlier'), 'aria-label': _('Try earlier'), 'disabled': i === 0 ? '' : null,
 					'click': ui.createHandlerFn(this, () => this.act(callMove(k.id, 'up'))) }, ['↑']),
 				E('button', { 'class': 'btn cbi-button', 'title': _('Try later'), 'aria-label': _('Try later'), 'disabled': i === known.length - 1 ? '' : null,
@@ -197,11 +199,11 @@ return view.extend({
 					E('p', {}, [_('No internet after connecting? Hotels, trains and airports want a login first. With the VPN switch on, tap "Hotel login" on the start page before.')]),
 					portalpage.link()
 				]) : '',
-				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.act(callConnect()).then(() => ui.addNotification(null, E('p', {}, [_('Travelmate is trying the saved networks, this takes up to a minute.')]), 'info'))) }, [_('Connect now')])
+				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.act(callConnect()).then(() => ui.addNotification(null, E('p', {}, [_('Trying the saved networks from the top, this takes up to a minute.')]), 'info'))) }, [_('Connect now')])
 			]),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Saved networks')]),
-				E('p', { 'class': 'cbi-section-descr' }, [_('Tried from top to bottom.')]),
+				E('p', { 'class': 'cbi-section-descr' }, [_('Tried from top to bottom. Moving one does not interrupt a working connection: "Connect now" goes through the list from the top, "Connect" takes that network right away and puts it first.')]),
 				known.length ? E('table', { 'class': 'table' }, [
 					E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
 				].concat(rows)) : E('em', {}, [_('None yet.')])
@@ -237,6 +239,16 @@ return view.extend({
 		]);
 	},
 
+	/* one saved network, now (#151): the current connection is dropped for it */
+	connectSaved(k) {
+		const far = this.nets && !this.nets.some(n => n.ssid === k.ssid);
+		if (far && (this.status || {}).ssid && !confirm(_('%s was not in range at the last scan. Trying it interrupts the connection for up to a minute. Try anyway?').format(k.ssid))) return;
+		return this.act(callConnect(k.id).then(res => {
+			if (res && !res.error) ui.addNotification(null, E('p', {}, [_('Connecting to %s, this takes up to a minute. The router\'s own Wi-Fi may drop for a moment. If it does not work, the next one of the list is tried.').format(k.ssid)]), 'info');
+			return res;
+		}));
+	},
+
 	connectDialog(net) {
 		const open = (net.security === 'Open' || net.security === 'OWE');
 		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'style': 'width:100%', 'placeholder': _('Password') });
@@ -268,7 +280,7 @@ return view.extend({
 						const security = manual ? sec.value : net.security;
 						const b = manual ? band.value : (net.band === '5' ? '5g' : '2g');
 						return callAdd(s, security, b, key.value).then(check)
-							.then(() => allow5(b) ? callBand5(1).then(check) : null).then(() => callConnect()).then(() => {
+							.then(res => (allow5(b) ? callBand5(1).then(check) : Promise.resolve()).then(() => callConnect(res.id)).then(check)).then(() => {
 							ui.hideModal();
 							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');
 							return this.refresh(true);

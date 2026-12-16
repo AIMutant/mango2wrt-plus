@@ -23,6 +23,8 @@ RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
 IFSTATUS=${MG1300_IFSTATUS:-ifstatus}
 IW=${MG1300_IW:-iw}
 CURL=${MG1300_CURL:-curl}
+WIFI=${MG1300_WIFI:-wifi}
+CONNECT_LOCK=${MG1300_CONNECT_LOCK:-/var/lock/mg1300-uplink.lock}
 NSLOOKUP=${MG1300_NSLOOKUP:-nslookup}
 
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
@@ -213,15 +215,93 @@ cmd_add() { # ssid security band; key on stdin
 	printf '{"ok":true,"id":%s}\n' "$(js "$s")"
 }
 
+# the station in use: Travelmate enables one at a time
+current() {
+	local s
+	for s in $(stations); do [ "$(get "wireless.$s.disabled")" = 1 ] || { echo "$s"; return; }; done
+}
+# on in the list (Travelmate's uplink section is not switched off)
+is_on() {
+	local t
+	for t in $(trm_of "$(get "wireless.$1.device")" "$(get "wireless.$1.ssid")"); do
+		[ "$(get "travelmate.$t.enabled")" = 0 ] || return 0
+	done
+	return 1
+}
+
+# Travelmate leaves a working connection alone, whatever the order of the list says. So drop the
+# connection first: no station enabled, Wi-Fi reloaded; then it tries the list from the top.
+# In the background, one at a time, as it takes some seconds (the page asks for the state).
+reconnect() {
+	(
+		exec 8>"$CONNECT_LOCK"
+		flock 8
+		"$TRM_INITD" stop
+		for s in $(stations); do uci set "wireless.$s.disabled=1"; done
+		uci commit wireless
+		"$WIFI" reload
+		i=0
+		while [ $i -lt 20 ] && [ -n "$(ubus call network.wireless status | jsonfilter -e '@.*.interfaces[@.config.mode="sta"].ifname')" ]; do
+			sleep 1; i=$((i + 1))
+		done
+		"$TRM_INITD" restart 8>&-
+	) >/dev/null 2>&1 </dev/null &
+}
+
+# Travelmate goes through the radios first, then through the list: the radio of this one first
+radio_first() {
+	local first
+	first=$(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p" | head -n 1)
+	uci set "travelmate.global.trm_revradio=$([ "$(get "wireless.$1.device")" = "$first" ] && echo 0 || echo 1)"
+}
+
+# without a network: the first one of the list that is in range. With one: that one, now; it moves
+# to the top, so that Travelmate also prefers it later
+cmd_connect() {
+	local top="" s dev t
+	if [ -n "$1" ]; then
+		valid_id "$1" || die "unknown network"
+		dev=$(get "wireless.$1.device")
+		for t in $(trm_of "$dev" "$(get "wireless.$1.ssid")"); do uci set "travelmate.$t.enabled=1"; done
+		# its radio may be off for uplinks (5 GHz)
+		case " $(get travelmate.global.trm_radio) " in "  "|*" $dev "*) ;;
+			*) uci set "travelmate.global.trm_radio=$(get travelmate.global.trm_radio) $dev" ;;
+		esac
+		s=$(stations | head -n 1)
+		if [ "$s" != "$1" ]; then
+			uci reorder "wireless.$1=$(($(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=.*/\1/p" | grep -nx "$s" | cut -d: -f1) - 1))"
+			uci commit wireless
+		fi
+		top=$1
+	else
+		for s in $(stations); do
+			dev=$(get "wireless.$s.device")
+			case " $(get travelmate.global.trm_radio) " in "  "|*" $dev "*) is_on "$s" && { top=$s; break; } ;; esac
+		done
+	fi
+	[ -n "$top" ] && radio_first "$top"
+	uci set travelmate.global.trm_enabled=1; uci commit travelmate
+	"$TRM_INITD" enable >/dev/null 2>&1
+	if [ -n "$(current)" ] && [ "$(current)" != "$top" ]; then
+		reconnect
+	else
+		"$TRM_INITD" restart >/dev/null 2>&1 &
+	fi
+	echo '{"ok":true}'
+}
+
 cmd_remove() {
-	local dev ssid t
+	local dev ssid t cur
 	valid_id "$1" || die "unknown network"
+	cur=$(current)
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
 	# from the last one, so the indexes of the others stay valid; by number, [10] after [9] (#100)
 	for t in $(trm_of "$dev" "$ssid" | sed 's/^@uplink\[\([0-9]*\)\]$/\1/' | sort -n -r); do uci delete "travelmate.@uplink[$t]"; done
 	uci delete "wireless.$1"
 	uci commit wireless
 	uci commit travelmate
+	# the connection in use ends with it
+	[ "$cur" = "$1" ] && reconnect
 	echo '{"ok":true}'
 }
 
@@ -254,6 +334,8 @@ cmd_enable() {
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
 	for t in $(trm_of "$dev" "$ssid"); do uci set "travelmate.$t.enabled=$2"; done
 	uci commit travelmate
+	# switching off the one in use ends the connection, the next one takes over
+	[ "$2" = 0 ] && [ "$(current)" = "$1" ] && reconnect
 	echo '{"ok":true}'
 }
 
@@ -357,10 +439,6 @@ case $1 in
 	band5) cmd_band5 "$2" ;;
 	minsignal) cmd_minsignal "$2" ;;
 	portal) cmd_portal ;;
-	connect)
-		uci set travelmate.global.trm_enabled=1; uci commit travelmate
-		"$TRM_INITD" enable >/dev/null 2>&1
-		"$TRM_INITD" restart >/dev/null 2>&1 &
-		echo '{"ok":true}' ;;
+	connect) cmd_connect "$2" ;;
 	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal|portal" >&2; exit 2 ;;
 esac

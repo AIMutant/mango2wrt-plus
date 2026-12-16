@@ -33,7 +33,7 @@ The router answers the clients' DNS questions itself (dnsmasq). While the tunnel
 
 The router's own lookups (update check, NTP, Travelmate) go through dnsmasq too, so they follow the same rule (`localuse`). Two exceptions ([#136](../../../issues/136)):
 - the host name of the VPN server is always asked at the uplinks' DNS: the router needs it to reach the tunnel, also when the tunnel is up but broken;
-- while the kill switch is open for the hotel login, dnsmasq asks the uplinks' DNS, so the login page resolves. When the window closes, the tunnel's DNS is back.
+- while the kill switch is open for the hotel login, dnsmasq asks only the uplinks' DNS, not the tunnel's ([#153](../../../issues/153)), so the login page resolves. When the window closes, the tunnel's DNS is back.
 
 `mg1300-dns status` shows the list and the servers per domain.
 

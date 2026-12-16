@@ -23,6 +23,21 @@ const callBand5 = rpc.declare({ object: 'mg1300-uplink', method: 'band5', params
 const callMinSignal = rpc.declare({ object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
 
 const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
+/* joined without a password: open, and OWE (encrypted, but no password) */
+const noPassword = n => n.security === 'Open' || n.security === 'OWE';
+/* an access point without a password that has the name of a saved network with one: often not the
+   same network but somebody imitating it, and connecting replaces the saved password (#156) */
+const imitates = (n, known) => noPassword(n) && (known || []).some(k => k.ssid === n.ssid && k.encryption && k.encryption !== 'none' && k.encryption !== 'owe');
+/* the switch "hide networks that need a password" (#156), remembered by the browser; without
+   storage (private window) it works until the page is left */
+const HIDE_KEY = 'mg1300-uplink-hide-locked';
+function hideLocked(v) {
+	try {
+		if (v === undefined) return window.localStorage.getItem(HIDE_KEY) === '1';
+		window.localStorage.setItem(HIDE_KEY, v ? '1' : '0');
+	} catch (e) { }
+	return !!v;
+}
 const ENC_NAME = { 'none': _('open'), 'owe': 'OWE', 'psk': 'WPA', 'psk2': 'WPA2', 'psk-mixed': 'WPA/WPA2', 'sae': 'WPA3', 'sae-mixed': 'WPA2/WPA3' };
 
 function bandName(b) { return b === '5g' ? '5 GHz' : (b === '2g' ? '2.4 GHz' : (b || '-')); }
@@ -250,7 +265,7 @@ return view.extend({
 	},
 
 	connectDialog(net) {
-		const open = (net.security === 'Open' || net.security === 'OWE');
+		const open = noPassword(net);
 		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'style': 'width:100%', 'placeholder': _('Password') });
 		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'value': net.ssid || '', 'placeholder': _('Network name') });
 		const sec = E('select', { 'class': 'cbi-input-select' }, SECURITY.map(s => E('option', { 'value': s, 'selected': s === (net.security || 'WPA2') ? '' : null }, [s])));
@@ -275,6 +290,7 @@ return view.extend({
 				E('div', { 'class': 'cbi-value-description' }, [_('Address of the access point; a hidden network is found only by it. After a scan the field offers the hidden ones in range.')])])) : '',
 			manual ? field(_('Security'), sec) : '',
 			manual ? field(_('Band'), band) : '',
+			!manual && imitates(net, st.known) ? E('p', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation. Connecting replaces the saved network and its password.')]) : '',
 			(open && !manual) ? E('p', {}, [_('Open network: anyone nearby can read what is not encrypted. With the slide switch on, your devices go through the tunnel.')]) : field(_('Password'), key),
 			!manual && allow5(net.band === '5' ? '5g' : '2g') ? E('p', {}, [_('This network is on 5 GHz. Connecting allows 5 GHz for the uplink; the router\'s own 5 GHz Wi-Fi then follows its channel, and devices on it may reconnect.')]) : '',
 			E('div', { 'class': 'right' }, [
@@ -311,6 +327,7 @@ return view.extend({
 	},
 
 	scan(target) {
+		this.lastScan = null;
 		target.replaceChildren(E('em', { 'class': 'spinning' }, [_('Scanning, a few seconds…')]));
 		/* a failed call is an error, not an empty list ("No network found") */
 		/* LuCI waits 20 s; a scan that took longer has finished meanwhile and waits in the cache,
@@ -325,36 +342,49 @@ return view.extend({
 				this.nets = all;
 				this.redraw();
 			}
-			const saved = (st.known || []).map(k => k.ssid);
-			/* 5 GHz networks are listed also while they are off (#148), if there is a 5 GHz radio */
-			const nets = all
-				.filter(n => n.band === '2.4' || (n.band === '5' && (st.band5 || st.radio_5g)))
-				.filter(n => !/Enterprise|WEP/.test(n.security))
-				.sort((a, b) => b.signal - a.signal);
-			/* one line per name and band, the strongest */
-			const seen = {};
-			const list = nets.filter(n => { const k = n.ssid + '|' + n.band; if (seen[k]) return false; seen[k] = 1; return true; });
-			if (res.error) { target.replaceChildren(E('p', {}, [res.error])); return; }
-			/* one radio busy (e.g. while Travelmate reloads the Wi-Fi): its band is missing, say so */
-			const partial = res.failed ? E('p', { 'style': 'color:' + TONE_COLOR.warn },
-				['⚠ ' + _('Not every radio could scan (%s). Networks may be missing: scan again in a few seconds.').format(res.failed)]) : '';
-			target.replaceChildren(partial, list.length ? E('table', { 'class': 'table' }, [
-				E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
-			].concat(list.map(n => E('tr', { 'class': 'tr' }, [
-				E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
-					saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
-						['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)]))]),
-				E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
-				E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
-				E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
-				E('td', { 'class': 'td cbi-section-actions' }, [E('button', { 'class': 'btn cbi-button-action', 'click': () => this.connectDialog(n) }, [n.band === '5' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')])])
-			])))) : E('em', {}, [this.emptyText(all)]));
+			this.lastScan = { res: res, all: all };
+			this.drawScan(target);
 		});
+	},
+
+	/* the result of the last scan; drawn again when the switch is moved, without a new scan */
+	drawScan(target) {
+		if (!this.lastScan) return;
+		const res = this.lastScan.res, all = this.lastScan.all, st = this.status || {};
+		const saved = (st.known || []).map(k => k.ssid);
+		/* 5 GHz networks are listed also while they are off (#148), if there is a 5 GHz radio */
+		const nets = all
+			.filter(n => n.band === '2.4' || (n.band === '5' && (st.band5 || st.radio_5g)))
+			.filter(n => !/Enterprise|WEP/.test(n.security))
+			.sort((a, b) => b.signal - a.signal);
+		/* one line per name and band, the strongest; only after hiding, so a protected network does
+		   not take the line of an open one with the same name */
+		const strongest = l => l.filter((n, i) => l.findIndex(m => m.ssid === n.ssid && m.band === n.band) === i);
+		const list = strongest(this.hideLocked ? nets.filter(noPassword) : nets);
+		const hidden = this.hideLocked ? strongest(nets.filter(n => !noPassword(n))).length : 0;
+		if (res.error) { target.replaceChildren(E('p', {}, [res.error])); return; }
+		/* one radio busy (e.g. while Travelmate reloads the Wi-Fi): its band is missing, say so */
+		const partial = res.failed ? E('p', { 'style': 'color:' + TONE_COLOR.warn },
+			['⚠ ' + _('Not every radio could scan (%s). Networks may be missing: scan again in a few seconds.').format(res.failed)]) : '';
+		const note = hidden ? E('p', { 'class': 'cbi-value-description' }, [(list.length ? '' : _('No network without a password in range.') + ' ') + _('Hidden because they need a password: %d.').format(hidden)]) : '';
+		target.replaceChildren(partial, note, list.length ? E('table', { 'class': 'table' }, [
+			E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
+		].concat(list.map(n => E('tr', { 'class': 'tr' }, [
+			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
+				imitates(n, st.known) ? E('div', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation.')]) : '',
+				saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
+					['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)]))]),
+			E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
+			E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
+			E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
+			E('td', { 'class': 'td cbi-section-actions' }, [E('button', { 'class': 'btn cbi-button-action', 'click': () => this.connectDialog(n) }, [n.band === '5' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')])])
+		])))) : (hidden ? '' : E('em', {}, [this.emptyText(all)])));
 	},
 
 	render(st) {
 		this.status = st;
 		const results = E('div', { 'id': 'mg1300-uplink-scan' });
+		this.hideLocked = hideLocked();
 		poll.add(() => this.refresh(), 10);
 		/* nothing connected but networks saved: scan at once, so the page can say why (#124) */
 		const connected = /^connected/.test(st.status || '');
@@ -370,7 +400,11 @@ return view.extend({
 				E('h3', {}, [_('Networks in range')]),
 				E('div', { 'style': 'margin-bottom:.6em' }, [
 					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.scan(results)) }, [_('Scan')]), ' ',
-					E('button', { 'class': 'btn cbi-button', 'click': () => this.connectDialog({}) }, [_('Hidden network…')])
+					E('button', { 'class': 'btn cbi-button', 'click': () => this.connectDialog({}) }, [_('Hidden network…')]), ' ',
+					E('label', { 'style': 'display:inline-block;margin:.4em 0 0 .4em' }, [
+						E('input', { 'type': 'checkbox', 'id': 'mg1300-uplink-hide-locked', 'checked': this.hideLocked ? '' : null,
+							'change': ev => { this.hideLocked = hideLocked(ev.target.checked); this.drawScan(results); } }),
+						' ', _('Hide networks that need a password')])
 				]),
 				results
 			]),

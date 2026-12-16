@@ -95,7 +95,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc14**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **rc15**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
@@ -141,6 +141,9 @@ Found in testing on hardware and fixed in rc13:
 
 Found in testing on the road and fixed in rc14:
 - **Wi-Fi scan:** one network in range with an umlaut, an emoji or a quote in its name left the whole list empty ([#154](../../issues/154)).
+
+New in rc15:
+- **Wi-Fi uplink:** a switch hides the networks that need a password in the scan list ([#156](../../issues/156)).
 
 Still to test on hardware (field test [#80](../../issues/80)):
 

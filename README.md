@@ -153,7 +153,7 @@ Still to test on hardware (field test [#80](../../issues/80)):
 | Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
 | *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
 
-Open beyond the field test: the capture page with monitor mode next to the access point ([#27](../../issues/27)), a check that the release's kernel modules install on the router ([#34](../../issues/34)) and DNS lookups while the tunnel restarts ([#132](../../issues/132)). All open work is in the [issue tracker](../../issues).
+Open beyond the field test: DNS lookups while the tunnel restarts ([#132](../../issues/132)). All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

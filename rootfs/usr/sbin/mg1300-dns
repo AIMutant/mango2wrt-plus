@@ -20,7 +20,7 @@
 # While the VPN is wanted but not up (starting, broken, waiting for an uplink) and the kill switch
 # holds the devices back, their names stay here too (#132): dnsmasq then has no general server at
 # all. Only the names the router itself needs are still asked at the uplinks: the VPN servers, the
-# time servers and Travelmate's check for a login page.
+# time servers, Travelmate's check for a login page, and the domains that go past the VPN (#166).
 #
 #   mg1300-dns sync      write the file when it has to change
 #   mg1300-dns status    which servers dnsmasq asks, and why
@@ -102,6 +102,7 @@ needed() {
 	n=$(uci -q get travelmate.global.trm_captiveurl)
 	case $n in http*://*) ;; *) n=http://detectportal.firefox.com ;; esac
 	n=${n#*://}; echo "${n%%[:/?]*}"
+	for n in $(uci -q get mg1300.split.domain); do echo "$n"; done
 }
 
 servers_wanted() {

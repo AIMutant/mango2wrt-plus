@@ -20,7 +20,7 @@ printf '#!/bin/sh\n[ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"\n' > "$T/bin/ifstatus"
 printf '#!/bin/sh\necho "log $*" >> "$UCI_LOG"\n' > "$T/bin/logger"
 printf '#!/bin/sh\n:\n' > "$T/bin/ping"
 printf '#!/bin/sh\necho "${0##*/} $*" >> "$UCI_LOG"\n' > "$T/bin/svc"
-for c in wifi netinit fwinit dnsinit led cron trm reboot; do cp "$T/bin/svc" "$T/bin/$c"; done
+for c in ifup wifi netinit fwinit dnsinit led cron trm reboot; do cp "$T/bin/svc" "$T/bin/$c"; done
 # nft: one file per table
 cat > "$T/bin/nft" <<'SH'
 #!/bin/sh
@@ -164,6 +164,10 @@ sh "$S/mg1300-split" domains Example.com media.example.org >/dev/null
 eq "$(get mg1300.split.domain)" "example.com media.example.org" "domains stored"
 eq "$(get dhcp.mg1300_split.name)" "dom4 dom6" "dnsmasq fills the sets"
 has "$(cat "$T/log")" hup "new sets: dnsmasq's cache emptied"
+rm "$T/nft/mg1300_split"; sh "$S/mg1300-split" apply
+[ -f "$T/nft/mg1300_split" ] && ok "firewall restarted: rules loaded again" || fail "firewall restarted: rules loaded again"
+has "$(cat "$T/nft/mg1300_split")" "dnat ip to 192.0.2.53" "a device on the list asks the uplink's DNS"
+sh "$S/mg1300-dns" sync; has "$(cat "$T/servers")" "server=/example.com/192.0.2.53" "VPN down: domains on the list still resolve"
 for bad in 'bad;x' 'localhost' '$(x).example' '/etc/x.y'; do has "$(sh "$S/mg1300-split" domains "$bad")" error "refused: $bad"; done
 : > "$T/nft/log"; sh "$S/mg1300-split" apply; sh "$S/mg1300-split" apply
 eq "$(cat "$T/nft/log")" "" "unchanged: rules not loaded again (the sets would be empty)"
@@ -192,6 +196,10 @@ g Guests2 "" >/dev/null; settle
 eq "$(get wireless.guest_radio_2g.key)" "guest pass" "empty password keeps the old one"
 uci -q delete mg1300.guest; has "$(g X guestpass)" "left alone" "a guest network of somebody else is left alone"; uci set mg1300.guest=guest
 
+uci set 'firewall.@zone[1].network=wan'; uci set firewall.myvpn=zone; uci set firewall.myvpn.name=vpn; uci set firewall.myvpn.network=wg0
+g Guests2 "" >/dev/null; settle; eq "$(get firewall.guest_vpn.dest)" vpn "VPN in a zone of its own: guests may go there too"
+uci -q delete firewall.myvpn
+
 # ---- devices (#160) ----
 printf '1 02:00:00:00:00:01 192.168.8.11 phone *\n1 02:00:00:00:00:04 192.168.8.14 * *\n' > "$T/leases"
 printf '192.168.8.11 lladdr 02:00:00:00:00:01 STALE\n192.168.8.12 lladdr 02:00:00:00:00:02 REACHABLE\n192.168.8.13 lladdr 02:00:00:00:00:03 REACHABLE\n' > "$NEIGH"
@@ -210,6 +218,7 @@ if command -v busybox >/dev/null 2>&1; then
 fi
 C block 02:00:00:00:00:04 1 >/dev/null
 has "$(cat "$T/nft/mg1300_clients")" "ether saddr { 02:00:00:00:00:04 } counter reject" "blocked"
+rm "$T/nft/mg1300_clients"; C ensure; [ -f "$T/nft/mg1300_clients" ] && ok "firewall restarted: blocked again" || fail "firewall restarted: blocked again"
 C block 02:00:00:00:00:04 0 >/dev/null
 [ -f "$T/nft/mg1300_clients" ] && fail "nobody blocked: no table" || ok "nobody blocked: no table"
 C name 02:00:00:00:00:04 "" >/dev/null; eq "$(uci show mg1300 | grep -c =client)" 0 "nothing left to remember: section removed"
@@ -258,7 +267,7 @@ eq "$(L status | J "(d['conflict']['network'],d['conflict']['uplink'],d['free'])
 echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"192.168.0.5","mask":16}]}' > "$T/if/trm_wwan"
 eq "$(L status | J "d['conflict']['network']")" lan "also a larger network that contains ours"
 echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"10.20.30.4","mask":24}]}' > "$T/if/trm_wwan"
-for bad in 8.8.8.1 192.168.8.2 192.168.300.1 10.20.30.1 192.168.9.1 "1;x"; do has "$(L address "$bad")" error "address refused: $bad"; done
+for bad in 8.8.8.1 192.168.8.2 192.168.300.1 192.168.08.1 10.20.30.1 192.168.9.1 "1;x"; do has "$(L address "$bad")" error "address refused: $bad"; done
 eq "$(L address 192.168.28.1 | J "d['address']")" 192.168.28.1 "new address"; settle
 eq "$(get network.lan.ipaddr) $(get network.lan.netmask)" "192.168.28.1 255.255.255.0" "stored"
 L wanport lan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)$(get network.wan6.disabled)" "lan wan 11" "WAN socket in the bridge"
@@ -281,7 +290,7 @@ hasnt "$(W status)" PSK "no key in the status"
 sh "$S/mg1300-killswitch" apply; has "$(cat "$T/nft/mg1300_killswitch")" '"wgs0"' "its devices follow the kill switch"
 eq "$(W add Two all | J "d['id']")" wgs_peer3 "second device, next address"
 has "$(W remove lan)" error "removes only its own devices"
-W remove wgs_peer2 >/dev/null; W remove wgs_peer3 >/dev/null; W off >/dev/null; settle
+settle; : > "$T/log"; W remove wgs_peer2 >/dev/null; settle; has "$(cat "$T/log")" "ifup wgs0" "removed: the running server forgets the device"; W remove wgs_peer3 >/dev/null; W off >/dev/null; settle
 eq "$(get network.wgs0)$(get firewall.wgserver)" "" "off without devices: nothing left"
 
 # ---- per network: MAC address, access point, login (#158, #163, #167) ----
@@ -319,6 +328,10 @@ echo '{"portal":true}' > "$T/portal"; A; eq "$(K)" blocking "once per connection
 echo '{"up":true,"uptime":3,"l3_device":"w0"}' > "$T/if/trm_wwan"; A; eq "$(K)" open "a new connection: again"
 echo '{"up":true,"uptime":1000,"l3_device":"w0"}' > "$T/if/trm_wwan"; echo '{"data":{}}' > "$T/trm.json"; A
 eq "$(K)" blocking "another network without a login page: closed"
+echo '{"portal":true}' > "$T/portal"; echo "{\"data\":{\"travelmate_status\":\"connected, net cp 'x'/60\"}}" > "$T/trm.json"
+echo '{"up":true,"uptime":2,"l3_device":"w0"}' > "$T/if/trm_wwan"; A; eq "$(K)" open "opened again"
+echo '{"up":false}' > "$T/if/trm_wwan"; A; eq "$(K)" blocking "that Wi-Fi is gone: closed"
+echo '{"up":true,"uptime":2,"l3_device":"w0"}' > "$T/if/trm_wwan"
 uci -q delete mg1300.switch.auto_login; rm -f "$T/state/auto-login"
 
 # ---- the slide switch's functions (#161) ----
@@ -339,7 +352,9 @@ eq "$(cat "$T/state/position")" on "restart: the VPN is on again"
 echo off > "$T/state/slide"; uci set mg1300.switch.action=wireguard; mode
 eq "$(cat "$T/state/position")$(get mg1300.switch.vpn)" off "back to the tunnel: the switch decides"
 uci set mg1300.switch.action=none; mode; eq "$(get mg1300.switch.vpn)" "" "nothing: the tunnel is not touched"
-uci set mg1300.switch.action=wireguard; mode
+uci set mg1300.switch.action=wireguard; mode; echo on > "$T/state/position"
+uci set mg1300.switch.action=none; mode; eq "$(get mg1300.switch.vpn) $(K)" "on blocking" "nothing, chosen while the VPN is on: still protected"
+uci set mg1300.switch.action=wireguard; mode; echo off > "$T/state/position"
 uci set mg1300.switch.action=uplink; mode; eq "$(get travelmate.global.trm_enabled)" 0 "Wi-Fi uplink off"; settle
 SW event pressed; eq "$(get travelmate.global.trm_enabled)" 1 "Wi-Fi uplink on"; settle
 uci set mg1300.switch.action=guest; mode; eq "$(sh "$S/mg1300-guest" status | J "d['on']")" True "guest Wi-Fi on"
@@ -363,8 +378,8 @@ class H(http.server.BaseHTTPRequestHandler):
         if self.path.startswith('/start'): return self.send(302, Location='/portal/index.html', Set_Cookie='s=42')
         if MODE == 'ask': return self.send(200, '<form action="go" method=post><input name=room type="text"><input type=submit></form>')
         if MODE == 'js': return self.send(200, '<div id=app></div><script>go()</script>')
-        self.send(200, '<html><form action="/search"><input name=q type=text></form>\n<FORM class="x" METHOD="post"\n action="../do?x=1&amp;y=2"><input type="hidden" name="tok" value="a b&amp;c=\'d\'">'
-            '<input type=checkbox name=terms value=yes><input type="checkbox" name=news><input type="radio" name=r value=1><input type=radio name=r value=2><button type="submit" name="go" value="1">OK</button></form>')
+        self.send(200, '<html><form method=post action=lang><input type=hidden name=lang value=de></form><form action="/search"><input type=radio name=r value=9><input name=q type=text></form>\n<FORM class="x" METHOD="post"\n action="../do?x=1&amp;y=2"><input type="hidden" name="tok" value="a b&amp;c=\'d\'">'
+            '<input type=checkbox name=terms value=yes><input type="checkbox" name=news><input type="radio" name=r value=1><input type=radio name=r value=2 checked><button type="submit" name="go" value="1">OK</button></form>')
     def do_POST(self):
         d = self.rfile.read(int(self.headers['Content-Length'])).decode()
         open(sys.argv[3], 'w').write(self.path + ' ' + d + ' ' + str(self.headers.get('Cookie')))
@@ -395,10 +410,15 @@ login() { # page kind: exit status of the login
 }
 if command -v curl >/dev/null 2>&1; then
 	eq "$(login click)" 0 "simple login page: logged in"
-	eq "$(cat "$T/post")" "/do?x=1&y=2 tok=a%20b%26c%3D%27d%27&terms=yes&news=on&r=1&go=1 s=42" "the form as a browser sends it"
+	eq "$(cat "$T/post")" "/do?x=1&y=2 tok=a%20b%26c%3D%27d%27&terms=yes&r=2&go=1 s=42" "the form as a browser sends it"
 	eq "$(login ask)" 2 "page that asks for a room number: left alone"
 	eq "$(login js)" 1 "page without a form: left alone"
 fi
+
+# a plain button, options without a choice
+mkdir "$T/page"; printf '%s' '<form method="post" action="/accept"><input type=radio name=p value=a><input type=radio name=p value=b><button>Accept</button></form>' > "$T/page/page"
+sed -n '/^form() {$/,/^}$/p' "$S/mg1300-portal-login" > "$T/form.sh"
+eq "$(sh -c "T='$T/page'; . '$T/form.sh'; form" | tr '\n' ' ')" "POST /accept p=a " "a plain button, the first of the options"
 
 # ---- diagnose (#170) ----
 echo '{"portal":true}' > "$T/portal"; touch "$T/time-valid"

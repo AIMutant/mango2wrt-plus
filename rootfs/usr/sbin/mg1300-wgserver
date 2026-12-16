@@ -19,6 +19,7 @@ KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 SPLIT=${MG1300_SPLIT_BIN:-/usr/sbin/mg1300-split}
 NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
 FW_INITD=${MG1300_FIREWALL_INITD:-/etc/init.d/firewall}
+IFUP=${MG1300_IFUP:-ifup}
 I=wgs0
 
 peers() { uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"; }
@@ -43,11 +44,14 @@ cmd_status() {
 
 reload() {
 	uci commit network; uci commit firewall; uci commit mg1300
-	later start_all
+	later start_all "$1"
 }
-start_all() {
+start_all() { # peers: the devices changed
 	"$FW_INITD" reload; "$NET_INITD" reload
-	sleep 2
+	sleep "${MG1300_LATER:-2}"
+	# netifd only looks at the interface itself: without this a new device is unknown to the
+	# running server, and a removed one still gets in
+	[ "$1" != peers ] || "$IFUP" $I
 	[ -x "$SPLIT" ] && "$SPLIT" apply
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply
 }
@@ -84,6 +88,7 @@ set firewall.wgserver_port.target=ACCEPT
 UCI
 		uci -q delete firewall.wgserver.network; uci add_list firewall.wgserver.network=$I
 	fi
+	forward_to_vpn wgserver
 	uci set "network.$I.listen_port=$port"
 	uci set "firewall.wgserver_port.dest_port=$port"
 	uci -q delete firewall.wgserver_port.enabled
@@ -100,7 +105,7 @@ cmd_off() {
 	# without devices nothing is worth keeping; a new start takes a free range
 	if [ -z "$(peers)" ]; then
 		uci delete network.$I
-		for a in wgserver wgserver_lan wgserver_wan wgserver_port; do uci -q delete firewall.$a; done
+		for a in wgserver wgserver_lan wgserver_wan wgserver_vpn wgserver_port; do uci -q delete firewall.$a; done
 	fi
 	reload
 	done_ok
@@ -135,7 +140,7 @@ PresharedKey = $psk
 Endpoint = $(get mg1300.wgserver.host):$(get network.$I.listen_port)
 AllowedIPs = $ips
 PersistentKeepalive = 25"
-	reload
+	reload peers
 	printf '{"ok":true,"id":%s,"config":%s}\n' "$(js "$p")" "$(jtext "$conf")"
 }
 
@@ -143,7 +148,7 @@ cmd_remove() {
 	case $1 in ''|*[!A-Za-z0-9_]*) die "unknown device" ;; esac
 	peers | grep -qx "$1" || die "unknown device"
 	uci delete "network.$1"
-	reload
+	reload peers
 	done_ok
 }
 

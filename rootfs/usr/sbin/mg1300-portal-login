@@ -58,7 +58,9 @@ fetch() { # with up to six redirects
 	[ -z "$NEXT" ]
 }
 
-# the first form that can be sent: "METHOD", "ACTION", then the data; or "ask"
+# the form to send: "METHOD", "ACTION", then the data; or "ask". The first one with a button; one
+# of hidden fields only (often a script's) when there is no other. Boxes are ticked, except those
+# for advertising; of options, the one the page has chosen
 form() {
 	awk '
 	BEGIN { RS = "<"; for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i }
@@ -77,26 +79,35 @@ form() {
 	}
 	function add(n, v) { if (n != "") data = data (data == "" ? "" : "&") enc(n) "=" enc(v) }
 	function finish() {
-		if (inform && !asks && (submit || data != "")) { print method; print action; print data; found = 1; exit }
+		if (inform) for (n in first) if (!(n in chosen)) add(n, first[n])
+		if (inform && !asks && submit) { print method; print action; print data; found = 1; exit }
+		if (inform && !asks && data != "" && spare == "") spare = method "\n" action "\n" data
 		if (inform && asks) asked = 1
 		inform = 0
 	}
 	{
 		t = $0; e = index(t, ">"); tag = e ? substr(t, 1, e - 1) : t; low = tolower(tag)
-		if (low ~ /^form([ ]|$)/) { finish(); inform = 1; asks = 0; submit = 0; data = ""; method = toupper(attr(tag, "method")); if (method != "POST") method = "GET"; action = plain(attr(tag, "action")); next }
+		if (low ~ /^form([ ]|$)/) { finish(); inform = 1; asks = 0; submit = 0; data = ""; split("", first); split("", chosen); method = toupper(attr(tag, "method")); if (method != "POST") method = "GET"; action = plain(attr(tag, "action")); next }
 		if (low ~ /^\/form/) { finish(); next }
 		if (!inform) next
-		if (low ~ /^(input|button)[ ]/) {
+		if (low ~ /^(input|button)([ \/]|$)/) {
 			type = tolower(attr(tag, "type")); name = attr(tag, "name"); value = attr(tag, "value")
 			if (type == "" ) type = (low ~ /^button/) ? "submit" : "text"
 			if (type == "hidden") add(name, value)
-			else if (type == "checkbox") { add(name, value == "" ? "on" : value) }
-			else if (type == "radio") { if (!(name in radio)) { radio[name] = 1; add(name, value) } }
+			else if (type == "checkbox") {
+				attr(tag, "checked")
+				if (has || tolower(name) !~ /news|market|promo|werb|advert/) add(name, value == "" ? "on" : value)
+			}
+			else if (type == "radio") {
+				attr(tag, "checked")
+				if (has && !(name in chosen)) { chosen[name] = 1; add(name, value) }
+				else if (!(name in first)) first[name] = value
+			}
 			else if (type == "submit" || type == "image" || type == "button") { if (!submit && type != "button") add(name, value); submit = 1 }
 			else if (type != "reset") asks = 1
-		} else if (low ~ /^(textarea|select)[ ]/) asks = 1
+		} else if (low ~ /^(textarea|select)([ \/]|$)/) asks = 1
 	}
-	END { if (!found) { finish(); if (!found && asked) print "ask" } }' "$T/page"
+	END { if (!found) { finish(); if (!found && spare != "") print spare; else if (!found && asked) print "ask" } }' "$T/page"
 }
 
 # an address inside a page: whole, from the root, or next to the page

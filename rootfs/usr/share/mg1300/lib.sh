@@ -14,8 +14,9 @@ uptime_s() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
 is_flag() { case $1 in 0|1) ;; *) die "0 or 1" ;; esac; }
 is_mac() { printf '%s' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'; }
 lower() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
+# no leading zeros: the system does not take them as an address
 is_ip4() {
-	printf '%s' "$1" | grep -Eqx '([0-9]{1,3}\.){3}[0-9]{1,3}' || return 1
+	printf '%s' "$1" | grep -Eqx '((0|[1-9][0-9]{0,2})\.){3}(0|[1-9][0-9]{0,2})' || return 1
 	local IFS=. o
 	for o in $1; do [ "$o" -le 255 ] || return 1; done
 }
@@ -75,6 +76,26 @@ free_addr() {
 		echo "192.168.$n.1"; return 0
 	done
 	return 1
+}
+
+# the firewall zone of the VPN, when it is neither "wan" nor one of our own networks
+vpn_zone() {
+	local i=0 name vpn
+	vpn=$(get mg1300.switch.interface || echo wg0)
+	while name=$(get "firewall.@zone[$i].name"); do
+		case " $(get "firewall.@zone[$i].network") " in *" $vpn "*)
+			case $name in wan|lan|guest|wgserver) ;; *) echo "$name"; return ;; esac ;;
+		esac
+		i=$((i + 1))
+	done
+}
+# let a zone of ours into the VPN's own zone; without one, only "wan" is needed
+forward_to_vpn() { # zone
+	local z
+	z=$(vpn_zone)
+	uci -q delete "firewall.$1_vpn"
+	[ -n "$z" ] || return 0
+	uci set "firewall.$1_vpn=forwarding"; uci set "firewall.$1_vpn.src=$1"; uci set "firewall.$1_vpn.dest=$z"
 }
 
 # access points of one of our networks (lan, guest): section names

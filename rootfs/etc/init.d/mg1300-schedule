@@ -1,9 +1,14 @@
 #!/bin/sh /etc/rc.common
 # Whatever the schedule switched off is on again after a restart, before the network starts
 # (START 20); mg1300-schedule switches it off again once the clock is set (#164).
+# And crond keeps the time zone it started with: start it anew when the system settings change.
 
 # shellcheck disable=SC2034 # read by /etc/rc.common
 START=15
+# shellcheck disable=SC2034
+USE_PROCD=1
 
-boot() { /usr/sbin/mg1300-schedule boot; }
-start() { :; }
+boot() { /usr/sbin/mg1300-schedule boot; start; }
+start_service() { :; }
+reload_service() { /etc/init.d/cron restart; }
+service_triggers() { procd_add_reload_trigger system; }

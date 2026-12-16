@@ -5,6 +5,8 @@
 #   mg1300-clients list              JSON: the devices, connected ones first
 #   mg1300-clients name MAC [NAME]   a name of one's own; empty: the one the device sends
 #   mg1300-clients block MAC 0|1     no internet for this device (it still reaches the router)
+#   mg1300-clients ensure            the same, only when they are missing (a firewall restart
+#                                    deletes every table); every few seconds by mg1300-switch
 #   mg1300-clients apply             load the block rules (at boot, by mg1300-switch)
 #
 # Connected means: in the station list of an access point, or for a wired device an answer to
@@ -157,10 +159,16 @@ table inet $TABLE {
 NFT
 }
 
+cmd_ensure() {
+	uci -q show mg1300 | grep -q "^mg1300\.client_.*\.blocked='1'" || return 0
+	"$NFT" list table inet $TABLE >/dev/null 2>&1 || cmd_apply
+}
+
 case $1 in
+	ensure) cmd_ensure ;;
 	list) cmd_list ;;
 	name) cmd_name "$2" "$3" ;;
 	block) cmd_block "$2" "$3" ;;
 	apply) cmd_apply ;;
-	*) echo "usage: mg1300-clients list|name MAC [NAME]|block MAC 0|1|apply" >&2; exit 2 ;;
+	*) echo "usage: mg1300-clients list|name MAC [NAME]|block MAC 0|1|ensure|apply" >&2; exit 2 ;;
 esac

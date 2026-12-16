@@ -176,8 +176,13 @@ uplink_start() {
 cmd_auto() {
 	local start what began min
 	[ "$(cfg auto_login 0)" = 1 ] && wanted || { rm -f "$AUTO"; return 0; }
-	start=$(uplink_start) || return 0
 	read -r what began 2>/dev/null < "$AUTO"
+	if ! start=$(uplink_start); then
+		# the network with the login page is gone: not open for the next way out
+		if [ "$what" = opened ] && [ "$(open_left)" != 0 ]; then rm -f "$OPEN"; cmd_apply; dnssync; fi
+		rm -f "$AUTO"
+		return 0
+	fi
 	# the same connection: its begin is computed anew each time and may be a little off
 	if [ -n "$began" ] && [ $((start - began)) -lt 5 ] && [ $((began - start)) -lt 5 ]; then
 		[ "$what" = opened ] || return 0

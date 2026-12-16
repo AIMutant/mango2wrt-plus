@@ -65,7 +65,7 @@ Off for good: **System ➔ VPN switch ➔ Kill switch**, or `uci set mg1300.swit
 
 ### DNS while the VPN is not up
 
-While the switch is on, the kill switch holds and the tunnel is not up, the devices' DNS questions stay in the router too ([#132](../../../issues/132)): it has no general DNS server then. Only the names the router itself needs are still asked at the uplink's DNS: the VPN servers, the time servers and the check for a login page.
+While the switch is on, the kill switch holds and the tunnel is not up, the devices' DNS questions stay in the router too ([#132](../../../issues/132)): it has no general DNS server then. Only the names the router itself needs are still asked at the uplink's DNS: the VPN servers, the time servers the check for a login page, and domains that go [past the VPN](17-more-functions.md#vpn-exceptions).
 
 ## On and off without the slide switch
 
@@ -79,7 +79,7 @@ While the switch is on, the kill switch holds and the tunnel is not up, the devi
 
 **System ➔ VPN switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
 
-The VPN is then turned on and off with the buttons on the pages or with `mg1300-switch override on`. That choice is kept over a restart, so a restart never drops the protection, and if the VPN was on when you changed the function, it stays on. Back on *Tunnel*, the switch decides again as it stands.
+The VPN is then turned on and off with the buttons on the pages or with `mg1300-switch override on`. That choice is kept over a restart, so a restart never drops the protection, and if the VPN was on when you changed the function, it stays on. The same holds for *Nothing*. Back on *Tunnel*, the switch decides again as it stands.
 
 ## In LuCI
 

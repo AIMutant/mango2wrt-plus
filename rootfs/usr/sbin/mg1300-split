@@ -10,6 +10,8 @@
 # dnsmasq hands out for these domains (nftset). A rule in front of mwan3's sends marked packets
 # to routing table 210: the networks the router is in, and the uplink that works. The kill
 # switch lets marked packets pass and nothing else. The mark is set nowhere but here.
+# A device on the list asks the uplink's DNS server instead of the router's, as it would without
+# the VPN: the router's DNS follows the VPN and is silent while that is down.
 # IPv4 only: IPv6 of an exception is refused, so that the device takes IPv4 at once instead of
 # going through the tunnel. Without an uplink table 210 is empty, and the tunnel's route applies.
 #
@@ -39,7 +41,17 @@ wanted() { some && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] && [ "$(g
 server_on() { [ "$(get network.wgs0.proto)" = wireguard ] && [ "$(get network.wgs0.disabled)" != 1 ]; }
 
 ruleset() {
-	local lan m="" i
+	local lan m="" i dns="" d nat="" pre=""
+	# shellcheck disable=SC2046 # interface, device, gateway
+	set -- $("$FAILOVER" best)
+	if [ -n "$(macs)" ] && [ -n "$1" ]; then
+		for d in $(ifstatus "$1" 2>/dev/null | jsonfilter -e '@["dns-server"][*]' 2>/dev/null); do is_ip4 "$d" && { dns=$d; break; }; done
+	fi
+	[ -z "$dns" ] || nat="chain devdns {
+		type nat hook prerouting priority dstnat; policy accept;
+		meta mark & $MARK == $MARK fib daddr type local meta l4proto { tcp, udp } th dport 53 dnat ip to $dns
+	}"
+	[ -z "$dns" ] || pre="meta nfproto ipv4 ether saddr @dev fib daddr type local meta l4proto { tcp, udp } th dport 53 meta mark set meta mark or $MARK"
 	lan=$("$KILLSWITCH" lan)
 	for i in $(macs); do m="$m${m:+, }$i"; done
 	[ -z "$m" ] || m="elements = { $m }"
@@ -53,10 +65,12 @@ table inet $TABLE {
 	chain prerouting {
 		type filter hook prerouting priority mangle + 5; policy accept;
 		iifname != { $lan } return
+		$pre
 		fib daddr type { local, broadcast, multicast } return
 		meta nfproto ipv4 ether saddr @dev meta mark set meta mark or $MARK
 		ip daddr @dom4 meta mark set meta mark or $MARK
 	}
+	$nat
 	chain forward {
 		type filter hook forward priority filter - 15; policy accept;
 		iifname != { $lan } return
@@ -89,7 +103,9 @@ routes_on() {
 			{ d = ""; for (i = 2; i < NF; i++) if ($i == "dev") d = $(i + 1); if (d != "" && d != t && $1 != "default") print $1, "dev", d }'
 		[ -z "$2" ] || echo "default ${3:+via $3 }dev $2"
 	)
-	b=$(cat "$STATE_DIR/split.routes" 2>/dev/null)
+	want=$(printf '%s\n' "$want" | sort)
+	# what is really there: the kernel drops routes when a link goes down
+	b=$(ip -4 route show table $RT 2>/dev/null | awk '{ d = ""; v = ""; for (i = 2; i < NF; i++) { if ($i == "dev") d = $(i + 1); if ($i == "via") v = $(i + 1) } print $1, (v == "" ? "" : "via " v " ") "dev", d }' | sort)
 	if [ "$want" != "$b" ] || ! ip -4 rule show 2>/dev/null | grep -q "^$PRIO:.*lookup $RT"; then
 		ip -4 route flush table $RT 2>/dev/null
 		printf '%s\n' "$want" | while read -r i; do
@@ -97,8 +113,8 @@ routes_on() {
 			[ -z "$i" ] || ip -4 route add $i table $RT 2>/dev/null
 		done
 		ip -4 rule show 2>/dev/null | grep -q "^$PRIO:.*lookup $RT" || ip -4 rule add priority $PRIO fwmark $MARK/$MARK lookup $RT
-		printf '%s\n' "$want" > "$STATE_DIR/split.routes"
 	fi
+	: > "$STATE_DIR/split.routes"   # ours to take away again
 }
 
 cmd_apply() {
@@ -117,7 +133,8 @@ apply() {
 	elif [ -f "$STATE_DIR/split.routes" ]; then routes_off; rm -f "$STATE_DIR/split.routes"; fi
 	if ! wanted; then rules_off; return 0; fi
 	rs=$(ruleset)
-	[ "$rs" = "$(cat "$APPLIED" 2>/dev/null)" ] && return 0
+	# a restart of the firewall deletes every table
+	[ "$rs" = "$(cat "$APPLIED" 2>/dev/null)" ] && "$NFT" list table inet $TABLE >/dev/null 2>&1 && return 0
 	if printf '%s\n' "$rs" | "$NFT" -f -; then
 		printf '%s\n' "$rs" > "$APPLIED"
 		# the sets are empty now and dnsmasq only fills them when it asks upstream: empty its cache

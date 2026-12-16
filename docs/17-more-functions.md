@@ -38,7 +38,7 @@ Domains, and everything below them, or whole devices (**Devices ➔ Past the VPN
 - **Domains** work for devices that use the router as their DNS server; a browser with its own encrypted DNS goes through the VPN as before. An exception goes by the address behind the name: other sites on the same address, which is common with large hosters, then go out directly as well.
 - What a site loads from other domains still goes through the VPN. Put those on the list too if the site does not like that.
 - IPv6 is refused for exceptions, so that the device takes IPv4 at once.
-- The DNS question itself still goes to the VPN's DNS server.
+- Names: a domain on the list is asked at the VPN's DNS server while the VPN is up, and at the uplink's while it is not. A device on the list always asks the uplink's DNS server, as it would without the VPN; names inside your own network and ad blocking do not work on it then.
 
 Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the packets, routing table 210, and `dnsmasq-full`, which puts the addresses of the domains into a set.
 
@@ -64,7 +64,7 @@ On **Network ➔ Wi-Fi uplink**, for every saved network:
 
 - **MAC address** ([#158](../../../issues/158)): the router's own, a random one that stays the same for this network (so a login stays valid), or that of a device. With the address of a device that is already logged in, the router is logged in too. Do not use the same address in that network twice at the same time.
 - **Access point** ([#163](../../../issues/163)): only this one, when several have the same name and a far one is taken. Where it is missing the network is not used; after three failed tries Travelmate switches it off in the list.
-- **Log in by itself** ([#167](../../../issues/167)): for login pages that only want a click on "accept". The router fetches the page, ticks the boxes and sends the form, and thereby agrees to the terms in your name. Pages that ask for a name, a room number or a code, or that need JavaScript, stay yours.
+- **Log in by itself** ([#167](../../../issues/167)): for login pages that only want a click on "accept". The router fetches the page, ticks the boxes (not those for advertising) and sends the form, and thereby agrees to the terms in your name. Pages that ask for a name, a room number or a code, or that need JavaScript, stay yours.
 
 ## The slide switch and the hotel login
 

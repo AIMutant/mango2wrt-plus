@@ -16,8 +16,8 @@
 # With another function (mg1300.switch.action guest, uplink or leds: the guest Wi-Fi, the Wi-Fi
 # uplink or the LEDs on and off, #161) the switch leaves the tunnel alone. The VPN is then turned on
 # and off on the pages or with "override", and mg1300.switch.vpn (on or off) keeps that over a
-# restart, so that a restart never drops the protection. With "none" and no such setting this
-# script does not touch the tunnel at all.
+# restart, so that a restart never drops the protection. The same for "none" chosen while the VPN
+# is on; with "none" and no such setting this script does not touch the tunnel at all.
 #
 # The tunnel is only brought up once the router has a working uplink and its clock
 # is set by NTP (WireGuard peers drop handshakes whose timestamp is older than the last
@@ -90,7 +90,7 @@ sync_mode() {
 			mv "$SLIDE.new" "$SLIDE"; rm -f "$OVERRIDE"
 		fi
 		vpn=$(cfg vpn "")
-		if [ -z "$vpn" ] && [ "$a" != none ]; then
+		if [ -z "$vpn" ] && { [ "$a" != none ] || { [ "$old" = wireguard ] && [ "$(cat "$STATE" 2>/dev/null)" = on ]; }; }; then
 			# taking over from the switch must not open the kill switch unnoticed
 			vpn=$([ "$old" = wireguard ] && cat "$STATE" 2>/dev/null); vpn=${vpn:-off}
 			set_vpn "$vpn"
@@ -277,6 +277,7 @@ cmd_watch() {
 		disable_auto "$(cfg interface wg0)"
 		ensure_metric "$(cfg interface wg0)"
 		reconcile
+		[ -x "$CLIENTS" ] && "$CLIENTS" ensure
 		[ -x "$SPLIT" ] && "$SPLIT" apply
 		killswitch
 		[ -x "$KILLSWITCH" ] && "$KILLSWITCH" auto

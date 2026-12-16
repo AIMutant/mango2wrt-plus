@@ -79,6 +79,7 @@ set firewall.guest_dns.target=ACCEPT
 UCI
 	uci -q delete firewall.guest.network; uci add_list firewall.guest.network=guest
 	uci -q delete firewall.guest_dns.proto; uci add_list firewall.guest_dns.proto=tcp; uci add_list firewall.guest_dns.proto=udp
+	forward_to_vpn guest
 }
 
 cmd_set() { # ssid wpa3; key on stdin

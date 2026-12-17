@@ -1,7 +1,7 @@
 #!/bin/sh
 # Make the two extra release files (#34):
 #   kmods-<tag>.tar.gz       kernel modules and packages built with this image's own kernel
-#   build-info-<tag>.tar.gz  how the build was made (OpenWrt and feed commits, config, patches, package lists)
+#   build-info-<tag>.tar.gz  how the build was made (mango2wrt and feed commits, the device commits on top of OpenWrt, config, package lists)
 # Usage: scripts/release-assets.sh TAG OPENWRT_DIR OUT_DIR
 set -eu
 [ $# -eq 3 ] || { echo "usage: $0 TAG OPENWRT_DIR OUT_DIR" >&2; exit 2; }
@@ -42,7 +42,7 @@ B=$W/build-info-$TAG; mkdir -p "$B"
 	echo "built:          $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	echo "repository:     $(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 	echo "openwrt:        $(git -C "$TREE" describe --tags --always 2>/dev/null || echo unknown)"
-	echo "openwrt commit: $(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo unknown)"
+	echo "mango2wrt commit: $(git -C "$TREE" rev-parse HEAD 2>/dev/null || echo unknown)"
 } > "$B/build-info.txt"
 for d in "$TREE"/feeds/*/; do
 	[ -e "$d/.git" ] || continue
@@ -51,7 +51,11 @@ done
 if [ -x "$TREE/scripts/diffconfig.sh" ]; then
 	(cd "$TREE" && ./scripts/diffconfig.sh) > "$B/diffconfig.txt" 2>/dev/null || :
 fi
-(cd "$ROOT" && for f in patches/* files/*.dts; do [ -f "$f" ] && sha256sum "$f"; done) > "$B/patches.sha256" 2>/dev/null || :
+# what mango2wrt adds to OpenWrt: its commits since the OpenWrt tag (the one build.sh names)
+base=${OPENWRT_REF:-$(sed -n 's/^OPENWRT_REF=\${OPENWRT_REF:-\(v[0-9.]*\)}$/\1/p' "$ROOT/build.sh")}
+git -C "$TREE" rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "OpenWrt tag '$base' is not in the tree $TREE" >&2; exit 1; }
+git -C "$TREE" log --format='%H %an: %s' "$base..HEAD" > "$B/mango2wrt-commits.txt"
+[ -s "$B/mango2wrt-commits.txt" ] || { echo "no mango2wrt commits on top of $base" >&2; exit 1; }
 cp "$ROOT/configs/packages.txt" "$B/packages.txt"
 [ -f "$ROOT/configs/packages-sniffer.txt" ] && cp "$ROOT/configs/packages-sniffer.txt" "$B/packages-sniffer.txt"
 (cd "$ROOT/rootfs" && find . -type f | sort) > "$B/rootfs-files.txt"

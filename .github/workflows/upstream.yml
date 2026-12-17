@@ -43,8 +43,9 @@ jobs:
             issue "OpenWrt $latest is out: update from $pinned" "OpenWrt [$latest](https://openwrt.org/releases/) is out; the image builds against $pinned.
 
           Update before the next release:
-          - \`OPENWRT_REF\` in \`build.sh\`, the OpenWrt badge and the version in README.md and docs
-          - check that the patches still apply: a test build (Actions ➔ Build ➔ Run workflow on the update branch)
+          - first mango2wrt: merge the OpenWrt tag there and release it (see its README)
+          - \`OPENWRT_REF\` and \`MANGO2WRT_REF\` in \`build.sh\`, the OpenWrt badge and the version in README.md and docs
+          - a test build (Actions ➔ Build ➔ Run workflow on the update branch)
           - release as \`${latest}-mg1300.1\` (rc first)
 
           Release builds stop while this is open, unless started with \`allow_older_openwrt\`. Found by the daily check (#102)."

@@ -6,10 +6,13 @@ Legend for the *Default* column: **on** works right after the flash, **off** is 
 
 ## Device support (needed to boot)
 
+These are in [mango2wrt](https://github.com/AIMutant/mango2wrt), the plain OpenWrt image for the Mango 2 that this image is built on; everything below this section is only in mango2wrt-plus.
+
 | Change | Default | Why | Details |
 |---|---|---|---|
 | Device tree, NAND image definition, LEDs, slide switch, reset button, USB power on GPIO 12 | – | upstream OpenWrt has no image for the GL-MG1300 | [11. Hardware](11-hardware-and-layout.md) |
-| `board.json` kept in RAM instead of on the flash (backport of an upstream patch) | – | fewer writes to the flash at every boot | `patches/0100-*`, `patches/0101-*` |
+| Self-test, hardware checks, USB power switch, online upgrade (`gl-upgrade`, **System ➔ Updates**) | upgrade off | for every image of the Mango 2 | [4. Test](04-test.md), [10. Online upgrade](10-online-upgrade.md) |
+| `board.json` kept in RAM instead of on the flash (backport of an upstream patch) | – | fewer writes to the flash at every boot | [mango2wrt commits](https://github.com/AIMutant/mango2wrt/commits/main) |
 | mt76 Wi-Fi driver: parameter `max_txpower` for more than the calibrated TX power | off (`0`) | GL's firmware runs at 25 dBm | [9. TX power](09-tx-power.md) |
 
 ## Default settings that differ from OpenWrt
@@ -69,7 +72,7 @@ All of them in the menu of the **easy view** (Control Room theme); the **advance
 
 ## Shell tools
 
-`mg1300-selftest` and `mg1300-hwtest` ([4. Test](04-test.md)), `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-usb-power`, `mg1300-diagnose`, and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
+`mg1300-selftest`, `mg1300-hwtest` and `mg1300-usb-power` come from mango2wrt; this image adds its checks to the self-test ([4. Test](04-test.md)). Its own: `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-diagnose`, and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
 
 ## Back to plain OpenWrt
 

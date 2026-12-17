@@ -1,0 +1,43 @@
+# Checks of mango2wrt-plus, run by mg1300-selftest of mango2wrt (sourced: ok, warn, fail, info
+# and have come from there). Read-only, like the self-test.
+# shellcheck shell=sh
+
+# packages from configs/packages.txt
+if have apk; then
+	for pkg in wpad-mbedtls travelmate mwan3 wireguard-tools luci-proto-wireguard screen iperf3; do
+		if apk info -e "$pkg" >/dev/null 2>&1; then ok "package $pkg"; else warn "package $pkg not installed"; fi
+	done
+else
+	warn "apk not found, package checks skipped"
+fi
+
+# slide switch service and upgrade keep list
+if pgrep -f 'mg1300-switch watch' >/dev/null 2>&1; then ok "mg1300-switch is running"; else warn "mg1300-switch is not running"; fi
+if [ -f /lib/upgrade/keep.d/mg1300 ]; then ok "upgrade keep list present"; else warn "no /lib/upgrade/keep.d/mg1300"; fi
+# uplink failover (#63): mwan3 watches the uplinks; switched off on purpose with mg1300-failover off
+if [ "$(uci -q get mg1300.failover.enabled)" = 0 ]; then
+	ok "failover switched off (mg1300-failover on)"
+elif [ -d /var/run/mwan3track ]; then
+	ok "failover (mwan3) is running"
+else
+	warn "failover (mwan3) is not running: /etc/init.d/mwan3 start"
+fi
+# kill switch (#67): rules loaded whenever the switch asks for them
+if [ -x /usr/sbin/mg1300-killswitch ]; then
+	ks=$(/usr/sbin/mg1300-killswitch status)
+	case $ks in *"not loaded"*) warn "$ks" ;; *) ok "$ks" ;; esac
+fi
+# DNS (#85, #104): dnsmasq reads mg1300-dns's file; no left-over entries of a stopped DNS proxy
+if [ -x /usr/sbin/mg1300-dns ]; then
+	case $(uci -q get 'dhcp.@dnsmasq[0].resolvfile') in
+		*/resolv.conf.mg1300) ok "DNS: $(/usr/sbin/mg1300-dns status | sed -n 's/^mode: //p')" ;;
+		*) warn "DNS: dnsmasq does not read /tmp/resolv.conf.d/resolv.conf.mg1300; the tunnel's DNS is not preferred" ;;
+	esac
+	if ! /etc/init.d/https-dns-proxy enabled 2>/dev/null && uci -q get 'dhcp.@dnsmasq[0].server' | grep -q '127\.0\.0\.1#505'; then
+		warn "DNS: dnsmasq still asks the stopped HTTPS DNS proxy (127.0.0.1#505x); remove those server entries"
+	fi
+fi
+# Wi-Fi radios named after their band (#64)
+for r in radio_2g radio_5g; do
+	if [ "$(uci -q get "wireless.$r")" = wifi-device ]; then ok "Wi-Fi radio $r"; else warn "no Wi-Fi radio $r (see /etc/uci-defaults/10-mg1300-radio-names)"; fi
+done

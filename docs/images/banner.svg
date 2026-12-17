@@ -14,5 +14,5 @@
     <path d="M52 -10 q23 -22 46 0 M62 4 q13 -12 26 0"/>
   </g>
   <text x="270" y="118" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="#f8fafc">OpenWrt for the GL-MG1300</text>
-  <text x="272" y="168" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#94a3b8">GL.iNet Mango 2 · vanilla 25.12 · Travelmate · WireGuard · slide switch</text>
+  <text x="272" y="168" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#94a3b8">mango2wrt-plus · OpenWrt 25.12 · Travelmate · WireGuard · slide switch</text>
 </svg>

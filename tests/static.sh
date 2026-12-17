@@ -11,7 +11,7 @@ for f in $(grep -rIl '^#!/bin/sh' "$ROOT/rootfs" "$ROOT/build.sh" "$ROOT/tests" 
 done
 
 # scripts called by the system must be executable
-for f in rootfs/usr/sbin/mg1300-switch rootfs/usr/sbin/mg1300-selftest rootfs/usr/sbin/gl-upgrade rootfs/usr/sbin/mg1300-hwtest rootfs/etc/init.d/mg1300-switch \
+for f in rootfs/usr/sbin/mg1300-switch rootfs/etc/init.d/mg1300-switch \
          rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
          rootfs/etc/uci-defaults/50-mg1300-switch rootfs/etc/uci-defaults/45-mg1300-wan-metric rootfs/usr/sbin/mg1300-sniffer rootfs/usr/libexec/rpcd/mg1300-sniffer \
          rootfs/usr/sbin/mg1300-config-export rootfs/usr/sbin/mg1300-config-import \
@@ -53,15 +53,17 @@ for p in travelmate luci-app-travelmate wireguard-tools luci-proto-wireguard scr
 	grep -q -E "^$p([[:space:]]|\$)" "$PK" && ok "package $p listed" || fail "package $p missing"
 done
 
+# mango2wrt is pinned to a full commit (a tag or branch can be moved), and its packages are in the image
+grep -Eq '^MANGO2WRT_REF=\$\{MANGO2WRT_REF:-[0-9a-f]{40}\}$' "$ROOT/build.sh" && ok "mango2wrt pinned to a commit" || fail "mango2wrt not pinned to a full commit"
+for p in mango2wrt-tools gl-upgrade luci-app-gl-upgrade; do grep -q "CONFIG_PACKAGE_$p=y" "$ROOT/build.sh" && ok "package $p of mango2wrt" || fail "package $p of mango2wrt"; done
+grep -q '# CONFIG_PACKAGE_mango2wrt-release is not set' "$ROOT/build.sh" && grep -q "CONFIG_PACKAGE_mango2wrt-release=\[ym\]' .config" "$ROOT/build.sh" && [ -f "$ROOT/rootfs/etc/gl-upgrade.conf" ] && ok "own release source, not mango2wrt's" || fail "release source"
+
 # keep list: absolute paths only
 bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")
 [ -z "$bad" ] && ok "keep.d paths absolute" || fail "keep.d: $bad"
 for p in /root/ /etc/wireguard/ /etc/travelmate/; do
 	grep -qx "$p" "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "keep $p" || fail "keep $p missing"
 done
-
-# usb-control and switch are both described in the DTS
-grep -q 'usb-control' "$ROOT/files/mt7621_glinet_gl-mg1300.dts" && ok "dts usb-control" || fail "dts usb-control"
 
 # every action in the workflows is pinned to a full commit SHA (a tag can be moved)
 unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | grep -v -E 'uses:[[:space:]]*[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)')
@@ -71,12 +73,7 @@ unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | gr
 [ -x "$ROOT/rootfs/etc/board.d/98-mg1300-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-mg1300-lan" \
 	&& ok "default LAN address 192.168.8.1" || fail "default LAN address script"
 
-# upstream backports (#32): header with the original commit, and kept files are regenerated, not preserved
-for p in "$ROOT"/patches/0100-*.patch "$ROOT"/patches/0101-*.patch; do
-	n=$(basename "$p")
-	grep -q '^From: ' "$p" && grep -q '^Subject: ' "$p" && grep -q 'backported from openwrt/openwrt@[0-9a-f]\{12\}' "$p" && ok "backport header $n" || fail "backport header $n"
-done
-grep -q 'board-base.json' "$ROOT/patches/0100-base-files-board-json-in-tmpfs.patch" && ok "0100 introduces board-base.json" || fail "0100 introduces board-base.json"
+# the board.json backport (#32) is in mango2wrt; the build checks that it is in the tree
 grep -q 'board-base.json' "$ROOT/build.sh" && ok "build.sh checks that the backport is in the tree" || fail "build.sh checks the backport"
 ! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
 

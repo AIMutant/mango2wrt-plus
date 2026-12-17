@@ -7,7 +7,7 @@ set -eu
 [ $# -ge 3 ] || { echo "usage: $0 TAG OPENWRT_REF OUT_DIR [PREVIOUS_TAG]" >&2; exit 2; }
 TAG=$1; REF=$2; OUT=$3; PREV=${4:-}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-REPO_URL=${REPO_URL:-https://github.com/AIMutant/mg1300_vanilla-openwrt}
+REPO_URL=${REPO_URL:-https://github.com/AIMutant/mango2wrt-plus}
 cd "$ROOT"
 if [ -z "$PREV" ]; then
 	PREV=$(git describe --tags --abbrev=0 --exclude "$TAG" HEAD 2>/dev/null || true)
@@ -50,7 +50,7 @@ for p in "$OUT"/*; do
 		sha256sums) d='checksums of every file here' ;;
 		sha256sums.sig) d='signature of the checksums (usign)' ;;
 		kmods-*) d="kernel modules and packages of this build, for drivers that are not in the image. They only fit this image's own kernel; the official feed's modules do not. Install: see the README.txt inside" ;;
-		build-info-*) d='how this build was made: OpenWrt commit and feeds, configuration, patches with checksums, package lists' ;;
+		build-info-*) d='how this build was made: mango2wrt commit and its device commits, feeds, configuration, package lists' ;;
 		*) d='' ;;
 	esac
 	printf '| `%s` | %s |\n' "$f" "$d" >> "$F"

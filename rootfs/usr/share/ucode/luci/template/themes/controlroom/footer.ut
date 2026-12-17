@@ -4,7 +4,7 @@
 	import { readfile } from 'fs';
 	const mgver = trim(readfile('/etc/mg1300_version') ?? '');
 	const mgrm = match(readfile('/etc/gl-upgrade.conf') ?? '', /RELEASES_API_URL="?https:\/\/api\.github\.com\/repos\/([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)/);
-	const mgrepo = 'https://github.com/' + (mgrm ? mgrm[1] : 'AIMutant/mg1300_vanilla-openwrt');
+	const mgrepo = 'https://github.com/' + (mgrm ? mgrm[1] : 'AIMutant/mango2wrt-plus');
 	const mgurl = match(mgver, /^v[0-9.]+-mg1300\.[0-9]+(-rc[0-9]+)?$/) ? `${mgrepo}/releases/tag/${mgver}` : mgrepo;
 	/* newer release known (online upgrade page, or the check every 6 hours while it is switched on):
 	   the version turns green and points to the upgrade page */

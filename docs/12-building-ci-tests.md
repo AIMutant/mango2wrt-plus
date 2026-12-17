@@ -35,7 +35,7 @@ GitHub Actions builds the images on GitHub-hosted runners (`.github/workflows/bu
 - **Release without pushing a tag:** start the *Build* workflow by hand (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref main -f release_tag=v25.12.6-mg1300.2`). With `release_tag` set it checks that neither the tag nor a release exists (before the long build), builds `main`, creates the release as a **draft**, checks that every built file is attached, and only then publishes it, which creates the tag on the built commit. `prerelease` (default on) marks it as a pre-release. A published release is never replaced; a draft left over from a failed run is. GitHub normally does not start workflows for tags created with the workflow's own token, so no second build should start (to be confirmed by the first real run).
 - **Release candidates:** a tag may end in `-rcN`, e.g. `v25.12.6-mg1300.2-rc1`. It builds like any other tag, is always published as a **pre-release**, and so never becomes "latest": the online upgrade does not offer it. Use `-rc1`, `-rc2`, ... for test builds of an upcoming `-mg1300.N`, and tag the final build without the suffix.
 
-- **No release starts on its own:** a new OpenWrt release only opens an issue (*OpenWrt releases*, above). Updating `OPENWRT_REF`, checking that the patches still apply and a release candidate come first; the nightly job that tagged and built a release by itself is gone ([#137](../../../issues/137)).
+- **No release starts on its own:** a new OpenWrt release only opens an issue (*OpenWrt releases*, above). Updating `OPENWRT_REF`, moving mango2wrt to it first, then `MANGO2WRT_REF`, and a release candidate come first; the nightly job that tagged and built a release by itself is gone ([#137](../../../issues/137)).
 
 How the runner is set up:
 
@@ -91,14 +91,14 @@ sh tests/run.sh
 git push origin sync/upstream  # open a pull request, merge when `test` is green
 ```
 
-Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. When the pinned OpenWrt tag moves to a release that contains the board.json commits (`220bdab34e25`, `0a91f73d5336`), delete `patches/0100` and `0101` and the check in `build.sh`. Things worth looking at on every sync: new device-tree fixes and patches, a newer pinned OpenWrt tag in `build.sh`, and whether GL.iNet's own MG1300 support has been merged into OpenWrt, which could shrink this overlay to the extras (mt76 patch, OTA, packages).
+Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. The device support, its patches and the board.json backport are in [mango2wrt](https://github.com/AIMutant/mango2wrt); look there for new device-tree fixes, a newer OpenWrt release, and whether GL.iNet's own MG1300 support has been merged into OpenWrt. Here, `MANGO2WRT_REF` and `OPENWRT_REF` in `build.sh` follow it.
 
 ## Wiki
 
 The pages in `docs/` are the source. A GitHub wiki is a separate git repository (`<repo>.wiki.git`), and wikis of private repositories need a paid GitHub plan, so the wiki is a copy that is made on demand:
 
 ```sh
-git clone https://github.com/AIMutant/mg1300_vanilla-openwrt.wiki.git /tmp/wiki   # after enabling the wiki and creating its first page in the web UI
+git clone https://github.com/AIMutant/mango2wrt-plus.wiki.git /tmp/wiki   # after enabling the wiki and creating its first page in the web UI
 python3 scripts/docs-to-wiki.py /tmp/wiki
 cd /tmp/wiki && git add -A && git commit -m "Sync from docs/" && git push
 ```

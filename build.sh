@@ -146,6 +146,16 @@ if [ -n "$MISSING" ]; then
 	exit 1
 fi
 
+# the packages of mango2wrt this image needs, and its release source that must stay out: with it the
+# router would also take mango2wrt's releases, a different image
+for pkg in mango2wrt-tools gl-upgrade luci-app-gl-upgrade; do
+	grep -q "^CONFIG_PACKAGE_$pkg=y" .config || { echo "Package $pkg of mango2wrt got lost in make defconfig" >&2; exit 1; }
+done
+if grep -q '^CONFIG_PACKAGE_mango2wrt-release=[ym]' .config; then
+	echo "mango2wrt-release is in the image (something depends on it): it must stay out" >&2
+	exit 1
+fi
+
 if ! grep -q '^CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y' .config; then
 	echo "glinet_gl-mg1300 is not a known device in this mango2wrt tree" >&2
 	exit 1

@@ -51,8 +51,11 @@ done
 if [ -x "$TREE/scripts/diffconfig.sh" ]; then
 	(cd "$TREE" && ./scripts/diffconfig.sh) > "$B/diffconfig.txt" 2>/dev/null || :
 fi
-# what mango2wrt adds to OpenWrt: its commits since the OpenWrt tag
-git -C "$TREE" log --format='%H %an: %s' "${OPENWRT_REF:-v25.12.6}..HEAD" > "$B/mango2wrt-commits.txt" 2>/dev/null || :
+# what mango2wrt adds to OpenWrt: its commits since the OpenWrt tag (the one build.sh names)
+base=${OPENWRT_REF:-$(sed -n 's/^OPENWRT_REF=\${OPENWRT_REF:-\(v[0-9.]*\)}$/\1/p' "$ROOT/build.sh")}
+git -C "$TREE" rev-parse -q --verify "$base^{commit}" >/dev/null || { echo "OpenWrt tag '$base' is not in the tree $TREE" >&2; exit 1; }
+git -C "$TREE" log --format='%H %an: %s' "$base..HEAD" > "$B/mango2wrt-commits.txt"
+[ -s "$B/mango2wrt-commits.txt" ] || { echo "no mango2wrt commits on top of $base" >&2; exit 1; }
 cp "$ROOT/configs/packages.txt" "$B/packages.txt"
 [ -f "$ROOT/configs/packages-sniffer.txt" ] && cp "$ROOT/configs/packages-sniffer.txt" "$B/packages-sniffer.txt"
 (cd "$ROOT/rootfs" && find . -type f | sort) > "$B/rootfs-files.txt"

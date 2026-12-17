@@ -56,7 +56,7 @@ done
 # mango2wrt is pinned to a full commit (a tag or branch can be moved), and its packages are in the image
 grep -Eq '^MANGO2WRT_REF=\$\{MANGO2WRT_REF:-[0-9a-f]{40}\}$' "$ROOT/build.sh" && ok "mango2wrt pinned to a commit" || fail "mango2wrt not pinned to a full commit"
 for p in mango2wrt-tools gl-upgrade luci-app-gl-upgrade; do grep -q "CONFIG_PACKAGE_$p=y" "$ROOT/build.sh" && ok "package $p of mango2wrt" || fail "package $p of mango2wrt"; done
-grep -q '# CONFIG_PACKAGE_mango2wrt-release is not set' "$ROOT/build.sh" && [ -f "$ROOT/rootfs/etc/gl-upgrade.conf" ] && ok "own release source, not mango2wrt's" || fail "release source"
+grep -q '# CONFIG_PACKAGE_mango2wrt-release is not set' "$ROOT/build.sh" && grep -q "CONFIG_PACKAGE_mango2wrt-release=\[ym\]' .config" "$ROOT/build.sh" && [ -f "$ROOT/rootfs/etc/gl-upgrade.conf" ] && ok "own release source, not mango2wrt's" || fail "release source"
 
 # keep list: absolute paths only
 bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")

@@ -33,6 +33,8 @@ check "build-info names the tag" sh -c "tar xzOf '$OUT/build-info-$TAG.tar.gz' b
 check "the commits of mango2wrt are listed" sh -c "tar xzOf '$OUT/build-info-$TAG.tar.gz' build-info-$TAG/mango2wrt-commits.txt | grep -q 'GL-MG1300' && ! tar xzOf '$OUT/build-info-$TAG.tar.gz' build-info-$TAG/mango2wrt-commits.txt | grep -q ' base$'"
 
 # failures
+OPENWRT_REF=v0.0.0 sh "$S" "$TAG" "$TREE" "$T/out4" >/dev/null 2>&1; check "unknown OpenWrt tag fails" test $? -ne 0
+git -C "$TREE" tag -f v8.8.8 HEAD >/dev/null; OPENWRT_REF=v8.8.8 sh "$S" "$TAG" "$TREE" "$T/out5" >/dev/null 2>&1; check "no commits on top of the tag fails" test $? -ne 0
 sh "$S" "$TAG" "$T/nothing" "$T/out2" >/dev/null 2>&1; check "missing package directory fails" test $? -ne 0
 mkdir -p "$T/empty/bin/targets/ramips/mt7621/packages"
 sh "$S" "$TAG" "$T/empty" "$T/out3" >/dev/null 2>&1; check "empty package directory fails" test $? -ne 0

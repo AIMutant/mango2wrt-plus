@@ -1,37 +1,45 @@
 #!/bin/sh
-# Clone OpenWrt, add GL-MG1300 support from this repo and build it.
-# Needs a Linux host (or container) with the OpenWrt build prerequisites.
+# Clone mango2wrt (OpenWrt with the GL-MG1300 support), add this repository's travel-router
+# additions on top and build it. Needs a Linux host (or container) with the OpenWrt build
+# prerequisites.
 #
 # Usage: ./build.sh [make args]
-#   OPENWRT_REF=v25.12.6 ./build.sh -j"$(nproc)"
+#   ./build.sh -j"$(nproc)"
 #   OPENWRT_DIR=/build/openwrt ./build.sh   (build tree outside the repo)
+#
+# MANGO2WRT_REF  commit or tag of mango2wrt to build on; OPENWRT_REF is the OpenWrt release it has
+# to contain (checked), and the one the release tags of this repository name.
 
 set -eu
 
 OPENWRT_REF=${OPENWRT_REF:-v25.12.6}
-OPENWRT_URL=${OPENWRT_URL:-https://git.openwrt.org/openwrt/openwrt.git}
+MANGO2WRT_REF=${MANGO2WRT_REF:-ec2f57ebd555e1b8d7608f68f53115fbcc20908c}
+MANGO2WRT_URL=${MANGO2WRT_URL:-https://github.com/AIMutant/mango2wrt.git}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 TREE=${OPENWRT_DIR:-$ROOT/openwrt}
 
 if [ ! -d "$TREE/.git" ]; then
-	git clone "$OPENWRT_URL" "$TREE"
+	git clone "$MANGO2WRT_URL" "$TREE"
 fi
 
 cd "$TREE"
+git remote set-url origin "$MANGO2WRT_URL"
 git fetch --tags origin
-# Start clean every time so patches always apply to the pinned tag
-git checkout -f "$OPENWRT_REF"
+# Start clean every time: the pinned commit of mango2wrt, nothing left of an earlier build
+git checkout -f "$MANGO2WRT_REF"
 git clean -fdq -e /feeds -e /dl -e /build_dir -e /staging_dir -e /tmp -e /.config
 
-for dts in "$ROOT"/files/*.dts; do
-	[ -e "$dts" ] || continue
-	cp "$dts" target/linux/ramips/dts/
-done
+# the OpenWrt release of mango2wrt has to be the one this repository names
+base=$(sed -n 's/^VERSION_NUMBER:=$(if $(VERSION_NUMBER),$(VERSION_NUMBER),\(.*\))$/\1/p' include/version.mk)
+[ "v$base" = "$OPENWRT_REF" ] || {
+	echo "mango2wrt $MANGO2WRT_REF is OpenWrt v$base, but OPENWRT_REF is $OPENWRT_REF" >&2
+	exit 1
+}
 
-# Package patches, e.g. package/kernel/mt76/patches/*.patch
-if [ -d "$ROOT/package" ]; then
-	cp -R "$ROOT/package/." package/
-fi
+# Every build gets the time of this repository's commit (#173): OpenWrt release tags carry a fixed
+# version.date, and with it every file of every image had the same time, so browsers kept old LuCI
+# files after an update
+git -C "$ROOT" log -1 --format=%ct > version.date 2>/dev/null || :
 
 # Rootfs overlay (e.g. rootfs/usr/sbin/gl-upgrade)
 if [ -d "$ROOT/rootfs" ]; then
@@ -47,16 +55,10 @@ else
 	echo "${OPENWRT_REF}-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)" > files/etc/mg1300_version
 fi
 
-for patch in "$ROOT"/patches/*.patch; do
-	[ -e "$patch" ] || continue
-	echo "Applying $(basename "$patch")"
-	git apply --index "$patch"
-done
-
-# The board.json backport (#32) must not get lost silently: an image without it rewrites
+# The board.json backport (#32, in mango2wrt) must not get lost silently: an image without it rewrites
 # /etc/board.json on flash at every boot and can lose its Wi-Fi after a power cut
 grep -q 'board-base.json' package/base-files/files/bin/board_detect || {
-	echo "the board.json backport (patches/0100, 0101) is not in the tree" >&2
+	echo "the board.json backport is not in the mango2wrt tree" >&2
 	exit 1
 }
 
@@ -72,6 +74,10 @@ cat > .config <<-EOF
 	CONFIG_PACKAGE_curl=y
 	# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
 	CONFIG_PACKAGE_wpad-mbedtls=y
+	CONFIG_PACKAGE_mango2wrt-tools=y
+	CONFIG_PACKAGE_gl-upgrade=y
+	CONFIG_PACKAGE_luci-app-gl-upgrade=y
+	# CONFIG_PACKAGE_mango2wrt-release is not set
 EOF
 
 # Extra packages from configs/packages.txt ('-name' removes a package)
@@ -141,7 +147,7 @@ if [ -n "$MISSING" ]; then
 fi
 
 if ! grep -q '^CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y' .config; then
-	echo "glinet_gl-mg1300 is not a known device yet, add its patch first" >&2
+	echo "glinet_gl-mg1300 is not a known device in this mango2wrt tree" >&2
 	exit 1
 fi
 

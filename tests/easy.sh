@@ -194,7 +194,7 @@ else
 	echo "skip VPN setup preview (no node)"
 fi
 # links to the advanced pages (#129): every target is one the module knows
-for p in $(sed -n "s/.*links\.more(\[\([^]]*\)\]).*/\1/p" "$R"/view/mg1300/*.js "$R"/view/system/gl-upgrade.js | tr -d "' " | tr ',' '\n' | sort -u); do
+for p in $(sed -n "s/.*links\.more(\[\([^]]*\)\]).*/\1/p" "$R"/view/mg1300/*.js | tr -d "' " | tr ',' '\n' | sort -u); do
 	grep -q "'$p':" "$R/mg1300/links.js" && ok "more settings: $p" || fail "more settings: $p is not in links.js"
 done
 grep -q "callScan().catch(() => callScan()).catch" "$U" && ok "Wi-Fi uplink: a scan call that timed out is asked once more, then shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"

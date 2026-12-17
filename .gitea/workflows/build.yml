@@ -10,10 +10,7 @@ on:
       - main
     paths:
       - build.sh
-      - files/**
       - rootfs/**
-      - patches/**
-      - package/**
       - docker/**
       - .gitea/workflows/build.yml
     tags:

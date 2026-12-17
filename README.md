@@ -2,7 +2,7 @@
 
 <img src="docs/images/banner.svg" alt="OpenWrt for the GL.iNet GL-MG1300 (Mango 2)" width="720">
 
-### Current, unmodified OpenWrt for a travel router that upstream does not ship an image for
+### Current OpenWrt for a travel router that upstream does not ship an image for, with travel-router additions on top
 
 [![Release](https://img.shields.io/github/v/release/AIMutant/mg1300_vanilla-openwrt?display_name=tag&sort=semver)](https://github.com/AIMutant/mg1300_vanilla-openwrt/releases)
 [![Build](https://github.com/AIMutant/mg1300_vanilla-openwrt/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/mg1300_vanilla-openwrt/actions/workflows/build.yml)
@@ -13,6 +13,7 @@
 
 [**Quick start**](#quick-start) ·
 [**Features**](#features) ·
+[**Changes to OpenWrt**](docs/00-changes-from-openwrt.md) ·
 [**Documentation**](docs/README.md) ·
 [**Releases**](../../releases) ·
 [**FAQ**](docs/05-faq.md) ·
@@ -31,15 +32,20 @@
 
 ## What is this?
 
-The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)): it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Everything else is stock OpenWrt, with `apk`, LuCI and current security fixes.
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. This repository is a small overlay on a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)): it adds the device support (device tree, NAND image definition, mt76 TX power patch), a few travel-router additions and the tests, and builds the image with GitHub Actions. Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
+
+> [!NOTE]
+> **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
 
 <p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, phone view, easy and advanced menu, VPN setup" width="720"></p>
 
 ## Features
 
+Everything below the first row is an addition of this image, not part of OpenWrt ([full list with defaults](docs/00-changes-from-openwrt.md)).
+
 | | |
 |---|---|
-| **Vanilla [OpenWrt 25.12](https://openwrt.org/releases/25.12/start)** | pinned release, upstream kernel and packages, `apk` package manager |
+| **Stock [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) as the base** | pinned release, upstream kernel and packages, `apk` package manager |
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
@@ -48,6 +54,7 @@ The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) h
 | **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
+| **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server, diagnose page ([docs](docs/17-more-functions.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
 | **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
@@ -86,8 +93,9 @@ After the first boot the router answers on `192.168.8.1`, the same address as on
 
 | | |
 |---|---|
+| **Start here** | [Changes to OpenWrt](docs/00-changes-from-openwrt.md): what this image does differently, the defaults, how to undo them |
 | **Install** | [Backup](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) |
-| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) · [Control Room theme](docs/16-control-room-theme.md) |
+| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) · [Control Room theme](docs/16-control-room-theme.md) · [Devices, guest Wi-Fi and more](docs/17-more-functions.md) |
 | **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) · [LTE modem](docs/15-lte-modem.md) |
 | **Develop** | [Hardware and layout](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [Contributing](CONTRIBUTING.md) |
 

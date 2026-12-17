@@ -37,7 +37,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
   - **[ Check for Updates ]**: Queries the releases API from `RELEASES_API_URL` via RPCD (`/usr/libexec/rpcd/gl-upgrade`); works only for a public repository, see above.
   - **[ Upgrade Firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
   - Links to the release notes, the files of the release and `sha256sums`, and to **Backup / Flash Firmware** for a backup or for flashing by hand ([#128](../../../issues/128)).
-- **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on vanilla OpenWrt, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
+- **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on this image, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
 ## Update hint in the footer
 

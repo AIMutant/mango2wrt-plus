@@ -45,7 +45,7 @@ Reference values measured on GL's firmware 4.11.2 ([#6](../../../issues/6), [#8]
 | `white:system` (GPIO 13), `blue:run` (GPIO 14) | both active low, both switchable through `/sys/class/leds/*/brightness`; blue blinks at 1 Hz after boot |
 | GPIO 15, active low | `hi` with nothing plugged in, `lo` as soon as a device is connected, even a power-only cable; GL's driver sets GPIO 12 (USB power) to 0 a moment after unplugging and to 1 about 4 s after plugging in |
 
-GL's firmware also runs a LED daemon (`gl_led`) that rewrites the LEDs every two seconds; on the vanilla image nothing does that, so manual LED writes stay.
+GL's firmware also runs a LED daemon (`gl_led`) that rewrites the LEDs every two seconds; on this image nothing does that, so manual LED writes stay.
 
 ## 4.3 Wi-Fi
 

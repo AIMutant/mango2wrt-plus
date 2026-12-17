@@ -1,0 +1,76 @@
+# 0. What this image changes compared to OpenWrt
+
+The base is an unchanged, pinned OpenWrt release (25.12.6): kernel, packages, LuCI and `apk` come from upstream. On top of it this image adds device support for the Mango 2 and a set of travel-router changes. This page lists **every** change, what it does by default and how to undo it. Details are on the linked pages.
+
+Legend for the *Default* column: **on** works right after the flash, **off** is installed but has to be switched on, **–** is no setting.
+
+## Device support (needed to boot)
+
+| Change | Default | Why | Details |
+|---|---|---|---|
+| Device tree, NAND image definition, LEDs, slide switch, reset button, USB power on GPIO 12 | – | upstream OpenWrt has no image for the GL-MG1300 | [11. Hardware](11-hardware-and-layout.md) |
+| `board.json` kept in RAM instead of on the flash (backport of an upstream patch) | – | fewer writes to the flash at every boot | `patches/0100-*`, `patches/0101-*` |
+| mt76 Wi-Fi driver: parameter `max_txpower` for more than the calibrated TX power | off (`0`) | GL's firmware runs at 25 dBm | [9. TX power](09-tx-power.md) |
+
+## Default settings that differ from OpenWrt
+
+Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/etc/board.d/`. An update with *Keep Settings* keeps what you changed.
+
+| Change | Default | Undo | Details |
+|---|---|---|---|
+| LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **System ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-socket) |
+| Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1` | on | rename them in `/etc/config/wireless` (and in every setting that points to them) | [Tweaks](06-tweaks.md#travelmate-hotel-and-airport-wi-fi) |
+| Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](06-tweaks.md#travelmate-hotel-and-airport-wi-fi) |
+| Interface `tether_usb` for USB tethering (Android) in the `wan` zone | on | delete the interface under **Network ➔ Interfaces** | [USB tethering](07-packages.md#usb-tethering) |
+| Metrics: cable 10, USB tethering 20, Wi-Fi uplink 30, tunnel 1 | on | **Network ➔ Interfaces ➔ Advanced settings** | [Failover](06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi) |
+| Failover with `mwan3`: pings over every uplink, traffic moves to one that works | on | **Network ➔ MultiWAN Manager**, or `/etc/init.d/mwan3 disable` | [Failover](06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi) |
+| Plain DNS of the uplink; `https-dns-proxy` installed but off (it blocks every login page) | encrypted DNS off | **Services ➔ HTTPS DNS Proxy** | [Encrypted DNS](06-tweaks.md#encrypted-dns) |
+| DNS follows the VPN: while the tunnel is up only its DNS servers are asked | on | `uci set mg1300.switch.vpn_dns=0` | [DNS with the tunnel](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| White LED shows the state of the tunnel | on | **System ➔ LED Configuration** | [Slide switch](08-slide-switch.md) |
+| Control Room theme instead of Bootstrap | on | **System ➔ System ➔ Language and Style** | [16. Control Room](16-control-room-theme.md) |
+| Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](06-tweaks.md#ad-blocking-optional) |
+| Update check every 6 hours (cron) | off until the online upgrade is switched on | **System ➔ Updates** | [10. Online upgrade](10-online-upgrade.md) |
+| More files kept over an update: `/root`, `/etc/wireguard`, `/etc/travelmate`, `/etc/crontabs` and more | on | `rootfs/lib/upgrade/keep.d/mg1300` | [Files that survive updates](06-tweaks.md#files-and-sessions-that-survive-updates) |
+
+## Packages
+
+| Change | Why | Details |
+|---|---|---|
+| Added: Travelmate, WireGuard, mwan3, USB tethering and storage drivers, `https-dns-proxy`, `adblock-fast`, `tcpdump`, `iw`, `screen`, `nano`, `htop`, `iperf3`, Footstrap, dashboard | travel use, nothing to install after the flash | [7. Packages](07-packages.md) |
+| Replaced: `wpad-mbedtls` (full) instead of `wpad-basic`, `dnsmasq-full` instead of `dnsmasq` | 802.11v roaming; domains in firewall sets for the VPN exceptions | [7. Packages](07-packages.md) |
+
+## Services of this image
+
+They run in the background. Each one does nothing until it is used or switched on.
+
+| Service | What it does | Default | Switch off | Details |
+|---|---|---|---|---|
+| Slide switch (`mg1300-switch`) | turns the WireGuard tunnel on and off; also guest Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **System ➔ VPN switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
+| Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **System ➔ VPN switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
+| Hotel login | opens the kill switch for 5 minutes for a login page; by itself if you want | button; by itself off | – | [Hotel login](08-slide-switch.md#kill-switch-and-hotel-login) |
+| DNS (`mg1300-dns`) | picks the DNS servers for uplink and tunnel | on | `mg1300.switch.vpn_dns=0` | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| Guest Wi-Fi, schedule, VPN exceptions, WireGuard server, devices blocked | | off | on their pages | [17. More functions](17-more-functions.md) |
+| Online upgrade (`gl-upgrade`) | downloads, checks and flashes a new release from GitHub | off | **System ➔ Updates** | [10. Online upgrade](10-online-upgrade.md) |
+
+## LuCI pages of this image
+
+All of them in the menu of the **easy view** (Control Room theme); the **advanced view** has the full, unchanged LuCI menu plus these pages. With another theme they are in the normal menu.
+
+| Page | What | Details |
+|---|---|---|
+| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router | [Start page](06-tweaks.md#start-page-and-easy-view) |
+| Setup assistant | password, Wi-Fi, time zone in one step | [First things](06-tweaks.md#first-things-after-the-flash) |
+| Wi-Fi uplink | scan, tap, password; order of the saved networks; per network MAC address, access point and login | [Travelmate](06-tweaks.md#travelmate-hotel-and-airport-wi-fi), [per network](17-more-functions.md#per-wi-fi-network-more) |
+| VPN setup, VPN switch | paste the WireGuard configuration; switch, kill switch, function of the slide switch | [8. Slide switch](08-slide-switch.md) |
+| Devices, Guest Wi-Fi, More functions, Diagnose | | [17. More functions](17-more-functions.md) |
+| Updates | release check, download, flash | [10. Online upgrade](10-online-upgrade.md) |
+| Services ➔ Capture | `tcpdump` from the browser | [14. Sniffing](14-sniffing.md) |
+| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | | [Theme and dashboard](06-tweaks.md#theme-and-dashboard) |
+
+## Shell tools
+
+`mg1300-selftest` and `mg1300-hwtest` ([4. Test](04-test.md)), `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-usb-power`, `mg1300-diagnose`, and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
+
+## Back to plain OpenWrt
+
+Upstream OpenWrt has no image for the Mango 2, so there is no plain image to flash. To get close to it, switch off the services above; an update without *Keep Settings* starts again with the defaults on this page. Back to GL's firmware: [3. Flash](03-flash.md).

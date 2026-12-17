@@ -2,6 +2,8 @@
 
 How to move a GL.iNet GL-MG1300 (Mango 2) from GL's firmware to this OpenWrt image and keep it running.
 
+What this image changes compared to plain OpenWrt, with the defaults and how to undo each change: **[0. Changes to OpenWrt](00-changes-from-openwrt.md)**.
+
 | Step | Page |
 |---|---|
 | 1 | [Back up the old firmware (MTD dump)](01-backup.md) |

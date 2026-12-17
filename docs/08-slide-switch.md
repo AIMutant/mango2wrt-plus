@@ -21,7 +21,7 @@ The tunnel is started only when the router has a working uplink: a default route
 
 `mg1300-switch status` prints position, wanted state, tunnel and uplink. GPIO 15 (`usb-control` on GL's firmware) is described in the device tree and logged with `logread -e mg1300-usb`. On GL's firmware it is a "something is plugged in" signal, see [hardware and layout](11-hardware-and-layout.md#usb-port-power-and-gpio-15).
 
-**What was measured on GL's firmware** (the vanilla image is not tested yet, [#6](../../../issues/6), [#7](../../../issues/7)):
+**What was measured on GL's firmware** (this image is not tested yet, [#6](../../../issues/6), [#7](../../../issues/7)):
 
 - The switch is GPIO 16, active low. **On = pin low (`lo` in debugfs), off = `hi`.** That is why `boot_level auto` means `lo` and `invert` is `0`: moving to "on" gives `pressed`, to "off" `released`.
 - GL's firmware sends **no event at boot**, in neither position. The state after boot comes from its saved configuration, not from the switch, so the two can disagree after the switch was moved while the router was off. This daemon reads the position from debugfs at boot for that reason.

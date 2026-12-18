@@ -27,7 +27,11 @@ case $MANGO2_RELEASE in
 	*) echo "openwrt-mango2 $MANGO2_RELEASE is not OpenWrt $OPENWRT_REF" >&2; exit 1 ;;
 esac
 
-VERSION=${MG1300_VERSION:-$OPENWRT_REF-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)}
+# a release tag, or for a test build (a branch name or nothing) the OpenWrt release and the commit
+case ${MG1300_VERSION:-} in
+	v[0-9]*-mg1300.*) VERSION=$MG1300_VERSION ;;
+	*) VERSION=$OPENWRT_REF-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev) ;;
+esac
 # the version of the packages comes from it (packages/plus.mk); every build gets the time of this
 # repository's commit, so files change their date with every release (#173)
 export MANGO2_PLUS_VERSION="$VERSION"
@@ -36,7 +40,11 @@ EPOCH=$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)
 # ---- SDK and ImageBuilder of the openwrt-mango2 release, checked against its sha256sums ----------
 DL=$WORK/dl/$MANGO2_RELEASE
 mkdir -p "$DL"
-fetch() { curl -fsSL --retry 3 -o "$DL/$1" "https://github.com/$MANGO2_REPO/releases/download/$MANGO2_RELEASE/$1"; }
+# to a temporary name first: an interrupted download never stays behind as a finished file
+fetch() {
+	curl -fsSL --retry 3 -o "$DL/$1.part" "https://github.com/$MANGO2_REPO/releases/download/$MANGO2_RELEASE/$1"
+	mv "$DL/$1.part" "$DL/$1"
+}
 [ -s "$DL/sha256sums" ] || fetch sha256sums
 SDK=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-sdk-[^ ]*\.tar\.zst\)$/\2/p' "$DL/sha256sums")
 IB=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-imagebuilder-[^ ]*\.tar\.zst\)$/\2/p' "$DL/sha256sums")
@@ -44,7 +52,9 @@ IB=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-imagebuilder-[^ ]*\.
 for f in "$SDK" "$IB"; do
 	[ -s "$DL/$f" ] || fetch "$f"
 done
-(cd "$DL" && grep -E " [ *]?(\./)?($SDK|$IB)\$" sha256sums | sha256sum -c -)
+check() { (cd "$DL" && grep -E " [ *]?(\./)?($SDK|$IB)\$" sha256sums | sha256sum -c -); }
+# a file that does not match (damaged, or left from a release that was replaced) is fetched once more
+check || { rm -f "$DL/$SDK" "$DL/$IB" "$DL/sha256sums"; fetch sha256sums; fetch "$SDK"; fetch "$IB"; check; }
 
 # ---- packages with the SDK ------------------------------------------------------------------------
 S=$WORK/sdk
@@ -55,7 +65,9 @@ echo "$EPOCH" > version.date
 for p in $(cd "$ROOT/packages" && for d in */; do [ -f "$d/Makefile" ] && echo "${d%/}"; done); do
 	echo "CONFIG_PACKAGE_$p=m"
 done > "$WORK/plus.config"
-[ -z "${APK_KEY:-}" ] || { cp "$APK_KEY" private-key.pem; chmod 600 private-key.pem; }
+# the signing key stays in the SDK only while it builds
+trap 'rm -f "$S/private-key.pem"' EXIT
+[ -z "${APK_KEY:-}" ] || { (umask 077; cp "$APK_KEY" private-key.pem); }
 { grep -v '^src-link plus ' feeds.conf.default; echo "src-link plus $ROOT/packages"; } > feeds.conf
 ./scripts/feeds update -a
 ./scripts/feeds install -a -p plus
@@ -106,6 +118,9 @@ for m in $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/mo
 	ls "$I/packages/$m"-[0-9]*.apk >/dev/null 2>&1 || { echo "kernel module $m is not in openwrt-mango2 $MANGO2_RELEASE" >&2; exit 1; }
 done
 cd "$I"
+# file dates of the image follow this repository's commit, not the openwrt-mango2 release (#173)
+echo "$EPOCH" > version.date
+rm -rf "$OUT/image"
 make image PROFILE="$PROFILE" FILES="$WORK/files" BIN_DIR="$OUT/image" \
 	PACKAGES="$LIST mango2-plus -mango2-release"
 

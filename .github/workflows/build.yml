@@ -141,10 +141,10 @@ jobs:
           elif [ -n "$RELEASE_TAG" ]; then
             echo "::error::APK_PRIVATE_KEY is not set: routers would refuse the packages" >&2; exit 1
           fi
+          trap 'rm -f "$RUNNER_TEMP/apk.pem" "$RUNNER_TEMP/work/sdk/private-key.pem"' EXIT
           start=$(date +%s)
           WORK="$RUNNER_TEMP/work" ./build.sh
           echo "build took $(( ($(date +%s) - start) / 60 )) min"
-          rm -f "$RUNNER_TEMP/apk.pem"
 
           mkdir -p out
           cp "$RUNNER_TEMP"/work/out/image/*gl-mg1300* out/
@@ -273,5 +273,7 @@ jobs:
           } > "$d/index.md"
           cd "$d"
           git add -A
+          # a re-run with the same packages has nothing to commit
+          git diff --cached --quiet && { echo "feed unchanged"; exit 0; }
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "Feed of $GITHUB_SHA"
           git push -q origin gh-pages

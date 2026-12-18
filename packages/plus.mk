@@ -1,11 +1,12 @@
 # Shared by the packages of mango2wrt-plus. Their files live in ../rootfs (one tree, as on the
 # router, which the tests use); files.list of each package names the paths it installs from it.
 #
-# Version: from the release tag in MANGO2_PLUS_VERSION (v25.12.6-mg1300.2-rc18 -> 2_rc18,
-# v25.12.6-mg1300.2 -> 2), so that apk upgrades from one release to the next; 0 for a test build.
+# Version: from the release tag in MANGO2_PLUS_VERSION (v25.12.6-mg1300.2-rc18 -> 25.12.6.2_rc18,
+# v25.12.6-mg1300.2 -> 25.12.6.2), so that apk upgrades from one release to the next, also when a
+# new OpenWrt release starts again at -mg1300.1 (25.12.7.1 > 25.12.6.3); 0 for a test build.
 
 PLUS_ROOTFS:=$(CURDIR)/../../rootfs
-PKG_VERSION:=$(shell printf '%s' '$(MANGO2_PLUS_VERSION)' | sed -En 's/^v[0-9.]+-mg1300\.([0-9]+)-rc([0-9]+)$$/\1_rc\2/p; s/^v[0-9.]+-mg1300\.([0-9]+)$$/\1/p')
+PKG_VERSION:=$(shell printf '%s' '$(MANGO2_PLUS_VERSION)' | sed -En 's/^v([0-9.]+)-mg1300\.([0-9]+)-rc([0-9]+)$$/\1.\2_rc\3/p; s/^v([0-9.]+)-mg1300\.([0-9]+)$$/\1.\2/p')
 ifeq ($(PKG_VERSION),)
   PKG_VERSION:=0
 endif

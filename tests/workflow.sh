@@ -131,6 +131,11 @@ grep -q 'make image PROFILE=' "$ROOT/build.sh" && grep -q 'openwrt-sdk-' "$ROOT/
 grep -q 'sha256sum -c' "$ROOT/build.sh" && ok "build.sh: SDK and ImageBuilder checked against the release's sha256sums" || fail "build.sh: checksums of SDK and ImageBuilder"
 [ "$(grep -n 'name: Put the packages on the feed' "$WF" | cut -d: -f1)" -gt "$(grep -n 'name: Publish the release' "$WF" | cut -d: -f1)" ] \
 	&& ok "workflow: the feed is updated only after the release is published" || fail "workflow: feed after release"
+grep -q 'rm -rf "$OUT/image"' "$ROOT/build.sh" && ok "build.sh: no image of an earlier build in the release" || fail "build.sh: old images"
+grep -q 'echo "$EPOCH" > version.date' "$ROOT/build.sh" && [ "$(grep -c 'version.date' "$ROOT/build.sh")" -ge 2 ] && ok "build.sh: file dates of SDK and image from the commit (#173)" || fail "build.sh: version.date"
+grep -q 'v\[0-9\]\*-mg1300\.\*) VERSION=' "$ROOT/build.sh" && ok "build.sh: a branch name is no version" || fail "build.sh: version of a test build"
+grep -q 'git diff --cached --quiet' "$WF" && ok "workflow: a re-run with the same feed does not fail" || fail "workflow: empty feed commit"
+grep -q 'work/sdk/private-key.pem' "$WF" && ok "workflow: the signing key is removed even when the build fails" || fail "workflow: key cleanup"
 grep -q 'APK_PRIVATE_KEY is not set' "$WF" && ok "workflow: no release with unsigned packages" || fail "workflow: apk key"
 # newer OpenWrt release (#102): scripts/upstream-check.sh with a tag list, no network
 UC="$ROOT/scripts/upstream-check.sh"; TL=$(mktemp)

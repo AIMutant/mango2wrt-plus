@@ -45,18 +45,15 @@ for p in mango2-travel luci-app-mango2 luci-theme-controlroom luci-app-mango2-sn
 	grep -q "+$p" "$ROOT/packages/mango2-plus/Makefile" && ok "mango2-plus pulls in $p" || fail "mango2-plus pulls in $p"
 done
 
-# the version of the packages comes from the release tag; apk orders rc before final
-v() { make -s -f - MANGO2_PLUS_VERSION="$1" <<MK
-CURDIR:=$ROOT/packages/mango2-plus
-include $ROOT/packages/plus.mk
-all: ; @echo \$(PKG_VERSION)
-MK
-}
-if command -v make >/dev/null 2>&1; then
-	[ "$(v v25.12.6-mg1300.2-rc18)" = 2_rc18 ] && ok "version of an rc: 2_rc18" || fail "version of an rc ($(v v25.12.6-mg1300.2-rc18))"
-	[ "$(v v25.12.6-mg1300.3)" = 3 ] && ok "version of a release: 3" || fail "version of a release ($(v v25.12.6-mg1300.3))"
-	[ "$(v main)" = 0 ] && ok "test build: version 0" || fail "test build: version 0 ($(v main))"
-fi
+# the version of the packages comes from the release tag: the sed script of plus.mk, run here
+# without make ($$ in make is $); apk orders rc before final and 25.12.7.1 after 25.12.6.3
+SED=$(sed -n "s/^PKG_VERSION:=\$(shell printf '%s' '\$(MANGO2_PLUS_VERSION)' | sed -En '\(.*\)')\$/\1/p" "$ROOT/packages/plus.mk" | sed 's/\$\$/$/g')
+v() { printf '%s' "$1" | sed -En "$SED"; }
+[ -n "$SED" ] && ok "version rule found in plus.mk" || fail "version rule found in plus.mk"
+[ "$(v v25.12.6-mg1300.2-rc18)" = 25.12.6.2_rc18 ] && ok "version of an rc: 25.12.6.2_rc18" || fail "version of an rc ($(v v25.12.6-mg1300.2-rc18))"
+[ "$(v v25.12.6-mg1300.3)" = 25.12.6.3 ] && ok "version of a release: 25.12.6.3" || fail "version of a release ($(v v25.12.6-mg1300.3))"
+[ "$(v v25.12.7-mg1300.1)" = 25.12.7.1 ] && ok "next OpenWrt release: 25.12.7.1, above 25.12.6.3" || fail "next OpenWrt release ($(v v25.12.7-mg1300.1))"
+[ -z "$(v main)" ] && grep -q '^  PKG_VERSION:=0$' "$ROOT/packages/plus.mk" && ok "test build: version 0" || fail "test build: version 0"
 [ "$(cat "$ROOT/rootfs/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb" ] && ok "feed of the packages" || fail "feed of the packages"
 grep -q "findstring _rc,\$(PKG_VERSION)" "$ROOT/packages/mango2-plus/Makefile" && grep -q "s,/packages.adb,-rc/packages.adb," "$ROOT/packages/mango2-plus/Makefile" \
 	&& ok "release candidates use the feed of release candidates" || fail "release candidates: own feed"

@@ -53,7 +53,26 @@ $ usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig && echo signature OK
 
 Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
 
-Modular instead: flash openwrt-mango2 and choose the packages with the installer ([two ways to install](03-flash.md#two-ways-to-install)); on a router that already runs openwrt-mango2 no flash is needed.
+## Modular: openwrt-mango2
+
+For [way A](03-flash.md#two-ways-to-install) (plain OpenWrt for the Mango 2, then the installer) download the image of **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases)** instead. The file has the same name, `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`; take it with `sha256sums` and `sha256sums.sig` of the same release:
+
+```sh
+$ gh release download v25.12.6-mango2.1-rc3 -R AIMutant/openwrt-mango2 -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
+```
+
+Check it as above, with the key of openwrt-mango2 ([`mango2.pub`](https://github.com/AIMutant/openwrt-mango2/blob/main/package/mango2/mango2-release/files/etc/gl-upgrade.d/mango2.pub)) instead of `mg1300.pub`:
+
+```
+untrusted comment: mango2wrt release key
+RWR3n7l55r1iBQaPWfjKMhFmgIxalNJSoMBb4UxK7PrsT55f3TrtpJFb
+```
+
+```sh
+$ usign -V -m sha256sums -p mango2.pub -x sha256sums.sig && echo signature OK
+```
+
+On a router that already runs openwrt-mango2 no download is needed: run the [installer](03-flash.md#way-a-the-installer).
 
 ## Which file?
 

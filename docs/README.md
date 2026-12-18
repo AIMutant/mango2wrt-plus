@@ -28,6 +28,7 @@ Reference:
 | [15. USB LTE/4G modem](15-lte-modem.md) | drivers from the release, ModemManager, LuCI, known pitfalls |
 | [16. Control Room theme](16-control-room-theme.md) | variants, easy and advanced view, every page with a picture |
 | [17. Devices, guest Wi-Fi, schedule and more](17-more-functions.md) | device list, guest Wi-Fi, schedule, VPN exceptions, WireGuard server, diagnose, settings per Wi-Fi network |
+| [18. The packages in detail](18-packages-in-detail.md) | every apk package: what it contains, its pages with pictures, commands, settings, how to install and remove it |
 
 Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.8.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
 

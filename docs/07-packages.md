@@ -20,7 +20,7 @@ On an installed system the same set is installed with `apk add <package>`, but p
 
 ## The packages of this image, and apk upgrade
 
-What this repository adds to OpenWrt comes as apk packages ([layout](11-hardware-and-layout.md#layout)): `mango2-travel`, `luci-app-mango2`, `luci-theme-controlroom`, `mango2-sniffer`, `luci-app-mango2-sniffer`, and `mango2-plus`, which pulls them all in. Every release puts them on a package feed of their own, signed with the key in `/etc/apk/keys/mango2wrt-plus.pem`:
+What this repository adds to OpenWrt comes as apk packages ([layout](11-hardware-and-layout.md#layout); each one in detail: [18. The packages in detail](18-packages-in-detail.md)): `mango2-travel`, `luci-app-mango2`, `luci-theme-controlroom`, `mango2-sniffer`, `luci-app-mango2-sniffer`, and `mango2-plus`, which pulls them all in. Every release puts them on a package feed of their own, signed with the key in `/etc/apk/keys/mango2wrt-plus.pem`:
 
 - `https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb` (one feed per OpenWrt series, always the newest release; in `/etc/apk/repositories.d/mango2-plus.list`). Release candidates have a feed of their own, `25.12-rc/`, and only an image of a release candidate uses it: `apk upgrade` never brings a release candidate onto a final release.
 - the packages of openwrt-mango2 and its patched WLAN drivers: `https://aimutant.github.io/openwrt-mango2/<release>/packages.adb` (in `/etc/apk/repositories.d/mango2.list`)

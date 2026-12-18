@@ -18,6 +18,9 @@ list)
 	"guest": {},
 	"guest_set": { "ssid": "x", "key": "x", "wpa3": 1 },
 	"guest_power": { "on": 1 },
+	"leds": {},
+	"leds_set": { "enabled": 1, "vpn": "x", "vpn_starting": "x", "online": "x", "offline": "x" },
+	"leds_names": { "one": "x", "two": "x" },
 	"schedule": {},
 	"schedule_set": { "what": "x", "enabled": 1, "off": "x", "on": "x", "days": "x" },
 	"lan": {},
@@ -48,6 +51,9 @@ call)
 	# the password goes through stdin, not the command line
 	guest_set) arg key | tr -d '\n' | "$BIN/mg1300-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
 	guest_power) "$BIN/mg1300-guest" "$([ "$(arg on)" = 1 ] && echo on || echo off)" ;;
+	leds) "$BIN/mg1300-leds" status ;;
+	leds_set) "$BIN/mg1300-leds" set "$(arg enabled)" "$(arg vpn)" "$(arg vpn_starting)" "$(arg online)" "$(arg offline)" ;;
+	leds_names) "$BIN/mg1300-leds" names "$(arg one)" "$(arg two)" ;;
 	schedule) "$BIN/mg1300-schedule" status ;;
 	schedule_set) "$BIN/mg1300-schedule" set "$(arg what)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
 	lan) "$BIN/mg1300-lan" status ;;

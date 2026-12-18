@@ -31,6 +31,19 @@ Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the 
 
 The times are in `/etc/crontabs/root`, marked `# mg1300-schedule`; other lines there stay.
 
+### LEDs
+
+**LEDs by state** ([#172](../../../issues/172)): what the two LEDs show, chosen per state. On the GL-MG1300 (LED 1 blue, LED 2 white, single colours) it is on with these looks:
+
+| State | Default |
+|---|---|
+| VPN on (tunnel up, an answer from the server in the last 3 minutes) | blue on |
+| VPN starting, no answer yet | blue blinking |
+| Online without VPN | white on |
+| No internet | white blinking |
+
+Each state can be off, one LED or both, on, blinking or heartbeat. Other routers start with it off: choose which LEDs are 1 and 2 (the names of **System ➔ LED Configuration**) and switch it on. Boot, failsafe and updates keep OpenWrt's blinking, so a setting can never hide a failsafe. "LEDs" on the slide switch or in the schedule turns both off whatever the state; on again, they show the state. Switched off here, the LEDs follow **System ➔ LED Configuration** again. On the command line: `mg1300-leds status`.
+
 ### VPN exceptions
 
 Domains, and everything below them, or whole devices (**Devices ➔ Past the VPN**) go out directly although the VPN is on ([#166](../../../issues/166)). The kill switch lets exactly these through and nothing else.

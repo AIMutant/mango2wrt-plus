@@ -17,6 +17,7 @@ etc/uci-defaults/44-mg1300-dns
 etc/uci-defaults/45-mg1300-wan-metric
 etc/uci-defaults/46-mg1300-failover
 etc/uci-defaults/50-mg1300-switch
+etc/uci-defaults/52-mg1300-leds
 etc/uci-defaults/95-mg1300-adblock
 lib/upgrade/keep.d/mg1300
 usr/sbin/mg1300-adblock
@@ -29,6 +30,7 @@ usr/sbin/mg1300-failover
 usr/sbin/mg1300-guest
 usr/sbin/mg1300-killswitch
 usr/sbin/mg1300-lan
+usr/sbin/mg1300-leds
 usr/sbin/mg1300-portal-login
 usr/sbin/mg1300-schedule
 usr/sbin/mg1300-setup

@@ -59,7 +59,7 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **Stock [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) as the base** | pinned release, upstream kernel and packages, `apk` package manager |
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
-| **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
+| **WireGuard on the slide switch** | the switch turns the tunnel on and off, the LEDs show its state (blue: VPN, white: online without VPN, blinking while it starts or without internet; [your choice per state](docs/17-more-functions.md#leds)); with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
 | **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
 | **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on); new versions of this image's functions also with `apk upgrade`, without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
@@ -174,7 +174,7 @@ New in rc15:
 
 New in rc16 ([all of it](docs/17-more-functions.md), off until you switch it on):
 - Devices page: who is really connected, own names, block the internet ([#160](../../issues/160))
-- guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164))
+- guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164)), LEDs by state ([#172](../../issues/172))
 - VPN exceptions by device or domain ([#166](../../issues/166)), WireGuard server with QR code ([#168](../../issues/168))
 - per Wi-Fi network: MAC address ([#158](../../issues/158)), one access point ([#163](../../issues/163)), simple login pages confirmed by the router ([#167](../../issues/167))
 - the slide switch can also control the guest Wi-Fi, the Wi-Fi uplink or the LEDs ([#161](../../issues/161)); the kill switch can open by itself at a login page ([#159](../../issues/159))

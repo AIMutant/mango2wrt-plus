@@ -54,6 +54,7 @@ They run in the background. Each one does nothing until it is used or switched o
 | Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **System ➔ VPN switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
 | Hotel login | opens the kill switch for 5 minutes for a login page; by itself if you want | button; by itself off | – | [Hotel login](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS (`mg1300-dns`) | picks the DNS servers for uplink and tunnel | on | `mg1300.switch.vpn_dns=0` | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| LEDs by state (`mg1300-leds`) | blue for the VPN, white for online without VPN, blinking while it starts or without internet | on (GL-MG1300), off elsewhere | **System ➔ More functions ➔ LEDs** | [LEDs](17-more-functions.md#leds) |
 | Guest Wi-Fi, schedule, VPN exceptions, WireGuard server, devices blocked | | off | on their pages | [17. More functions](17-more-functions.md) |
 | Online upgrade (`gl-upgrade`) | downloads, checks and flashes a new release from GitHub | off | **System ➔ Updates** | [10. Online upgrade](10-online-upgrade.md) |
 

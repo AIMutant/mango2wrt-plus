@@ -5,8 +5,8 @@
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 
-/* System ➔ More functions: schedule (#164), VPN exceptions (#166), WireGuard server (#168), the
-   router's address range (#169) and the WAN socket (#165). */
+/* System ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
+   server (#168), the router's address range (#169) and the WAN socket (#165). */
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
 const text = (value, placeholder) => E('input', { 'type': 'text', 'class': 'cbi-input-text', 'value': value || '', 'placeholder': placeholder || '' });
@@ -18,7 +18,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan()].map(p => L.resolveDefault(p, {})));
+		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds()].map(p => L.resolveDefault(p, {})));
 	},
 
 	section(id, title, about, body) {
@@ -27,6 +27,30 @@ return view.extend({
 
 	redraw(id, call, fn) {
 		return L.resolveDefault(call(), null).then(d => { if (d) document.getElementById('mg1300-x-' + id).replaceWith(fn.call(this, d)); });
+	},
+
+	/* ---- LEDs by state (#172) ---- */
+	leds(d) {
+		const STATES = [['vpn', _('VPN on')], ['vpn_starting', _('VPN starting, no answer yet')], ['online', _('Online without VPN')], ['offline', _('No internet')]];
+		const LOOKS = [['off', _('off')], ['one on', _('LED 1 on')], ['one blink', _('LED 1 blinking')], ['one heartbeat', _('LED 1 heartbeat')],
+			['two on', _('LED 2 on')], ['two blink', _('LED 2 blinking')], ['two heartbeat', _('LED 2 heartbeat')], ['both on', _('both on')], ['both blink', _('both blinking')]];
+		const looks = d.looks || {};
+		const on = E('input', { 'type': 'checkbox', 'checked': d.enabled ? '' : null });
+		const sel = (cur, list) => E('select', { 'class': 'cbi-input-select' }, list.map(([v, t]) => E('option', { 'value': v, 'selected': v === cur ? '' : null }, [t])));
+		const pick = STATES.map(([k]) => sel(looks[k] || 'off', LOOKS));
+		const names = (d.all || []).map(n => [n, n]);
+		const one = sel(d.one || '', [['', _('none')]].concat(names)), two = sel(d.two || '', [['', _('none')]].concat(names));
+		const NOW = { vpn: _('VPN on'), vpn_starting: _('VPN starting'), online: _('online without VPN'), offline: _('no internet') };
+		return this.section('leds', _('LEDs'),
+			_('The LEDs show the state of the router. Boot, failsafe and updates keep OpenWrt\'s blinking; the slide switch or the schedule with "LEDs" turns both off, whatever the state.')
+				+ (d.state ? ' ' + _('Now: %s.').format(NOW[d.state] || d.state) : '') + (d.off ? ' ' + _('Switched off right now.') : ''), [
+			E('label', {}, [on, ' ', E('strong', {}, [_('LEDs by state')])]),
+			tools.field(_('LED 1'), one), tools.field(_('LED 2'), two)
+		].concat(STATES.map(([k, t], i) => tools.field(t, pick[i])), [
+			button('cbi-button-save', _('Save'), ui.createHandlerFn(this, () =>
+				tools.check(tools.ledsNames(one.value, two.value)).then(res => res && tools.check(tools.ledsSet(on.checked ? 1 : 0, pick[0].value, pick[1].value, pick[2].value, pick[3].value)))
+					.then(res => { if (!res) return; tools.info(_('Saved. The LEDs change within a few seconds.')); return this.redraw('leds', tools.leds, this.leds); })))
+		]));
 	},
 
 	/* ---- schedule ---- */
@@ -149,10 +173,10 @@ return view.extend({
 		]);
 	},
 
-	render([s, x, w, l]) {
+	render([s, x, w, l, d]) {
 		return E('div', {}, [
 			E('h2', {}, [_('More functions')]),
-			this.schedule(s), this.exceptions(x), this.server(w), this.lan(l),
+			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.lan(l),
 			links.more(['admin/network/network', 'admin/network/firewall', 'admin/system/leds', 'admin/system/startup'])
 		]);
 	}

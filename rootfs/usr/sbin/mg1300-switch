@@ -46,6 +46,7 @@ CLIENTS=${MG1300_CLIENTS_BIN:-/usr/sbin/mg1300-clients}   # #160
 GUEST=${MG1300_GUEST_BIN:-/usr/sbin/mg1300-guest}   # #162
 UPLINK=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
 LED_INITD=${MG1300_LED_INITD:-/etc/init.d/led}
+LEDS_BIN=${MG1300_LEDS_BIN:-/usr/sbin/mg1300-leds}   # #172
 
 log() { logger -t mg1300-switch "$*"; }
 
@@ -63,7 +64,9 @@ run_function() { # function on|off
 	case $1 in
 		guest) "$GUEST" "$2" ;;
 		uplink) "$UPLINK" power "$([ "$2" = on ] && echo 1 || echo 0)" ;;
-		leds) if [ "$2" = on ]; then "$LED_INITD" turnon; else "$LED_INITD" turnoff; fi ;;
+		leds)
+			if [ -x "$LEDS_BIN" ]; then "$LEDS_BIN" "$2"
+			elif [ "$2" = on ]; then "$LED_INITD" turnon; else "$LED_INITD" turnoff; fi ;;
 		*) return 0 ;;
 	esac >/dev/null 2>&1
 	log "switch $2: $1 $2"
@@ -282,6 +285,7 @@ cmd_watch() {
 		killswitch
 		[ -x "$KILLSWITCH" ] && "$KILLSWITCH" auto
 		dnssync
+		[ -x "$LEDS_BIN" ] && "$LEDS_BIN" apply
 		sleep 3
 	done
 }

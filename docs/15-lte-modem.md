@@ -4,18 +4,16 @@ A USB LTE modem works as an uplink, like phone tethering ([packages](07-packages
 
 ## What you need
 
-1. **Drivers for the modem** from the release: `kmods-<tag>.tar.gz` holds `kmod-usb-net-qmi-wwan`, `kmod-usb-net-cdc-mbim`, `kmod-usb-wdm`, the USB serial drivers and a `README.txt` ([list](../configs/modules.txt)). The modules of the official feed do **not** fit this image (its kernel is built here), so `apk add kmod-...` from the internet fails.
+1. **Drivers for the modem**: `kmod-usb-net-qmi-wwan`, `kmod-usb-net-cdc-mbim`, `kmod-usb-wdm` and the USB serial drivers ([list](../configs/modules.txt)) come from OpenWrt's kernel module feed: the kernel of openwrt-mango2 is configured exactly as OpenWrt's, so its modules fit, and the router has that feed in `/etc/apk/repositories.d/distfeeds.list`. (Up to openwrt-mango2 `v25.12.6-mango2.1-rc2` and mango2wrt-plus rc17 the kernel was its own, and the modules came from the feed of openwrt-mango2.)
 2. **ModemManager** from the official feed: plain packages without a kernel dependency.
 
 ```sh
-$ tar xzf kmods-<tag>.tar.gz && scp -O -r kmods-<tag> root@192.168.8.1:/tmp/
-# apk update && apk add modemmanager luci-proto-modemmanager usbutils
-# apk add --allow-untrusted /tmp/kmods-<tag>/kmod-usb-wdm-*.apk /tmp/kmods-<tag>/kmod-usb-net-qmi-wwan-*.apk
+# apk update && apk add modemmanager luci-proto-modemmanager usbutils kmod-usb-wdm kmod-usb-net-qmi-wwan
 # reboot          # or plug the modem in again; ModemManager starts with the system
 # lsusb -t        # shows which driver took the modem
 ```
 
-Use `kmod-usb-net-cdc-mbim` instead of `qmi-wwan` for a modem in MBIM mode, and `kmod-usb-serial-option` (with `kmod-usb-serial` and `kmod-usb-serial-wwan`) for AT ports. Check the downloaded archive against the release's signed `sha256sums` first ([download](02-download.md)).
+Use `kmod-usb-net-cdc-mbim` instead of `qmi-wwan` for a modem in MBIM mode, and `kmod-usb-serial-option` (with `kmod-usb-serial` and `kmod-usb-serial-wwan`) for AT ports. Up to rc17 the modules were in `kmods-<tag>.tar.gz` of the release; that file is gone.
 
 ## In LuCI
 

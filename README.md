@@ -34,13 +34,16 @@
 
 ## What is this?
 
-The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. **mango2wrt-plus** turns it into a travel router. It builds on **[mango2wrt](https://github.com/AIMutant/mango2wrt)**, plain OpenWrt for the Mango 2: the source tree of a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)), with the device support and nothing else. This repository adds the travel-router functions and their tests on top and builds the image with GitHub Actions.
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. **mango2wrt-plus** turns it into a travel router. It builds on **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**, plain OpenWrt for the Mango 2: the source tree of a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)), with the device support and nothing else. This repository adds the travel-router functions and their tests on top and builds the image with GitHub Actions.
 
-| | [mango2wrt](https://github.com/AIMutant/mango2wrt) | mango2wrt-plus (this repository) |
+| | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | mango2wrt-plus (this repository) |
 |---|---|---|
 | For | plain OpenWrt, set up yourself | a travel router that works after the flash |
-| Contains | device support, self-test, online upgrade | all of mango2wrt, plus everything on [Changes to OpenWrt](docs/00-changes-from-openwrt.md) |
-| LuCI | standard (Bootstrap), `192.168.1.1` | start page, easy view, Control Room theme, `192.168.8.1` | Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
+| Contains | device support, self-test, online upgrade | all of openwrt-mango2, plus everything on [Changes to OpenWrt](docs/00-changes-from-openwrt.md) |
+| LuCI | standard (Bootstrap), `192.168.1.1` | start page, easy view, Control Room theme, `192.168.8.1` |
+| Comes as | image, SDK, ImageBuilder; OpenWrt's kernel modules fit | image, and apk packages on a feed of their own: `apk upgrade` updates them without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
+
+Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes. Everything this repository adds is a set of apk packages (`mango2-travel`, `luci-app-mango2`, `luci-theme-controlroom`, `mango2-sniffer`, `luci-app-mango2-sniffer`, and `mango2-plus` for all of them): the image is openwrt-mango2 with these packages built in, and a router with openwrt-mango2 can install them instead of flashing.
 
 > [!NOTE]
 > **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
@@ -56,10 +59,10 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **Stock [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) as the base** | pinned release, upstream kernel and packages, `apk` package manager |
 | **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
-| **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
+| **WireGuard on the slide switch** | the switch turns the tunnel on and off, the LEDs show its state (blue: VPN, white: online without VPN, blinking while it starts or without internet; [your choice per state](docs/17-more-functions.md#leds)); with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
 | **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
-| **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |
+| **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on); new versions of this image's functions also with `apk upgrade`, without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server, diagnose page ([docs](docs/17-more-functions.md)) |
@@ -94,6 +97,14 @@ The start page after the login with the short menu of the easy view, the full Lu
    ```
 
 5. Read the [tweaks](docs/06-tweaks.md) and the [FAQ](docs/05-faq.md).
+
+**Or modular:** flash [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) (plain OpenWrt for the Mango 2) (or use another travel router with OpenWrt 25.12, [details](docs/03-flash.md#on-other-travel-routers)) and let the installer ask what you want: everything, or only the theme, the start page, the capture page ([way A](docs/03-flash.md#way-a-the-installer)):
+
+```sh
+wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh
+```
+
+**Updates:** `apk update && apk upgrade` brings new versions of this image's functions; a new image (online upgrade or flash, step 3) brings a new OpenWrt release or kernel. [Which one when](docs/03-flash.md#two-kinds-of-update).
 
 After the first boot the router answers on `192.168.8.1`, the same address as on GL's firmware (plain OpenWrt would use `192.168.1.1`, which many networks already use).
 
@@ -163,7 +174,7 @@ New in rc15:
 
 New in rc16 ([all of it](docs/17-more-functions.md), off until you switch it on):
 - Devices page: who is really connected, own names, block the internet ([#160](../../issues/160))
-- guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164))
+- guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164)), LEDs by state ([#172](../../issues/172))
 - VPN exceptions by device or domain ([#166](../../issues/166)), WireGuard server with QR code ([#168](../../issues/168))
 - per Wi-Fi network: MAC address ([#158](../../issues/158)), one access point ([#163](../../issues/163)), simple login pages confirmed by the router ([#167](../../issues/167))
 - the slide switch can also control the guest Wi-Fi, the Wi-Fi uplink or the LEDs ([#161](../../issues/161)); the kill switch can open by itself at a login page ([#159](../../issues/159))
@@ -189,7 +200,7 @@ Reports from real hardware are the most useful contribution right now: run `mg13
 
 ## Credits
 
-All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository started as a copy of his project, with the CI moved to GitHub Actions and additions on top. Without his work there would be no plain OpenWrt for the Mango 2. His commits are in [mango2wrt](https://github.com/AIMutant/mango2wrt). Thank you, Kovasky!
+All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository started as a copy of his project, with the CI moved to GitHub Actions and additions on top. Without his work there would be no plain OpenWrt for the Mango 2. His commits are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2). Thank you, Kovasky!
 
 - Write-up: [Vanilla OpenWrt on the GL.iNet Mango 2](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/)
 - Original repository: [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) (GPL-2.0)

@@ -23,8 +23,8 @@ done
 # awk, and the JSON built from it is invalid (#154). "\\\\&" works with all of them.
 if grep -rnF 'gsub(/\\/, "\\\\"' "$ROOT/rootfs" >/dev/null; then fail "awk: backslash escape that BusyBox awk does not do"; else ok "awk: backslash escapes work with BusyBox awk"; fi
 
-# the init script is enabled through a symlink
-[ "$(readlink "$ROOT/rootfs/etc/rc.d/S99mg1300-switch")" = "../init.d/mg1300-switch" ] && ok "rc.d link" || fail "rc.d link"
+# init scripts are enabled by the package (apk and the ImageBuilder do it), not by links of their own
+[ ! -e "$ROOT/rootfs/etc/rc.d" ] && ok "no rc.d links in rootfs" || fail "rootfs/etc/rc.d: the packages enable their init scripts"
 
 # LuCI views must at least parse (a stray apostrophe in a string breaks the whole page)
 if command -v node >/dev/null 2>&1; then
@@ -53,10 +53,11 @@ for p in travelmate luci-app-travelmate wireguard-tools luci-proto-wireguard scr
 	grep -q -E "^$p([[:space:]]|\$)" "$PK" && ok "package $p listed" || fail "package $p missing"
 done
 
-# mango2wrt is pinned to a full commit (a tag or branch can be moved), and its packages are in the image
-grep -Eq '^MANGO2WRT_REF=\$\{MANGO2WRT_REF:-[0-9a-f]{40}\}$' "$ROOT/build.sh" && ok "mango2wrt pinned to a commit" || fail "mango2wrt not pinned to a full commit"
-for p in mango2wrt-tools gl-upgrade luci-app-gl-upgrade; do grep -q "CONFIG_PACKAGE_$p=y" "$ROOT/build.sh" && ok "package $p of mango2wrt" || fail "package $p of mango2wrt"; done
-grep -q '# CONFIG_PACKAGE_mango2wrt-release is not set' "$ROOT/build.sh" && grep -q "CONFIG_PACKAGE_mango2wrt-release=\[ym\]' .config" "$ROOT/build.sh" && [ -f "$ROOT/rootfs/etc/gl-upgrade.conf" ] && ok "own release source, not mango2wrt's" || fail "release source"
+# built on a release of openwrt-mango2 of the same OpenWrt release; its packages in, its release source out
+grep -Eq '^MANGO2_RELEASE=\$\{MANGO2_RELEASE:-v[0-9]+\.[0-9]+\.[0-9]+-mango2\.[0-9]+(-rc[0-9]+)?\}$' "$ROOT/build.sh" && ok "openwrt-mango2 pinned to a release" || fail "openwrt-mango2 not pinned to a release"
+o=$(sed -n 's/^OPENWRT_REF=\${OPENWRT_REF:-\(v[0-9.]*\)}$/\1/p' "$ROOT/build.sh"); m=$(sed -n 's/^MANGO2_RELEASE=\${MANGO2_RELEASE:-\(v[0-9.]*\)-mango2.*/\1/p' "$ROOT/build.sh")
+[ -n "$o" ] && [ "$o" = "$m" ] && ok "openwrt-mango2 release is OpenWrt $o" || fail "OPENWRT_REF $o, openwrt-mango2 $m"
+grep -q 'mango2-plus -mango2-release' "$ROOT/build.sh" && [ -f "$ROOT/rootfs/etc/gl-upgrade.conf" ] && ok "own release source, not mango2's" || fail "release source"
 
 # keep list: absolute paths only
 bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")
@@ -73,12 +74,10 @@ unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | gr
 [ -x "$ROOT/rootfs/etc/board.d/98-mg1300-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-mg1300-lan" \
 	&& ok "default LAN address 192.168.8.1" || fail "default LAN address script"
 
-# the board.json backport (#32) is in mango2wrt; the build checks that it is in the tree
-grep -q 'board-base.json' "$ROOT/build.sh" && ok "build.sh checks that the backport is in the tree" || fail "build.sh checks the backport"
 ! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
 
 # modules that are built but not installed (#33, #34)
-grep -q 'configs/modules.txt\|MODULES_FILE' "$ROOT/build.sh" && grep -q '=m' "$ROOT/build.sh" && ok "build.sh builds the listed modules as =m" || fail "build.sh modules"
+grep -q 'configs/modules.txt' "$ROOT/build.sh" && ok "build.sh checks that the listed modules are on the feed of openwrt-mango2" || fail "build.sh modules"
 n=$(grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -c '^kmod-')
 [ "$n" -ge 8 ] && ok "modules.txt lists $n kernel modules" || fail "modules.txt is too short"
 ! grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -v '^kmod-' | grep -q . && ok "modules.txt holds only kmod- packages" || fail "modules.txt has other entries"

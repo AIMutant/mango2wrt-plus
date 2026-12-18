@@ -1,6 +1,6 @@
 # Packages in the image
 
-Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). `build.sh` turns it into `CONFIG_PACKAGE_*` options and stops with an error if a listed package does not exist in the OpenWrt release or was dropped by dependency resolution; `defconfig` would otherwise ignore it silently. Changing the file triggers a build.
+Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). `build.sh` hands it to the ImageBuilder of openwrt-mango2, which stops with an error if a listed package does not exist. Changing the file changes the next image; merges start no build by themselves. On a router with openwrt-mango2 the [installer](03-flash.md#way-a-the-installer) offers the tethering, storage and tool groups of this list.
 
 | Purpose | Packages |
 |---|---|
@@ -17,6 +17,24 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home (the lighter `adblock-fast` is in, switched off, see [Tweaks](06-tweaks.md#ad-blocking-optional)). Add them to the list, or install them with `apk` on the router, if you want them. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
 
 On an installed system the same set is installed with `apk add <package>`, but packages added that way are lost on the next firmware upgrade, which is the reason for building them in.
+
+## The packages of this image, and apk upgrade
+
+What this repository adds to OpenWrt comes as apk packages ([layout](11-hardware-and-layout.md#layout)): `mango2-travel`, `luci-app-mango2`, `luci-theme-controlroom`, `mango2-sniffer`, `luci-app-mango2-sniffer`, and `mango2-plus`, which pulls them all in. Every release puts them on a package feed of their own, signed with the key in `/etc/apk/keys/mango2wrt-plus.pem`:
+
+- `https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb` (one feed per OpenWrt series, always the newest release; in `/etc/apk/repositories.d/mango2-plus.list`). Release candidates have a feed of their own, `25.12-rc/`, and only an image of a release candidate uses it: `apk upgrade` never brings a release candidate onto a final release.
+- the packages of openwrt-mango2 and its patched WLAN drivers: `https://aimutant.github.io/openwrt-mango2/<release>/packages.adb` (in `/etc/apk/repositories.d/mango2.list`)
+- kernel modules: OpenWrt's own feed. The kernel of openwrt-mango2 is configured exactly as OpenWrt's (same hash), so its modules fit; `mango2-feed` adds that feed to `distfeeds.list`, since images not built by OpenWrt do not list it. (openwrt-mango2 up to `v25.12.6-mango2.1-rc2` had a kernel of its own and all modules on its feed.)
+
+So a new version of these packages needs no new image:
+
+```sh
+# apk update && apk upgrade
+```
+
+A new image is still needed for a new OpenWrt release or kernel; the online upgrade ([10. Online upgrade](10-online-upgrade.md)) does that.
+
+On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) the [installer](03-flash.md#way-a-the-installer) adds the feed and its key and installs what you choose; it also swaps `dnsmasq` for `dnsmasq-full` if you want the VPN exceptions by domain. Not tested on hardware yet.
 
 ## USB tethering
 

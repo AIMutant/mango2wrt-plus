@@ -191,11 +191,12 @@
 		}
 	},
 	"luci-app-mg1300-extras": {
-		"description": "System > More functions (#164, #165, #166, #168, #169)",
+		"description": "System > More functions (#164, #165, #166, #168, #169, #172)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
 					"schedule",
+					"leds",
 					"exceptions",
 					"server",
 					"lan"
@@ -206,6 +207,8 @@
 			"ubus": {
 				"mg1300-tools": [
 					"schedule_set",
+					"leds_set",
+					"leds_names",
 					"exception_domains",
 					"server_on",
 					"server_off",

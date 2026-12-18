@@ -2,7 +2,7 @@
 
 Stock mt76 caps every channel at the target power in the factory calibration data, 17 dBm on 2.4 GHz and 18 dBm on 5 GHz on this board, so asking for more with the `txpower` option does nothing. GL's 25 dBm module on the stock firmware works by replacing that one instruction in `mt7615_init_txpower` with a hard 25, which also ignores the regulatory limit.
 
-The mt76 patch in [mango2wrt](https://github.com/AIMutant/mango2wrt) adds an opt-in `max_txpower` module parameter (`0` by default, keeping the stock EEPROM limits so the router stays cool and within USB power budgets out of the box). Because OpenWrt only ships `/etc/modules.d/mt7615e`, prepend `mt7615-common max_txpower=25` above `mt7615e` so `kmodloader` loads `mt7615-common` with the parameter before `mt7615e` pulls it in, add the file to `/etc/sysupgrade.conf` so it survives OTA upgrades, and reboot:
+The mt76 patch in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) adds an opt-in `max_txpower` module parameter (`0` by default, keeping the stock EEPROM limits so the router stays cool and within USB power budgets out of the box). Because OpenWrt only ships `/etc/modules.d/mt7615e`, prepend `mt7615-common max_txpower=25` above `mt7615e` so `kmodloader` loads `mt7615-common` with the parameter before `mt7615e` pulls it in, add the file to `/etc/sysupgrade.conf` so it survives OTA upgrades, and reboot:
 
 ```sh
 printf 'mt7615-common max_txpower=25\nmt7615e\n' > /etc/modules.d/mt7615e

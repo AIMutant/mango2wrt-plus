@@ -1,4 +1,6 @@
-# OpenWrt build tree, cloned by build.sh
+# work folder of build.sh (SDK, ImageBuilder, image and feed)
+/work/
+# OpenWrt build tree of older versions of build.sh
 /openwrt/
 
 # Raw flash dumps hold MACs, calibration data and config

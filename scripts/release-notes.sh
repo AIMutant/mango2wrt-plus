@@ -49,8 +49,7 @@ for p in "$OUT"/*; do
 		*.manifest) d='list of the packages in the image' ;;
 		sha256sums) d='checksums of every file here' ;;
 		sha256sums.sig) d='signature of the checksums (usign)' ;;
-		kmods-*) d="kernel modules and packages of this build, for drivers that are not in the image. They only fit this image's own kernel; the official feed's modules do not. Install: see the README.txt inside" ;;
-		build-info-*) d='how this build was made: mango2wrt commit and its device commits, feeds, configuration, package lists' ;;
+		build-info-*) d='how this build was made: the openwrt-mango2 release, the versions of our packages, the image manifest, the package lists' ;;
 		*) d='' ;;
 	esac
 	printf '| `%s` | %s |\n' "$f" "$d" >> "$F"

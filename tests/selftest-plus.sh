@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests for the checks this image adds to mg1300-selftest of mango2wrt (selftest.d). The self-test
+# Tests for the checks this image adds to mg1300-selftest of openwrt-mango2 (selftest.d). The self-test
 # sources them with its ok, warn, fail, info and have; here they are stand-ins.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 D=$ROOT/rootfs/usr/share/mg1300/selftest.d/50-mango2wrt-plus.sh

@@ -1,13 +1,17 @@
 #!/bin/sh
 # Register the control room theme (System > System > Language and Style).
-# Makes it the active theme unless a theme other than the stock one was chosen already
-# (a kept configuration after an upgrade).
+# Makes it the active theme once, unless a theme other than the stock one was chosen already
+# (a kept configuration after an upgrade). This also runs at every apk upgrade of the package:
+# luci.main.controlroom_set marks that it was done, so a theme chosen later (Bootstrap too) stays.
 for t in ControlRoom:controlroom ControlRoomDark:controlroom-dark ControlRoomLight:controlroom-light ControlRoomMono:controlroom-mono; do
 	uci -q get "luci.themes.${t%%:*}" >/dev/null || uci set "luci.themes.${t%%:*}=/luci-static/${t#*:}"
 done
-cur=$(uci -q get luci.main.mediaurlbase)
-case "$cur" in
-	''|/luci-static/bootstrap) uci set luci.main.mediaurlbase=/luci-static/controlroom ;;
-esac
+if [ "$(uci -q get luci.main.controlroom_set)" != 1 ]; then
+	cur=$(uci -q get luci.main.mediaurlbase)
+	case "$cur" in
+		''|/luci-static/bootstrap) uci set luci.main.mediaurlbase=/luci-static/controlroom ;;
+	esac
+	uci set luci.main.controlroom_set=1
+fi
 uci commit luci
 exit 0

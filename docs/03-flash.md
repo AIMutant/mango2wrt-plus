@@ -25,7 +25,65 @@ $ ssh root@192.168.8.1
 
 Then continue with [4. Test it](04-test.md).
 
+## Two ways to install
+
+| | **A: openwrt-mango2 and the installer** | **B: the complete image** |
+|---|---|---|
+| Flash | the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2), as above | `...-sysupgrade.bin` of this repository, as above |
+| Then | `install.sh` asks what you want and installs it with `apk` | nothing: everything is built in |
+| You get | what you choose: everything, or only the theme, the start page, the capture page; USB tethering, USB storage, tools | everything, LAN on `192.168.8.1` |
+| Other routers | yes, on OpenWrt 25.12 ([below](#on-other-travel-routers)) | no, the image is for the Mango 2 |
+| Updates | `apk upgrade`; a new image of openwrt-mango2 needs the installer again, unless you chose everything (then the online upgrade offers the images of this repository) | `apk upgrade` and the online upgrade |
+
+Both end with the same packages from the same feed. A router that runs openwrt-mango2 already needs only way A.
+
+## Way A: the installer
+
+On the router, with an uplink (Wi-Fi uplink or cable on WAN), after the flash of openwrt-mango2 and a root password:
+
+```sh
+# wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh
+# sh /tmp/install.sh
+```
+
+It asks, one question at a time (Enter takes the answer in capitals):
+
+1. **Everything of mango2wrt-plus?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from this repository.) If not: start page and functions, theme, capture page, one by one.
+2. **USB tethering**, **USB storage**, **tools**: the extras of the complete image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
+3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
+4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.
+
+Then it shows what it will do and asks once more. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates. While there is no release yet it asks whether to use that feed; run it again after the first release to switch to the releases. If a step fails, it stops and says what it changed so far; the release source of openwrt-mango2 comes back if the packages do not install. On another router it works too, see [below](#on-other-travel-routers).
+
+What happens at the install: the first-boot scripts of the packages run once and only add what is missing: the radios get the names `radio_2g`/`radio_5g`, Travelmate, failover, the tethering interface and the tunnel LED are set up, the theme becomes Control Room. Your network, Wi-Fi and passwords stay. Not tested on hardware yet.
+
+### On other travel routers
+
+The functions are shell scripts, LuCI pages and settings, not tied to the Mango 2: the installer runs on any router with OpenWrt 25.12 (and `apk`), for example a GL.iNet Beryl AX or Slate, and offers the same as on the Mango 2 except the online upgrade, which flashes images of the Mango 2 (`mango2-plus`). That router keeps its own way of updates (OpenWrt's images for it, `apk upgrade` for these packages). Differences:
+
+- **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **System ➔ VPN switch** if your router has a switch.
+- **Tunnel LED:** only on devices with the LED `white:system`; elsewhere pick an LED under **System ➔ LED Configuration** (trigger *netdev*, device `wg0`).
+- **Kernel modules** (USB tethering, USB storage, WireGuard) come from OpenWrt's feed and fit OpenWrt's images (and openwrt-mango2, whose kernel is OpenWrt's); on a self-built image with a kernel of its own, use its own feed.
+- **Mango 2 only:** `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` (openwrt-mango2) and the online upgrade.
+
+Not tested on another router yet; reports are welcome ([hardware test report](../../../issues/new?template=hardware_test.yml)).
+
+By hand, without the script: the key and the feed as above, then `apk update`, `apk del mango2-release && apk add mango2-plus` (or single packages such as `luci-theme-controlroom`).
+
 ## Updating an installed system
+
+### Two kinds of update
+
+| | `apk update && apk upgrade` | new image (online upgrade or flash, below) |
+|---|---|---|
+| Brings | new versions of this image's functions (pages, theme, scripts), of OpenWrt's packages | a new OpenWrt release, kernel and drivers, the packages of the image as a whole |
+| Takes | a minute, no reboot needed for most changes | a download of about 10 MB and a reboot |
+| Settings | kept | kept with *Keep settings* |
+| Extra packages you installed | kept | gone, [install them again](14-sniffing.md#5-what-survives-a-firmware-update) |
+
+Both are safe to use side by side. The image version in the footer and in the online upgrade is the image's; `apk list -I mango2-plus` shows the version of the packages. After `apk upgrade` the online upgrade may still offer the release of the same number: flashing it changes nothing in the functions but brings its base (the openwrt-mango2 release it is built on).
+
+### A new image
 
 ```sh
 $ scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.8.1:/tmp/

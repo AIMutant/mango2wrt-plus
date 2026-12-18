@@ -17,6 +17,7 @@
 
 WIFI=${MG1300_WIFI:-wifi}
 LEDS=${MG1300_LED_INITD:-/etc/init.d/led}
+LEDS_BIN=${MG1300_LEDS_BIN:-/usr/sbin/mg1300-leds}   # #172: off wins over the LEDs by state
 CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 CRONTAB=${MG1300_CRONTAB:-/etc/crontabs/root}
 RUN=${MG1300_SCHED_RUN:-/var/run/mg1300-schedule}
@@ -66,7 +67,9 @@ turn() { # what off|on
 	case $1 in
 		wifi) aps lan "$2" && "$WIFI" reload ;;
 		guest) aps guest "$2" && "$WIFI" reload ;;
-		leds) if [ "$2" = off ]; then "$LEDS" turnoff; else "$LEDS" turnon; fi ;;
+		leds)
+			if [ -x "$LEDS_BIN" ]; then "$LEDS_BIN" "$2"
+			elif [ "$2" = off ]; then "$LEDS" turnoff; else "$LEDS" turnon; fi ;;
 	esac >/dev/null 2>&1
 	log "$1 $2"
 }

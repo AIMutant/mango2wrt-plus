@@ -1,9 +1,9 @@
 # Packages built into the image, one per line.
 #   - '#' starts a comment
 #   - a leading '-' removes a package that is selected by default
-# build.sh turns every line into a CONFIG_PACKAGE_* option and stops if a
-# requested package does not exist or was dropped by dependency resolution.
-# Everything else (LuCI, curl, full wpad-mbedtls) is set in build.sh.
+# build.sh hands the list to the ImageBuilder of openwrt-mango2 (make image PACKAGES=...), together
+# with LuCI, curl, full wpad-mbedtls, the packages of openwrt-mango2 and mango2-plus. install.sh
+# offers the tethering, storage and tool groups to routers with openwrt-mango2.
 
 # Wi-Fi uplink manager with captive portal detection and VPN hook
 travelmate
@@ -49,8 +49,8 @@ luci-app-https-dns-proxy
 adblock-fast
 luci-app-adblock-fast
 
-# USB storage (stick, SSD, NVMe adapter). Built in on purpose: the image has its own kernel, so
-# kernel modules (kmod-*) of the official feed cannot be installed afterwards with apk (#34).
+# USB storage (stick, SSD, NVMe adapter). Kernel modules come from the feed of openwrt-mango2
+# (the official feed's do not fit its kernel, #34); built in so that a stick works offline.
 kmod-usb-storage
 kmod-usb-storage-uas
 block-mount

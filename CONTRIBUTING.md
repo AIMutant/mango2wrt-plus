@@ -23,7 +23,7 @@ Thanks for helping. The most useful contribution is a **test result from a real 
 
 - Scripts under `rootfs/` run on BusyBox ash: no bashisms, and only commands the router has (`tests/fixtures/missing-on-router.txt` lists the ones it lacks, `tests/commands.sh` checks it).
 
-- A pull request can be merged when the `test` check is green. Changes under `rootfs/`, `configs/` or `build.sh` start an image build of about 50 minutes after the merge, so batch them.
+- A pull request can be merged when the `test` check is green. Merges start no build; a test build or a release (a few minutes, with the SDK and ImageBuilder of openwrt-mango2) is started by hand. A new file under `rootfs/` goes into the `files.list` of one package in `packages/` (`tests/packages.sh` checks it).
 - Documentation and code comments are in English. Commands in the docs say where they run: `$` on your computer, `#` on the router.
 - Do not add code from projects without a licence, and do not add GL.iNet firmware contents.
 

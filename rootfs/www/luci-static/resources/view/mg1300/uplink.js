@@ -316,7 +316,8 @@ return view.extend({
 		]);
 	},
 
-	connectDialog(net) {
+	/* pin: connect to this one access point only (several of the same name on one band, #174) */
+	connectDialog(net, pin) {
 		const open = noPassword(net);
 		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'style': 'width:100%', 'placeholder': _('Password') });
 		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'value': net.ssid || '', 'placeholder': _('Network name') });
@@ -335,7 +336,8 @@ return view.extend({
 		const field = (label, el) => E('div', { 'class': 'cbi-value' }, [E('label', { 'class': 'cbi-value-title' }, [label]), E('div', { 'class': 'cbi-value-field' }, [el])]);
 
 		/* a single string would be inserted as HTML: the name comes from the air (#137) */
-		ui.showModal([manual ? _('Hidden network') : _('Connect to %s').format(net.ssid)], [
+		ui.showModal([manual ? _('Hidden network') : (pin ? _('Connect to %s, access point %s').format(net.ssid, pin) : _('Connect to %s').format(net.ssid))], [
+			pin ? E('p', {}, [_('Only this access point is used. Out of its range the network does not connect; remove the choice under More… ➔ Access point of the saved network.')]) : '',
 			manual ? field(_('Network name'), ssid) : '',
 			manual ? field(_('BSSID'), E('div', {}, [bssid,
 				E('datalist', { 'id': 'mg1300-hidden' }, (this.hidden || []).map(n => E('option', { 'value': n.bssid }, ['%s GHz, %d dBm, %s'.format(n.band, n.signal, n.security)]))),
@@ -359,6 +361,11 @@ return view.extend({
 							return;
 						}
 						return callAdd(s, security, b, key.value, manual ? bssid.value.trim() : '').then(check)
+							/* "Only this one" ties the network to that access point; plain Connect unties a saved one */
+							.then(res => {
+								const had = !manual && (st.known || []).some(k => k.ssid === net.ssid && k.band === b && k.pin);
+								return (pin ? callPin(res.id, pin).then(check) : (had ? callPin(res.id, 'off').then(check) : Promise.resolve())).then(() => res);
+							})
 							.then(res => (allow5(b) ? callBand5(1).then(check) : Promise.resolve()).then(() => callConnect(res.id)).then(check)).then(() => {
 							ui.hideModal();
 							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');
@@ -414,6 +421,21 @@ return view.extend({
 		const strongest = l => l.filter((n, i) => l.findIndex(m => m.ssid === n.ssid && m.band === n.band) === i);
 		const list = strongest(this.hideLocked ? nets.filter(noPassword) : nets);
 		const hidden = this.hideLocked ? strongest(nets.filter(n => !noPassword(n))).length : 0;
+		/* every access point of a line: on a train one per carriage, same name, same band (#174) */
+		const apsOf = n => nets.filter(m => m.ssid === n.ssid && m.band === n.band && m.security === n.security && m.bssid);
+		const apList = n => {
+			const aps = apsOf(n);
+			if (aps.length < 2) return '';
+			return E('details', { 'style': 'margin-top:.3em' }, [
+				E('summary', { 'style': 'cursor:pointer;color:' + TONE_COLOR.warn }, [_('%d access points with this name').format(aps.length)]),
+				E('table', { 'class': 'table', 'style': 'margin-top:.3em' }, aps.map(a => E('tr', { 'class': 'tr' }, [
+					E('td', { 'class': 'td' }, [E('code', {}, [a.bssid])]),
+					E('td', { 'class': 'td' }, [_('Channel %d').format(a.channel)]),
+					E('td', { 'class': 'td' }, ['%d dBm'.format(Math.round(a.signal))]),
+					E('td', { 'class': 'td cbi-section-actions' }, [E('button', { 'class': 'btn cbi-button', 'click': () => this.connectDialog(a, a.bssid) }, [_('Only this one')])])
+				])))
+			]);
+		};
 		if (res.error) { target.replaceChildren(E('p', {}, [res.error])); return; }
 		/* one radio busy (e.g. while Travelmate reloads the Wi-Fi): its band is missing, say so */
 		const partial = res.failed ? E('p', { 'style': 'color:' + TONE_COLOR.warn },
@@ -425,7 +447,7 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
 				imitates(n, st.known) ? E('div', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation.')]) : '',
 				saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
-					['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)]))]),
+					['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)])), apList(n)]),
 			E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),

@@ -53,13 +53,15 @@ $ usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig && echo signature OK
 
 Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
 
+Modular instead: flash openwrt-mango2 and choose the packages with the installer ([two ways to install](03-flash.md#two-ways-to-install)); on a router that already runs openwrt-mango2 no flash is needed.
+
 ## Which file?
 
 | File | Use |
 |---|---|
 | `...-squashfs-sysupgrade.bin` | **flashing**, from GL's firmware, from the web recovery or for updates |
-| `...-initramfs-kernel.bin` | a kernel that runs from RAM, for developers; not needed for normal use |
+| `...-initramfs-kernel.bin` | a kernel that runs from RAM, for developers: up to rc17 here, now in the releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) |
 
 ## Build it yourself
 
-`sh build.sh` after reading the [README](12-building-ci-tests.md#building). A full build takes one to three hours and needs about 30 GB of disk space.
+`sh build.sh` after reading the [README](12-building-ci-tests.md#building). It builds no OpenWrt, only the packages of this repository and the image, with the SDK and ImageBuilder of openwrt-mango2: a few minutes and a few GB of disk space.

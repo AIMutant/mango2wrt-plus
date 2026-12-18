@@ -1,10 +1,7 @@
-# Kernel modules that are BUILT with the image's own kernel but NOT put into the image. They are
-# shipped in kmods-<tag>.tar.gz of every release (see docs/12 and docs/15). One per line, '#' starts
-# a comment. build.sh stops if one does not exist in the pinned OpenWrt release.
-#
-# Why: the kernel modules of the official OpenWrt feed do not fit this image's own kernel, so
-# "apk add kmod-..." cannot work on the router. Everything listed here can be installed from the
-# archive instead.
+# Kernel modules that are NOT in the image but must be installable with apk (docs/15). One per line,
+# '#' starts a comment. build.sh stops if one is not in the ImageBuilder of the openwrt-mango2
+# release (it carries every kernel module built with that kernel). On the router they come from
+# OpenWrt's kernel module feed, which fits the kernel of openwrt-mango2 (same hash).
 
 # USB LTE/4G modems (#33)
 kmod-usb-net-qmi-wwan     # Qualcomm based modems in QMI mode

@@ -118,10 +118,11 @@ rm -rf "$I"; mkdir -p "$I"
 tar -C "$I" --strip-components=1 -xf "$DL/$IB"
 cp "$FEED"/*.apk "$I/packages/"
 # the ImageBuilder carries all packages of openwrt-mango2 (kernel modules included); the rest come
-# from the official feeds of the same OpenWrt release
-U=https://downloads.openwrt.org/releases/${OPENWRT_REF#v}/packages/$ARCH
-for f in base packages luci routing; do
-	grep -qF "$U/$f/packages.adb" "$I/repositories" 2>/dev/null || echo "$U/$f/packages.adb" >> "$I/repositories"
+# from the official feeds of the same OpenWrt release, target packages (toolchain libraries ...)
+# included: openwrt-mango2 builds them no more since its kernel is OpenWrt's
+R=https://downloads.openwrt.org/releases/${OPENWRT_REF#v}
+for u in "$R/targets/ramips/mt7621/packages" "$R/packages/$ARCH/base" "$R/packages/$ARCH/packages" "$R/packages/$ARCH/luci" "$R/packages/$ARCH/routing"; do
+	grep -qF "$u/packages.adb" "$I/repositories" 2>/dev/null || echo "$u/packages.adb" >> "$I/repositories"
 done
 # the keys of those feeds (configs/keys: OpenWrt's release key, from its keyring) and of our own
 # packages; the ImageBuilder signs its local index with a key of its own

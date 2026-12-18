@@ -17,7 +17,7 @@ Nothing here is verified on a Mango 2 yet; the commands are standard OpenWrt too
 # apk add nmap iftop mtr bmon aircrack-ng tcpreplay conntrack-tools
 ```
 
-USB stick for the recordings (the RAM is only 128 MB, `/tmp` is RAM). The drivers for USB storage (ext4, FAT, exFAT) are part of the image; kernel modules cannot be installed afterwards, because they must match the image's own kernel:
+USB stick for the recordings (the RAM is only 128 MB, `/tmp` is RAM). The drivers for USB storage (ext4, FAT, exFAT) are part of the image; others come with `apk add` from OpenWrt's kernel module feed ([packages](07-packages.md)):
 
 ```sh
 # block detect | uci import fstab

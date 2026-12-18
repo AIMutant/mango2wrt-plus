@@ -49,7 +49,7 @@ On the router, with an uplink (Wi-Fi uplink or cable on WAN), after the flash of
 It asks, one question at a time (Enter takes the answer in capitals):
 
 1. **Everything of mango2wrt-plus?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from this repository.) If not: start page and functions, theme, capture page, one by one.
-2. **USB tethering**, **USB storage**, **tools**: the extras of the complete image (kernel modules from the feed of openwrt-mango2).
+2. **USB tethering**, **USB storage**, **tools**: the extras of the complete image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
 3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
 4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.
 
@@ -63,7 +63,7 @@ The functions are shell scripts, LuCI pages and settings, not tied to the Mango 
 
 - **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **System ➔ VPN switch** if your router has a switch.
 - **Tunnel LED:** only on devices with the LED `white:system`; elsewhere pick an LED under **System ➔ LED Configuration** (trigger *netdev*, device `wg0`).
-- **Kernel modules** (USB tethering, USB storage, WireGuard) come from the official feed and fit the official images; on a self-built image use its own feed.
+- **Kernel modules** (USB tethering, USB storage, WireGuard) come from OpenWrt's feed and fit OpenWrt's images (and openwrt-mango2, whose kernel is OpenWrt's); on a self-built image with a kernel of its own, use its own feed.
 - **Mango 2 only:** `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` (openwrt-mango2) and the online upgrade.
 
 Not tested on another router yet; reports are welcome ([hardware test report](../../../issues/new?template=hardware_test.yml)).

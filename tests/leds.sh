@@ -16,13 +16,23 @@ cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
 printf '#!/bin/sh\n[ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"\n' > "$T/bin/ifstatus"
 printf '#!/bin/sh\necho "led $*" >> "$UCI_LOG"\n' > "$T/bin/led"
 printf '#!/bin/sh\n[ "$1 $2" = "route show" ] && cat "$T_ROUTES" 2>/dev/null\nexit 0\n' > "$T/bin/ip"
-printf '#!/bin/sh\n[ -f "$T_HS" ] && cat "$T_HS"\nexit 0\n' > "$T/bin/wg"
+cat > "$T/bin/wg" <<'SH'
+#!/bin/sh
+case $3 in latest-handshakes) [ -f "$T_HS" ] && cat "$T_HS" ;; transfer) [ -f "$T_TR" ] && cat "$T_TR" ;; esac
+exit 0
+SH
 chmod +x "$T/bin/"*
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if T_ROUTES=$T/routes T_HS=$T/hs
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if T_ROUTES=$T/routes T_HS=$T/hs T_TR=$T/tr
 export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_LEDS_DIR=$T/sys MG1300_LEDS_RUN=$T/run MG1300_LED_INITD=led
 
-sysled() { mkdir -p "$T/sys/$1"; echo 1 > "$T/sys/$1/max_brightness"; echo 0 > "$T/sys/$1/brightness"; echo none > "$T/sys/$1/trigger"; }
-look() { printf '%s/%s' "$(cat "$T/sys/$1/trigger")" "$(cat "$T/sys/$1/brightness")"; }
+# the trigger file as the kernel shows it: every trigger, the active one in brackets (a stand-in:
+# writing a name puts it in brackets)
+sysled() { mkdir -p "$T/sys/$1"; echo 1 > "$T/sys/$1/max_brightness"; echo 0 > "$T/sys/$1/brightness"; echo "[none] timer heartbeat netdev" > "$T/sys/$1/trigger"; }
+trig() { sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$T/sys/$1/trigger"; }
+look() { printf '%s/%s' "$(trig "$1")" "$(cat "$T/sys/$1/brightness")"; }
+# the script writes plain names; turn them into the kernel's form after each run
+kern() { for l in "$T"/sys/*; do t=$(cat "$l/trigger"); case $t in *"["*) ;; *) echo "none timer heartbeat netdev" | sed "s/\b$t\b/[$t]/" > "$l/trigger" ;; esac; done; }
+apply() { "$L" apply; kern; }
 fresh() { rm -rf "$T/run"; }
 
 # defaults: on with both LEDs of the GL-MG1300, off elsewhere
@@ -36,27 +46,36 @@ eq "$(uci -q get mg1300.leds.vpn)" "both on" "defaults only once"
 uci set mg1300.leds.vpn='one on'
 
 # offline: white blinks, blue off
-fresh; "$L" apply
-eq "$(cat "$T/sys/white:system/trigger")/$(look blue:run)" "timer/none/0" "no internet: LED 2 blinks, LED 1 off"
+fresh; apply
+eq "$(trig white:system)/$(look blue:run)" "timer/none/0" "no internet: LED 2 blinks, LED 1 off"
 # online without VPN
-echo "default via 192.0.2.1 dev wan" > "$T/routes"; fresh; "$L" apply
+echo "default via 192.0.2.1 dev wan" > "$T/routes"; fresh; apply
 eq "$(look white:system)/$(look blue:run)" "none/1/none/0" "online without VPN: LED 2 on"
 # VPN starting: up, no handshake
-echo '{"up":true,"l3_device":"wg0"}' > "$T/if/wg0"; fresh; "$L" apply
-eq "$(cat "$T/sys/blue:run/trigger")/$(look white:system)" "timer/none/0" "VPN starting: LED 1 blinks"
+echo '{"up":true,"l3_device":"wg0"}' > "$T/if/wg0"; fresh; apply
+eq "$(trig blue:run)/$(look white:system)" "timer/none/0" "VPN starting: LED 1 blinks"
 # VPN on: recent handshake
-printf 'PEERKEY=\t%s\n' "$(date +%s)" > "$T/hs"; fresh; "$L" apply
+printf 'PEERKEY=\t%s\n' "$(date +%s)" > "$T/hs"; fresh; apply
 eq "$(look blue:run)/$(look white:system)" "none/1/none/0" "VPN on: LED 1 on"
-# old handshake: starting again
-printf 'PEERKEY=\t%s\n' "$(($(date +%s) - 600))" > "$T/hs"; fresh; "$L" apply
-eq "$(cat "$T/sys/blue:run/trigger")" timer "handshake older than 3 minutes: starting"
+# old handshake, idle tunnel (nothing sent): still on
+printf 'PEERKEY=\t%s\n' "$(($(date +%s) - 600))" > "$T/hs"; printf 'PEERKEY=\t100\t200\n' > "$T/tr"; fresh; apply; apply
+eq "$(look blue:run)" "none/1" "old handshake, idle tunnel: VPN on"
+# old handshake, sending without anything back: starting
+printf 'PEERKEY=\t100\t900\n' > "$T/tr"; apply
+eq "$(trig blue:run)" timer "old handshake, sent without answer: VPN starting"
+# no handshake at all: starting
+: > "$T/hs"; fresh; apply
+eq "$(trig blue:run)" timer "no handshake yet: VPN starting"
+# another program set an LED of ours (LED Configuration, led reload): ours again at the next run
+echo "none timer heartbeat [netdev]" > "$T/sys/white:system/trigger"; apply
+eq "$(trig white:system)" none "taken over by another trigger: set back at once"
 
 # off wins until on
-"$L" off >/dev/null; echo 1 > "$T/sys/blue:run/brightness"; echo none > "$T/sys/blue:run/trigger"; "$L" apply
+"$L" off >/dev/null; echo 1 > "$T/sys/blue:run/brightness"; echo "[none] timer heartbeat netdev" > "$T/sys/blue:run/trigger"; apply
 eq "$(look blue:run)" "none/1" "while off nothing is set"
 grep -q "led turnoff" "$T/log" && ok "off turns all LEDs off" || fail "off: led turnoff"
-"$L" on >/dev/null
-grep -q "led turnon" "$T/log" && [ "$(cat "$T/sys/blue:run/trigger")" = timer ] && ok "on: LEDs by state again" || fail "on"
+"$L" on >/dev/null; kern
+grep -q "led turnon" "$T/log" && [ "$(trig blue:run)" = timer ] && ok "on: LEDs by state again" || fail "on"
 
 # set: checks, saves, switching off gives OpenWrt's settings back
 : > "$T/log"

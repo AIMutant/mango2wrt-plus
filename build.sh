@@ -106,7 +106,8 @@ fi
 # usign signs sha256sums in the workflow: from the SDK, or built from OpenWrt's base feed (after our
 # packages, so that their build does not pull in that feed)
 if [ ! -x staging_dir/host/bin/usign ]; then
-	grep '^src-git base ' feeds.conf.default >> feeds.conf
+	grep -E '^src-[a-z-]+ ([^ ]+ )*base ' feeds.conf.default >> feeds.conf \
+		|| { echo "the SDK has no usign and its feeds.conf.default no base feed to build it from" >&2; exit 1; }
 	./scripts/feeds update base
 	./scripts/feeds install usign
 	make package/usign/host/compile -j1

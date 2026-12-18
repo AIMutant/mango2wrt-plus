@@ -158,4 +158,5 @@ for f in "$ROOT"/.github/workflows/*.yml "$ROOT"/.gitea/workflows/*.yml; do
 	grep -q 'cron:' "$f" || continue
 	grep -qE 'refs/tags|workflow run build|git tag|git push' "$f" && fail "scheduled ${f##*/} tags or builds a release" || ok "scheduled ${f##*/} tags and builds nothing"
 done
+grep -q "src-\[a-z-\]+ (\[^ \]+ )\*base" "$ROOT/build.sh" && grep -q "no base feed to build it from" "$ROOT/build.sh" && ok "usign: any form of the base feed line, a clear error without one" || fail "usign base feed"
 exit $FAIL

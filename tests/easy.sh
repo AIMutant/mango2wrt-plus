@@ -258,4 +258,5 @@ fi
 # several access points of one name and band (#174): listed, each one connectable and pinned
 grep -q "access points with this name" "$U" && grep -q "this.connectDialog(a, a.bssid)" "$U" && grep -q "pin ? callPin(res.id, pin)" "$U" \
 	&& ok "access points of one name listed, connect pins one (#174)" || fail "access point list (#174)"
+grep -q "callPin(res.id, 'off')" "$U" && ok "plain Connect unties a network tied to one access point" || fail "plain Connect unpin"
 exit $FAIL

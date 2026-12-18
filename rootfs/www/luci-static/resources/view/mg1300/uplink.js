@@ -361,7 +361,11 @@ return view.extend({
 							return;
 						}
 						return callAdd(s, security, b, key.value, manual ? bssid.value.trim() : '').then(check)
-							.then(res => (pin ? callPin(res.id, pin).then(check) : Promise.resolve()).then(() => res))
+							/* "Only this one" ties the network to that access point; plain Connect unties a saved one */
+							.then(res => {
+								const had = !manual && (st.known || []).some(k => k.ssid === net.ssid && k.band === b && k.pin);
+								return (pin ? callPin(res.id, pin).then(check) : (had ? callPin(res.id, 'off').then(check) : Promise.resolve())).then(() => res);
+							})
 							.then(res => (allow5(b) ? callBand5(1).then(check) : Promise.resolve()).then(() => callConnect(res.id)).then(check)).then(() => {
 							ui.hideModal();
 							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');

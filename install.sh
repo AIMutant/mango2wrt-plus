@@ -95,9 +95,10 @@ FEED=$FEED_BASE/$channel/packages.adb
 reachable() { wget -q -O /dev/null "$1" >/dev/null 2>&1; }
 if [ "$RC" != 1 ] && ! reachable "$FEED"; then
 	if reachable "$FEED_BASE/$series-rc/packages.adb"; then
+		say "There is no release for OpenWrt $series yet, only release candidates (test versions)."
+		ask "Use the feed of release candidates? (run this script again after the first release to switch)" y || { say "Nothing done."; exit 0; }
 		channel=$series-rc
 		FEED=$FEED_BASE/$channel/packages.adb
-		say "No release for OpenWrt $series yet, only release candidates: using their feed."
 		say ""
 	else
 		die "the feed $FEED cannot be reached: no uplink, or a login page not done yet"
@@ -163,9 +164,29 @@ else
 fi
 run apk update || die "apk update failed: no uplink, a login page not done, or the feed is not there yet"
 
+DONE="feed and key added"
+
+# ---- packages --------------------------------------------------------------------------------
+if [ -n "$PKGS" ]; then
+	say "Packages"
+	# mango2-plus brings its own release source instead of the one of openwrt-mango2 (they conflict);
+	# if the packages do not install, the old one comes back
+	released=0
+	if [ "$ALL" = 1 ] && [ "$mg1300" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
+		run apk del mango2-release && released=1
+	fi
+	# shellcheck disable=SC2086 # a list of package names
+	if ! run apk add $PKGS; then
+		[ "$released" = 1 ] && run apk add mango2-release
+		die "apk add failed. Changed so far: $DONE$([ "$released" = 1 ] && echo ', mango2-release removed and put back'). Nothing else; run the script again when the uplink works."
+	fi
+	DONE="$DONE, packages installed"
+fi
+
 # ---- dnsmasq-full ----------------------------------------------------------------------------
-# the router's own name lookups go through dnsmasq: point them to the uplink's servers while
-# dnsmasq is swapped, and put dnsmasq back if dnsmasq-full does not install
+# after the packages (they are downloaded through dnsmasq). The router's own name lookups go
+# through dnsmasq: point them to the uplink's servers while it is swapped, and put dnsmasq back
+# if dnsmasq-full does not install
 if [ "$SWAP_DNS" = 1 ]; then
 	say "dnsmasq -> dnsmasq-full"
 	if [ "$DRY" != 1 ] && [ -s "$R/tmp/resolv.conf.d/resolv.conf.auto" ]; then
@@ -174,25 +195,22 @@ if [ "$SWAP_DNS" = 1 ]; then
 	run apk del dnsmasq
 	if ! run apk add dnsmasq-full; then
 		run apk add dnsmasq
-		die "dnsmasq-full did not install; dnsmasq is back"
+		die "dnsmasq-full did not install; dnsmasq is back. Changed so far: $DONE."
 	fi
+	DONE="$DONE, dnsmasq-full"
 fi
 
-# ---- packages --------------------------------------------------------------------------------
-if [ -n "$PKGS" ]; then
-	say "Packages"
-	# mango2-plus brings its own release source instead of the one of openwrt-mango2
-	if [ "$ALL" = 1 ] && [ "$mg1300" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
-		run apk del mango2-release
-	fi
-	# shellcheck disable=SC2086 # a list of package names
-	run apk add $PKGS || die "apk add failed; nothing else was changed"
-fi
-
+# ---- LAN address -----------------------------------------------------------------------------
+# with mg1300-lan (mango2-travel): it refuses a range that the uplink or another network uses (#169)
+# and sets the netmask; without it, nothing is changed
 if [ "$LAN8" = 1 ]; then
 	say "LAN address"
-	run uci set network.lan.ipaddr=192.168.8.1
-	run uci commit network
+	if [ "$DRY" = 1 ] || command -v mg1300-lan >/dev/null 2>&1; then
+		run mg1300-lan address 192.168.8.1 || { say "  LAN address not changed (see above); change it later under System > Setup."; LAN8=0; }
+	else
+		say "  mg1300-lan is not installed (start page and functions not chosen): LAN address not changed."
+		LAN8=0
+	fi
 fi
 
 say ""

@@ -29,7 +29,12 @@ for a; do u=$a; done
 case $u in *"${WGET_FAIL:-@none@}"*) exit 1 ;; esac
 exit 0
 X
-chmod +x "$T/bin/apk" "$T/bin/uci" "$T/bin/wget"
+cat > "$T/bin/mg1300-lan" <<'X'
+#!/bin/sh
+echo "mg1300-lan $*" >> "$LOG"
+[ -z "${LAN_FAIL:-}" ]
+X
+chmod +x "$T/bin/apk" "$T/bin/uci" "$T/bin/wget" "$T/bin/mg1300-lan"
 N=0
 root() { # board release mango2
 	N=$((N + 1)); r=$T/root-$N; rm -rf "$r"; mkdir -p "$r/etc" "$r/tmp/sysinfo" "$r/tmp/resolv.conf.d"
@@ -90,7 +95,8 @@ y
 "
 grep -q "^apk add luci-theme-controlroom$" "$T/log" && ok "answers: only the theme" || fail "answers: $(grep 'apk add' "$T/log")"
 ! grep -q "mango2-release" "$T/log" && ok "mango2-release kept without mango2-plus" || fail "mango2-release touched"
-grep -q "uci set network.lan.ipaddr=192.168.8.1" "$T/log" && ok "LAN address on request" || fail "LAN on request"
+grep -q "^mg1300-lan address 192.168.8.1$" "$T/log" && ok "LAN address on request, through mg1300-lan (checks the uplink range)" || fail "LAN on request"
+! grep -q "uci set" "$T/log" && ok "no plain uci set of the LAN address" || fail "plain uci for the LAN"
 grep -q "online upgrade stays with openwrt-mango2" "$T/out" && ok "warning: images of openwrt-mango2 do not have the packages" || fail "warning missing"
 
 # answering no at the end changes nothing
@@ -134,10 +140,33 @@ R=$(root glinet,gl-mg1300 24.10.4 1)
 go "$R" "" -y; [ $? != 0 ] && grep -q "built for OpenWrt 25.12" "$T/out" && ok "OpenWrt 24.10 refused" || fail "24.10 not refused"
 go "$T/nothing" "" -y; [ $? != 0 ] && ok "no OpenWrt refused" || fail "no OpenWrt"
 
+# the packages first, then dnsmasq (the downloads need it)
+R=$(root glinet,gl-mg1300 25.12.6 1)
+INSTALLED="dnsmasq" go "$R" "" -y
+a=$(grep -n "^apk add mango2-plus" "$T/log" | cut -d: -f1); b=$(grep -n "^apk del dnsmasq$" "$T/log" | cut -d: -f1)
+[ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] && ok "packages before the dnsmasq swap" || fail "order packages/dnsmasq"
+
+# apk add fails after mango2-release was removed: it comes back, the message says what changed
+R=$(root glinet,gl-mg1300 25.12.6 1)
+APK_FAIL=mango2-plus INSTALLED="dnsmasq mango2-release" go "$R" "" -y; rc=$?
+[ $rc != 0 ] && grep -q "^apk add mango2-release$" "$T/log" && grep -q "Changed so far: feed and key added, mango2-release removed and put back" "$T/out" && ! grep -q "^apk del dnsmasq" "$T/log" \
+	&& ok "apk add fails: release source back, dnsmasq untouched, the message says what changed" || fail "apk add failure ($rc): $(cat "$T/out" | tail -2)"
+
+# the LAN tool refuses (uplink on the same range): the rest stays done, a note
+R=$(root glinet,gl-mg1300 25.12.6 1)
+LAN_FAIL=1 INSTALLED="dnsmasq-full" go "$R" "y
+y
+y
+y
+y
+y
+"
+grep -q "LAN address not changed" "$T/out" && ! grep -q "Afterwards the router is on" "$T/out" && ok "LAN tool refuses: note, no wrong address hint" || fail "LAN refused: $(tail -3 "$T/out")"
+
 # dnsmasq-full fails: dnsmasq back, stop
 R=$(root glinet,gl-mg1300 25.12.6 1)
 APK_FAIL=dnsmasq-full INSTALLED="dnsmasq" go "$R" "" -y; rc=$?
-[ $rc != 0 ] && grep -q "^apk add dnsmasq$" "$T/log" && ! grep -q "^apk add mango2-plus" "$T/log" && ok "dnsmasq-full fails: dnsmasq back, nothing more" || fail "dnsmasq-full failure ($rc)"
+[ $rc != 0 ] && grep -q "^apk add dnsmasq$" "$T/log" && grep -q "Changed so far: feed and key added, packages installed" "$T/out" && ok "dnsmasq-full fails: dnsmasq back, the message says what changed" || fail "dnsmasq-full failure ($rc)"
 
 # the package names of the script exist: ours or in configs/packages.txt
 for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S"; echo mango2-plus); do

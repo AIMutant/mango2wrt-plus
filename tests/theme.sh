@@ -113,4 +113,7 @@ awk '/^.cbi-dropdown.btn.primary, .cbi-dropdown.cbi-button-action/,/}/' "$CSS" |
 grep -q '.cbi-dropdown\[open\] > ul.dropdown {' "$CSS" && grep -q '.cbi-dropdown\[open\] > ul.dropdown > li { color: var(--cr-text)' "$CSS" && ok "opened combo list readable" || fail "opened combo list"
 grep -q 'outline: 2px solid var(--cr-text) !important; outline-offset: 2px;' "$CSS" && ok "filled buttons show hover with an outline (also in mono)" || fail "hover outline"
 grep -q 'box-shadow: none !important; }' "$CSS" && ok "no blue bootstrap glow" || fail "no blue glow"
+H=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom/header.ut
+n=$(grep -cE '(cascade\.css|mobile\.css|cbi\.js|node\.css \}\})\?v=\{\{ pkgs_update_time \}\}' "$H")
+[ "$n" = 4 ] && ok "theme CSS and scripts versioned per image and apk upgrade (#173)" || fail "theme ?v= ($n of 4)"
 exit $FAIL

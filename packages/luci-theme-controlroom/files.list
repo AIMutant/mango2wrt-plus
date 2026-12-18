@@ -1,0 +1,10 @@
+usr/share/ucode/luci/template/themes/controlroom
+usr/share/ucode/luci/template/themes/controlroom-dark
+usr/share/ucode/luci/template/themes/controlroom-light
+usr/share/ucode/luci/template/themes/controlroom-mono
+www/luci-static/controlroom
+www/luci-static/controlroom-dark
+www/luci-static/controlroom-light
+www/luci-static/controlroom-mono
+www/luci-static/resources/menu-mg1300-easy.js
+etc/uci-defaults/60-mg1300-theme-controlroom

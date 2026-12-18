@@ -1,167 +1,118 @@
 #!/bin/sh
-# Clone mango2wrt (OpenWrt with the GL-MG1300 support), add this repository's travel-router
-# additions on top and build it. Needs a Linux host (or container) with the OpenWrt build
-# prerequisites.
+# Builds mango2wrt-plus in minutes, without building OpenWrt: the packages of packages/ with the SDK
+# of an openwrt-mango2 release, and the image with the ImageBuilder of the same release.
+# Needs a Linux host with the prerequisites of the OpenWrt SDK (see .github/workflows/build.yml).
 #
-# Usage: ./build.sh [make args]
-#   ./build.sh -j"$(nproc)"
-#   OPENWRT_DIR=/build/openwrt ./build.sh   (build tree outside the repo)
+# Usage: ./build.sh
+#   MANGO2_RELEASE   release of openwrt-mango2 to build on (its SDK, ImageBuilder and kernel modules)
+#   OPENWRT_REF      the OpenWrt release it has to be (checked), and the one our release tags name
+#   MG1300_VERSION   written to /etc/mg1300_version; a release tag also gives the package version
+#   APK_KEY          file with the apk signing key of the package feed; without it the SDK makes one
+#   WORK             work folder (default: ./work), OUT: the image and the feed (default: $WORK/out)
 #
-# MANGO2WRT_REF  commit or tag of mango2wrt to build on; OPENWRT_REF is the OpenWrt release it has
-# to contain (checked), and the one the release tags of this repository name.
+# Results: $OUT/image (sysupgrade image, manifest), $OUT/feed (packages and packages.adb).
 
 set -eu
 
 OPENWRT_REF=${OPENWRT_REF:-v25.12.6}
-MANGO2WRT_REF=${MANGO2WRT_REF:-ec2f57ebd555e1b8d7608f68f53115fbcc20908c}
-MANGO2WRT_URL=${MANGO2WRT_URL:-https://github.com/AIMutant/mango2wrt.git}
+MANGO2_RELEASE=${MANGO2_RELEASE:-v25.12.6-mango2.1-rc2}
+MANGO2_REPO=${MANGO2_REPO:-AIMutant/openwrt-mango2}
 ROOT=$(cd "$(dirname "$0")" && pwd)
-TREE=${OPENWRT_DIR:-$ROOT/openwrt}
+WORK=${WORK:-$ROOT/work}
+OUT=${OUT:-$WORK/out}
+PROFILE=glinet_gl-mg1300
 
-if [ ! -d "$TREE/.git" ]; then
-	git clone "$MANGO2WRT_URL" "$TREE"
-fi
+case $MANGO2_RELEASE in
+	"$OPENWRT_REF"-mango2.*) ;;
+	*) echo "openwrt-mango2 $MANGO2_RELEASE is not OpenWrt $OPENWRT_REF" >&2; exit 1 ;;
+esac
 
-cd "$TREE"
-git remote set-url origin "$MANGO2WRT_URL"
-git fetch --tags origin
-# Start clean every time: the pinned commit of mango2wrt, nothing left of an earlier build
-git checkout -f "$MANGO2WRT_REF"
-git clean -fdq -e /feeds -e /dl -e /build_dir -e /staging_dir -e /tmp -e /.config
+VERSION=${MG1300_VERSION:-$OPENWRT_REF-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)}
+# the version of the packages comes from it (packages/plus.mk); every build gets the time of this
+# repository's commit, so files change their date with every release (#173)
+export MANGO2_PLUS_VERSION="$VERSION"
+EPOCH=$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)
 
-# the OpenWrt release of mango2wrt has to be the one this repository names
-base=$(sed -n 's/^VERSION_NUMBER:=$(if $(VERSION_NUMBER),$(VERSION_NUMBER),\(.*\))$/\1/p' include/version.mk)
-[ "v$base" = "$OPENWRT_REF" ] || {
-	echo "mango2wrt $MANGO2WRT_REF is OpenWrt v$base, but OPENWRT_REF is $OPENWRT_REF" >&2
-	exit 1
-}
+# ---- SDK and ImageBuilder of the openwrt-mango2 release, checked against its sha256sums ----------
+DL=$WORK/dl/$MANGO2_RELEASE
+mkdir -p "$DL"
+fetch() { curl -fsSL --retry 3 -o "$DL/$1" "https://github.com/$MANGO2_REPO/releases/download/$MANGO2_RELEASE/$1"; }
+[ -s "$DL/sha256sums" ] || fetch sha256sums
+SDK=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-sdk-[^ ]*\.tar\.zst\)$/\2/p' "$DL/sha256sums")
+IB=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-imagebuilder-[^ ]*\.tar\.zst\)$/\2/p' "$DL/sha256sums")
+[ -n "$SDK" ] && [ -n "$IB" ] || { echo "$MANGO2_RELEASE has no SDK or ImageBuilder" >&2; exit 1; }
+for f in "$SDK" "$IB"; do
+	[ -s "$DL/$f" ] || fetch "$f"
+done
+(cd "$DL" && grep -E " [ *]?(\./)?($SDK|$IB)\$" sha256sums | sha256sum -c -)
 
-# Every build gets the time of this repository's commit (#173): OpenWrt release tags carry a fixed
-# version.date, and with it every file of every image had the same time, so browsers kept old LuCI
-# files after an update
-git -C "$ROOT" log -1 --format=%ct > version.date 2>/dev/null || :
-
-# Rootfs overlay (e.g. rootfs/usr/sbin/gl-upgrade)
-if [ -d "$ROOT/rootfs" ]; then
-	mkdir -p files
-	cp -R "$ROOT/rootfs/." files/
-fi
-
-# Embed release version into /etc/mg1300_version
-mkdir -p files/etc
-if [ -n "${MG1300_VERSION:-}" ] && [ "$MG1300_VERSION" != "main" ]; then
-	echo "$MG1300_VERSION" > files/etc/mg1300_version
-else
-	echo "${OPENWRT_REF}-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev)" > files/etc/mg1300_version
-fi
-
-# The board.json backport (#32, in mango2wrt) must not get lost silently: an image without it rewrites
-# /etc/board.json on flash at every boot and can lose its Wi-Fi after a power cut
-grep -q 'board-base.json' package/base-files/files/bin/board_detect || {
-	echo "the board.json backport is not in the mango2wrt tree" >&2
-	exit 1
-}
-
+# ---- packages with the SDK ------------------------------------------------------------------------
+S=$WORK/sdk
+rm -rf "$S"; mkdir -p "$S"
+tar -C "$S" --strip-components=1 -xf "$DL/$SDK"
+cd "$S"
+echo "$EPOCH" > version.date
+for p in $(cd "$ROOT/packages" && for d in */; do [ -f "$d/Makefile" ] && echo "${d%/}"; done); do
+	echo "CONFIG_PACKAGE_$p=m"
+done > "$WORK/plus.config"
+[ -z "${APK_KEY:-}" ] || { cp "$APK_KEY" private-key.pem; chmod 600 private-key.pem; }
+{ grep -v '^src-link plus ' feeds.conf.default; echo "src-link plus $ROOT/packages"; } > feeds.conf
 ./scripts/feeds update -a
-./scripts/feeds install -a
-
-cat > .config <<-EOF
-	CONFIG_TARGET_ramips=y
-	CONFIG_TARGET_ramips_mt7621=y
-	CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y
-	CONFIG_PACKAGE_luci=y
-	CONFIG_PACKAGE_ca-bundle=y
-	CONFIG_PACKAGE_curl=y
-	# CONFIG_PACKAGE_wpad-basic-mbedtls is not set
-	CONFIG_PACKAGE_wpad-mbedtls=y
-	CONFIG_PACKAGE_mango2wrt-tools=y
-	CONFIG_PACKAGE_gl-upgrade=y
-	CONFIG_PACKAGE_luci-app-gl-upgrade=y
-	# CONFIG_PACKAGE_mango2wrt-release is not set
-EOF
-
-# Extra packages from configs/packages.txt ('-name' removes a package)
-PACKAGES_FILE=${PACKAGES_FILE:-$ROOT/configs/packages.txt}
-WANTED=""
-if [ -f "$PACKAGES_FILE" ]; then
-	while read -r pkg _; do
-		case "$pkg" in
-			''|'#'*) continue ;;
-			-*) echo "# CONFIG_PACKAGE_${pkg#-} is not set" >> .config ;;
-			*)
-				echo "CONFIG_PACKAGE_$pkg=y" >> .config
-				WANTED="$WANTED $pkg"
-				;;
-		esac
-	done < "$PACKAGES_FILE"
-fi
-
-# Kernel modules that are built but not put into the image (configs/modules.txt). They end up in
-# kmods-<tag>.tar.gz of the release: the modules of the official feed do not fit our kernel (#34)
-MODULES_FILE=${MODULES_FILE:-$ROOT/configs/modules.txt}
-MODULES=""
-if [ -f "$MODULES_FILE" ]; then
-	while read -r mod _; do
-		case "$mod" in
-			''|'#'*) continue ;;
-			*)
-				echo "CONFIG_PACKAGE_$mod=m" >> .config
-				MODULES="$MODULES $mod"
-				;;
-		esac
-	done < "$MODULES_FILE"
-fi
-
-# Build caches (#94): ccache and the download folder outside the build tree, so that CI can keep
-# them between runs. Off unless set; they change nothing in the image (ccache only skips
-# compiling what it has seen before, byte for byte).
-if [ -n "${MG1300_CCACHE_DIR:-}" ] || [ -n "${MG1300_DL_DIR:-}" ]; then
-	echo "CONFIG_DEVEL=y" >> .config
-fi
-if [ -n "${MG1300_CCACHE_DIR:-}" ]; then
-	printf 'CONFIG_CCACHE=y\nCONFIG_CCACHE_DIR="%s"\n' "$MG1300_CCACHE_DIR" >> .config
-fi
-if [ -n "${MG1300_DL_DIR:-}" ]; then
-	printf 'CONFIG_DOWNLOAD_FOLDER="%s"\n' "$MG1300_DL_DIR" >> .config
-fi
-
+./scripts/feeds install -a -p plus
+./scripts/feeds install usign
+cat "$WORK/plus.config" >> .config
 make defconfig
-
-# defconfig silently drops options it does not know, so check the packages
-MISSING=""
-for pkg in $WANTED; do
-	grep -q "^CONFIG_PACKAGE_$pkg=y" .config || MISSING="$MISSING $pkg"
+PKGS=$(sed -n 's/^CONFIG_PACKAGE_\(.*\)=m$/\1/p' "$WORK/plus.config")
+for p in $PKGS; do
+	grep -q "^CONFIG_PACKAGE_$p=[my]" .config || { echo "package $p was dropped by defconfig" >&2; exit 1; }
 done
-if [ -n "$MISSING" ]; then
-	echo "Packages from $PACKAGES_FILE not available in this OpenWrt release:$MISSING" >&2
-	exit 1
-fi
-
-MISSING=""
-for mod in $MODULES; do
-	grep -q "^CONFIG_PACKAGE_$mod=[ym]" .config || MISSING="$MISSING $mod"
+# each package with what it depends on (the SDK builds those first; they stay out of our feed)
+for p in $PKGS; do
+	make "package/$p/compile" -j"$(nproc)" || make "package/$p/compile" -j1 V=s
 done
-if [ -n "$MISSING" ]; then
-	echo "Modules from $MODULES_FILE not available in this OpenWrt release:$MISSING" >&2
-	exit 1
-fi
-
-# the packages of mango2wrt this image needs, and its release source that must stay out: with it the
-# router would also take mango2wrt's releases, a different image
-for pkg in mango2wrt-tools gl-upgrade luci-app-gl-upgrade; do
-	grep -q "^CONFIG_PACKAGE_$pkg=y" .config || { echo "Package $pkg of mango2wrt got lost in make defconfig" >&2; exit 1; }
+make package/usign/host/compile -j1
+FEED=$(find bin/packages -type d -name plus | head -n 1)
+[ -n "$FEED" ] || { echo "the SDK built no packages" >&2; exit 1; }
+make package/index
+for p in $PKGS; do
+	ls "$FEED/$p"-[0-9]*.apk >/dev/null 2>&1 || { echo "package $p was not built" >&2; exit 1; }
 done
-if grep -q '^CONFIG_PACKAGE_mango2wrt-release=[ym]' .config; then
-	echo "mango2wrt-release is in the image (something depends on it): it must stay out" >&2
-	exit 1
-fi
+ARCH=$(sed -n 's/^CONFIG_TARGET_ARCH_PACKAGES="\(.*\)"$/\1/p' .config)
 
-if ! grep -q '^CONFIG_TARGET_ramips_mt7621_DEVICE_glinet_gl-mg1300=y' .config; then
-	echo "glinet_gl-mg1300 is not a known device in this mango2wrt tree" >&2
-	exit 1
-fi
+# ---- image with the ImageBuilder ------------------------------------------------------------------
+I=$WORK/ib
+rm -rf "$I"; mkdir -p "$I"
+tar -C "$I" --strip-components=1 -xf "$DL/$IB"
+cp "$FEED"/*.apk "$I/packages/"
+# the ImageBuilder carries all packages of openwrt-mango2 (kernel modules included); the rest come
+# from the official feeds of the same OpenWrt release
+U=https://downloads.openwrt.org/releases/${OPENWRT_REF#v}/packages/$ARCH
+for f in base packages luci routing; do
+	grep -qF "$U/$f/packages.adb" "$I/repositories" 2>/dev/null || echo "$U/$f/packages.adb" >> "$I/repositories"
+done
+# the keys of those feeds (configs/keys: OpenWrt's release key, from its keyring) and of our own
+# packages; the ImageBuilder signs its local index with a key of its own
+cp "$ROOT"/configs/keys/*.pem "$ROOT/rootfs/etc/apk/keys/mango2wrt-plus.pem" "$I/keys/"
 
-make download "$@"
-make "$@"
+mkdir -p "$WORK/files/etc"
+echo "$VERSION" > "$WORK/files/etc/mg1300_version"
 
-ls -l bin/targets/ramips/mt7621/*gl-mg1300*
+# what openwrt-mango2 puts in its image besides the device's defaults (the ImageBuilder only knows
+# the defaults), configs/packages.txt (one package per line, '-name' leaves one out), the packages of
+# this repository, and openwrt-mango2's release source out (mango2-plus brings ours)
+LIST="luci curl ca-bundle wpad-mbedtls -wpad-basic-mbedtls mango2-tools mango2-feed gl-upgrade luci-app-gl-upgrade $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/packages.txt" | tr '\n' ' ')"
+# kernel modules that are not in the image but must be on the feed of openwrt-mango2 (LTE modems, #34)
+for m in $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/modules.txt"); do
+	ls "$I/packages/$m"-[0-9]*.apk >/dev/null 2>&1 || { echo "kernel module $m is not in openwrt-mango2 $MANGO2_RELEASE" >&2; exit 1; }
+done
+cd "$I"
+make image PROFILE="$PROFILE" FILES="$WORK/files" BIN_DIR="$OUT/image" \
+	PACKAGES="$LIST mango2-plus -mango2-release"
+
+ls "$OUT"/image/*"$PROFILE"*squashfs-sysupgrade.bin >/dev/null
+grep -q '^mango2-plus ' "$OUT"/image/*.manifest || { echo "mango2-plus is not in the image" >&2; exit 1; }
+! grep -q '^mango2-release ' "$OUT"/image/*.manifest || { echo "mango2-release is in the image" >&2; exit 1; }
+
+rm -rf "$OUT/feed"; mkdir -p "$OUT/feed"
+cp "$S/$FEED"/*.apk "$S/$FEED"/packages.adb "$OUT/feed/"
+ls -l "$OUT/image" "$OUT/feed"

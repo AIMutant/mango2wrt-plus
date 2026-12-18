@@ -75,13 +75,13 @@ jobs:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
           MG1300_VERSION: ${{ github.ref_name }}
         run: |
-          runuser -u builder -- env HOME=/home/builder OPENWRT_DIR=/build/openwrt \
+          runuser -u builder -- env HOME=/home/builder WORK=/build/work \
             ${OPENWRT_REF:+OPENWRT_REF="$OPENWRT_REF"} \
-            MG1300_VERSION="$MG1300_VERSION" ./build.sh -j"$(nproc)"
+            MG1300_VERSION="$MG1300_VERSION" ./build.sh
 
-          # Only this board's images, not the package feed next to them
+          # The image (packages and the feed are for GitHub, see .github/workflows/build.yml)
           mkdir -p out
-          cp /build/openwrt/bin/targets/ramips/mt7621/*gl-mg1300* out/
+          cp /build/work/out/image/*gl-mg1300* out/
           (cd out && sha256sum ./* > sha256sums)
           ls -l out
 

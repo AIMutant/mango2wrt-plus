@@ -1,0 +1,29 @@
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=luci-theme-controlroom
+include ../plus.mk
+include $(INCLUDE_DIR)/package.mk
+
+define Package/luci-theme-controlroom
+  SECTION:=luci
+  CATEGORY:=LuCI
+  SUBMENU:=4. Themes
+  TITLE:=Control Room theme (dark, light, mono) with easy and advanced view
+  DEPENDS:=+luci-base +luci-theme-bootstrap
+  PKGARCH:=all
+endef
+
+define Package/luci-theme-controlroom/description
+  A LuCI theme in four variants (follows the browser, dark, light, mono).
+  With luci-app-mango2 its menu starts in an easy view with the main pages;
+  the full LuCI menu is one click away.
+endef
+
+define Build/Compile
+endef
+
+define Package/luci-theme-controlroom/install
+	$(call Plus/InstallList,$(1))
+endef
+
+$(eval $(call BuildPackage,luci-theme-controlroom))

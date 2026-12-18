@@ -125,9 +125,13 @@ if printf '%s\n' "$trig" | grep -q 'branches:'; then fail "workflow: build trigg
 elif printf '%s\n' "$trig" | grep -q 'tags:' && printf '%s\n' "$trig" | grep -q 'workflow_dispatch:'; then ok "workflow: no build on pushes to branches, only tags and manual runs"
 else fail "workflow: build triggers"; fi
 grep -q "&& 'release' || github.ref" "$WF" && ok "workflow: releases and test builds wait in separate queues" || fail "workflow: separate queues"
-grep -q "path: /mnt/ccache" "$WF" && grep -q "path: /mnt/openwrt-dl" "$WF" && ok "workflow: compiler cache and downloads are kept" || fail "workflow: caches"
-grep -q "CCACHE_COMPILERCHECK: content" "$WF" && ok "workflow: ccache compares the rebuilt compiler by content" || fail "workflow: ccache compiler check"
-grep -q 'CONFIG_CCACHE_DIR=' "$ROOT/build.sh" && grep -q 'CONFIG_DOWNLOAD_FOLDER=' "$ROOT/build.sh" && ok "build.sh: cache folders only when asked for" || fail "build.sh: cache folders"
+# no OpenWrt build: SDK and ImageBuilder of openwrt-mango2, the package feed after the release
+grep -q 'make image PROFILE=' "$ROOT/build.sh" && grep -q 'openwrt-sdk-' "$ROOT/build.sh" && grep -q 'openwrt-imagebuilder-' "$ROOT/build.sh" \
+	&& ok "build.sh: packages with the SDK, image with the ImageBuilder" || fail "build.sh: SDK and ImageBuilder"
+grep -q 'sha256sum -c' "$ROOT/build.sh" && ok "build.sh: SDK and ImageBuilder checked against the release's sha256sums" || fail "build.sh: checksums of SDK and ImageBuilder"
+[ "$(grep -n 'name: Put the packages on the feed' "$WF" | cut -d: -f1)" -gt "$(grep -n 'name: Publish the release' "$WF" | cut -d: -f1)" ] \
+	&& ok "workflow: the feed is updated only after the release is published" || fail "workflow: feed after release"
+grep -q 'APK_PRIVATE_KEY is not set' "$WF" && ok "workflow: no release with unsigned packages" || fail "workflow: apk key"
 # newer OpenWrt release (#102): scripts/upstream-check.sh with a tag list, no network
 UC="$ROOT/scripts/upstream-check.sh"; TL=$(mktemp)
 printf 'v24.10.8\nv25.12.5\nv25.12.6\nv25.12.7-rc1\n' > "$TL"

@@ -104,6 +104,6 @@ uci set network.wg0.dns=""; sync
 grep -q corp "$T/servers" && fail "tunnel without DNS: no domain entries" || ok "tunnel without DNS: no domain entries"
 uci set mg1300.switch.action=none; sync
 eq "$(cat "$T/servers")" "" "switch without tunnel: empty"
-[ -x "$ROOT/rootfs/etc/init.d/mg1300-dns" ] && [ "$(readlink "$ROOT/rootfs/etc/rc.d/S18mg1300-dns")" = ../init.d/mg1300-dns ] && grep -q '^START=18' "$ROOT/rootfs/etc/init.d/mg1300-dns" && ok "files written at boot before dnsmasq (S19)" || fail "boot script"
+[ -x "$ROOT/rootfs/etc/init.d/mg1300-dns" ] && grep -q '^START=18' "$ROOT/rootfs/etc/init.d/mg1300-dns" && ok "files written at boot before dnsmasq (S19)" || fail "boot script"
 
 exit $FAIL

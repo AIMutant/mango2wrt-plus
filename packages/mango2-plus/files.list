@@ -1,0 +1,4 @@
+etc/gl-upgrade.conf
+etc/gl-upgrade.d/mg1300.pub
+etc/apk/repositories.d/mango2-plus.list
+etc/apk/keys/mango2wrt-plus.pem

@@ -2,17 +2,19 @@
 
 The base is an unchanged, pinned OpenWrt release (25.12.6): kernel, packages, LuCI and `apk` come from upstream. On top of it this image adds device support for the Mango 2 and a set of travel-router changes. This page lists **every** change, what it does by default and how to undo it. Details are on the linked pages.
 
+Everything this image adds comes as apk packages: `mango2-travel` (services, commands, defaults), `luci-app-mango2` (pages), `luci-theme-controlroom` (theme), `mango2-sniffer` and `luci-app-mango2-sniffer` (capture), and `mango2-plus` (all of them, and the release source of this image). `apk upgrade` updates them; `apk info -W /path/to/file` names the package of a file ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
+
 Legend for the *Default* column: **on** works right after the flash, **off** is installed but has to be switched on, **–** is no setting.
 
 ## Device support (needed to boot)
 
-These are in [mango2wrt](https://github.com/AIMutant/mango2wrt), the plain OpenWrt image for the Mango 2 that this image is built on; everything below this section is only in mango2wrt-plus.
+These are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2), the plain OpenWrt image for the Mango 2 that this image is built on; everything below this section is only in mango2wrt-plus.
 
 | Change | Default | Why | Details |
 |---|---|---|---|
 | Device tree, NAND image definition, LEDs, slide switch, reset button, USB power on GPIO 12 | – | upstream OpenWrt has no image for the GL-MG1300 | [11. Hardware](11-hardware-and-layout.md) |
 | Self-test, hardware checks, USB power switch, online upgrade (`gl-upgrade`, **System ➔ Updates**) | upgrade off | for every image of the Mango 2 | [4. Test](04-test.md), [10. Online upgrade](10-online-upgrade.md) |
-| `board.json` kept in RAM instead of on the flash (backport of an upstream patch) | – | fewer writes to the flash at every boot | [mango2wrt commits](https://github.com/AIMutant/mango2wrt/commits/main) |
+| `board.json` kept in RAM instead of on the flash (backport of an upstream patch) | – | fewer writes to the flash at every boot | [openwrt-mango2 commits](https://github.com/AIMutant/openwrt-mango2/commits/main) |
 | mt76 Wi-Fi driver: parameter `max_txpower` for more than the calibrated TX power | off (`0`) | GL's firmware runs at 25 dBm | [9. TX power](09-tx-power.md) |
 
 ## Default settings that differ from OpenWrt
@@ -72,8 +74,8 @@ All of them in the menu of the **easy view** (Control Room theme); the **advance
 
 ## Shell tools
 
-`mg1300-selftest`, `mg1300-hwtest` and `mg1300-usb-power` come from mango2wrt; this image adds its checks to the self-test ([4. Test](04-test.md)). Its own: `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-diagnose`, and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
+`mg1300-selftest`, `mg1300-hwtest` and `mg1300-usb-power` come from openwrt-mango2; this image adds its checks to the self-test ([4. Test](04-test.md)). Its own: `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-diagnose`, and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
 
 ## Back to plain OpenWrt
 
-Upstream OpenWrt has no image for the Mango 2, so there is no plain image to flash. To get close to it, switch off the services above; an update without *Keep Settings* starts again with the defaults on this page. Back to GL's firmware: [3. Flash](03-flash.md).
+Flash the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2): plain OpenWrt with the device support and nothing on this page (upstream OpenWrt has no image for the Mango 2). Without a flash, switch off the services above; an update without *Keep Settings* starts again with the defaults on this page. Back to GL's firmware: [3. Flash](03-flash.md).

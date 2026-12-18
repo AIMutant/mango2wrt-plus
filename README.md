@@ -34,13 +34,16 @@
 
 ## What is this?
 
-The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. **mango2wrt-plus** turns it into a travel router. It builds on **[mango2wrt](https://github.com/AIMutant/mango2wrt)**, plain OpenWrt for the Mango 2: the source tree of a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)), with the device support and nothing else. This repository adds the travel-router functions and their tests on top and builds the image with GitHub Actions.
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. **mango2wrt-plus** turns it into a travel router. It builds on **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**, plain OpenWrt for the Mango 2: the source tree of a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)), with the device support and nothing else. This repository adds the travel-router functions and their tests on top and builds the image with GitHub Actions.
 
-| | [mango2wrt](https://github.com/AIMutant/mango2wrt) | mango2wrt-plus (this repository) |
+| | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | mango2wrt-plus (this repository) |
 |---|---|---|
 | For | plain OpenWrt, set up yourself | a travel router that works after the flash |
-| Contains | device support, self-test, online upgrade | all of mango2wrt, plus everything on [Changes to OpenWrt](docs/00-changes-from-openwrt.md) |
-| LuCI | standard (Bootstrap), `192.168.1.1` | start page, easy view, Control Room theme, `192.168.8.1` | Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
+| Contains | device support, self-test, online upgrade | all of openwrt-mango2, plus everything on [Changes to OpenWrt](docs/00-changes-from-openwrt.md) |
+| LuCI | standard (Bootstrap), `192.168.1.1` | start page, easy view, Control Room theme, `192.168.8.1` |
+| Comes as | image, SDK, ImageBuilder, kernel modules on a feed | image, and apk packages on a feed of their own: `apk upgrade` updates them without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
+
+Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
 
 > [!NOTE]
 > **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
@@ -189,7 +192,7 @@ Reports from real hardware are the most useful contribution right now: run `mg13
 
 ## Credits
 
-All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository started as a copy of his project, with the CI moved to GitHub Actions and additions on top. Without his work there would be no plain OpenWrt for the Mango 2. His commits are in [mango2wrt](https://github.com/AIMutant/mango2wrt). Thank you, Kovasky!
+All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This repository started as a copy of his project, with the CI moved to GitHub Actions and additions on top. Without his work there would be no plain OpenWrt for the Mango 2. His commits are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2). Thank you, Kovasky!
 
 - Write-up: [Vanilla OpenWrt on the GL.iNet Mango 2](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/)
 - Original repository: [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) (GPL-2.0)

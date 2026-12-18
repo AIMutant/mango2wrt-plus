@@ -68,21 +68,22 @@ done > "$WORK/plus.config"
 # the signing key stays in the SDK only while it builds
 trap 'rm -f "$S/private-key.pem"' EXIT
 [ -z "${APK_KEY:-}" ] || { (umask 077; cp "$APK_KEY" private-key.pem); }
-{ grep -v '^src-link plus ' feeds.conf.default; echo "src-link plus $ROOT/packages"; } > feeds.conf
-./scripts/feeds update -a
+# only our feed: the packages only hold files, what they depend on (travelmate, luci-base, kernel
+# modules ...) is needed on the router, not to build them. Without the other feeds the SDK does not
+# build all of it first (half an hour: every kernel module, curl, luci-base); it warns that those
+# packages do not exist, and still writes them as dependencies into the apk packages (checked below)
+echo "src-link plus $ROOT/packages" > feeds.conf
+./scripts/feeds update plus
 ./scripts/feeds install -a -p plus
-./scripts/feeds install usign
 cat "$WORK/plus.config" >> .config
 make defconfig
 PKGS=$(sed -n 's/^CONFIG_PACKAGE_\(.*\)=m$/\1/p' "$WORK/plus.config")
 for p in $PKGS; do
 	grep -q "^CONFIG_PACKAGE_$p=[my]" .config || { echo "package $p was dropped by defconfig" >&2; exit 1; }
 done
-# each package with what it depends on (the SDK builds those first; they stay out of our feed)
 for p in $PKGS; do
 	make "package/$p/compile" -j"$(nproc)" || make "package/$p/compile" -j1 V=s
 done
-make package/usign/host/compile -j1
 FEED=$(find bin/packages -type d -name plus | head -n 1)
 [ -n "$FEED" ] || { echo "the SDK built no packages" >&2; exit 1; }
 make package/index
@@ -90,6 +91,22 @@ for p in $PKGS; do
 	ls "$FEED/$p"-[0-9]*.apk >/dev/null 2>&1 || { echo "package $p was not built" >&2; exit 1; }
 done
 ARCH=$(sed -n 's/^CONFIG_TARGET_ARCH_PACKAGES="\(.*\)"$/\1/p' .config)
+# the dependencies are in the packages although the SDK did not know them
+APK_HOST=staging_dir/host/bin/apk
+if [ -x "$APK_HOST" ]; then
+	for d in travelmate mwan3 kmod-wireguard; do
+		"$APK_HOST" adbdump "$FEED"/mango2-travel-[0-9]*.apk 2>/dev/null | grep -qw -- "$d" \
+			|| { echo "mango2-travel does not depend on $d: dependencies got lost" >&2; exit 1; }
+	done
+fi
+# usign signs sha256sums in the workflow: from the SDK, or built from OpenWrt's base feed (after our
+# packages, so that their build does not pull in that feed)
+if [ ! -x staging_dir/host/bin/usign ]; then
+	grep '^src-git base ' feeds.conf.default >> feeds.conf
+	./scripts/feeds update base
+	./scripts/feeds install usign
+	make package/usign/host/compile -j1
+fi
 
 # ---- image with the ImageBuilder ------------------------------------------------------------------
 I=$WORK/ib

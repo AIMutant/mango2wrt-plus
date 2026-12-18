@@ -30,7 +30,7 @@ endef
 define Package/mango2-plus/install
 	$(call Plus/InstallList,$(1))
 	# release candidates take their packages from the feed of release candidates, never the other way
-	$(if $(findstring _rc,$(PKG_VERSION)),sed -i 's,/packages.adb,-rc/packages.adb,' $(1)/etc/apk/repositories.d/mango2-plus.list)
+	$(if $(findstring _rc,$(PKG_VERSION)),sed -i 's|/packages.adb|-rc/packages.adb|' $(1)/etc/apk/repositories.d/mango2-plus.list)
 endef
 
 $(eval $(call BuildPackage,mango2-plus))

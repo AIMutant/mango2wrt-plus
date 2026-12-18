@@ -64,6 +64,8 @@ On **Network ➔ Wi-Fi uplink**, for every saved network:
 
 - **MAC address** ([#158](../../../issues/158)): the router's own, a random one that stays the same for this network (so a login stays valid), or that of a device. With the address of a device that is already logged in, the router is logged in too. Do not use the same address in that network twice at the same time.
 - **Access point** ([#163](../../../issues/163)): only this one, when several have the same name and a far one is taken. Where it is missing the network is not used; after three failed tries Travelmate switches it off in the list.
+
+In the scan list a name with several access points on one band (on a train one per carriage) shows **N access points with this name** ([#174](../../../issues/174)): opened, every access point with its BSSID, channel and signal, and **Only this one** saves the network tied to that access point in one step. Plain **Connect** takes any of them, the strongest first.
 - **Log in by itself** ([#167](../../../issues/167)): for login pages that only want a click on "accept". The router fetches the page, ticks the boxes (not those for advertising) and sends the form, and thereby agrees to the terms in your name. Pages that ask for a name, a room number or a code, or that need JavaScript, stay yours.
 
 ## The slide switch and the hotel login

@@ -9,6 +9,11 @@ body:
       placeholder: v25.12.6-mg1300.2
     validations:
       required: true
+  - type: input
+    id: packages
+    attributes:
+      label: Versions of the packages (if you ran apk upgrade)
+      description: Output of `apk list -I 'mango2*' 'luci-app-mango2*' luci-theme-controlroom`
   - type: textarea
     id: what
     attributes:

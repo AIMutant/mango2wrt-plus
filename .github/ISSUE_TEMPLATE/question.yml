@@ -1,0 +1,19 @@
+name: Question
+description: How do I ...? Something unclear that is not a bug
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: Please read the [docs](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/README.md) and the [FAQ](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/05-faq.md) first.
+  - type: input
+    id: version
+    attributes:
+      label: Release
+      placeholder: v25.12.6-mg1300.2
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you want to reach and what you tried. Remove passwords, keys and real network names  and the [FAQ](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/05-faq.md) first.
+    validations:
+      required: true

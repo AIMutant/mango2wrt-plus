@@ -11,7 +11,7 @@ Thanks for helping. The most useful contribution is a **test result from a real 
 
 ## Code and documentation
 
-- Open an issue first for larger changes.
+- Open an issue first for larger changes. Pick the form that fits: bug report, feature request, hardware test report, documentation or question; security problems go privately through [SECURITY.md](SECURITY.md).
 - Branch from `main`, one topic per pull request.
 - Run the tests locally. They need a POSIX shell and Python 3; with Node.js installed they also check the syntax of the LuCI views (skipped otherwise, the CI always runs it). `scripts/shellcheck.sh` needs shellcheck 0.11 and must report no warnings:
 

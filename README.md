@@ -88,7 +88,7 @@ The start page after the login with the short menu of the easy view, the full Lu
 ## Quick start
 
 1. [Back up the old firmware](docs/01-backup.md) (MTD dump, keep the `factory` partition).
-2. [Download the image and check it](docs/02-download.md).
+2. [Download the image and check it](docs/02-download.md): the complete image of this repository, or for the modular way the image of [openwrt-mango2](docs/02-download.md#modular-openwrt-mango2).
 3. [Flash it](docs/03-flash.md), the first time from GL's firmware, later as an update: in LuCI tick **Keep settings** for an update, leave the other two boxes unticked unless you installed extra packages ([which box does what](docs/03-flash.md#updating-an-installed-system)).
 4. Test it on the router:
 
@@ -98,7 +98,7 @@ The start page after the login with the short menu of the easy view, the full Lu
 
 5. Read the [tweaks](docs/06-tweaks.md) and the [FAQ](docs/05-faq.md).
 
-**Or modular:** flash [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) (plain OpenWrt for the Mango 2) (or use another travel router with OpenWrt 25.12, [details](docs/03-flash.md#on-other-travel-routers)) and let the installer ask what you want: everything, or only the theme, the start page, the capture page ([way A](docs/03-flash.md#way-a-the-installer)):
+**Or modular, on a Mango 2:** flash [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) (plain OpenWrt for the Mango 2, [download and check](docs/02-download.md#modular-openwrt-mango2), flashed [the same way](docs/03-flash.md); it comes up on `192.168.1.1`), or use another travel router with OpenWrt 25.12 ([details](docs/03-flash.md#on-other-travel-routers)), and let the installer ask what you want: everything, or only the theme, the start page, the capture page ([way A](docs/03-flash.md#way-a-the-installer)):
 
 ```sh
 wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh

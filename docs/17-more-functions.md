@@ -1,8 +1,10 @@
-# Devices, guest Wi-Fi, schedule, VPN exceptions and more
+# 17. Devices, guest Wi-Fi, schedule, VPN exceptions and more
 
 What came with rc16. Everything on this page is **off until you switch it on**, except the device list, the warning about an address conflict and the diagnose page. The functions are tested with stand-ins, in an OpenWrt container and, for the kill switch and the exceptions, with real traffic between containers; on the router itself they are **not verified on hardware** yet. Results please in [#80](../../../issues/80).
 
 ## Devices
+
+> **Where:** **Network ➔ Devices** · **Default:** on (list); names and blocks only when you set them · **Undo:** remove the name or the block · **Issue:** [#160](../../../issues/160)
 
 **Network ➔ Devices** ([#160](../../../issues/160)) shows who is connected right now: Wi-Fi devices from the access points' station lists, wired ones when they answer. A DHCP lease alone does not count, it lasts for hours after a device has left. The start page counts the same way. Per device:
 
@@ -14,6 +16,8 @@ All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally a
 
 ## Guest Wi-Fi
 
+> **Where:** **Network ➔ Guest Wi-Fi** · **Default:** off · **Undo:** **Turn off** on the page · **Issue:** [#162](../../../issues/162)
+
 **Network ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices, they can reach the network the router is connected to (the hotel's). Shell: `mg1300-guest`.
 
 ## More functions
@@ -21,6 +25,8 @@ All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally a
 All on **System ➔ More functions**.
 
 ### Schedule
+
+> **Where:** **System ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
 
 Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the router ([#164](../../../issues/164)). The days are the ones on which it goes off; it is on again at the next "on" time, also if that is the next morning.
 
@@ -32,6 +38,8 @@ Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the 
 The times are in `/etc/crontabs/root`, marked `# mg1300-schedule`; other lines there stay.
 
 ### LEDs
+
+> **Where:** **System ➔ More functions ➔ LEDs** · **Default:** on for the GL-MG1300, off elsewhere · **Undo:** switch it off there (OpenWrt's LED settings apply again) · **Issue:** [#172](../../../issues/172)
 
 **LEDs by state** ([#172](../../../issues/172)): what the two LEDs show, chosen per state. On the GL-MG1300 (LED 1 blue, LED 2 white, single colours) it is on with these looks:
 
@@ -46,6 +54,8 @@ Each state can be off, one LED or both, on, blinking or heartbeat. Other routers
 
 ### VPN exceptions
 
+> **Where:** **System ➔ More functions ➔ VPN exceptions**, **Network ➔ Devices ➔ Past the VPN** · **Default:** off · **Undo:** empty the list · **Issue:** [#166](../../../issues/166)
+
 Domains, and everything below them, or whole devices (**Devices ➔ Past the VPN**) go out directly although the VPN is on ([#166](../../../issues/166)). The kill switch lets exactly these through and nothing else.
 
 - **Domains** work for devices that use the router as their DNS server; a browser with its own encrypted DNS goes through the VPN as before. An exception goes by the address behind the name: other sites on the same address, which is common with large hosters, then go out directly as well.
@@ -57,11 +67,15 @@ Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the pac
 
 ### WireGuard server
 
+> **Where:** **System ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
+
 Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn it on, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
 
 The internet connection has to let the packets in: a public IPv4 address, or a port forward (UDP, 51820 by default) in the router in front of this one. In hotels, trains and on mobile networks that is usually not possible. The server is independent of the VPN of the slide switch; with that VPN on, devices that send everything through the router go on through it, and the kill switch holds for them.
 
 ### Address range and WAN socket
+
+> **Where:** **System ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
 
 When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). After the change all devices have to connect again, and the pages are at the new address.
 
@@ -69,17 +83,39 @@ When the network the router connects to uses the router's own range (192.168.8.x
 
 ## Diagnose
 
+> **Where:** **Status ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)
+
 **Status ➔ Diagnose** ([#170](../../../issues/170)), also linked on the start page when there is no internet: checks the connection, the address range, DNS, login page, internet, clock, VPN and kill switch and names the first problem in one sentence. It changes nothing. The report to copy holds no names, addresses or keys. Shell: `mg1300-diagnose`.
 
 ## Per Wi-Fi network: More…
 
-On **Network ➔ Wi-Fi uplink**, for every saved network:
+MAC address, access point and simple login per saved Wi-Fi network: [19. Per Wi-Fi network](19-internet.md#per-wi-fi-network-more).
 
-- **MAC address** ([#158](../../../issues/158)): the router's own, a random one that stays the same for this network (so a login stays valid), or that of a device. With the address of a device that is already logged in, the router is logged in too. Do not use the same address in that network twice at the same time.
-- **Access point** ([#163](../../../issues/163)): only this one, when several have the same name and a far one is taken. Where it is missing the network is not used; after three failed tries Travelmate switches it off in the list.
+## Encrypted DNS
 
-In the scan list a name with several access points on one band (on a train one per carriage) shows **N access points with this name** ([#174](../../../issues/174)): opened, every access point with its BSSID, channel and signal, and **Only this one** saves the network tied to that access point in one step. Plain **Connect** takes any of them, the strongest first, and unties a network that was tied to one.
-- **Log in by itself** ([#167](../../../issues/167)): for login pages that only want a click on "accept". The router fetches the page, ticks the boxes (not those for advertising) and sends the form, and thereby agrees to the terms in your name. Pages that ask for a name, a room number or a code, or that need JavaScript, stay yours.
+> **Where:** **Services ➔ HTTPS DNS Proxy** · **Default:** off · **Undo:** **System ➔ Startup ➔ https-dns-proxy ➔ Disable** · **Issue:** [#85](../../../issues/85)
+
+`https-dns-proxy` is installed but **switched off**: the router uses the DNS servers of the network it is connected to. Behind a captive portal (hotel, train, airport) that is the only DNS that works before the login. Encrypted DNS goes over HTTPS, which the portal blocks until then, so with it on nothing resolves, not even the login page ([#85](../../../issues/85)). With the VPN on, DNS goes through the tunnel anyway when the VPN configuration names a DNS server.
+
+To use it at home or on networks without a login page: **System ➔ Startup ➔ https-dns-proxy ➔ Enable** and **Start**, then pick providers under **Services ➔ HTTPS DNS Proxy**. While it runs, it replaces the network's DNS and also catches your devices' own DNS. Stop it before you join a network with a login page. An update switches it off once, on routers where it ran before this change.
+
+
+## Ad blocking
+
+> **Where:** `mg1300-adblock on`, lists under **Services ➔ AdBlock-Fast** · **Default:** off · **Undo:** `mg1300-adblock off` · **Issue:** [#36](../../../issues/36)
+
+`adblock-fast` is installed but **off**. It downloads block lists once, hands them to dnsmasq and exits, so nothing keeps running. Turn it on when you have an uplink:
+
+```sh
+# mg1300-adblock on
+# mg1300-adblock status
+# mg1300-adblock off
+```
+
+The first boot selects only two small lists (AdAway hosts, Yoyo.org hosts), and sets `force_dns` to 0. Without that, adblock-fast redirects DNS on ports 53 and 853 to the router, which can get in the way of hotel DNS and captive portals. More lists, including large ones, are under **Services ➔ AdBlock-Fast**; every list adds RAM use in dnsmasq, and the board has 128 MB. `mg1300-adblock status` shows the available memory, check it after enabling a list.
+
+Not verified on hardware: the download and blocking itself, memory use with the lists, and the interplay with Travelmate and the captive portal login. Report results in [#36](../../../issues/36). If a page behind a hotel login does not load, run `mg1300-adblock off` first.
+
 
 ## The slide switch and the hotel login
 

@@ -25,16 +25,16 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 |---|---|---|---|
 | LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **System ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-socket) |
 | First Wi-Fi `Mango2-XXXX` (password `mango2setup`) on 2.4 GHz for 15 minutes after a fresh flash, until a Wi-Fi password of your own is set; OpenWrt starts with Wi-Fi off (only `mango2-plus`, the complete image) | on | set a Wi-Fi password of your own (**System ➔ Setup assistant**), or `/usr/libexec/mg1300-first-wifi off` | [Flash](03-flash.md#first-flash-from-gls-firmware) |
-| Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1` | on | rename them in `/etc/config/wireless` (and in every setting that points to them) | [Tweaks](06-tweaks.md#travelmate-hotel-and-airport-wi-fi) |
-| Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](06-tweaks.md#travelmate-hotel-and-airport-wi-fi) |
+| Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1` | on | rename them in `/etc/config/wireless` (and in every setting that points to them) | [Tweaks](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
+| Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
 | Interface `tether_usb` for USB tethering (Android) in the `wan` zone | on | delete the interface under **Network ➔ Interfaces** | [USB tethering](07-packages.md#usb-tethering) |
-| Metrics: cable 10, USB tethering 20, Wi-Fi uplink 30, tunnel 1 | on | **Network ➔ Interfaces ➔ Advanced settings** | [Failover](06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi) |
-| Failover with `mwan3`: pings over every uplink, traffic moves to one that works | on | **Network ➔ MultiWAN Manager**, or `/etc/init.d/mwan3 disable` | [Failover](06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi) |
-| Plain DNS of the uplink; `https-dns-proxy` installed but off (it blocks every login page) | encrypted DNS off | **Services ➔ HTTPS DNS Proxy** | [Encrypted DNS](06-tweaks.md#encrypted-dns) |
+| Metrics: cable 10, USB tethering 20, Wi-Fi uplink 30, tunnel 1 | on | **Network ➔ Interfaces ➔ Advanced settings** | [Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
+| Failover with `mwan3`: pings over every uplink, traffic moves to one that works | on | **Network ➔ MultiWAN Manager**, or `/etc/init.d/mwan3 disable` | [Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
+| Plain DNS of the uplink; `https-dns-proxy` installed but off (it blocks every login page) | encrypted DNS off | **Services ➔ HTTPS DNS Proxy** | [Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | DNS follows the VPN: while the tunnel is up only its DNS servers are asked | on | `uci set mg1300.switch.vpn_dns=0` | [DNS with the tunnel](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | White LED shows the state of the tunnel | on | **System ➔ LED Configuration** | [Slide switch](08-slide-switch.md) |
 | Control Room theme instead of Bootstrap | on | **System ➔ System ➔ Language and Style** | [16. Control Room](16-control-room-theme.md) |
-| Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](06-tweaks.md#ad-blocking-optional) |
+| Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](17-more-functions.md#ad-blocking) |
 | Update check every 6 hours (cron) | off until the online upgrade is switched on | **System ➔ Updates** | [10. Online upgrade](10-online-upgrade.md) |
 | More files kept over an update: `/root`, `/etc/wireguard`, `/etc/travelmate`, `/etc/crontabs` and more | on | `rootfs/lib/upgrade/keep.d/mg1300` | [Files that survive updates](06-tweaks.md#files-and-sessions-that-survive-updates) |
 
@@ -65,14 +65,14 @@ All of them in the menu of the **easy view** (Control Room theme); the **advance
 
 | Page | What | Details |
 |---|---|---|
-| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router | [Start page](06-tweaks.md#start-page-and-easy-view) |
+| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router | [Start page](16-control-room-theme.md#start-page) |
 | Setup assistant | password, Wi-Fi, time zone in one step | [First things](06-tweaks.md#first-things-after-the-flash) |
-| Wi-Fi uplink | scan, tap, password; order of the saved networks; per network MAC address, access point and login | [Travelmate](06-tweaks.md#travelmate-hotel-and-airport-wi-fi), [per network](17-more-functions.md#per-wi-fi-network-more) |
+| Wi-Fi uplink | scan, tap, password; order of the saved networks; per network MAC address, access point and login | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](17-more-functions.md#per-wi-fi-network-more) |
 | VPN setup, VPN switch | paste the WireGuard configuration; switch, kill switch, function of the slide switch | [8. Slide switch](08-slide-switch.md) |
 | Devices, Guest Wi-Fi, More functions, Diagnose | | [17. More functions](17-more-functions.md) |
 | Updates | release check, download, flash | [10. Online upgrade](10-online-upgrade.md) |
 | Services ➔ Capture | `tcpdump` from the browser | [14. Sniffing](14-sniffing.md) |
-| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | | [Theme and dashboard](06-tweaks.md#theme-and-dashboard) |
+| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | | [Theme and dashboard](16-control-room-theme.md#dashboard) |
 
 ## Shell tools
 

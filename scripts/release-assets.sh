@@ -19,7 +19,7 @@ base=${MANGO2_RELEASE:-$(sed -n 's/^MANGO2_RELEASE=\${MANGO2_RELEASE:-\(v[0-9.]*
 	echo "tag:            $TAG"
 	echo "built:          $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 	echo "repository:     $(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
-	echo "openwrt-mango2: $base (SDK, ImageBuilder, kernel modules)"
+	echo "openwrt-mango2: $base (SDK, ImageBuilder; kernel modules from the OpenWrt feed, same kernel)"
 } > "$B/build-info.txt"
 (cd "$FEED" && ls -- *.apk) > "$B/packages-built.txt"
 for m in "$WORK"/out/image/*.manifest; do [ -f "$m" ] && cp "$m" "$B/image.manifest"; done

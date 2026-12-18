@@ -30,7 +30,7 @@ These are the open hardware tests ([#6](../../../issues/6), [#8](../../../issues
 
 What to look at:
 
-- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/mg1300` accordingly, see [tweaks](06-tweaks.md#slide-switch-and-wireguard).
+- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/mg1300` accordingly, see [tweaks](08-slide-switch.md#vpn-setup).
 - **Reset button:** a short press must not reboot unexpectedly in normal use; a long press at boot is OpenWrt's failsafe (see [flash](03-flash.md#openwrts-own-failsafe-mode)). `events` shows whether presses arrive.
 - **GPIO 15 (`usb-control`):** run `mg1300-hwtest gpio` with nothing plugged in, with a phone, and with a power-hungry device. The level and `logread -e mg1300-usb` lines tell what it reacts to.
 - **LEDs:** `white:system` is used for the tunnel state, `blue:run` for boot and running.
@@ -67,13 +67,13 @@ No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt 
 ## 4.4 Uplinks
 
 - **Wired WAN:** plug the internet cable into the WAN port; `ping -c3 1.1.1.1` and `nslookup openwrt.org` on the router.
-- **Phone tethering (Android):** USB tethering on, cable into the router's USB port, then `ip -br addr show usb0` shows an address. iPhone: see [tweaks](06-tweaks.md#usb-tethering).
-- **Wi-Fi uplink:** Travelmate, see [tweaks](06-tweaks.md#travelmate-hotel-and-airport-wi-fi).
+- **Phone tethering (Android):** USB tethering on, cable into the router's USB port, then `ip -br addr show usb0` shows an address. iPhone: see [tweaks](19-internet.md#usb-tethering).
+- **Wi-Fi uplink:** Travelmate, see [tweaks](19-internet.md#travelmate-hotel-and-airport-wi-fi).
 - **USB port power:** with a USB stick plugged in, `mg1300-usb-power cycle 3`: the stick disappears from `lsusb` and `dmesg` shows it again after a few seconds; `mg1300-usb-power status` says `on` afterwards.
 
 ## 4.5 Slide switch and WireGuard
 
-With a WireGuard interface called `wg0` configured (see [tweaks](06-tweaks.md#slide-switch-and-wireguard)):
+With a WireGuard interface called `wg0` configured (see [tweaks](08-slide-switch.md#vpn-setup)):
 
 ```sh
 # mg1300-switch status

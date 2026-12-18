@@ -1,4 +1,6 @@
-# Slide switch and WireGuard
+# 8. Slide switch, VPN and kill switch
+
+> **Where:** **System ➔ VPN switch**, the VPN tile of the start page, the dashboard card *VPN* · **Default:** the switch turns the tunnel `wg0` on and off, kill switch on · **Undo:** **Function** *Nothing* on that page · **Issue:** [#7](../../../issues/7), [#69](../../../issues/69), [#161](../../../issues/161)
 
 The slide switch controls a tunnel, by default the interface `wg0`. On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). Configuration is in `/etc/config/mg1300`:
 
@@ -29,7 +31,26 @@ The tunnel is started only when the router has a working uplink: a default route
 
 Whether debugfs shows the switch on the vanilla kernel still has to be checked with `mg1300-hwtest gpio`. The logic is covered by `tests/switch.sh`, which uses stand-ins for `uci`, `ifup` and `ping`.
 
+## VPN setup
+
+> **Where:** **System ➔ VPN setup** (start page: *Set up VPN*) · **Default:** no VPN · **Undo:** **Delete** on the page · **Issue:** [#78](../../../issues/78), [#114](../../../issues/114)
+
+The easy way: **System ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. **Edit** loads the VPN that is set up as such a text, to change the server, the port, the allowed networks and so on; the private and preshared keys show as `(unchanged)` and never leave the router, and stay as they are unless you put a new key in their place ([#118](../../../issues/118)). Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](08-slide-switch.md#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
+
+![VPN setup page with a pasted configuration and the preview](images/vpn-setup-dark.png)
+
+By hand instead:
+
+1. Create the interface: **Network ➔ Interfaces ➔ Add new interface**, name `wg0`, protocol **WireGuard VPN**. Enter your private key, the peer's public key, endpoint, and the allowed IPs (`0.0.0.0/0` and `::/0` for all traffic, with **Route Allowed IPs** on). Put it in the `wan` firewall zone, or in a zone of its own with masquerading.
+2. Leave the default of the switch: it controls `wg0` ([`/etc/config/mg1300`](../rootfs/etc/config/mg1300)).
+3. The switch daemon sets `auto 0` on `wg0` so that netifd does not start the tunnel before there is an uplink.
+
+Behaviour: switch on starts the tunnel once an uplink works, switch off stops it at once, the [LEDs](17-more-functions.md#leds) show the state. All options (`invert`, `boot_level`, `probe_host`, `settle` and more) are in the table above. The polarity matches what was measured on GL's firmware; this image itself is not tested yet, see [4.2](04-test.md#42-hardware-checks-switch-reset-button-leds-gpio-15).
+
+
 ## DNS while the tunnel is up
+
+> **Where:** automatic; internal domains on **System ➔ VPN setup** · **Default:** on · **Undo:** `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` · **Issue:** [#104](../../../issues/104), [#136](../../../issues/136)
 
 The router answers the clients' DNS questions itself (dnsmasq). While the tunnel is up and its WireGuard configuration has a `DNS =` line, dnsmasq asks **only** those servers, through the tunnel; the DNS of the hotel or train network is not asked at all. With the tunnel down, or without a `DNS =` line, it asks the DNS servers of the uplinks as usual. `mg1300-dns` keeps the list dnsmasq reads (`/tmp/resolv.conf.d/resolv.conf.mg1300`), from the switch daemon every few seconds and on every interface change; `mg1300-switch status` and `mg1300-selftest` show which list is in use. Off: `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` ([#104](../../../issues/104)).
 
@@ -44,6 +65,8 @@ The router's own lookups (update check, NTP, Travelmate) go through dnsmasq too,
 A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. While the tunnel is down these names get no answer: they are never asked over the hotel's network ([#136](../../../issues/136)). `mg1300-dns` writes these entries at run time to `/tmp/resolv.conf.d/mg1300.servers`, not into the configuration. On **System ➔ VPN setup** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
 
 ## Kill switch and hotel login
+
+> **Where:** **System ➔ VPN switch ➔ Kill switch**; *Hotel login (5 min)* on the start page · **Default:** on (only while a VPN is set up) · **Undo:** switch it off on that page · **Issue:** [#67](../../../issues/67), [#84](../../../issues/84), [#159](../../../issues/159)
 
 While the switch is on, `mg1300-killswitch` blocks the clients' direct way to the uplinks (cable, USB tethering, Wi-Fi uplink), for IPv4 and IPv6. They reach the internet only through the tunnel:
 - while it is still starting (no uplink yet, waiting for NTP)

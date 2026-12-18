@@ -1,0 +1,48 @@
+name: Feature request
+description: A new function or a change to an existing one
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. The image stays generic: a feature should help travel-router users in general,
+        not only one network. The board has 128 MB RAM, so heavy services may not fit.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do, and what is missing?
+      placeholder: When I am in a hotel, I would like to ...
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Where in the web interface, which command, which default (on or off).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Start page, easy view, theme
+        - Uplink (Wi-Fi, tethering, LTE, hotel login)
+        - VPN, kill switch, slide switch
+        - Guest Wi-Fi, devices, schedule
+        - Packages, updates, build
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?
+      description: A workaround, another package, a setting in LuCI.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the open and closed issues and the docs.
+          required: true
+        - label: No passwords, keys, real network names, addresses or serial numbers in this request.
+          required: true

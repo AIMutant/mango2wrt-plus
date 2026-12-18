@@ -87,16 +87,21 @@ return view.extend({
 				country.value, z, tz, wpa3.checked ? 1 : 0).then(res => {
 				if (res.error)
 					return ui.addNotification(null, E('p', {}, [res.error]), 'error');
+				/* the online upgrade exists on the GL-MG1300 only (mango2-plus); elsewhere no link to it */
+				return L.resolveDefault(ui.menu.load(), {}).then(tree => {
+				const sys = ((tree.children || {}).admin || {}).children || {};
+				const ota = !!((sys.system || {}).children || {})['gl-upgrade'];
 				ui.showModal(_('Done'), [
 					E('p', {}, [_('The settings are saved. The Wi-Fi restarts now: if you are connected over Wi-Fi, connect again to "%s" with the new password.').format(ssid.value || 'MG1300')]),
 					E('ul', {}, [
 						E('li', {}, [E('a', { 'href': L.url('admin/network/mg1300-uplink') }, [_('Wi-Fi uplink')]), ' – ', _('hotel, airport or phone hotspot as internet')]),
 						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-vpn') }, [_('VPN setup')]), ' – ', _('paste the WireGuard configuration of your VPN provider')]),
 						E('li', {}, [E('a', { 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
-						E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]), ' – ', _('updates from GitHub')])
+						ota ? E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]), ' – ', _('updates from GitHub')]) : ''
 					]),
 					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])])
 				]);
+				});
 			});
 		};
 

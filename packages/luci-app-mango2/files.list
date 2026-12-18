@@ -19,4 +19,3 @@ www/luci-static/resources/view/mg1300/vpn.js
 www/luci-static/resources/view/dashboard/include/05_setup.js
 www/luci-static/resources/view/dashboard/include/25_uplinks.js
 www/luci-static/resources/view/dashboard/include/26_vpn.js
-www/luci-static/resources/view/status/include/15_firmware.js

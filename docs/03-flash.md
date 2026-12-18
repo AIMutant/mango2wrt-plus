@@ -32,6 +32,7 @@ Then continue with [4. Test it](04-test.md).
 | Flash | the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2), as above | `...-sysupgrade.bin` of this repository, as above |
 | Then | `install.sh` asks what you want and installs it with `apk` | nothing: everything is built in |
 | You get | what you choose: everything, or only the theme, the start page, the capture page; USB tethering, USB storage, tools | everything, LAN on `192.168.8.1` |
+| Other routers | yes, on OpenWrt 25.12 ([below](#on-other-travel-routers)) | no, the image is for the Mango 2 |
 | Updates | `apk upgrade`; a new image of openwrt-mango2 needs the installer again, unless you chose everything (then the online upgrade offers the images of this repository) | `apk upgrade` and the online upgrade |
 
 Both end with the same packages from the same feed. A router that runs openwrt-mango2 already needs only way A.
@@ -52,9 +53,20 @@ It asks, one question at a time (Enter takes the answer in capitals):
 3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
 4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards).
 
-Then it shows what it will do and asks once more. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates (it does that by itself while there is no release yet). On another device than the Mango 2 it offers only the theme.
+Then it shows what it will do and asks once more. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates (it does that by itself while there is no release yet). On another router it works too, see [below](#on-other-travel-routers).
 
 What happens at the install: the first-boot scripts of the packages run once and only add what is missing: the radios get the names `radio_2g`/`radio_5g`, Travelmate, failover, the tethering interface and the tunnel LED are set up, the theme becomes Control Room. Your network, Wi-Fi and passwords stay. Not tested on hardware yet.
+
+### On other travel routers
+
+The functions are shell scripts, LuCI pages and settings, not tied to the Mango 2: the installer runs on any router with OpenWrt 25.12 (and `apk`), for example a GL.iNet Beryl AX or Slate, and offers the same as on the Mango 2 except the online upgrade, which flashes images of the Mango 2 (`mango2-plus`). That router keeps its own way of updates (OpenWrt's images for it, `apk upgrade` for these packages). Differences:
+
+- **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **System ➔ VPN switch** if your router has a switch.
+- **Tunnel LED:** only on devices with the LED `white:system`; elsewhere pick an LED under **System ➔ LED Configuration** (trigger *netdev*, device `wg0`).
+- **Kernel modules** (USB tethering, USB storage, WireGuard) come from the official feed and fit the official images; on a self-built image use its own feed.
+- **Mango 2 only:** `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` (openwrt-mango2) and the online upgrade.
+
+Not tested on another router yet; reports are welcome ([hardware test report](../../../issues/new?template=hardware_test.yml)).
 
 By hand, without the script: the key and the feed as above, then `apk update`, `apk del mango2-release && apk add mango2-plus` (or single packages such as `luci-theme-controlroom`).
 

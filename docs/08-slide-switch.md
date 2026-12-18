@@ -1,6 +1,6 @@
 # Slide switch and WireGuard
 
-The slide switch controls a tunnel, by default the interface `wg0`. Configuration is in `/etc/config/mg1300`:
+The slide switch controls a tunnel, by default the interface `wg0`. On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). Configuration is in `/etc/config/mg1300`:
 
 | Option | Meaning |
 |---|---|

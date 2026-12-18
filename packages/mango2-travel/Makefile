@@ -7,8 +7,8 @@ include $(INCLUDE_DIR)/package.mk
 define Package/mango2-travel
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=Travel router functions of mango2wrt-plus for the GL-MG1300
-  DEPENDS:=+mango2-tools +gl-upgrade +travelmate +mwan3 +wireguard-tools +kmod-wireguard +iptables-nft
+  TITLE:=Travel router functions of mango2wrt-plus (any router with OpenWrt 25.12)
+  DEPENDS:=+travelmate +mwan3 +wireguard-tools +kmod-wireguard +iptables-nft
   PKGARCH:=all
 endef
 

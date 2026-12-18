@@ -109,10 +109,25 @@ R=$(root glinet,gl-mg1300 25.12.6 1)
 INSTALLED="dnsmasq" go "$R" "" -y -n
 [ ! -e "$R/etc/apk/keys/mango2wrt-plus.pem" ] && ! grep -v "^apk info" "$T/log" | grep -q "^apk " && grep -q "> apk add mango2-plus" "$T/out" && ok "-n: only printed" || fail "-n: $(cat "$T/log")"
 
-# another device: only the theme
+# another travel router: everything but mango2-plus (online upgrade of the Mango 2 images)
+R=$(root glinet,gl-mt3000 25.12.6 0)
+INSTALLED="dnsmasq" go "$R" "" -y
+grep -q "^apk add luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer .*kmod-usb-net-rndis" "$T/log" && ! grep -q "mango2-plus\|mango2-release" "$T/log" && ok "other router: everything but the online upgrade" || fail "other router: $(grep 'apk add' "$T/log")"
+grep -q "slide switch (BTN_0 on GL.iNet routers)" "$T/out" && ok "other GL.iNet router: note on the slide switch" || fail "GL.iNet switch note"
+! grep -q "online upgrade stays with openwrt-mango2" "$T/out" && ok "other router: no note on openwrt-mango2" || fail "openwrt-mango2 note on another router"
 R=$(root example,router 25.12.6 0)
-go "$R" "" -y
-grep -q "^apk add luci-theme-controlroom$" "$T/log" && ! grep -q "mango2-plus\|kmod" "$T/log" && ok "other device: only the theme" || fail "other device: $(grep 'apk add' "$T/log")"
+go "$R" "n
+n
+y
+n
+n
+n
+n
+n
+y
+"
+grep -q "^apk add luci-theme-controlroom$" "$T/log" && ok "other router: only the theme on request" || fail "other router theme only: $(grep 'apk add' "$T/log")"
+grep -q "switch function starts off" "$T/out" && ok "other device: note that the switch starts off" || fail "switch note"
 
 # wrong release, no OpenWrt
 R=$(root glinet,gl-mg1300 24.10.4 1)
@@ -129,5 +144,8 @@ for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S"; echo mango2-plus); do
 	[ -d "$ROOT/packages/$p" ] || grep -qx "$p\( .*\)\{0,1\}" "$ROOT/configs/packages.txt" || { fail "install.sh names $p, which is not in packages/ or configs/packages.txt"; }
 done
 ok "package names of the script checked"
+g=$(sed -n 's/^GENERIC_ALL="\(.*\)"$/\1/p' "$S" | tr ' ' '\n' | sort)
+d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/mango2-plus/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|mango2-travel' | sort)
+[ -n "$g" ] && [ "$g" = "$d" ] && ok "everything on other routers = mango2-plus without the Mango 2 parts" || fail "GENERIC_ALL and mango2-plus differ: $(echo $g) / $(echo $d)"
 grep -q "install.sh" "$ROOT/.github/workflows/build.yml" && ok "workflow puts install.sh on the feed" || fail "install.sh not on the feed"
 exit $FAIL

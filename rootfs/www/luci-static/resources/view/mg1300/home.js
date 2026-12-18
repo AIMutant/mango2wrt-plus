@@ -300,15 +300,18 @@ return view.extend({
 			if (!confirm(_('Restart the router now? Internet and Wi-Fi are gone for about a minute.'))) return;
 			return callReboot().then(() => ui.showModal(_('Restarting…'), [E('p', { 'class': 'spinning' }, [_('The router restarts. Reload this page in about a minute.')])]));
 		}) }, [_('Restart')]);
-		const update = E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]);
-		const st = this.updateState(upg);
+		/* without the online upgrade (another router than the GL-MG1300): OpenWrt's own flash page */
+		const ota = !!upg.local_version;
+		const page = ota ? 'admin/system/gl-upgrade' : 'admin/system/flash';
+		const update = E('a', { 'class': 'btn cbi-button', 'href': L.url(page) }, [_('Updates')]);
+		const st = ota ? this.updateState(upg) : { tone: 'ok', text: _('apk upgrade for packages') };
 		const checked = Number(upg.checked_at) > 0 && Number(info.localtime) > 0 ? new Date(upg.checked_at * 1000).toLocaleString() : '';
 		return tile(st.tone, '⚙', _('Router'), st.text, [
-			E('div', {}, [_('Version %s').format(upg.local_version || '?')]),
+			ota ? E('div', {}, [_('Version %s').format(upg.local_version)]) : '',
 			st.tone === 'warn' && upg.remote_version ? E('div', {}, [_('New: %s').format(upg.remote_version)]) : '',
 			checked ? E('div', {}, [_('Last check: %s').format(checked)]) : '',
 			info.uptime ? E('div', {}, [_('Running for %s').format(span(info.uptime))]) : ''
-		], [update, reboot], 'admin/system/gl-upgrade');
+		], [update, reboot], page);
 	},
 
 	/* replace a tile only when something on it changed, so that a click or the focus is not lost */

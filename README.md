@@ -98,7 +98,7 @@ The start page after the login with the short menu of the easy view, the full Lu
 
 5. Read the [tweaks](docs/06-tweaks.md) and the [FAQ](docs/05-faq.md).
 
-**Or modular:** flash [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) (plain OpenWrt for the Mango 2) and let the installer ask what you want: everything, or only the theme, the start page, the capture page ([way A](docs/03-flash.md#way-a-the-installer)):
+**Or modular:** flash [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) (plain OpenWrt for the Mango 2) (or use another travel router with OpenWrt 25.12, [details](docs/03-flash.md#on-other-travel-routers)) and let the installer ask what you want: everything, or only the theme, the start page, the capture page ([way A](docs/03-flash.md#way-a-the-installer)):
 
 ```sh
 wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh

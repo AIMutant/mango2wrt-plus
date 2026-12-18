@@ -1,18 +1,20 @@
 #!/bin/sh
-# Installs the packages of mango2wrt-plus on a router with OpenWrt 25.12, best openwrt-mango2 on a
-# GL-MG1300 (Mango 2). Asks what to install, then adds this repository's package feed and its key,
-# and installs with apk. Run it on the router, with an uplink:
+# Installs the packages of mango2wrt-plus on a router with OpenWrt 25.12: on a GL-MG1300 (Mango 2)
+# with openwrt-mango2, or on another travel router. Asks what to install, then adds this
+# repository's package feed and its key, and installs with apk. Run it on the router, with an uplink:
 #
 #   wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh
 #
 # (Download first, then run: the questions are read from the terminal.)
 # Options:
-#   -y   no questions: take the defaults (everything of mango2wrt-plus, the extras of the image)
+#   -y   no questions: take the defaults (everything, the extras of the image)
 #   -n   dry run: ask, then only print what would be done
 #   -r   release candidates: the feed of release candidates instead of the releases
 #   -h   this help
 #
-# On another device than the GL-MG1300 only the theme is offered (it needs only LuCI).
+# On another router than the GL-MG1300 everything is offered except the online upgrade, which
+# flashes images of the GL-MG1300; that router keeps its own updates. Kernel modules come from the
+# official feed there (they fit the official images).
 # The key below is the same as rootfs/etc/apk/keys/mango2wrt-plus.pem in the repository; the
 # script writes it to /etc/apk/keys so that apk accepts the packages of the feed.
 
@@ -76,7 +78,11 @@ mango2=0
 say "mango2wrt-plus installer"
 say "  OpenWrt $release, board ${board:-unknown}$([ "$mango2" = 1 ] && echo ', openwrt-mango2')"
 if [ "$mg1300" != 1 ]; then
-	say "  Not a GL-MG1300: only the Control Room theme is offered."
+	say "  Not a GL-MG1300: everything but the online upgrade of the Mango 2 images is offered."
+	case $board in
+		glinet,*) say "  The slide switch (BTN_0 on GL.iNet routers) controls the VPN as on the Mango 2." ;;
+		*) say "  The switch function starts off here; choose one under System > VPN switch if your router has a switch." ;;
+	esac
 elif [ "$mango2" != 1 ]; then
 	say "  No feed of openwrt-mango2 found: kernel modules (USB tethering, USB storage) may not install."
 fi
@@ -103,27 +109,31 @@ PKGS=
 add() { PKGS="$PKGS $*"; }
 ALL=0 SWAP_DNS=0 LAN8=0
 
+# what mango2-plus brings besides the online upgrade of the GL-MG1300 (packages/mango2-plus/Makefile)
+GENERIC_ALL="luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer luci-app-travelmate luci-app-mwan3 luci-proto-wireguard luci-mod-dashboard luci-theme-footstrap https-dns-proxy luci-app-https-dns-proxy adblock-fast luci-app-adblock-fast"
 if [ "$mg1300" = 1 ]; then
-	if ask "Install everything of mango2wrt-plus (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from mango2wrt-plus)?" y; then
-		ALL=1
-		add mango2-plus
-	else
-		ask "  Start page, easy view and the travel-router functions (luci-app-mango2)?" y && add luci-app-mango2
-		ask "  Control Room theme?" y && add luci-theme-controlroom
-		ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-mango2-sniffer
-	fi
-	ask "USB tethering (Android, iPhone)?" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
-	ask "USB storage (stick, SSD: ext4, FAT, exFAT)?" y && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
-	ask "Tools (screen, iperf3, htop, nano)?" y && add screen iperf3 htop nano
-	if ! apk info -e dnsmasq-full >/dev/null 2>&1; then
-		ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)?" y && SWAP_DNS=1
-	fi
-	lan=$(uci -q get network.lan.ipaddr)
-	if [ -n "$lan" ] && [ "$lan" != 192.168.8.1 ]; then
-		ask "LAN address $lan -> 192.168.8.1, as in the image (you reconnect afterwards)?" n && LAN8=1
-	fi
+	q="Install everything of mango2wrt-plus (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from mango2wrt-plus)?"
 else
-	ask "Control Room theme?" y && add luci-theme-controlroom
+	q="Install everything of mango2wrt-plus (start page, VPN switch, Travelmate, failover, theme, capture)?"
+fi
+if ask "$q" y; then
+	ALL=1
+	# shellcheck disable=SC2086 # a list of package names
+	if [ "$mg1300" = 1 ]; then add mango2-plus; else add $GENERIC_ALL; fi
+else
+	ask "  Start page, easy view and the travel-router functions (luci-app-mango2)?" y && add luci-app-mango2
+	ask "  Control Room theme?" y && add luci-theme-controlroom
+	ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-mango2-sniffer
+fi
+ask "USB tethering (Android, iPhone)?" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
+ask "USB storage (stick, SSD: ext4, FAT, exFAT)?" y && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
+ask "Tools (screen, iperf3, htop, nano)?" y && add screen iperf3 htop nano
+if ! apk info -e dnsmasq-full >/dev/null 2>&1; then
+	ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)?" y && SWAP_DNS=1
+fi
+lan=$(uci -q get network.lan.ipaddr)
+if [ -n "$lan" ] && [ "$lan" != 192.168.8.1 ]; then
+	ask "LAN address $lan -> 192.168.8.1, as in the image (you reconnect afterwards)?" n && LAN8=1
 fi
 
 PKGS=$(printf '%s' "$PKGS" | sed 's/^ //')
@@ -134,7 +144,7 @@ say "Feed:     $FEED"
 say "Packages: ${PKGS:-none}"
 [ "$SWAP_DNS" = 1 ] && say "Swap:     dnsmasq -> dnsmasq-full"
 [ "$LAN8" = 1 ] && say "LAN:      192.168.8.1"
-if [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then
+if [ "$mg1300" = 1 ] && [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then
 	say "Note: the online upgrade stays with openwrt-mango2. Its images do not contain these packages:"
 	say "      after a new image run this script again (or choose everything: then the images of"
 	say "      mango2wrt-plus are offered, which have them built in)."
@@ -172,7 +182,7 @@ fi
 if [ -n "$PKGS" ]; then
 	say "Packages"
 	# mango2-plus brings its own release source instead of the one of openwrt-mango2
-	if [ "$ALL" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
+	if [ "$ALL" = 1 ] && [ "$mg1300" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
 		run apk del mango2-release
 	fi
 	# shellcheck disable=SC2086 # a list of package names

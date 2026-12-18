@@ -58,11 +58,11 @@ This repository, **mango2wrt-plus**, holds only the travel-router functions, as 
 
 | Package | What |
 |---|---|
-| `mango2-travel` | the services and commands (`mg1300-*`), first-boot defaults, `/etc/config/mg1300` |
+| `mango2-travel` | the services and commands (`mg1300-*`), first-boot defaults, `/etc/config/mg1300`; on any router with OpenWrt 25.12 |
 | `luci-app-mango2` | start page, easy view, all pages of this image, dashboard cards |
 | `luci-theme-controlroom` | the theme |
 | `mango2-sniffer`, `luci-app-mango2-sniffer` | the capture helper and its page |
-| `mango2-plus` | pulls in all of the above and the travel-router package set; points the online upgrade and apk to this repository's releases and feed, with their keys (instead of `mango2-release`) |
+| `mango2-plus` | GL-MG1300 only: pulls in all of the above, the travel-router package set and the online upgrade (`gl-upgrade`, its daily check and status card); points the online upgrade and apk to this repository's releases and feed, with their keys (instead of `mango2-release`) |
 
 The files stay in one tree, `rootfs/`, as they are on the router (the tests use it); `packages/<name>/files.list` says which paths each package installs, and `tests/packages.sh` checks that every file is in exactly one package. `packages/plus.mk` gives them their version from the release tag (`v25.12.6-mg1300.2-rc18` becomes `25.12.6.2_rc18`, so apk upgrades in the right order, also across OpenWrt releases).
 

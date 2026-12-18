@@ -2,6 +2,8 @@
 
 > **Switched off by default.** `gl-upgrade` and the LuCI **Updates** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, switch it on: in LuCI under **System ➔ Updates** with the button **Switch on online upgrade** (and **Switch off online upgrade** to undo it), or on the router with `gl-upgrade enable` and `gl-upgrade disable`. The choice is stored in `/etc/gl-upgrade.local`, which is kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
 
+The online upgrade flashes a **new image**. New versions of this image's functions also arrive without one, with `apk update && apk upgrade` from the package feed of this repository ([two kinds of update](03-flash.md#two-kinds-of-update)).
+
 Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
 
 ```sh

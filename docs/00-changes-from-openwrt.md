@@ -2,7 +2,7 @@
 
 The base is an unchanged, pinned OpenWrt release (25.12.6): kernel, packages, LuCI and `apk` come from upstream. On top of it this image adds device support for the Mango 2 and a set of travel-router changes. This page lists **every** change, what it does by default and how to undo it. Details are on the linked pages.
 
-Everything this image adds comes as apk packages: `mango2-travel` (services, commands, defaults), `luci-app-mango2` (pages), `luci-theme-controlroom` (theme), `mango2-sniffer` and `luci-app-mango2-sniffer` (capture), and `mango2-plus` (all of them, and the release source of this image). `apk upgrade` updates them; `apk info -W /path/to/file` names the package of a file ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
+Everything this image adds comes as apk packages: `mango2-travel` (services, commands, defaults), `luci-app-mango2` (pages), `luci-theme-controlroom` (theme), `mango2-sniffer` and `luci-app-mango2-sniffer` (capture), and `mango2-plus` (all of them, and the release source of this image). They come built into the image, or on a router with openwrt-mango2 through the [installer](03-flash.md#two-ways-to-install), which asks which of them you want. `apk upgrade` updates them; `apk info -W /path/to/file` names the package of a file ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
 
 Legend for the *Default* column: **on** works right after the flash, **off** is installed but has to be switched on, **–** is no setting.
 

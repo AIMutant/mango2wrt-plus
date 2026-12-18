@@ -1,6 +1,6 @@
 # Packages in the image
 
-Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). `build.sh` turns it into `CONFIG_PACKAGE_*` options and stops with an error if a listed package does not exist in the OpenWrt release or was dropped by dependency resolution; `defconfig` would otherwise ignore it silently. Changing the file triggers a build.
+Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). `build.sh` hands it to the ImageBuilder of openwrt-mango2, which stops with an error if a listed package does not exist. Changing the file changes the next image; merges start no build by themselves. On a router with openwrt-mango2 the [installer](03-flash.md#way-a-the-installer) offers the tethering, storage and tool groups of this list.
 
 | Purpose | Packages |
 |---|---|
@@ -33,15 +33,7 @@ So a new version of these packages needs no new image:
 
 A new image is still needed for a new OpenWrt release or kernel; the online upgrade ([10. Online upgrade](10-online-upgrade.md)) does that.
 
-On a plain [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) router, this repository's packages can be added one by one, for example only the theme, after trusting the key and adding the feed:
-
-```sh
-# wget -O /etc/apk/keys/mango2wrt-plus.pem https://aimutant.github.io/mango2wrt-plus/mango2wrt-plus.pem
-# echo https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb > /etc/apk/repositories.d/mango2-plus.list
-# apk update && apk add luci-theme-controlroom
-```
-
-All of it, with its updates: `apk del mango2-release && apk add mango2-plus` (`mango2-plus` brings its own release source). The VPN exceptions by domain need `dnsmasq-full` instead of `dnsmasq`; on a running router swap them with `apk del dnsmasq && apk add dnsmasq-full` while the uplink is up (the image has it built in). Not tested on hardware yet.
+On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) the [installer](03-flash.md#way-a-the-installer) adds the feed and its key and installs what you choose; it also swaps `dnsmasq` for `dnsmasq-full` if you want the VPN exceptions by domain. Not tested on hardware yet.
 
 ## USB tethering
 

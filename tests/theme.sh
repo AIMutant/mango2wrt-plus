@@ -73,6 +73,11 @@ UCIDB=$T/db2 PATH=$T:$PATH sh "$UD"
 echo "luci.main.mediaurlbase=/luci-static/bootstrap" > "$T/db3"
 UCIDB=$T/db3 PATH=$T:$PATH sh "$UD"
 grep -q "^luci.main.mediaurlbase=/luci-static/controlroom$" "$T/db3" && ok "stock theme is replaced" || fail "stock theme is replaced"
+# again (apk upgrade) after Bootstrap was chosen on purpose: stays
+printf 'luci.main.controlroom_set=1\nluci.main.mediaurlbase=/luci-static/bootstrap\n' > "$T/db4"
+UCIDB=$T/db4 PATH=$T:$PATH sh "$UD"
+! grep -q "^luci.main.mediaurlbase=/luci-static/controlroom" "$T/db4" && ok "a theme chosen after the first run stays (apk upgrade)" || fail "theme chosen later is replaced"
+grep -q "^luci.main.controlroom_set=1$" "$T/db3" && ok "first run is marked" || fail "first run is marked"
 grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "button rules cover save/reset readable" || fail "button rules"
 # hidden tab pages must not take room (padding/border/margin of .cbi-section), see the dashboard tabs
 grep -q 'data-tab-title\]:not(\[data-tab-active="true"\])' "$CSS" && ok "hidden tab pages take no room" || fail "hidden tab pages take no room"

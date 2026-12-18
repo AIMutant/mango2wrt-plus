@@ -92,6 +92,16 @@ Before you flash an update, check what would be kept:
 
 After the update, `mg1300-selftest` must still work, and files in `/root` and the WireGuard settings must still be there.
 
+## 4.7 Packages and feeds
+
+```sh
+# apk list -I 'mango2*' 'luci-app-mango2*' luci-theme-controlroom   # this image's packages and versions
+# cat /etc/apk/repositories.d/*.list                                 # the feeds
+# apk update && apk upgrade -s                                       # what an upgrade would change
+```
+
+Expected: the packages with the version of the release (for example `25.12.6.2_rc18`), the feeds of openwrt-mango2 and of mango2wrt-plus, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
+
 ## Report
 
 Post the results in the issues: [#6](../../../issues/6) (switch, buttons, LEDs), [#8](../../../issues/8) (GPIO 15), [#9](../../../issues/9) (Wi-Fi, done), [#7](../../../issues/7) (switch and WireGuard). Black out serial numbers and real MAC addresses if the repository is public.

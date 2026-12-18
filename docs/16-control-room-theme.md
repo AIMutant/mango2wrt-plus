@@ -4,6 +4,8 @@ The default web interface theme of this image: a calm "control room" look on top
 
 > The pictures on this page are mock-ups: rendered with the image's theme CSS (on top of LuCI's Bootstrap CSS), the pages' own styles and made-up data, not screenshots taken on a router. They show the dark mode; only the table of variants below shows the light one.
 
+The theme is the package `luci-theme-controlroom` on this repository's [package feed](07-packages.md#the-packages-of-this-image-and-apk-upgrade). It needs only LuCI, so it can be installed on its own, also on a router with [openwrt-mango2](03-flash.md#way-a-the-installer) (the installer offers it, on other devices with OpenWrt 25.12 too); the easy view with the start page needs `luci-app-mango2` as well.
+
 ## Variants
 
 Pick one under **System ➔ System ➔ Language and Style**. A router that keeps an older configuration keeps the theme it had.

@@ -32,7 +32,13 @@ A bug in the images up to rc7: with a release candidate installed, the router re
 It is switched off in the image on purpose, so that a fresh router does not contact GitHub by itself. Press **Switch on online upgrade** on that page, or run `gl-upgrade enable` on the router ([details](10-online-upgrade.md)), or update by hand: [3. Flash](03-flash.md#updating-an-installed-system).
 
 **After an update my packages are gone.**
-Packages installed with `apk` after the build are not kept. Put them into `configs/packages.txt` and rebuild, or install them again. Configuration files and `/root` are kept, see the keep list.
+After a new image, packages you installed with `apk` yourself are gone; the image's own are there. Write the list into `/root` first and install them again afterwards ([how](14-sniffing.md#5-what-survives-a-firmware-update)), or put them into `configs/packages.txt` and build your own image. Configuration files and `/root` are kept, see the keep list. `apk upgrade` keeps everything; it updates this image's functions without a new image ([two kinds of update](03-flash.md#two-kinds-of-update)).
+
+**`apk upgrade` updated the functions, but the online upgrade still offers a release.**
+The online upgrade compares the image, not the packages. The offered image brings the same functions and the OpenWrt base of that release; flashing it is optional unless the release notes name a fix of the base.
+
+**`apk update` reports an error for `aimutant.github.io`.**
+The feeds of this image (`/etc/apk/repositories.d/mango2-plus.list`, `mango2.list`) are on GitHub Pages; without an uplink or with a portal not logged in, apk cannot reach them. Log in first. A feed of a release that was replaced returns 404: update the image.
 
 **The login page of a hotel or train Wi-Fi does not open.**
 The router is connected (the start page shows an address) but no page loads, not even the login page. Check in this order:

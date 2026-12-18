@@ -158,8 +158,8 @@ Wi-Fi names, WireGuard profiles and more can be carried over from GL's firmware:
 
 ## Packages that are not in the image
 
-`apk update && apk add <package>` works while you have an uplink. Such packages are lost on the next firmware update; for permanent ones add the name to `configs/packages.txt` and build again. Left out on purpose because of the 128 MB RAM: SQM/CAKE, Tailscale, AdGuard Home.
+`apk update && apk add <package>` works while you have an uplink. Such packages are lost on the next new image (not with `apk upgrade`); for permanent ones add the name to `configs/packages.txt` and build again. Kernel modules come from the feed of openwrt-mango2, which the router already knows ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)). Left out on purpose because of the 128 MB RAM: SQM/CAKE, Tailscale, AdGuard Home.
 
 ## Updating
 
-See [3. Flash](03-flash.md#updating-an-installed-system). Run [`mg1300-selftest`](04-test.md#41-self-test-one-command) afterwards.
+`apk update && apk upgrade` for the functions of this image, a new image for a new OpenWrt release ([two kinds of update](03-flash.md#two-kinds-of-update)). Run [`mg1300-selftest`](04-test.md#41-self-test-one-command) afterwards.

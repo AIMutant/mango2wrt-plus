@@ -1,0 +1,192 @@
+#!/bin/sh
+# Installs the packages of mango2wrt-plus on a router with OpenWrt 25.12, best openwrt-mango2 on a
+# GL-MG1300 (Mango 2). Asks what to install, then adds this repository's package feed and its key,
+# and installs with apk. Run it on the router, with an uplink:
+#
+#   wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh
+#
+# (Download first, then run: the questions are read from the terminal.)
+# Options:
+#   -y   no questions: take the defaults (everything of mango2wrt-plus, the extras of the image)
+#   -n   dry run: ask, then only print what would be done
+#   -r   release candidates: the feed of release candidates instead of the releases
+#   -h   this help
+#
+# On another device than the GL-MG1300 only the theme is offered (it needs only LuCI).
+# The key below is the same as rootfs/etc/apk/keys/mango2wrt-plus.pem in the repository; the
+# script writes it to /etc/apk/keys so that apk accepts the packages of the feed.
+
+set -u
+
+FEED_BASE=${MANGO2_FEED_BASE:-https://aimutant.github.io/mango2wrt-plus}
+R=${MANGO2_ROOT:-}            # tests: a root folder instead of /
+KEY_NAME=mango2wrt-plus.pem
+KEY='-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEdD+gxzM1VH+ee3ZmTWJjyN/PyY04
+k6IsK7yCCv5NmK9rSF+eMkd/r3VGacckK6qngpGOdYxB14TkGLWqMSLaNg==
+-----END PUBLIC KEY-----'
+
+YES=0 DRY=0 RC=0
+while getopts ynrh o; do
+	case $o in
+		y) YES=1 ;;
+		n) DRY=1 ;;
+		r) RC=1 ;;
+		*) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 0 ;;
+	esac
+done
+
+say() { printf '%s\n' "$*"; }
+die() { say "Error: $*" >&2; exit 1; }
+run() {
+	say "  > $*"
+	[ "$DRY" = 1 ] && return 0
+	"$@"
+}
+
+# ask "question" default(y|n) -> 0 for yes
+ask() {
+	local a d=$2
+	if [ "$YES" = 1 ]; then [ "$d" = y ]; return; fi
+	while :; do
+		if [ "$d" = y ]; then printf '%s [Y/n] ' "$1"; else printf '%s [y/N] ' "$1"; fi
+		read -r a || a=
+		case ${a:-$d} in
+			y|Y|yes|j|J|ja) return 0 ;;
+			n|N|no|nein) return 1 ;;
+		esac
+	done
+}
+
+# ---- what runs here --------------------------------------------------------------------------
+[ -f "$R/etc/openwrt_release" ] || die "this is not OpenWrt"
+release=$(sed -n "s/^DISTRIB_RELEASE='\{0,1\}\([^']*\)'\{0,1\}$/\1/p" "$R/etc/openwrt_release")
+series=$(printf '%s' "$release" | cut -d. -f1,2)
+board=$(cat "$R/tmp/sysinfo/board_name" 2>/dev/null)
+command -v apk >/dev/null 2>&1 || die "no apk: OpenWrt 25.12 or newer is needed"
+case $series in
+	25.12) ;;
+	*) die "OpenWrt $release: the packages are built for OpenWrt 25.12" ;;
+esac
+mg1300=0
+case $board in glinet,gl-mg1300) mg1300=1 ;; esac
+mango2=0
+[ -f "$R/etc/apk/repositories.d/mango2.list" ] && mango2=1
+
+say "mango2wrt-plus installer"
+say "  OpenWrt $release, board ${board:-unknown}$([ "$mango2" = 1 ] && echo ', openwrt-mango2')"
+if [ "$mg1300" != 1 ]; then
+	say "  Not a GL-MG1300: only the Control Room theme is offered."
+elif [ "$mango2" != 1 ]; then
+	say "  No feed of openwrt-mango2 found: kernel modules (USB tethering, USB storage) may not install."
+fi
+say ""
+
+channel=$series
+[ "$RC" = 1 ] && channel=$series-rc
+FEED=$FEED_BASE/$channel/packages.adb
+# before the first release of a series there are only release candidates
+reachable() { wget -q -O /dev/null "$1" >/dev/null 2>&1; }
+if [ "$RC" != 1 ] && ! reachable "$FEED"; then
+	if reachable "$FEED_BASE/$series-rc/packages.adb"; then
+		channel=$series-rc
+		FEED=$FEED_BASE/$channel/packages.adb
+		say "No release for OpenWrt $series yet, only release candidates: using their feed."
+		say ""
+	else
+		die "the feed $FEED cannot be reached: no uplink, or a login page not done yet"
+	fi
+fi
+
+# ---- questions -------------------------------------------------------------------------------
+PKGS=
+add() { PKGS="$PKGS $*"; }
+ALL=0 SWAP_DNS=0 LAN8=0
+
+if [ "$mg1300" = 1 ]; then
+	if ask "Install everything of mango2wrt-plus (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from mango2wrt-plus)?" y; then
+		ALL=1
+		add mango2-plus
+	else
+		ask "  Start page, easy view and the travel-router functions (luci-app-mango2)?" y && add luci-app-mango2
+		ask "  Control Room theme?" y && add luci-theme-controlroom
+		ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-mango2-sniffer
+	fi
+	ask "USB tethering (Android, iPhone)?" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
+	ask "USB storage (stick, SSD: ext4, FAT, exFAT)?" y && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
+	ask "Tools (screen, iperf3, htop, nano)?" y && add screen iperf3 htop nano
+	if ! apk info -e dnsmasq-full >/dev/null 2>&1; then
+		ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)?" y && SWAP_DNS=1
+	fi
+	lan=$(uci -q get network.lan.ipaddr)
+	if [ -n "$lan" ] && [ "$lan" != 192.168.8.1 ]; then
+		ask "LAN address $lan -> 192.168.8.1, as in the image (you reconnect afterwards)?" n && LAN8=1
+	fi
+else
+	ask "Control Room theme?" y && add luci-theme-controlroom
+fi
+
+PKGS=$(printf '%s' "$PKGS" | sed 's/^ //')
+[ -n "$PKGS" ] || [ "$SWAP_DNS" = 1 ] || [ "$LAN8" = 1 ] || { say "Nothing chosen."; exit 0; }
+
+say ""
+say "Feed:     $FEED"
+say "Packages: ${PKGS:-none}"
+[ "$SWAP_DNS" = 1 ] && say "Swap:     dnsmasq -> dnsmasq-full"
+[ "$LAN8" = 1 ] && say "LAN:      192.168.8.1"
+if [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then
+	say "Note: the online upgrade stays with openwrt-mango2. Its images do not contain these packages:"
+	say "      after a new image run this script again (or choose everything: then the images of"
+	say "      mango2wrt-plus are offered, which have them built in)."
+fi
+say ""
+ask "Go ahead?" y || { say "Nothing done."; exit 0; }
+
+# ---- feed and key ----------------------------------------------------------------------------
+say "Feed and key"
+if [ "$DRY" = 1 ]; then
+	say "  > write $R/etc/apk/keys/$KEY_NAME and $R/etc/apk/repositories.d/mango2-plus.list"
+else
+	mkdir -p "$R/etc/apk/keys" "$R/etc/apk/repositories.d"
+	printf '%s\n' "$KEY" > "$R/etc/apk/keys/$KEY_NAME"
+	printf '%s\n' "$FEED" > "$R/etc/apk/repositories.d/mango2-plus.list"
+fi
+run apk update || die "apk update failed: no uplink, a login page not done, or the feed is not there yet"
+
+# ---- dnsmasq-full ----------------------------------------------------------------------------
+# the router's own name lookups go through dnsmasq: point them to the uplink's servers while
+# dnsmasq is swapped, and put dnsmasq back if dnsmasq-full does not install
+if [ "$SWAP_DNS" = 1 ]; then
+	say "dnsmasq -> dnsmasq-full"
+	if [ "$DRY" != 1 ] && [ -s "$R/tmp/resolv.conf.d/resolv.conf.auto" ]; then
+		cp "$R/tmp/resolv.conf.d/resolv.conf.auto" "$R/tmp/resolv.conf"
+	fi
+	run apk del dnsmasq
+	if ! run apk add dnsmasq-full; then
+		run apk add dnsmasq
+		die "dnsmasq-full did not install; dnsmasq is back"
+	fi
+fi
+
+# ---- packages --------------------------------------------------------------------------------
+if [ -n "$PKGS" ]; then
+	say "Packages"
+	# mango2-plus brings its own release source instead of the one of openwrt-mango2
+	if [ "$ALL" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
+		run apk del mango2-release
+	fi
+	# shellcheck disable=SC2086 # a list of package names
+	run apk add $PKGS || die "apk add failed; nothing else was changed"
+fi
+
+if [ "$LAN8" = 1 ]; then
+	say "LAN address"
+	run uci set network.lan.ipaddr=192.168.8.1
+	run uci commit network
+fi
+
+say ""
+say "Done. Restart the router to start everything: reboot"
+[ "$LAN8" = 1 ] && say "Afterwards the router is on http://192.168.8.1"
+say "Updates later: apk update && apk upgrade"
+exit 0

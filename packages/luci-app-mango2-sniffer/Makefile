@@ -17,6 +17,17 @@ define Package/luci-app-mango2-sniffer/description
   The page Services > Capture: start and stop a capture, download it.
 endef
 
+# on a running router (not in the ImageBuilder): LuCI and rpcd load the new pages, menus,
+# ACLs and rpcd methods, as luci.mk does for LuCI's own packages
+define Package/luci-app-mango2-sniffer/postinst
+[ -n "$${IPKG_INSTROOT}" ] || {
+	rm -f /tmp/luci-indexcache.*
+	rm -rf /tmp/luci-modulecache/
+	killall -HUP rpcd 2>/dev/null
+	exit 0
+}
+endef
+
 define Build/Compile
 endef
 

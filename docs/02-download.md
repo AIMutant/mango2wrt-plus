@@ -53,6 +53,8 @@ $ usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig && echo signature OK
 
 Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
 
+Modular instead: flash openwrt-mango2 and choose the packages with the installer ([two ways to install](03-flash.md#two-ways-to-install)); on a router that already runs openwrt-mango2 no flash is needed.
+
 ## Which file?
 
 | File | Use |

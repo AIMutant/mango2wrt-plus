@@ -43,7 +43,7 @@ The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) h
 | LuCI | standard (Bootstrap), `192.168.1.1` | start page, easy view, Control Room theme, `192.168.8.1` |
 | Comes as | image, SDK, ImageBuilder, kernel modules on a feed | image, and apk packages on a feed of their own: `apk upgrade` updates them without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
 
-Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
+Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes. Everything this repository adds is a set of apk packages (`mango2-travel`, `luci-app-mango2`, `luci-theme-controlroom`, `mango2-sniffer`, `luci-app-mango2-sniffer`, and `mango2-plus` for all of them): the image is openwrt-mango2 with these packages built in, and a router with openwrt-mango2 can install them instead of flashing.
 
 > [!NOTE]
 > **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
@@ -62,7 +62,7 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the white LED shows its state; with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
 | **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
-| **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on) |
+| **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on); new versions of this image's functions also with `apk upgrade`, without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server, diagnose page ([docs](docs/17-more-functions.md)) |
@@ -97,6 +97,14 @@ The start page after the login with the short menu of the easy view, the full Lu
    ```
 
 5. Read the [tweaks](docs/06-tweaks.md) and the [FAQ](docs/05-faq.md).
+
+**Or modular:** flash [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) (plain OpenWrt for the Mango 2) and let the installer ask what you want: everything, or only the theme, the start page, the capture page ([way A](docs/03-flash.md#way-a-the-installer)):
+
+```sh
+wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh
+```
+
+**Updates:** `apk update && apk upgrade` brings new versions of this image's functions; a new image (online upgrade or flash, step 3) brings a new OpenWrt release or kernel. [Which one when](docs/03-flash.md#two-kinds-of-update).
 
 After the first boot the router answers on `192.168.8.1`, the same address as on GL's firmware (plain OpenWrt would use `192.168.1.1`, which many networks already use).
 

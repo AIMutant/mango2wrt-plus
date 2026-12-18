@@ -8,7 +8,7 @@ What this image changes compared to plain OpenWrt, with the defaults and how to 
 |---|---|
 | 1 | [Back up the old firmware (MTD dump)](01-backup.md) |
 | 2 | [Get the new firmware](02-download.md) |
-| 3 | [Flash it, update later, go back](03-flash.md) |
+| 3 | [Flash it (or install the packages on openwrt-mango2), update later, go back](03-flash.md) |
 | 4 | [Test it (`mg1300-selftest`, `mg1300-hwtest`)](04-test.md) |
 | 5 | [FAQ and troubleshooting](05-faq.md) |
 | 6 | [Tweaks: Travelmate, WireGuard switch, tethering and more](06-tweaks.md) |
@@ -17,7 +17,7 @@ Reference:
 
 | Page | Content |
 |---|---|
-| [7. Packages in the image](07-packages.md) | what is built in, how to change the list, USB tethering details |
+| [7. Packages](07-packages.md) | what is built in, this image's own apk packages and their feed, `apk upgrade`, kernel modules, USB tethering details |
 | [8. Slide switch and WireGuard](08-slide-switch.md) | options, behaviour, what is not verified yet |
 | [9. TX power](09-tx-power.md) | the opt-in 25 dBm setting |
 | [10. Online upgrade (`gl-upgrade`)](10-online-upgrade.md) | works only with a public repository |

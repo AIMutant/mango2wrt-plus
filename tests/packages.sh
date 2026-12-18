@@ -61,7 +61,7 @@ o=$(echo "https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb" | sed 's
 [ "$o" = "https://aimutant.github.io/mango2wrt-plus/25.12-rc/packages.adb" ] && ok "feed of release candidates: 25.12-rc" || fail "feed of release candidates ($o)"
 grep -q 'series=$series-rc' "$ROOT/.github/workflows/build.yml" && ok "workflow puts release candidates in <series>-rc" || fail "workflow: rc feed"
 grep -q 'BEGIN PUBLIC KEY' "$ROOT/rootfs/etc/apk/keys/mango2wrt-plus.pem" && ok "public key of the feed" || fail "public key of the feed"
-exit $FAIL
-
 # no direct kernel module dependency: the SDK would go through the kernel package (5 min per package)
 if grep -h "DEPENDS" "$ROOT"/packages/*/Makefile | grep -q "+kmod-"; then fail "a package depends on a kernel module directly"; else ok "no package depends on a kernel module directly"; fi
+
+exit $FAIL

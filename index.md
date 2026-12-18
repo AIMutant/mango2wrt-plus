@@ -2,4 +2,4 @@
 
 Key: [mango2wrt-plus.pem](mango2wrt-plus.pem)
 
-The packages appear here with the first release built with the SDK.
+- OpenWrt 25.12-rc: [25.12-rc/packages.adb](25.12-rc/packages.adb)

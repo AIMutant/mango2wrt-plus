@@ -57,8 +57,8 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | | |
 |---|---|
 | **Stock [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) as the base** | pinned release, upstream kernel and packages, `apk` package manager |
-| **Travel Wi-Fi** | [Travelmate](docs/06-tweaks.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
-| **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/06-tweaks.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
+| **Travel Wi-Fi** | [Travelmate](docs/19-internet.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
+| **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the LEDs show its state (blue: VPN, white: online without VPN, blinking while it starts or without internet; [your choice per state](docs/17-more-functions.md#leds)); with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
 | **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
@@ -66,14 +66,14 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server, diagnose page ([docs](docs/17-more-functions.md)) |
-| **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/06-tweaks.md#ad-blocking-optional)) |
+| **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/17-more-functions.md#ad-blocking)) |
 | **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu) one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
 | **Tested build** | shell tests on every pull request, reproducible build in CI |
 
 ## A look at it
 
-The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view and the VPN setup, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/06-tweaks.md#start-page-and-easy-view).
+The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view and the VPN setup, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/16-control-room-theme.md#start-page).
 
 | Start page, easy view: short menu with the main pages | On a phone |
 |---|---|

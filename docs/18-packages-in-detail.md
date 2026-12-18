@@ -47,7 +47,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-switch` | slide switch and tunnel | [8. Slide switch](08-slide-switch.md) |
 | `mg1300-killswitch` | clients only through the tunnel while the VPN is on | [kill switch](08-slide-switch.md) |
 | `mg1300-portal-login` | click-through login pages of hotels and trains | [hotel login](08-slide-switch.md) |
-| `mg1300-vpn` | VPN setup from a WireGuard file or QR code | [6. Tweaks](06-tweaks.md) |
+| `mg1300-vpn` | VPN setup from a WireGuard configuration (text or `.conf` file) | [8. VPN setup](08-slide-switch.md#vpn-setup) |
 | `mg1300-dns` | DNS servers of uplink and tunnel | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | `mg1300-split` | VPN exceptions: devices and domains past the tunnel | [VPN exceptions](17-more-functions.md#vpn-exceptions) |
 | `mg1300-uplink` | Wi-Fi uplink: scan, connect, order, per-network settings | [6. Tweaks](06-tweaks.md), [per network](17-more-functions.md#per-wi-fi-network-more) |
@@ -58,7 +58,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
 | `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
 | `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |
-| `mg1300-adblock` | adblock-fast on and off | [ad blocking](06-tweaks.md#ad-blocking-optional) |
+| `mg1300-adblock` | adblock-fast on and off | [ad blocking](17-more-functions.md#ad-blocking) |
 | `mg1300-diagnose` | the way to the internet step by step | [Diagnose](17-more-functions.md#diagnose) |
 | `mg1300-setup` | backend of the setup assistant | [6. Tweaks](06-tweaks.md) |
 | `mg1300-config-export`, `mg1300-config-import` | move the settings of GL's firmware | [13. Config migration](13-config-migration.md) |
@@ -76,7 +76,7 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 | Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page (mock-up)](images/start-page-dark.png) |
 | Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Network ➔ Wi-Fi uplink** | ![Wi-Fi uplink (mock-up)](images/theme-uplink-dark.png) |
 | Setup assistant | **System ➔ Setup assistant** | ![setup assistant (mock-up)](images/theme-setup-dark.png) |
-| VPN setup: WireGuard file, QR code or by hand | **System ➔ VPN setup** | ![VPN setup (mock-up)](images/vpn-setup-dark.png) |
+| VPN setup: paste the WireGuard configuration or pick the `.conf` file | **System ➔ VPN setup** | ![VPN setup (mock-up)](images/vpn-setup-dark.png) |
 | VPN switch: function of the slide switch, kill switch, hotel login | **System ➔ VPN switch** | no picture yet |
 | Devices | **Network ➔ Devices** | no picture yet |
 | Guest Wi-Fi | **Network ➔ Guest Wi-Fi** | no picture yet |
@@ -123,7 +123,7 @@ It replaces `mango2-release` of openwrt-mango2 (they conflict): it brings the ke
 - the online upgrade (**System ➔ Updates**) offers the complete images of this repository, checked with [`mg1300.pub`](../rootfs/etc/gl-upgrade.d/mg1300.pub) ([10. Online upgrade](10-online-upgrade.md));
 - `apk` knows this repository's feed (`/etc/apk/repositories.d/mango2-plus.list`, key `/etc/apk/keys/mango2wrt-plus.pem`); a release candidate uses the feed of release candidates;
 - after a fresh flash it sends the first Wi-Fi `Mango2-XXXX` (password `mango2setup`) for 15 minutes after each start, so that the router can be set up without a cable, until the setup assistant sets a password of your own (`mg1300-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
-- a daily check shows a newer release on the status page and in the footer (`mg1300-update-check`, the card *GL-MG1300 Firmware*).
+- while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and in the footer (`mg1300-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
 
 The complete image is openwrt-mango2 with `mango2-plus` installed. **Remove:** `apk del mango2-plus` removes only this package (the others stay, installed as its dependencies: `apk del` them one by one); put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.
 

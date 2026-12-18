@@ -1,5 +1,7 @@
 # 16. Control Room theme
 
+> **Where:** **System ➔ System ➔ Language and Style** · **Default:** on (ControlRoom, follows the browser) · **Undo:** choose another theme there · **Issue:** [#29](../../../issues/29), [#72](../../../issues/72)
+
 The default web interface theme of this image: a calm "control room" look on top of LuCI's Bootstrap theme. It changes colours, type and shapes only; every LuCI page works as before. Design rules: [#29](../../../issues/29).
 
 > The pictures on this page are mock-ups: rendered with the image's theme CSS (on top of LuCI's Bootstrap CSS), the pages' own styles and made-up data, not screenshots taken on a router. They show the dark mode; only the table of variants below shows the light one.
@@ -33,11 +35,44 @@ What it looks like:
 
 ## Easy view and advanced view
 
-The theme starts in the **easy view**: the menu shows only the pages that matter on the road (Start, Wi-Fi uplink, VPN setup, VPN switch, Setup, Updates). **Advanced view** in the top bar shows the full LuCI menu; **Easy view** goes back. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72)). Other themes always show the full menu.
+The theme starts in the **easy view**: the menu shows only the pages that matter on the road (Start, Wi-Fi uplink, Devices, Guest Wi-Fi, VPN setup, VPN switch, Setup, More functions, Diagnose, Updates). **Advanced view** in the top bar shows the full LuCI menu; **Easy view** goes back. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72)). Other themes always show the full menu.
 
 | Easy view: start page | Advanced view: full LuCI menu |
 |---|---|
 | ![Start page in the easy view](images/start-page-dark.png) | ![Advanced view with the Network menu open](images/advanced-view.png) |
+
+## Start page
+
+> **Where:** **Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-mango2` can only be removed on its own where `mango2-plus` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
+
+After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
+
+The title of a tile leads to the page behind it ([#147](../../../issues/147)):
+
+| Tile | Shows | Leads to |
+|---|---|---|
+| Internet | the way out, address, gateway, DNS, for Wi-Fi the signal and band, since when, and which other uplinks are ready | Wi-Fi uplink, or the interfaces for cable and USB |
+| VPN | state, server, last handshake, traffic, kill switch; hotel login, turn on and off | VPN setup; *Kill switch* leads to VPN switch |
+| My Wi-Fi | name, security, channels, QR code | Setup |
+| Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
+| Router | version, last update check, time since the start | Updates |
+
+The tiles refresh on their own and claim only what the router knows ([#146](../../../issues/146)): *Protected* only after the VPN server answered and when all IPv4 goes through the tunnel ([the states](08-slide-switch.md#in-luci)), *Up to date* only after a check. Every page of the easy view ends with *More settings*, links to the LuCI pages with all options ([#129](../../../issues/129)).
+
+The menu: [easy view and advanced view](#easy-view-and-advanced-view).
+
+Pictures: [below](#start).
+
+
+## Dashboard
+
+> **Where:** **Status ➔ Overview** · **Default:** on · **Undo:** use **Status ➔ Overview** of another theme's menu or ignore it; `luci-mod-dashboard` is part of `mango2-plus` and stays while that is installed · **Issue:** [#65](../../../issues/65), [#69](../../../issues/69), [#70](../../../issues/70)
+
+The Control Room theme is the default on a fresh install; Footstrap and Bootstrap are installed too. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic, and three cards of this image:
+- *Uplinks*: which way the traffic leaves the router, the state of every uplink (internet ok or not, from the failover), and buttons to the pages Wi-Fi uplink and failover.
+- *VPN*: slide switch, tunnel, kill switch, and the hotel login button.
+- *Finish setup*: shown only while the password or the Wi-Fi is missing. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
+
 
 ## The pages, one by one
 
@@ -49,7 +84,7 @@ LuCI's login form, in the theme's colours.
 
 ### Start
 
-The first page after the login. It has big tiles for the internet (which way, or why not), the VPN, your own Wi-Fi with a QR code to join, the devices and the router ([details](06-tweaks.md#start-page-and-easy-view)). On a phone the tiles stack.
+The first page after the login. It has big tiles for the internet (which way, or why not), the VPN, your own Wi-Fi with a QR code to join, the devices and the router ([details](#start-page)). On a phone the tiles stack.
 
 | Desktop | On a phone |
 |---|---|
@@ -61,13 +96,13 @@ In mono, the edge of a tile shows the state instead of a colour: solid for ok, d
 
 ### Wi-Fi uplink
 
-Saved networks in the order they are tried, networks in range, connect with one tap ([details](06-tweaks.md#travelmate-hotel-and-airport-wi-fi)).
+Saved networks in the order they are tried, networks in range, connect with one tap ([details](19-internet.md#travelmate-hotel-and-airport-wi-fi)).
 
 ![Wi-Fi uplink page](images/theme-uplink-dark.png)
 
 ### VPN setup
 
-Paste the WireGuard configuration of your VPN provider or pick the `.conf` file, check it, save it ([details](06-tweaks.md#slide-switch-and-wireguard)).
+Paste the WireGuard configuration of your VPN provider or pick the `.conf` file, check it, save it ([details](08-slide-switch.md#vpn-setup)).
 
 ![VPN setup page, dark](images/vpn-setup-dark.png)
 

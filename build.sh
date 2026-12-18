@@ -76,6 +76,9 @@ echo "src-link plus $ROOT/packages" > feeds.conf
 ./scripts/feeds update plus
 ./scripts/feeds install -a -p plus
 cat "$WORK/plus.config" >> .config
+# the SDK selects every kernel module and target package by default; packed again for each of our
+# packages (kmod-wireguard pulls in the kernel), that took 4-5 minutes each time
+printf '%s\n' "# CONFIG_ALL_KMODS is not set" "# CONFIG_ALL_NONSHARED is not set" "# CONFIG_ALL is not set" >> .config
 make defconfig
 PKGS=$(sed -n 's/^CONFIG_PACKAGE_\(.*\)=m$/\1/p' "$WORK/plus.config")
 for p in $PKGS; do

@@ -42,6 +42,7 @@ root() { # board release mango2
 	printf "DISTRIB_ID='OpenWrt'\nDISTRIB_RELEASE='%s'\n" "$2" > "$r/etc/openwrt_release"
 	[ "$3" = 1 ] && mkdir -p "$r/etc/apk/repositories.d" && echo https://example.org/x/packages.adb > "$r/etc/apk/repositories.d/mango2.list"
 	echo "nameserver 192.0.2.53" > "$r/tmp/resolv.conf.d/resolv.conf.auto"
+	echo 'root:$5$x$y:0:0:99999:7:::' > "$r/etc/shadow"
 	echo "$r"
 }
 go() { # root answers args...
@@ -177,4 +178,11 @@ g=$(sed -n 's/^GENERIC_ALL="\(.*\)"$/\1/p' "$S" | tr ' ' '\n' | sort)
 d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/mango2-plus/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|mango2-travel' | sort)
 [ -n "$g" ] && [ "$g" = "$d" ] && ok "everything on other routers = mango2-plus without the Mango 2 parts" || fail "GENERIC_ALL and mango2-plus differ: $(echo $g) / $(echo $d)"
 grep -q "install.sh" "$ROOT/.github/workflows/build.yml" && ok "workflow puts install.sh on the feed" || fail "install.sh not on the feed"
+# no root password: nothing happens
+R=$(root glinet,gl-mg1300 25.12.6 1)
+echo 'root::0:0:99999:7:::' > "$R/etc/shadow"
+INSTALLED="dnsmasq mango2-release" go "$R" "" -y; rc=$?
+[ $rc != 0 ] && grep -q "no password" "$T/out" && ok "no root password: refused" || fail "no root password: refused ($rc)"
+grep -q "^apk add\|^apk del" "$T/log" && fail "no root password: apk untouched" || ok "no root password: apk untouched"
+
 exit $FAIL

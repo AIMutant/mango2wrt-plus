@@ -6,3 +6,7 @@ etc/apk/keys/mango2wrt-plus.pem
 etc/uci-defaults/48-mg1300-update-check
 usr/libexec/mg1300-update-check
 www/luci-static/resources/view/status/include/15_firmware.js
+# the first Wi-Fi after a fresh flash (Mango2-XXXX, 15 minutes)
+etc/uci-defaults/15-mg1300-first-wifi
+etc/init.d/mg1300-first-wifi
+usr/libexec/mg1300-first-wifi

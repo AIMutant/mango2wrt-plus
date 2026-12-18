@@ -22,7 +22,20 @@ $ ssh root@192.168.8.1
 
 `-T` only tests the image and must print nothing. `-n` throws GL's settings away, which is what you want: they do not carry over. `scp -O` is needed because the router has no SFTP server.
 
-**After flashing:** wait three to five minutes. The router comes back on **`192.168.8.1`** with the complete image, on **`192.168.1.1`** with openwrt-mango2 (OpenWrt's default). Set your computer to DHCP and open `http://192.168.8.1` (or `http://192.168.1.1`) in the browser (LuCI), or `ssh root@` that address. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password** (Wi-Fi is off by default, so this means whoever is on the cable): set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login. If Wi-Fi is not visible, enable it under **Network ➔ Wireless**.
+**After flashing:** wait three to five minutes. The router comes back on **`192.168.8.1`** with the complete image, on **`192.168.1.1`** with openwrt-mango2 (OpenWrt's default). Set your computer to DHCP and open `http://192.168.8.1` (or `http://192.168.1.1`) in the browser (LuCI), or `ssh root@` that address. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password**: set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login.
+
+**Without a cable (complete image only):** after a fresh flash the router sends a Wi-Fi of its own for **15 minutes**:
+
+| | |
+|---|---|
+| Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
+| Password | `mango2setup` (WPA2) |
+| Then | `http://192.168.8.1` ➔ **System ➔ Setup assistant**: admin password, Wi-Fi name and a Wi-Fi password of your own |
+
+> [!WARNING]
+> The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.
+
+So the first Wi-Fi is meant for the first minutes only: after 15 minutes it switches off, and after each restart it is on again for 15 minutes, until you give it a Wi-Fi password of your own (the setup assistant insists on one and does not take `mango2setup`); then it is your Wi-Fi and stays on. Once root has a password, a Wi-Fi still on the public password is switched off for good at the next restart. Ended by hand: `/usr/libexec/mg1300-first-wifi off`. It never appears after a flash with *Keep settings*, on openwrt-mango2 (plain OpenWrt: Wi-Fi off, cable) or with the installer (which needs a root password). Missed the 15 minutes: unplug and plug in again. If Wi-Fi is not visible later, enable it under **Network ➔ Wireless**.
 
 **LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. With the complete image the LEDs then show the [state](17-more-functions.md#leds): white blinking without internet, white on when online, blue once a VPN is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
 
@@ -42,7 +55,7 @@ Both end with the same packages from the same feed. A router that runs openwrt-m
 
 ## Way A: the installer
 
-After the flash of openwrt-mango2: open `http://192.168.1.1`, set a root password (**System ➔ Administration**), and give the router an uplink: a cable from your home router in the **WAN** port is the easiest (a Wi-Fi uplink is set up under **Network ➔ Wireless ➔ Scan**). Then, over SSH (`ssh root@192.168.1.1`):
+After the flash of openwrt-mango2: open `http://192.168.1.1`, set a root password (the installer refuses to run without one) (**System ➔ Administration**), and give the router an uplink: a cable from your home router in the **WAN** port is the easiest (a Wi-Fi uplink is set up under **Network ➔ Wireless ➔ Scan**). Then, over SSH (`ssh root@192.168.1.1`):
 
 ```sh
 # wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh

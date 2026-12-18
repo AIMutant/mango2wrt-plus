@@ -1,0 +1,147 @@
+# 18. The packages in detail
+
+What each apk package of mango2wrt-plus and of openwrt-mango2 contains, what you see of it, the commands and settings it brings, how to install it on its own and how to remove it. How the packages reach the router (feeds, `apk upgrade`, installer) is on [7. Packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade).
+
+> [!NOTE]
+> **About the pictures.** The pictures marked *mock-up* are rendered with the image's theme and page styles and made-up data, not taken on a router. Screenshots from a real router follow ([#175](../../../issues/175)); where a page has no picture yet, the text says so. They will show test data only, never real networks, names or addresses.
+
+| Package | Repository | In short | Needs | Other routers |
+|---|---|---|---|---|
+| [`mango2-travel`](#mango2-travel) | mango2wrt-plus | the travel router functions, `mg1300-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft | yes |
+| [`luci-app-mango2`](#luci-app-mango2) | mango2wrt-plus | start page, easy view, the pages for the functions | mango2-travel, LuCI | yes |
+| [`luci-theme-controlroom`](#luci-theme-controlroom) | mango2wrt-plus | the Control Room theme | LuCI | yes |
+| [`mango2-sniffer`](#mango2-sniffer) | mango2wrt-plus | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
+| [`luci-app-mango2-sniffer`](#luci-app-mango2-sniffer) | mango2wrt-plus | the page **Services ➔ Capture** | mango2-sniffer, LuCI | yes |
+| [`mango2-plus`](#mango2-plus) | mango2wrt-plus | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
+| [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
+| [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
+| [`mango2-release`](#mango2-release) | openwrt-mango2 | where the online upgrade of openwrt-mango2 looks | gl-upgrade | no |
+| [`mango2-feed`](#mango2-feed) | openwrt-mango2 | the package feed of openwrt-mango2 and OpenWrt's kernel module feed | – | no |
+
+Every package of mango2wrt-plus is installed with `apk add <name>` once its feed is on the router (the [installer](03-flash.md#way-a-the-installer) adds it), and removed with `apk del <name>`. Settings you changed stay in `/etc/config` after a removal; apk keeps a changed configuration file as `*.apk-new` on an upgrade.
+
+## mango2-travel
+
+The functions of a travel router as shell scripts, init scripts and first-boot settings. No page of its own: [`luci-app-mango2`](#luci-app-mango2) is the user interface, the commands work without it.
+
+**What it sets up at the install** (first-boot scripts in `/etc/uci-defaults`, each runs once and only adds what is missing):
+
+| Script | What |
+|---|---|
+| `10-mg1300-radio-names` | radios named `radio_2g` and `radio_5g`, so that settings and pages find them by band |
+| `40-mg1300-tethering` | an interface for USB tethering (phone over USB), used by the failover |
+| `42-mg1300-travelmate` | Travelmate on: uplinks on the 2.4 GHz radio (5 GHz stays for your own Wi-Fi), login page detection on, no open networks joined by itself, its own internet check off (it would drop a hotel network before the login) |
+| `44-mg1300-dns` | the DNS settings for the tunnel ([DNS](08-slide-switch.md#dns-while-the-tunnel-is-up)) |
+| `45-mg1300-wan-metric`, `46-mg1300-failover` | route metrics: cable before Wi-Fi uplink before phone; mwan3 failover between them |
+| `50-mg1300-switch` | the slide switch: what it does by default (on GL.iNet routers the VPN, elsewhere nothing) |
+| `52-mg1300-leds` | the [LEDs by state](17-more-functions.md#leds), on for the GL-MG1300, off on other routers |
+| `95-mg1300-adblock` | adblock-fast prepared but off |
+| `/etc/board.d/98-mg1300-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
+
+**Services** (`/etc/init.d`): `mg1300-switch` (watches the switch every 3 s, keeps the tunnel, the kill switch, the DNS and the LEDs as they should be), `mg1300-dns`, `mg1300-schedule`.
+
+**Commands** (`/usr/sbin`, each with `status` for a JSON overview; most pages call them):
+
+| Command | What | Details |
+|---|---|---|
+| `mg1300-switch` | slide switch and tunnel | [8. Slide switch](08-slide-switch.md) |
+| `mg1300-killswitch` | clients only through the tunnel while the VPN is on | [kill switch](08-slide-switch.md) |
+| `mg1300-portal-login` | click-through login pages of hotels and trains | [hotel login](08-slide-switch.md) |
+| `mg1300-vpn` | VPN setup from a WireGuard file or QR code | [6. Tweaks](06-tweaks.md) |
+| `mg1300-dns` | DNS servers of uplink and tunnel | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| `mg1300-split` | VPN exceptions: devices and domains past the tunnel | [VPN exceptions](17-more-functions.md#vpn-exceptions) |
+| `mg1300-uplink` | Wi-Fi uplink: scan, connect, order, per-network settings | [6. Tweaks](06-tweaks.md), [per network](17-more-functions.md#per-wi-fi-network-more) |
+| `mg1300-failover` | cable, Wi-Fi uplink, phone: which one is used | [6. Tweaks](06-tweaks.md) |
+| `mg1300-clients` | devices: names, block | [Devices](17-more-functions.md#devices) |
+| `mg1300-guest` | guest Wi-Fi with its own network and QR code | [Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
+| `mg1300-schedule` | Wi-Fi, guest Wi-Fi, LEDs off and on at fixed times, restart | [Schedule](17-more-functions.md#schedule) |
+| `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
+| `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
+| `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |
+| `mg1300-adblock` | adblock-fast on and off | [ad blocking](06-tweaks.md#ad-blocking-optional) |
+| `mg1300-diagnose` | the way to the internet step by step | [Diagnose](17-more-functions.md#diagnose) |
+| `mg1300-setup` | backend of the setup assistant | [6. Tweaks](06-tweaks.md) |
+| `mg1300-config-export`, `mg1300-config-import` | move the settings of GL's firmware | [13. Config migration](13-config-migration.md) |
+
+**Settings:** `/etc/config/mg1300` (switch, failover, USB, LEDs, schedule, exceptions), kept across a flash with *Keep settings* (`/lib/upgrade/keep.d/mg1300`). `mg1300-selftest` (of openwrt-mango2) runs the checks in `/usr/share/mg1300/selftest.d` too.
+
+**Remove:** `apk del mango2-travel` also removes the pages. Travelmate, mwan3 and WireGuard stay with your settings; the slide switch then does nothing.
+
+## luci-app-mango2
+
+The pages for everything in mango2-travel, a start page and the dashboard cards.
+
+| Page | Menu | Picture |
+|---|---|---|
+| Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page (mock-up)](images/start-page-dark.png) |
+| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Network ➔ Wi-Fi uplink** | ![Wi-Fi uplink (mock-up)](images/theme-uplink-dark.png) |
+| Setup assistant | **System ➔ Setup assistant** | ![setup assistant (mock-up)](images/theme-setup-dark.png) |
+| VPN setup: WireGuard file, QR code or by hand | **System ➔ VPN setup** | ![VPN setup (mock-up)](images/vpn-setup-dark.png) |
+| VPN switch: function of the slide switch, kill switch, hotel login | **System ➔ VPN switch** | no picture yet |
+| Devices | **Network ➔ Devices** | no picture yet |
+| Guest Wi-Fi | **Network ➔ Guest Wi-Fi** | no picture yet |
+| More functions: schedule, LEDs, VPN exceptions, WireGuard server, address range | **System ➔ More functions** | no picture yet |
+| Diagnose | **Status ➔ Diagnose** | no picture yet |
+| Dashboard cards: uplinks, VPN, finish setup | **Status ➔ Overview** (with `luci-mod-dashboard`) | no picture yet |
+
+With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu. With another theme the pages are in the normal menu.
+
+**Behind the pages:** rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
+
+**Remove:** `apk del luci-app-mango2`; the functions keep running.
+
+## luci-theme-controlroom
+
+A LuCI theme in four variants: **controlroom** (follows the light or dark setting of the browser), **-dark**, **-light**, **-mono** (one colour, for e-ink and high contrast). Details and every page: [16. Control Room theme](16-control-room-theme.md).
+
+| Dark | Light | Mono |
+|---|---|---|
+| ![dark (mock-up)](images/theme-controlroom-dark.png) | ![light (mock-up)](images/theme-controlroom-light.png) | ![mono (mock-up)](images/theme-controlroom-mono.png) |
+
+At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose another under **System ➔ System ➔ Language and Style**, it stays. Its stylesheets carry a version that changes with every image and `apk upgrade`, so the browser does not keep old ones ([#173](../../../issues/173)). Needs only LuCI: it can be installed alone on any OpenWrt 25.12, without the travel functions.
+
+**Remove:** choose another theme first, then `apk del luci-theme-controlroom`.
+
+## mango2-sniffer
+
+`mg1300-sniffer`: records the traffic of your own network with tcpdump into RAM or onto a USB stick, or opens a monitor interface on a radio. Only for networks and devices you own or may test. Details, commands and limits: [14. Capture hotspot](14-sniffing.md).
+
+**Remove:** `apk del mango2-sniffer` (tcpdump and iw stay).
+
+## luci-app-mango2-sniffer
+
+The page **Services ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
+
+**Remove:** `apk del luci-app-mango2-sniffer`.
+
+## mango2-plus
+
+For the GL-MG1300 only. Pulls in all packages above and what a travel router needs from OpenWrt's feeds: `luci-app-travelmate`, `luci-app-mwan3`, `luci-proto-wireguard`, `luci-mod-dashboard`, `luci-theme-footstrap`, `https-dns-proxy` with its page (off), `adblock-fast` with its page (off), and `mango2-tools`, `gl-upgrade`, `luci-app-gl-upgrade` of openwrt-mango2.
+
+It replaces `mango2-release` of openwrt-mango2 (they conflict): it brings the keys and sources of mango2wrt-plus, so that
+
+- the online upgrade (**System ➔ Updates**) offers the complete images of this repository, checked with [`mg1300.pub`](../rootfs/etc/gl-upgrade.d/mg1300.pub) ([10. Online upgrade](10-online-upgrade.md));
+- `apk` knows this repository's feed (`/etc/apk/repositories.d/mango2-plus.list`, key `/etc/apk/keys/mango2wrt-plus.pem`); a release candidate uses the feed of release candidates;
+- a daily check shows a newer release on the status page and in the footer (`mg1300-update-check`, the card *GL-MG1300 Firmware*).
+
+The complete image is openwrt-mango2 with `mango2-plus` installed. **Remove:** `apk del mango2-plus` removes only this package (the others stay, installed as its dependencies: `apk del` them one by one); put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.
+
+## mango2-tools
+
+Part of openwrt-mango2 and of every image.
+
+- `mg1300-selftest`: checks the image on the router (radios, partitions, LEDs, switch, settings of mango2-travel if installed): [4. Test it](04-test.md).
+- `mg1300-hwtest [gpio|leds|events]`: hardware checks (GPIO lines of switch, reset and USB power, the LEDs one by one, the events of buttons and switch), with output to paste into a hardware report.
+- `mg1300-usb-power`: the power of the USB port on and off (GPIO 12), for a stuck modem or stick.
+
+## gl-upgrade and luci-app-gl-upgrade
+
+The online upgrade: looks for a newer release on GitHub, downloads the image, checks checksum and `usign` signature and flashes it with your settings. Off until you switch it on. The page **System ➔ Updates**. No picture yet. Where it looks and with which key comes from [`mango2-release`](#mango2-release) or [`mango2-plus`](#mango2-plus). Details: [10. Online upgrade](10-online-upgrade.md).
+
+## mango2-release
+
+Part of openwrt-mango2: the online upgrade looks at the releases of openwrt-mango2 and checks them with its key `mango2.pub`. `mango2-plus` takes its place.
+
+## mango2-feed
+
+Part of openwrt-mango2: the package feed of the openwrt-mango2 release (`/etc/apk/repositories.d/mango2.list`: its own packages and the patched WLAN drivers) and, at the first boot, OpenWrt's kernel module feed in `distfeeds.list`. The kernel of openwrt-mango2 is OpenWrt's (same hash), so `apk add kmod-…` takes OpenWrt's modules ([7. Packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).

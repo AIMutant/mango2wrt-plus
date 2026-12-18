@@ -8,7 +8,7 @@ define Package/mango2-travel
   SECTION:=utils
   CATEGORY:=Utilities
   TITLE:=Travel router functions of mango2wrt-plus (any router with OpenWrt 25.12)
-  DEPENDS:=+travelmate +mwan3 +wireguard-tools +kmod-wireguard +iptables-nft
+  DEPENDS:=+travelmate +mwan3 +wireguard-tools +iptables-nft
   PKGARCH:=all
 endef
 

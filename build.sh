@@ -76,8 +76,9 @@ echo "src-link plus $ROOT/packages" > feeds.conf
 ./scripts/feeds update plus
 ./scripts/feeds install -a -p plus
 cat "$WORK/plus.config" >> .config
-# the SDK selects every kernel module and target package by default; packed again for each of our
-# packages (kmod-wireguard pulls in the kernel), that took 4-5 minutes each time
+# the SDK selects every kernel module and target package by default. No package of ours may depend
+# on a kernel module directly: the SDK then goes through the kernel package (5 minutes each time);
+# wireguard-tools brings kmod-wireguard
 printf '%s\n' "# CONFIG_ALL_KMODS is not set" "# CONFIG_ALL_NONSHARED is not set" "# CONFIG_ALL is not set" >> .config
 make defconfig
 PKGS=$(sed -n 's/^CONFIG_PACKAGE_\(.*\)=m$/\1/p' "$WORK/plus.config")
@@ -97,7 +98,7 @@ ARCH=$(sed -n 's/^CONFIG_TARGET_ARCH_PACKAGES="\(.*\)"$/\1/p' .config)
 # the dependencies are in the packages although the SDK did not know them
 APK_HOST=staging_dir/host/bin/apk
 if [ -x "$APK_HOST" ]; then
-	for d in travelmate mwan3 kmod-wireguard; do
+	for d in travelmate mwan3 wireguard-tools; do
 		"$APK_HOST" adbdump "$FEED"/mango2-travel-[0-9]*.apk 2>/dev/null | grep -qw -- "$d" \
 			|| { echo "mango2-travel does not depend on $d: dependencies got lost" >&2; exit 1; }
 	done

@@ -41,7 +41,7 @@ The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) h
 | For | plain OpenWrt, set up yourself | a travel router that works after the flash |
 | Contains | device support, self-test, online upgrade | all of openwrt-mango2, plus everything on [Changes to OpenWrt](docs/00-changes-from-openwrt.md) |
 | LuCI | standard (Bootstrap), `192.168.1.1` | start page, easy view, Control Room theme, `192.168.8.1` |
-| Comes as | image, SDK, ImageBuilder, kernel modules on a feed | image, and apk packages on a feed of their own: `apk upgrade` updates them without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
+| Comes as | image, SDK, ImageBuilder; OpenWrt's kernel modules fit | image, and apk packages on a feed of their own: `apk upgrade` updates them without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
 
 Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes. Everything this repository adds is a set of apk packages (`mango2-travel`, `luci-app-mango2`, `luci-theme-controlroom`, `mango2-sniffer`, `luci-app-mango2-sniffer`, and `mango2-plus` for all of them): the image is openwrt-mango2 with these packages built in, and a router with openwrt-mango2 can install them instead of flashing.
 

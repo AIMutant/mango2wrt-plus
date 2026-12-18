@@ -135,7 +135,8 @@ echo "$VERSION" > "$WORK/files/etc/mg1300_version"
 # the defaults), configs/packages.txt (one package per line, '-name' leaves one out), the packages of
 # this repository, and openwrt-mango2's release source out (mango2-plus brings ours)
 LIST="luci curl ca-bundle wpad-mbedtls -wpad-basic-mbedtls mango2-tools mango2-feed gl-upgrade luci-app-gl-upgrade $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/packages.txt" | tr '\n' ' ')"
-# kernel modules that are not in the image but must be on the feed of openwrt-mango2 (LTE modems, #34)
+# kernel modules that are not in the image but must be installable (LTE modems, #34): built with
+# this kernel (in the ImageBuilder), on the router from OpenWrt's kernel module feed
 for m in $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/modules.txt"); do
 	ls "$I/packages/$m"-[0-9]*.apk >/dev/null 2>&1 || { echo "kernel module $m is not in openwrt-mango2 $MANGO2_RELEASE" >&2; exit 1; }
 done

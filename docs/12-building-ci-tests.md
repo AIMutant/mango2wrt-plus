@@ -48,7 +48,7 @@ How the runner is set up:
 What that means for builds and downloads:
 
 - **Downloads need no login.** Release assets can be fetched by anyone, also by the router (online upgrade, [in-firmware upgrades](10-online-upgrade.md)). Workflow artifacts still need a GitHub login.
-- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes half an hour (image only) to an hour and a half (a release with every kernel module, ImageBuilder and SDK), so avoid re-running failed builds blindly.
+- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes about 45 minutes (image only) to an hour (a release with every kernel module, ImageBuilder and SDK), so avoid re-running failed builds blindly.
 - **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
 - **Only the owner can push.** `main` is protected (pull request and the `test` check required, no force push), release tags `v*` cannot be moved or deleted, and workflows from outside contributors need approval before they run.
 

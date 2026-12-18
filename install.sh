@@ -66,6 +66,9 @@ release=$(sed -n "s/^DISTRIB_RELEASE='\{0,1\}\([^']*\)'\{0,1\}$/\1/p" "$R/etc/op
 series=$(printf '%s' "$release" | cut -d. -f1,2)
 board=$(cat "$R/tmp/sysinfo/board_name" 2>/dev/null)
 command -v apk >/dev/null 2>&1 || die "no apk: OpenWrt 25.12 or newer is needed"
+# a router without a root password lets anyone in its network log in: not before one is set
+awk -F: '$1 == "root" { exit ($2 == "" ? 1 : 0) }' "$R/etc/shadow" 2>/dev/null ||
+	die "root has no password yet: set one first (passwd, or System > Administration)"
 case $series in
 	25.12) ;;
 	*) die "OpenWrt $release: the packages are built for OpenWrt 25.12" ;;

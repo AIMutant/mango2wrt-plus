@@ -133,6 +133,24 @@ cmp -s "$UCI_DB" "$T/before" && ok "refused input changes nothing" || fail "refu
 PASSWD_FAIL=1 apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin CET 0 >/dev/null
 cmp -s "$UCI_DB" "$T/before" && ok "passwd fails: nothing else changes" || fail "passwd fails: nothing else changes"
 
+# the first Wi-Fi (mg1300-first-wifi): its password is in the docs, so it counts as none
+fresh
+uci set wireless.radio_2g.disabled=0
+uci set wireless.default_radio_2g.encryption=psk2
+uci set wireless.default_radio_2g.key=mango2setup
+uci set wireless.default_radio_2g.mg1300_first=1
+st=$(sh "$BIN" state)
+eq "$(echo "$st" | J "(d['wifi_on'], d['wifi_key'], d['complete'])")" "(True, False, False)" "first Wi-Fi: on, but no password of its own"
+out=$(apply adminpw1 "" Travel "" DE Europe/Berlin CET 0)
+echo "$out" | grep -q "password of its own" && ok "first Wi-Fi: keeping its password is refused" || fail "first Wi-Fi: keeping its password is refused ($out)"
+cp "$UCI_DB" "$T/before"
+out=$(apply adminpw1 mango2setup Travel "" DE Europe/Berlin CET 0)
+echo "$out" | grep -q "is public" && ok "the public password is refused as a new one" || fail "the public password is refused as a new one ($out)"
+cmp -s "$UCI_DB" "$T/before" && ok "refused public password changes nothing" || fail "refused public password changes nothing"
+out=$(apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin CET 0)
+eq "$out" '{"ok":true}' "first Wi-Fi: a password of its own"
+eq "$(get wireless.default_radio_2g.mg1300_first)" "" "first Wi-Fi: mark removed"
+
 # rpcd: passwords through stdin; state shows none of them
 sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
 echo '{"password":"rpc pass 1","key":"rpc wifi 1","ssid":"Rpc","ssid5":"","country":"AT","zonename":"Europe/Vienna","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","wpa3":0}' | sh "$RPC" call apply >/dev/null

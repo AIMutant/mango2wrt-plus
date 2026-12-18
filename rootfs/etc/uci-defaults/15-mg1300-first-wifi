@@ -1,0 +1,4 @@
+#!/bin/sh
+# First Wi-Fi after a fresh flash of the complete image (after 10-mg1300-radio-names)
+/usr/libexec/mg1300-first-wifi setup
+exit 0

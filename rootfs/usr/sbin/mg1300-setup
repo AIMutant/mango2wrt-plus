@@ -33,6 +33,11 @@ aps() {
 	done
 }
 
+# the password of the first Wi-Fi (mg1300-first-wifi) is in the docs: it counts as no password
+public_key() {
+	[ "$(get "wireless.$1.mg1300_first")" = 1 ] && [ "$(get "wireless.$1.key")" = mango2setup ]
+}
+
 password_set() {
 	awk -F: '$1 == "root" { exit ($2 == "" ? 1 : 0) } END { }' "$SHADOW" 2>/dev/null
 }
@@ -47,6 +52,7 @@ cmd_state() {
 			on=1
 			case $(get "wireless.$s.encryption") in ''|none|owe) key=0 ;; esac
 			[ -n "$(get "wireless.$s.key")" ] || key=0
+			public_key "$s" && key=0
 		fi
 		# WPA3 as set, also on a switched-off access point (#136)
 		case $(get "wireless.$s.encryption") in sae*) wpa3=1 ;; esac
@@ -87,6 +93,7 @@ cmd_apply() {
 		check_text "$key" "Wi-Fi password" 63
 		n=$(printf '%s' "$key" | wc -c)
 		[ "$n" -ge 8 ] || die "Wi-Fi password: 8 to 63 characters"
+		[ "$key" != mango2setup ] || die "Wi-Fi password: mango2setup is public, please choose one of your own"
 	fi
 	case $country in [A-Z][A-Z]) ;; *) die "country: two capital letters, for example DE" ;; esac
 	# zone names may hold a space (America/Argentina/Buenos Aires), POSIX TZ strings <+04>-4 (#137);
@@ -95,8 +102,8 @@ cmd_apply() {
 	case $tz in *[!A-Za-z0-9,.:/+\<\>-]*|'') die "time zone" ;; esac
 	[ -n "$(aps)" ] || die "no access point in /etc/config/wireless"
 	if [ -z "$key" ]; then
-		aps | while read -r s r; do [ -n "$(get "wireless.$s.key")" ] || echo missing; done | grep -q missing &&
-			die "the Wi-Fi has no password yet: please set one"
+		aps | while read -r s r; do { [ -n "$(get "wireless.$s.key")" ] && ! public_key "$s"; } || echo missing; done | grep -q missing &&
+			die "the Wi-Fi has no password of its own yet: please set one"
 	fi
 	enc=psk2; [ "$wpa3" = 1 ] && enc=sae-mixed
 
@@ -125,6 +132,7 @@ cmd_apply() {
 		fi
 		uci set "wireless.$s.disabled=0"
 		uci -q delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
+		uci -q delete "wireless.$s.mg1300_first" # the first Wi-Fi ends here
 		uci set "wireless.$r.disabled=0"
 		uci set "wireless.$r.country=$country"
 	done

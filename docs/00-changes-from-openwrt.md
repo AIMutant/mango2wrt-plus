@@ -24,6 +24,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 | Change | Default | Undo | Details |
 |---|---|---|---|
 | LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **System ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-socket) |
+| First Wi-Fi `Mango2-XXXX` (password `mango2setup`) on 2.4 GHz for 15 minutes after a fresh flash, until a Wi-Fi password of your own is set; OpenWrt starts with Wi-Fi off (only `mango2-plus`, the complete image) | on | set a Wi-Fi password of your own (**System ➔ Setup assistant**), or `/usr/libexec/mg1300-first-wifi off` | [Flash](03-flash.md#first-flash-from-gls-firmware) |
 | Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1` | on | rename them in `/etc/config/wireless` (and in every setting that points to them) | [Tweaks](06-tweaks.md#travelmate-hotel-and-airport-wi-fi) |
 | Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](06-tweaks.md#travelmate-hotel-and-airport-wi-fi) |
 | Interface `tether_usb` for USB tethering (Android) in the `wan` zone | on | delete the interface under **Network ➔ Interfaces** | [USB tethering](07-packages.md#usb-tethering) |

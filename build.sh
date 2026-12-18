@@ -15,7 +15,7 @@
 set -eu
 
 OPENWRT_REF=${OPENWRT_REF:-v25.12.6}
-MANGO2_RELEASE=${MANGO2_RELEASE:-v25.12.6-mango2.1-rc2}
+MANGO2_RELEASE=${MANGO2_RELEASE:-v25.12.6-mango2.1-rc3}
 MANGO2_REPO=${MANGO2_REPO:-AIMutant/openwrt-mango2}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 WORK=${WORK:-$ROOT/work}

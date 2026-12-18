@@ -39,7 +39,7 @@ GitHub Actions builds the packages and the image on GitHub-hosted runners (`.git
 How the runner is set up:
 
 - `ubuntu-24.04` with the prerequisites of the SDK installed through `apt`; no builder container. `build.sh` runs as the runner user, its work folder in `$RUNNER_TEMP`.
-- No caches any more: the SDK and the ImageBuilder come ready-made, a build takes a few minutes (it was about 50 minutes with the whole OpenWrt build, [#94](../../../issues/94)).
+- No caches any more: the SDK and the ImageBuilder come ready-made, a build takes about two minutes, one of it the build step (it was about 50 minutes with the whole OpenWrt build, [#94](../../../issues/94)). The SDK only gets the feed of `packages/`: with OpenWrt's feeds it would build every package ours depend on first. For the same reason no package depends on a kernel module directly (the SDK would go through the kernel package, five minutes each time); `wireguard-tools` brings `kmod-wireguard`.
 - **Queues:** releases (tags and runs with `release_tag`) run one after the other in one group; test builds in a group per branch. A group keeps only one waiting run, so a test build can never push a waiting release out of the queue.
 - Builds run one at a time (`concurrency`), and the workflows only need the built-in `GITHUB_TOKEN` (`contents: write`, plus `actions: write` for the watcher).
 
@@ -48,7 +48,7 @@ How the runner is set up:
 What that means for builds and downloads:
 
 - **Downloads need no login.** Release assets can be fetched by anyone, also by the router (online upgrade, [in-firmware upgrades](10-online-upgrade.md)). Workflow artifacts still need a GitHub login.
-- **Build minutes are free.** Hosted runners cost nothing for public repositories. A full build from scratch still takes a few hours, so avoid re-running failed builds blindly.
+- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes half an hour (image only) to an hour and a half (a release with every kernel module, ImageBuilder and SDK), so avoid re-running failed builds blindly.
 - **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
 - **Only the owner can push.** `main` is protected (pull request and the `test` check required, no force push), release tags `v*` cannot be moved or deleted, and workflows from outside contributors need approval before they run.
 

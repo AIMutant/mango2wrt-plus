@@ -24,7 +24,7 @@ To try a level live without saving it, for example while walking around with ipe
 
 ```sh
 iw phy phy1 set txpower fixed 2200   # 22 dBm on 5 GHz, in mBm
-iwinfo phy1-ap0 info | grep Tx-Power
+iwinfo 5g-ap0 info | grep Tx-Power   # phy1-ap0 on a router set up before #193
 ```
 
 Tested on hardware: 20, 18 and 25 dBm all applied live on 5 GHz.

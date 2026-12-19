@@ -58,7 +58,7 @@ Then the `sha256sum -c` above. Both must pass. Compare the key line with the one
 For [way A](03-flash.md#two-ways-to-install) (plain OpenWrt for the Mango 2, then the installer) download the image of **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases)** instead. The file has the same name, `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`; take it with `sha256sums` and `sha256sums.sig` of the same release:
 
 ```sh
-$ gh release download v25.12.6-mango2.1-rc3 -R AIMutant/openwrt-mango2 -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
+$ gh release download v25.12.6-mango2.1 -R AIMutant/openwrt-mango2 -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
 ```
 
 Check it as above, with the key of openwrt-mango2 ([`mango2.pub`](https://github.com/AIMutant/openwrt-mango2/blob/main/package/mango2/mango2-release/files/etc/gl-upgrade.d/mango2.pub)) instead of `mg1300.pub`:

@@ -94,7 +94,9 @@ if [ -n "$up" ]; then
 fi
 
 first=${firstbad:-${firstwarn:-Everything works.}}
-report="mg1300 $(head -n 1 /etc/mg1300_version 2>/dev/null | tr -cd 'A-Za-z0-9.-' | cut -c1-40)
+# the release of the packages (also after "apk upgrade"), else the image's
+ver=$(cat /usr/share/mango2wrt-plus/mango2-travel.version 2>/dev/null) || ver=$(cat /etc/mg1300_version 2>/dev/null)
+report="mango2wrt-plus $(printf '%s\n' "$ver" | head -n 1 | tr -cd 'A-Za-z0-9.-' | cut -c1-40)
 uplink kind: $(kind "${up:-none}")$report
 uptime: $(($(uptime_s) / 60)) min, free RAM: $(($(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0) / 1024)) MB"
 printf '{"steps":[%s],"result":%s,"summary":%s,"report":%s}\n' "$steps" "$(js "$worst")" "$(js "$first")" "$(jtext "$report")"

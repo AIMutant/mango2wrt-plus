@@ -1,8 +1,15 @@
 {%
-	/* image version and project link (#88): /etc/mg1300_version is written by the build,
-	   the repository comes from the online upgrade settings, so a fork links to itself */
+	/* versions and project links (#88): mango2wrt-plus from the version file of this theme's package
+	   (right also after "apk upgrade"), else the image's /etc/mg1300_version; the repository comes
+	   from the online upgrade settings, so a fork links to itself */
 	import { readfile } from 'fs';
-	const mgver = trim(readfile('/etc/mg1300_version') ?? '');
+	const mgpkg = trim(readfile('/usr/share/mango2wrt-plus/luci-theme-controlroom.version') ?? '');
+	const mgver = (mgpkg != '') ? mgpkg : trim(readfile('/etc/mg1300_version') ?? '');
+	/* the base: openwrt-mango2, whose feed the image lists with its release tag (mango2-feed);
+	   on plain OpenWrt there is none and the footer names OpenWrt as before */
+	const m2feed = match(readfile('/etc/apk/repositories.d/mango2.list') ?? '', /(^|\n)https:\/\/([A-Za-z0-9-]+)\.github\.io\/openwrt-mango2\/(v[0-9][A-Za-z0-9._-]*)\//);
+	const m2ver = m2feed ? m2feed[3] : null;
+	const m2url = m2feed ? `https://github.com/${m2feed[2]}/openwrt-mango2/releases/tag/${m2ver}` : null;
 	const mgrm = match(readfile('/etc/gl-upgrade.conf') ?? '', /RELEASES_API_URL="?https:\/\/api\.github\.com\/repos\/([A-Za-z0-9._-]+\/[A-Za-z0-9._-]+)/);
 	const mgrepo = 'https://github.com/' + (mgrm ? mgrm[1] : 'AIMutant/mango2wrt-plus');
 	const mgurl = match(mgver, /^v[0-9.]+-mg1300\.[0-9]+(-rc[0-9]+)?$/) ? `${mgrepo}/releases/tag/${mgver}` : mgrepo;
@@ -20,12 +27,18 @@
 				<a href="https://github.com/openwrt/luci" target="_blank" rel="noreferrer">
 					{{ version.luciname }} ({{ version.luciversion }})</a>
 				/
+				{% if (m2ver): %}
+				<a href="{{ entityencode(m2url, true) }}" target="_blank" rel="noreferrer">
+					openwrt-mango2 {{ entityencode(m2ver) }}</a>
+				(<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">{{ version.distname }} {{ version.distversion }} {{ version.distrevision }}</a>)
+				{% else %}
 				<a href="{{ entityencode(version.disturl ?? '#', true) }}" target="_blank" rel="noreferrer">
 					{{ version.distname }} {{ version.distversion }} ({{ version.distrevision }})</a>
+				{% endif %}
 				{% if (mgver): %}
 				/
 				<a href="{{ entityencode(mgurl, true) }}" target="_blank" rel="noreferrer"{{ mgnew ? ' class="mg1300-update"' : '' }}>
-					MG1300 {{ entityencode(mgver) }}</a>
+					mango2wrt-plus {{ entityencode(mgver) }}</a>
 				{% if (mgnew): %}
 				<a class="mg1300-update" href="{{ dispatcher.build_url('admin/system/gl-upgrade') }}" title="{{ _('Update available') }}">
 					&rarr; {{ entityencode(mgnew) }} {{ _('available') }}</a>

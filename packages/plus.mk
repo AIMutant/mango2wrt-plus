@@ -16,8 +16,14 @@ PKG_MAINTAINER:=AI Mutant <126191985+AIMutant@users.noreply.github.com>
 
 PLUS_FILES:=$(shell sed -e 's/[[:space:]]*\#.*//' -e '/^$$/d' $(CURDIR)/files.list)
 
-# $(1): destination; the paths of files.list from ../rootfs, symlinks kept
+# $(1): destination; the paths of files.list from ../rootfs, symlinks kept. Each package also
+# names the release it comes from in /usr/share/mango2wrt-plus/<package>.version: the footer and
+# mg1300-diagnose show it, also after "apk upgrade" (/etc/mg1300_version is the image's)
 define Plus/InstallList
 	$(INSTALL_DIR) $(1)
 	cd $(PLUS_ROOTFS) && tar -cf - $(PLUS_FILES) | tar -C $(1) -xf -
+	if [ -n '$(MANGO2_PLUS_VERSION)' ]; then \
+		$(INSTALL_DIR) $(1)/usr/share/mango2wrt-plus && \
+		printf '%s\n' '$(MANGO2_PLUS_VERSION)' > $(1)/usr/share/mango2wrt-plus/$(PKG_NAME).version; \
+	fi
 endef

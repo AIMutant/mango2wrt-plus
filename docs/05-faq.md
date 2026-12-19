@@ -71,10 +71,10 @@ Let only the switch do it: leave Travelmate's VPN option off.
 Opt-in, see [TX power](09-tx-power.md). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
 
 **How do I see which version is installed?**
-The footer of the web interface shows it (*MG1300 v…*, linked to its release; green when a newer one is available). On the shell: `cat /etc/mg1300_version` (release tag or commit), `cat /etc/openwrt_release`.
+The footer of the web interface shows it: *openwrt-mango2 v…* (the base, with the OpenWrt release it is made of) and *mango2wrt-plus v…* (the packages, also after `apk upgrade`), each linked to its release; green when a newer image is available. On the shell: `cat /usr/share/mango2wrt-plus/*.version` (the packages), `cat /etc/mg1300_version` (the image as flashed; the online upgrade compares this one), `cat /etc/apk/repositories.d/mango2.list` (the openwrt-mango2 release), `cat /etc/openwrt_release`.
 
 **The router is bricked / does not boot.**
 [U-Boot web recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) does not depend on the installed firmware. The boot loader and the `factory` data are never written by the OpenWrt image; they are in your [backup](01-backup.md).
 
 **Where do I report problems?**
-[Issues](../../../issues). Include the output of `mg1300-selftest`, `cat /etc/mg1300_version` and the relevant `logread` lines.
+[Issues](../../../issues). Include the output of `mg1300-selftest`, `cat /etc/mg1300_version /usr/share/mango2wrt-plus/*.version` and the relevant `logread` lines.

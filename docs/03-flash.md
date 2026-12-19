@@ -9,15 +9,16 @@ Before you start: the [backup](01-backup.md) is done, the image is [downloaded a
 
 The image has the same board name and compatibility version as GL's firmware, so GL's own upgrade function accepts it. This is the way every unit gets its first image: all releases of this repository are signed and already contain the signing key, so nothing has to be prepared on the router. This path is described by the original project; it has not been repeated for this repository's images yet.
 
-**Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` (of openwrt-mango2 or of this repository), **untick "Keep Settings"**, start.
+**Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose the `...-squashfs-sysupgrade-<tag>.bin` of this repository or the `...-squashfs-sysupgrade.bin` of openwrt-mango2, **untick "Keep Settings"**, start.
 
 **Option B, SSH** (shows errors, recommended):
 
 ```sh
-$ scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.8.1:/tmp/
+$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.6-mg1300.2-rc20.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
+$ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
-# sysupgrade -T /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
-# sysupgrade -n /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+# sysupgrade -T /tmp/image.bin
+# sysupgrade -n /tmp/image.bin
 ```
 
 `-T` only tests the image and must print nothing. `-n` throws GL's settings away, which is what you want: they do not carry over. `scp -O` is needed because the router has no SFTP server.
@@ -30,7 +31,7 @@ $ ssh root@192.168.8.1
 |---|---|
 | Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
 | Password | `mango2setup` (WPA2) |
-| Then | `http://192.168.8.1` ➔ **System ➔ Setup assistant**: admin password, Wi-Fi name and a Wi-Fi password of your own |
+| Then | `http://192.168.8.1` ➔ **Travel ➔ Setup assistant**: admin password, Wi-Fi name and a Wi-Fi password of your own |
 
 > [!WARNING]
 > The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.
@@ -45,7 +46,7 @@ Then continue with [4. Test it](04-test.md); with openwrt-mango2, first [the ins
 
 | | **A: openwrt-mango2 and the installer** | **B: the complete image** |
 |---|---|---|
-| Flash | the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2, [download](02-download.md#modular-openwrt-mango2)), as above; then on `192.168.1.1` | `...-sysupgrade.bin` of this repository, as above; then on `192.168.8.1` |
+| Flash | the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2, [download](02-download.md#modular-openwrt-mango2)), as above; then on `192.168.1.1` | `...-sysupgrade-<tag>.bin` of this repository, as above; then on `192.168.8.1` |
 | Then | `install.sh` asks what you want and installs it with `apk` | nothing: everything is built in |
 | You get | what you choose: everything, or only the theme, the start page, the capture page; USB tethering, USB storage, tools | everything, LAN on `192.168.8.1` |
 | Other routers | yes, on OpenWrt 25.12 ([below](#on-other-travel-routers)) | no, the image is for the Mango 2 |
@@ -77,8 +78,8 @@ What happens at the install: the first-boot scripts of the packages run once and
 
 The functions are shell scripts, LuCI pages and settings, not tied to the Mango 2: the installer runs on any router with OpenWrt 25.12 (and `apk`), for example a GL.iNet Beryl AX or Slate, and offers the same as on the Mango 2 except the online upgrade, which flashes images of the Mango 2 (`mango2-plus`). That router keeps its own way of updates (OpenWrt's images for it, `apk upgrade` for these packages). Differences:
 
-- **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **System ➔ VPN switch** if your router has a switch.
-- **LEDs:** the [LEDs by state](17-more-functions.md#leds) start switched off: choose which LEDs are 1 and 2 under **System ➔ More functions ➔ LEDs** and switch them on.
+- **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **Travel ➔ VPN switch** if your router has a switch.
+- **LEDs:** the [LEDs by state](17-more-functions.md#leds) start switched off: choose which LEDs are 1 and 2 under **Travel ➔ More functions ➔ LEDs** and switch them on.
 - **Kernel modules** (USB tethering, USB storage, WireGuard) come from OpenWrt's feed and fit OpenWrt's images (and openwrt-mango2, whose kernel is OpenWrt's); on a self-built image with a kernel of its own, use its own feed.
 - **Mango 2 only:** `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` (openwrt-mango2) and the online upgrade.
 
@@ -102,11 +103,12 @@ Both are safe to use side by side. The image version in the footer and in the on
 ### A new image
 
 ```sh
-$ scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.8.1:/tmp/
+$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.6-mg1300.2-rc20.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
+$ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
-# sysupgrade -T /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+# sysupgrade -T /tmp/image.bin
 # sysupgrade -l | head -30                 # what will be kept
-# sysupgrade -v /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+# sysupgrade -v /tmp/image.bin
 ```
 
 Or in LuCI: **System ➔ Backup / Flash Firmware ➔ Flash new firmware image**. Check checksum and signature of the download first, as on the [download page](02-download.md#check-the-download); `sysupgrade` itself does not check the signature.

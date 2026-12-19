@@ -5,7 +5,7 @@
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 
-/* System ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
+/* Travel ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
    server (#168), the router's address range (#169) and the WAN socket (#165). */
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
@@ -96,7 +96,7 @@ return view.extend({
 					tools.info(_('Saved. Open pages may need to be loaded again.'));
 					return this.redraw('exceptions', tools.exceptions, this.exceptions);
 				})))]),
-			E('p', {}, [_('Whole devices: %d.').format((x.devices || []).length), ' ', E('a', { 'href': L.url('admin/network/mg1300-devices') }, [_('Choose them under Devices')])])
+			E('p', {}, [_('Whole devices: %d.').format((x.devices || []).length), ' ', E('a', { 'href': L.url('admin/travel/devices') }, [_('Choose them under Devices')])])
 		]);
 	},
 

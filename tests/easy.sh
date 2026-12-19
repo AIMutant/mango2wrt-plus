@@ -45,13 +45,48 @@ for f in glob.glob(root + "/rootfs/usr/share/luci/menu.d/*.json"):
         if node.get("action", {}).get("type") == "view" and not os.path.exists(f"{root}/rootfs/www/luci-static/resources/view/{view}.js"):
             print(f"FAIL menu {path}: view {view}.js missing"); bad = 1
         for g in node.get("depends", {}).get("acl", []):
-            if g not in acls:
+            # luci-app-gl-upgrade is defined by openwrt-mango2 (the Updates page)
+            if g not in acls and g != "luci-app-gl-upgrade":
                 print(f"FAIL menu {path}: ACL group {g} not defined"); bad = 1
         if not bad:
             print(f"ok   menu {path}: view and ACL")
 sys.exit(bad)
 PY
 [ $? -eq 0 ] || FAIL=1
+
+# the dropdown Travel: every page of these packages under admin/travel, the old addresses lead there
+python3 - "$ROOT" <<'PY' && ok "Travel menu: all pages in it, old addresses are hidden aliases to it" || fail "Travel menu"
+import json, glob, sys
+root = sys.argv[1]
+menu = {}
+files = glob.glob(root + "/rootfs/usr/share/luci/menu.d/*.json")
+for f in files:
+    for path, node in json.load(open(f)).items():
+        # a node in two files must be the same (LuCI merges them)
+        assert path not in menu or menu[path] == node, path
+        menu[path] = node
+t = menu["admin/travel"]
+assert t["title"] == "Travel" and t["action"]["type"] == "firstchild"
+assert menu["admin/home"]["order"] < t["order"] < 10, "Travel comes right after Start, before Status"
+for f in files:
+    assert "admin/travel" in json.load(open(f)), f + ": defines the dropdown itself"
+views = set()
+for path, node in menu.items():
+    a = node.get("action", {})
+    if a.get("type") == "view":
+        assert path == "admin/home" or path.startswith("admin/travel/"), path + " is outside Travel"
+        views.add(path)
+    if a.get("type") == "alias" and not path.startswith("admin/travel/"):
+        assert "title" not in node, path + ": an old address stays out of the menu"
+        assert a["path"] in menu and menu[a["path"]]["action"]["type"] == "view", path + " leads nowhere"
+        assert node["depends"] == menu[a["path"]]["depends"], path + ": same rights as the page"
+assert len(views) == 10, sorted(views)
+assert menu["admin/travel/updates"]["action"] == {"type": "alias", "path": "admin/system/gl-upgrade"}
+PY
+grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-mg1300-easy.js" && ok "easy menu: VPN setup is not active on VPN switch (whole path segments)" || fail "easy menu: active by whole path segments"
+for f in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js "$R"/menu-mg1300-easy.js; do
+	grep -qE "admin/(network|system|status|services)/mg1300-" "$f" && fail "${f##*/}: links the old address" || ok "${f##*/}: links the Travel addresses"
+done
 
 # ubus objects used by the pages are granted in an ACL
 for v in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js; do

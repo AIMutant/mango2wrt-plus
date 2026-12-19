@@ -6,7 +6,7 @@ Unofficial community build of OpenWrt @OPENWRT_REF@ for the GL.iNet GL-MG1300 (M
 2. **Download and verify** ([2. Download](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/02-download.md)):
 
    ```sh
-   gh release download @TAG@ -R AIMutant/mango2wrt-plus -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
+   gh release download @TAG@ -R AIMutant/mango2wrt-plus -p '*sysupgrade-@TAG@.bin' -p sha256sums -p sha256sums.sig
    sha256sum -c sha256sums --ignore-missing
    usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig     # key: rootfs/etc/gl-upgrade.d/mg1300.pub in the repository
    ```
@@ -14,9 +14,9 @@ Unofficial community build of OpenWrt @OPENWRT_REF@ for the GL.iNet GL-MG1300 (M
 3. **Flash** ([3. Flash it](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/03-flash.md)): cable in a LAN port, then
 
    ```sh
-   scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin root@192.168.8.1:/tmp/
-   ssh root@192.168.8.1 sysupgrade -T /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin   # prints nothing
-   ssh root@192.168.8.1 sysupgrade -n /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin
+   scp -O openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-@TAG@.bin root@192.168.8.1:/tmp/
+   ssh root@192.168.8.1 sysupgrade -T /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-@TAG@.bin   # prints nothing
+   ssh root@192.168.8.1 sysupgrade -n /tmp/openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-@TAG@.bin
    ```
 
    Do not power off for three to five minutes. The router comes back on **`192.168.8.1` without a root password**: set one first.

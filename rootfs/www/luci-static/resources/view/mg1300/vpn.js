@@ -57,7 +57,7 @@ return view.extend({
 		return E('div', { 'id': 'mg1300-vpn-state' }, [
 			vs.table(v),
 			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0' }, vs.buttons(v, () => this.refreshState()).concat([
-				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch settings')])
+				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch settings')])
 			]))
 		]);
 	},
@@ -158,7 +158,7 @@ return view.extend({
 					E('p', {}, [v && v.position === 'on' ? _('The VPN starts now: the switch is on. The white light shows when the tunnel is up.') : _('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
 					(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 					E('div', { 'class': 'right' }, [
-						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-switch') }, [_('VPN switch settings')]), ' ',
+						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch settings')]), ' ',
 						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])
 					])
 				]);

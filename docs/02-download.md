@@ -6,11 +6,11 @@ Images are built by GitHub Actions from this repository. The repository is publi
 
 Releases exist for tagged builds (`v25.12.6-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
 
-- Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`, `sha256sums` and `sha256sums.sig`.
+- Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-<tag>.bin` (the tag of the release in the name, for example `...-sysupgrade-v25.12.6-mg1300.2-rc20.bin`; releases up to rc19 have only the name without it; the same image without the tag is there for the online upgrade), `sha256sums` and `sha256sums.sig`.
 - GitHub CLI:
 
   ```sh
-  $ gh release download v25.12.6-mg1300.2 -R AIMutant/mango2wrt-plus -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
+  $ gh release download v25.12.6-mg1300.2 -R AIMutant/mango2wrt-plus -p '*sysupgrade-v*.bin' -p sha256sums -p sha256sums.sig
   ```
 
   Replace the tag with the one you want; `gh release list -R AIMutant/mango2wrt-plus` shows them all.
@@ -78,7 +78,8 @@ On a router that already runs openwrt-mango2 no download is needed: run the [ins
 
 | File | Use |
 |---|---|
-| `...-squashfs-sysupgrade.bin` | **flashing**, from GL's firmware, from the web recovery or for updates |
+| `...-squashfs-sysupgrade-<tag>.bin` | **flashing**, from GL's firmware, from the web recovery or for updates; a test build has `test-<commit>` in place of the tag |
+| `...-squashfs-sysupgrade.bin` | the same image under the fixed name the online upgrade looks for (openwrt-mango2 has only this one) |
 | `...-initramfs-kernel.bin` | a kernel that runs from RAM, for developers: up to rc17 here, now in the releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) |
 
 ## Build it yourself

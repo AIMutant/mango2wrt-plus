@@ -159,4 +159,8 @@ for f in "$ROOT"/.github/workflows/*.yml "$ROOT"/.gitea/workflows/*.yml; do
 	grep -qE 'refs/tags|workflow run build|git tag|git push' "$f" && fail "scheduled ${f##*/} tags or builds a release" || ok "scheduled ${f##*/} tags and builds nothing"
 done
 grep -q "src-\[a-z-\]+ (\[^ \]+ )\*base" "$ROOT/build.sh" && grep -q "no base feed to build it from" "$ROOT/build.sh" && ok "usign: any form of the base feed line, a clear error without one" || fail "usign base feed"
+# the image with the version in its name next to the fixed name of the online upgrade
+grep -q 'for f in out/\*squashfs-sysupgrade.bin; do cp "\$f" "\${f%.bin}-\$v.bin"; done' "$WF" && ok "sysupgrade image also with the version in its name" || fail "sysupgrade image also with the version in its name"
+grep -q "v=\${RELEASE_TAG:-test-" "$WF" && ok "the version: the tag, or test-<commit>" || fail "the version: the tag, or test-<commit>"
+
 exit $FAIL

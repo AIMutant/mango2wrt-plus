@@ -4,9 +4,9 @@ What came with rc16. Everything on this page is **off until you switch it on**, 
 
 ## Devices
 
-> **Where:** **Network ➔ Devices** · **Default:** on (list); names and blocks only when you set them · **Undo:** remove the name or the block · **Issue:** [#160](../../../issues/160)
+> **Where:** **Travel ➔ Devices** · **Default:** on (list); names and blocks only when you set them · **Undo:** remove the name or the block · **Issue:** [#160](../../../issues/160)
 
-**Network ➔ Devices** ([#160](../../../issues/160)) shows who is connected right now: Wi-Fi devices from the access points' station lists, wired ones when they answer. A DHCP lease alone does not count, it lasts for hours after a device has left. The start page counts the same way. Per device:
+**Travel ➔ Devices** ([#160](../../../issues/160)) shows who is connected right now: Wi-Fi devices from the access points' station lists, wired ones when they answer. A DHCP lease alone does not count, it lasts for hours after a device has left. The start page counts the same way. Per device:
 
 - **Name:** one of your own.
 - **Block internet:** the device still reaches the router and the other devices, but not the internet.
@@ -16,17 +16,17 @@ All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally a
 
 ## Guest Wi-Fi
 
-> **Where:** **Network ➔ Guest Wi-Fi** · **Default:** off · **Undo:** **Turn off** on the page · **Issue:** [#162](../../../issues/162)
+> **Where:** **Travel ➔ Guest Wi-Fi** · **Default:** off · **Undo:** **Turn off** on the page · **Issue:** [#162](../../../issues/162)
 
-**Network ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices, they can reach the network the router is connected to (the hotel's). Shell: `mg1300-guest`.
+**Travel ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices, they can reach the network the router is connected to (the hotel's). Shell: `mg1300-guest`.
 
 ## More functions
 
-All on **System ➔ More functions**.
+All on **Travel ➔ More functions**.
 
 ### Schedule
 
-> **Where:** **System ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
+> **Where:** **Travel ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
 
 Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the router ([#164](../../../issues/164)). The days are the ones on which it goes off; it is on again at the next "on" time, also if that is the next morning.
 
@@ -39,7 +39,7 @@ The times are in `/etc/crontabs/root`, marked `# mg1300-schedule`; other lines t
 
 ### LEDs
 
-> **Where:** **System ➔ More functions ➔ LEDs** · **Default:** on for the GL-MG1300, off elsewhere · **Undo:** switch it off there (OpenWrt's LED settings apply again) · **Issue:** [#172](../../../issues/172)
+> **Where:** **Travel ➔ More functions ➔ LEDs** · **Default:** on for the GL-MG1300, off elsewhere · **Undo:** switch it off there (OpenWrt's LED settings apply again) · **Issue:** [#172](../../../issues/172)
 
 **LEDs by state** ([#172](../../../issues/172)): what the two LEDs show, chosen per state. On the GL-MG1300 (LED 1 blue, LED 2 white, single colours) it is on with these looks:
 
@@ -54,7 +54,7 @@ Each state can be off, one LED or both, on, blinking or heartbeat. Other routers
 
 ### VPN exceptions
 
-> **Where:** **System ➔ More functions ➔ VPN exceptions**, **Network ➔ Devices ➔ Past the VPN** · **Default:** off · **Undo:** empty the list · **Issue:** [#166](../../../issues/166)
+> **Where:** **Travel ➔ More functions ➔ VPN exceptions**, **Travel ➔ Devices ➔ Past the VPN** · **Default:** off · **Undo:** empty the list · **Issue:** [#166](../../../issues/166)
 
 Domains, and everything below them, or whole devices (**Devices ➔ Past the VPN**) go out directly although the VPN is on ([#166](../../../issues/166)). The kill switch lets exactly these through and nothing else.
 
@@ -67,7 +67,7 @@ Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the pac
 
 ### WireGuard server
 
-> **Where:** **System ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
+> **Where:** **Travel ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
 
 Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn it on, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
 
@@ -75,7 +75,7 @@ The internet connection has to let the packets in: a public IPv4 address, or a p
 
 ### Address range and WAN socket
 
-> **Where:** **System ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
+> **Where:** **Travel ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
 
 When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). After the change all devices have to connect again, and the pages are at the new address.
 
@@ -83,9 +83,9 @@ When the network the router connects to uses the router's own range (192.168.8.x
 
 ## Diagnose
 
-> **Where:** **Status ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)
+> **Where:** **Travel ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)
 
-**Status ➔ Diagnose** ([#170](../../../issues/170)), also linked on the start page when there is no internet: checks the connection, the address range, DNS, login page, internet, clock, VPN and kill switch and names the first problem in one sentence. It changes nothing. The report to copy holds no names, addresses or keys. Shell: `mg1300-diagnose`.
+**Travel ➔ Diagnose** ([#170](../../../issues/170)), also linked on the start page when there is no internet: checks the connection, the address range, DNS, login page, internet, clock, VPN and kill switch and names the first problem in one sentence. It changes nothing. The report to copy holds no names, addresses or keys. Shell: `mg1300-diagnose`.
 
 ## Per Wi-Fi network: More…
 

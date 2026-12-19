@@ -12,9 +12,16 @@
 			]
 		}
 	},
-	"admin/network/mg1300-uplink": {
+	"admin/travel": {
+		"title": "Travel",
+		"order": 1,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/travel/uplink": {
 		"title": "Wi-Fi uplink",
-		"order": 25,
+		"order": 10,
 		"action": {
 			"type": "view",
 			"path": "mg1300/uplink"
@@ -25,35 +32,9 @@
 			]
 		}
 	},
-	"admin/system/mg1300-switch": {
-		"title": "VPN switch",
-		"order": 15,
-		"action": {
-			"type": "view",
-			"path": "mg1300/switch"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-mg1300-switch"
-			]
-		}
-	},
-	"admin/system/mg1300-setup": {
-		"title": "Setup assistant",
-		"order": 1,
-		"action": {
-			"type": "view",
-			"path": "mg1300/setup"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-mg1300-setup"
-			]
-		}
-	},
-	"admin/system/mg1300-vpn": {
+	"admin/travel/vpn": {
 		"title": "VPN setup",
-		"order": 14,
+		"order": 20,
 		"action": {
 			"type": "view",
 			"path": "mg1300/vpn"
@@ -64,9 +45,22 @@
 			]
 		}
 	},
-	"admin/network/mg1300-devices": {
+	"admin/travel/vpn-switch": {
+		"title": "VPN switch",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "mg1300/switch"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-switch"
+			]
+		}
+	},
+	"admin/travel/devices": {
 		"title": "Devices",
-		"order": 26,
+		"order": 40,
 		"action": {
 			"type": "view",
 			"path": "mg1300/devices"
@@ -77,9 +71,9 @@
 			]
 		}
 	},
-	"admin/network/mg1300-guest": {
+	"admin/travel/guest-wifi": {
 		"title": "Guest Wi-Fi",
-		"order": 27,
+		"order": 50,
 		"action": {
 			"type": "view",
 			"path": "mg1300/guest"
@@ -90,9 +84,9 @@
 			]
 		}
 	},
-	"admin/system/mg1300-extras": {
+	"admin/travel/more": {
 		"title": "More functions",
-		"order": 16,
+		"order": 60,
 		"action": {
 			"type": "view",
 			"path": "mg1300/extras"
@@ -103,9 +97,9 @@
 			]
 		}
 	},
-	"admin/status/mg1300-diagnose": {
+	"admin/travel/diagnose": {
 		"title": "Diagnose",
-		"order": 80,
+		"order": 70,
 		"action": {
 			"type": "view",
 			"path": "mg1300/diagnose"
@@ -113,6 +107,120 @@
 		"depends": {
 			"acl": [
 				"luci-app-mg1300-diagnose"
+			]
+		}
+	},
+	"admin/travel/setup": {
+		"title": "Setup assistant",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "mg1300/setup"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-setup"
+			]
+		}
+	},
+	"admin/travel/updates": {
+		"title": "Updates",
+		"order": 95,
+		"action": {
+			"type": "alias",
+			"path": "admin/system/gl-upgrade"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-gl-upgrade"
+			]
+		}
+	},
+	"admin/network/mg1300-uplink": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/uplink"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-uplink"
+			]
+		}
+	},
+	"admin/system/mg1300-vpn": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/vpn"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-vpn"
+			]
+		}
+	},
+	"admin/system/mg1300-switch": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/vpn-switch"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-switch"
+			]
+		}
+	},
+	"admin/network/mg1300-devices": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/devices"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-devices"
+			]
+		}
+	},
+	"admin/network/mg1300-guest": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/guest-wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-guest"
+			]
+		}
+	},
+	"admin/system/mg1300-extras": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/more"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-extras"
+			]
+		}
+	},
+	"admin/status/mg1300-diagnose": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/diagnose"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-diagnose"
+			]
+		}
+	},
+	"admin/system/mg1300-setup": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/setup"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-setup"
 			]
 		}
 	}

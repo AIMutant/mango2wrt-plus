@@ -70,18 +70,18 @@ Measured against what this image has. Each would be an issue of its own, written
 
 | GL's idea | Here now | Assessment |
 |---|---|---|
-| zram swap: compressed swap in RAM | none | **worth testing** with [#198](../../../issues/198): OpenWrt has `zram-swap`; more usable memory for little CPU |
-| Traffic per device (`mpflow_statistics`) | dashboard per uplink | **candidate:** byte counters per MAC with nftables, shown on *Devices*; no kernel module needed |
-| Random BSSID of the router's own Wi-Fi | fixed BSSID | **candidate, privacy:** a travel router with a fixed address can be recognised from place to place |
-| Wi-Fi on/off as a function of the slide switch | guest Wi-Fi, uplink, LEDs, VPN | **candidate, small:** one more choice for **Function** |
-| USB 3 off to protect 2.4 GHz | none | **worth testing:** USB 3 is known to disturb 2.4 GHz, and here the Wi-Fi uplink runs on 2.4 GHz; an option, measured with a stick plugged in |
-| IRQ and packet steering for WireGuard | OpenWrt's default | **worth measuring:** tunnel throughput with OpenWrt's `packet_steering` and IRQ affinity on the four threads of the MT7621 |
-| Hardware NAT (MediaTek PPE) | off | **worth measuring:** OpenWrt's `flow_offloading_hw`; has to work with the kill switch, the VPN exceptions and mwan3 first |
-| DDNS for the WireGuard server | an address typed in | candidate: OpenWrt's `ddns-scripts`, a field on the WireGuard server card |
-| Crash log in the `log` partition | none | later: needs the partition writable in the device tree, a change to openwrt-mango2 |
-| OpenVPN client (`ovpn-dco`) | WireGuard only | later: many providers offer only OpenVPN; RAM and size to be checked |
-| Internet times per device (parental control) | block by hand, schedule for Wi-Fi | candidate: the schedule for single devices |
-| USB stick as network share (`ksmbd`) | none | optional package, not built in |
+| zram swap: compressed swap in RAM | none | **worth testing** ([#200](../../../issues/200)) with [#198](../../../issues/198): OpenWrt has `zram-swap`; more usable memory for little CPU |
+| Traffic per device (`mpflow_statistics`) | dashboard per uplink | **candidate** ([#201](../../../issues/201)): byte counters per MAC with nftables, shown on *Devices*; no kernel module needed |
+| Random BSSID of the router's own Wi-Fi | fixed BSSID | **candidate, privacy** ([#202](../../../issues/202)): a travel router with a fixed address can be recognised from place to place |
+| Wi-Fi on/off as a function of the slide switch | guest Wi-Fi, uplink, LEDs, VPN | **candidate, small** ([#203](../../../issues/203)): one more choice for **Function** |
+| USB 3 off to protect 2.4 GHz | none | **worth testing** ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)): USB 3 is known to disturb 2.4 GHz, and here the Wi-Fi uplink runs on 2.4 GHz; an option, measured with a stick plugged in |
+| IRQ and packet steering for WireGuard | OpenWrt's default | **worth measuring** ([#204](../../../issues/204)): tunnel throughput with OpenWrt's `packet_steering` and IRQ affinity on the four threads of the MT7621 |
+| Hardware NAT (MediaTek PPE) | off | **worth measuring** ([#205](../../../issues/205)): OpenWrt's `flow_offloading_hw`; has to work with the kill switch, the VPN exceptions and mwan3 first |
+| DDNS for the WireGuard server | an address typed in | candidate ([#206](../../../issues/206)): OpenWrt's `ddns-scripts`, a field on the WireGuard server card |
+| Crash log in the `log` partition | none | later ([openwrt-mango2 #9](https://github.com/AIMutant/openwrt-mango2/issues/9)): needs the partition writable in the device tree, a change to openwrt-mango2 |
+| OpenVPN client (`ovpn-dco`) | WireGuard only | later ([#207](../../../issues/207)): many providers offer only OpenVPN; RAM and size to be checked |
+| Internet times per device (parental control) | block by hand, schedule for Wi-Fi | candidate ([#208](../../../issues/208)): the schedule for single devices |
+| USB stick as network share (`ksmbd`) | none | optional package, not built in ([#209](../../../issues/209)) |
 | IPv6 off by default | OpenWrt's default (on) | no: OpenWrt's IPv6 works; the kill switch covers IPv6 |
 | GL's cloud, `rtty`, P2P daemon, GoodPAS, `fullconenat`, `mptun` | – | no: GL services, or kernel parts that OpenWrt does not have |
 | Tailscale, `dnscrypt-proxy`, `dnsproxy` | left out | no: Go binaries of 12–19 MB each; for Tailscale see [7. Packages](07-packages.md) |

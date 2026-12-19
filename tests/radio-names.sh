@@ -128,13 +128,31 @@ fresh_db; MG1300_SHADOW=$T/shadow-pw run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "root password: names kept" || ok "root password: names kept"
 fresh_db; MG1300_SHADOW=$T/missing run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "no shadow file: names kept" || ok "no shadow file: names kept"
-echo "	option device 'phy0-ap+'" > "$T/etc/config/firewall"
+echo "	option device 'phy+'" > "$T/etc/config/firewall"
 fresh_db; run
-get wireless.radio_2g.ifname_prefix >/dev/null && fail "a setting names phy0-ap+: names kept" || ok "a setting names phy0-ap+: names kept"
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "a setting names phy+: names kept" || ok "a setting names phy+: names kept"
 rm "$T/etc/config/firewall"; mkdir -p "$T/etc/nftables.d"; echo 'iifname "phy1-ap0" accept' > "$T/etc/nftables.d/10-own.nft"
 fresh_db; run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "an nft rule names phy1-ap0: names kept" || ok "an nft rule names phy1-ap0: names kept"
-rm -r "$T/etc/nftables.d"
+rm -r "$T/etc/nftables.d"; echo 'interface=phy0-ap0' > "$T/etc/dnsmasq.conf"
+fresh_db; run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "anywhere in /etc (dnsmasq.conf): names kept" || ok "anywhere in /etc (dnsmasq.conf): names kept"
+rm "$T/etc/dnsmasq.conf"
+# kept settings from a build before #64: more than the default access points
+fresh_db; printf 'wireless.trm_uplink1=wifi-iface\nwireless.trm_uplink1.device=radio0\n' >> "$UCI_DB"; run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "uplinks in the Wi-Fi config (kept settings): names kept" || ok "uplinks in the Wi-Fi config (kept settings): names kept"
+# only the radio renamed in this run: one already named stays
+cat > "$UCI_DB" <<'DB'
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+wireless.radio1=wifi-device
+wireless.radio1.band=5g
+wireless.default_radio_2g=wifi-iface
+wireless.default_radio1=wifi-iface
+DB
+run
+eq "$(get wireless.radio_5g.ifname_prefix)" "5g-" "radio renamed in this run: prefix"
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "radio named before: no prefix" || ok "radio named before: no prefix"
 # Wi-Fi changes wait to be applied: a commit would save them
 fresh_db; PENDING="wireless.default_radio0.ssid='New'" run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "pending Wi-Fi changes: no prefix" || ok "pending Wi-Fi changes: no prefix"

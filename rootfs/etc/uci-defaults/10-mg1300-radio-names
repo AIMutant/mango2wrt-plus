@@ -5,18 +5,19 @@
 # again. Runs at every flash; does nothing once the names are set.
 # The interfaces on them too (#193): ifname_prefix 2g-/5g- gives 2g-ap0, 2g-sta0, 5g-ap0 instead of
 # phy0-ap0 (OpenWrt's default prefix is the phy name); a prefix of one's own stays, so
-# ifname_prefix 'phy0-' keeps the old names. Only on a router being set up: its radios were
-# just made by "wifi config" (renamed from radio0/radio1 in this run), root has no password and
-# nothing in /etc names an interface by its phy name (also patterns like phy0-ap+). On one in use,
-# settings, firewall rules or scripts may name the old interfaces and would point to nothing;
-# there it is switched on by hand (docs/19). Only radio_<band>: a second radio on the band keeps
-# its names. Not while Wi-Fi changes wait to be applied, which a commit would save.
+# ifname_prefix 'phy0-' keeps the old names. Only on a router being set up: the radio was just
+# made by "wifi config" (renamed from radioN in this run), the Wi-Fi config holds nothing but the
+# default access points of "wifi config", root has no password, and nothing in /etc names an
+# interface by a phy name (phy0-ap0, phy0-ap+, phy+, phy*). On one in use, settings, firewall rules
+# or scripts may name the old interfaces and would point to nothing; there it is switched on by
+# hand (docs/19). Only radio_<band>: a second radio on the band keeps its names. Not while Wi-Fi
+# changes wait to be applied, which a commit would save.
 ETC=${MG1300_ETC:-/etc}
 SHADOW=${MG1300_SHADOW:-$ETC/shadow}
 pending=$(uci -q changes wireless)
 
 changed=0
-renamed=0
+renamed=""
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
 	band=$(uci -q get "wireless.$dev.band")
 	case $band in 2g|5g|6g|60g) ;; *) continue ;; esac
@@ -42,18 +43,20 @@ for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$
 	esac
 	logger -t mg1300 "Wi-Fi radio $dev is now $new" 2>/dev/null
 	changed=1
-	renamed=1
+	renamed="$renamed $new"
 done
 
 fresh() {
-	[ "$renamed" = 1 ] && [ -z "$pending" ] || return 1
+	[ -n "$renamed" ] && [ -z "$pending" ] || return 1
+	# nothing but the access points "wifi config" makes (default_radio...)
+	uci -q show wireless | grep -E "^wireless\.[^.=]+=wifi-iface$" | grep -qvE "^wireless\.default_radio[^.=]*=" && return 1
 	[ -r "$SHADOW" ] || return 1
 	awk -F: '$1 == "root" { f = 1; exit ($2 == "" ? 0 : 1) } END { if (!f) exit 1 }' "$SHADOW" || return 1
-	! grep -rqsE 'phy[0-9]+[-+*]' "$ETC/config" "$ETC/firewall.user" "$ETC/nftables.d" "$ETC/rc.local" "$ETC/crontabs" "$ETC/hotplug.d"
+	! grep -rqsE 'phy([0-9]+)?[-+*]' "$ETC"
 }
 prefix=0
 fresh && prefix=1
-for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
+for dev in $renamed; do
 	[ "$prefix" = 1 ] || break
 	band=$(uci -q get "wireless.$dev.band")
 	case $band in 2g|5g|6g|60g) ;; *) continue ;; esac

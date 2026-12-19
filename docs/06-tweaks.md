@@ -1,6 +1,6 @@
 # 6. Tweaks: what this image adds
 
-Everything this image adds to OpenWrt, each with where to find it and its default, and the page that explains it: what it does, where it is, the default and how to change it, side effects and limits, how to undo it, the issue. The complete list of changes, also the hidden ones (drivers, default settings): [0. Changes to OpenWrt](00-changes-from-openwrt.md). Names of menu items follow LuCI in OpenWrt 25.12. Settings of your own are kept in [`/etc/config/mg1300`](../rootfs/etc/config/mg1300) and survive updates.
+Everything this image adds to OpenWrt, each with where to find it and its default, and the page that explains it: what it does, where it is, the default and how to change it, side effects and limits, how to undo it, the issue. The complete list of changes, also the hidden ones (drivers, default settings): [0. Changes to OpenWrt](00-changes-from-openwrt.md). Names of menu items follow LuCI in OpenWrt 25.12. Settings of your own are kept in [`/etc/config/mg1300`](../rootfs/etc/config/mg1300) and survive updates. Every page as a picture, with what each button does and what is behind it: [20. Every page explained](20-screens.md).
 
 ## First things after the flash
 

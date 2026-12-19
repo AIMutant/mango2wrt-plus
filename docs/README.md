@@ -22,7 +22,8 @@ What this image changes compared to plain OpenWrt, with the defaults and how to 
 | [19. Internet](19-internet.md) | Wi-Fi uplink with Travelmate, login pages, settings per network, USB tethering, failover |
 | [8. Slide switch, VPN and kill switch](08-slide-switch.md) | VPN setup, the switch and its functions, DNS with the VPN, kill switch, hotel login |
 | [17. Devices, guest Wi-Fi, schedule and more](17-more-functions.md) | devices, guest Wi-Fi, schedule, LEDs, VPN exceptions, WireGuard server, address range, diagnose, encrypted DNS, ad blocking |
-| [16. Control Room theme](16-control-room-theme.md) | start page, easy and advanced view, dashboard cards, variants, every page with a picture |
+| [20. Every page explained](20-screens.md) | every page as a picture with numbers: what each point does and which command or setting is behind it |
+| [16. Control Room theme](16-control-room-theme.md) | start page, easy and advanced view, dashboard cards, variants |
 | [10. Online upgrade](10-online-upgrade.md) | `gl-upgrade`, signed releases, the update hint |
 | [9. TX power](09-tx-power.md) | the opt-in 25 dBm setting |
 | [15. USB LTE/4G modem](15-lte-modem.md) | drivers, ModemManager, LuCI, known pitfalls |

@@ -41,7 +41,13 @@ return baseclass.extend({
 			sub: sub,
 			stacked: true
 		});
-		node.appendChild(this.buttons(v));
+		/* the buttons on a line of their own below icon and text, else they squeeze the text */
+		const btns = this.buttons(v);
+		btns.style.flexBasis = '100%';
+		node.style.flexWrap = 'wrap';
+		const text = node.querySelector('.dashboard-kpi-text');
+		if (text) text.style.flex = '1 1 0';
+		node.appendChild(btns);
 		return node;
 	},
 

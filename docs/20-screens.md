@@ -1,0 +1,250 @@
+# 20. Every page explained
+
+Each page of the image as a picture with numbers, and below it what every numbered point does and what is behind it: the command it runs on the router, the setting it writes, the service it touches. The details, defaults and limits are on the page linked in each section; the complete list of changes is [0. Changes to OpenWrt](00-changes-from-openwrt.md).
+
+> [!NOTE]
+> **About the pictures.** They are taken with headless Chromium from the real pages of this repository and the real LuCI of the image (`scripts/screenshots`, [12. Screenshots](12-building-ci-tests.md#screenshots)), with a stand-in for the router that answers with made-up data: documentation addresses (`198.51.100.x`, `10.20.30.x`, `2001:db8::`), names like *Hotel Example* and `vpn.example.net`, MAC addresses `02:00:00:00:00:xx`. No real network, name, address or key. They are not taken on a router: what a page shows depends on the router's state, the pictures show one state. Pictures from real hardware: [#175](../../../issues/175).
+
+**How the pages talk to the router:** every page calls a small rpcd plugin (`/usr/libexec/rpcd/mg1300`, `mg1300-tools`, `mg1300-uplink`, `mg1300-vpn`, `mg1300-setup`, `mg1300-sniffer`), and the plugin calls one of the `mg1300-*` commands in `/usr/sbin`. The same commands work on the shell, so everything a page can do can also be done over SSH. An ACL allows exactly these calls; a LuCI user without the right of a page does not see it. Settings of the image are in `/etc/config/mg1300`, the rest in OpenWrt's own files (`wireless`, `network`, `firewall`, `travelmate`, `dhcp`), and survive updates.
+
+Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [VPN setup](#vpn-setup) · [VPN switch](#vpn-switch) · [Setup assistant](#setup-assistant) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
+
+## The menu
+
+![The menu Travel opened](images/screens/menu.png)
+
+The easy view has four entries: **Travel**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-mango2*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
+
+## Start
+
+![Start page with numbers](images/screens/start-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Travel**: every page of this image, the same in the easy and the advanced view | `menu.d` of `luci-app-mango2`, `luci-app-mango2-sniffer`, `luci-app-gl-upgrade` |
+| 2 | **Dashboard**: LuCI's dashboard with the cards of this image | `luci-mod-dashboard`, [Dashboard](#dashboard) |
+| 3 | **Advanced view**: the full LuCI menu | the theme's header (`header.ut`), stored in the browser |
+| 4 | **Internet**: which way the router is online, with signal, address, gateway, DNS and the device (`2g-sta0` is the Wi-Fi uplink on 2.4 GHz); *Other Wi-Fi* leads to the Wi-Fi uplink | `mg1300-uplink status`, netifd (`network.interface dump`); without internet a link to [Diagnose](#diagnose) |
+| 5 | **VPN**: *Protected* only when the server answered and all IPv4 goes through the tunnel; server, last handshake, traffic, kill switch; **Hotel login (5 min)** opens the kill switch, **Turn off** does what the slide switch does | `mg1300-switch status` via the plugin `mg1300` (`vpn`); the buttons call `mg1300-killswitch open 5` and `mg1300-switch override off`. [8. In LuCI](08-slide-switch.md#in-luci) |
+| 6 | **My Wi-Fi**: name, QR code to join, password only on request; *Change* leads to the setup assistant | `/etc/config/wireless`; the QR code is made in the browser (`mg1300/qrcode.js`) |
+| 7 | **Devices**: who is connected now (not every DHCP lease); *Names, block* and *Traffic* | `mg1300-clients list`, [Devices](#devices) |
+| 8 | **Router**: version, last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
+| 9 | **More settings**: the LuCI pages with all options for what this page shows; every page of the easy view ends with such a line | links only (`mg1300/links.js`) |
+| 10 | **Advanced view (full menu)**: the same as 3 | |
+| 11 | **Footer**: the base *openwrt-mango2 v…* with its OpenWrt release and *mango2wrt-plus v…*, each linked to its release; green when a newer one is out | `footer.ut` reads `/usr/share/mango2wrt-plus/*.version` and `/etc/apk/repositories.d/mango2.list`. [10. Update hint](10-online-upgrade.md#update-hint-in-the-footer) |
+
+The tiles refresh on their own every few seconds. Details: [16. Start page](16-control-room-theme.md#start-page).
+
+## Wi-Fi uplink
+
+![Wi-Fi uplink with numbers, after a scan](images/screens/uplink-marked.png)
+
+The router's internet from a Wi-Fi (hotel, train, phone hotspot), with [Travelmate](https://github.com/openwrt/packages/tree/master/net/travelmate). The page writes the same sections as Travelmate's own page: a station `trm_uplinkN` in `/etc/config/wireless` and an `uplink` section in `/etc/config/travelmate`, so both pages can be used side by side. Command: `mg1300-uplink`.
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Now**: the network in use with signal, channel, speed, time, address, gateway, DNS and device | `mg1300-uplink status` (Travelmate's state, `iwinfo`, netifd `trm_wwan`) |
+| 2 | **Connect now**: drop the connection and try the saved networks from the top | `mg1300-uplink connect` restarts Travelmate |
+| 3 | **Saved networks** in the order Travelmate tries them: *Connect* takes one right away and puts it first, arrows move, *Off* skips it, *Forget* deletes it | `mg1300-uplink connect ID`, `move ID up/down`, `enable ID 0/1`, `remove ID`; the order is the order of the stations in `wireless` |
+| 4 | **More…** per network: MAC address (own, random per network, that of a device), one access point only, log in by itself | `mg1300-uplink mac`, `pin`, `autologin`; [19. Per network](19-internet.md#per-wi-fi-network-more) |
+| 5 | **Networks in range**: both radios scan at once; *Connect* asks for the password if there is one | `mg1300-uplink scan` (`iw scan` via `mg1300-sniffer scan`); `mg1300-uplink add SSID SECURITY BAND`, the password goes over stdin, never on a command line |
+| 6 | **Hidden network…**: name, password and the BSSID, which Travelmate needs to find it | `mg1300-uplink add … BSSID` |
+| 7 | **Hide networks that need a password**: only open and OWE networks; kept in the browser | the page only |
+| 8 | **Options** for all networks | `/etc/config/travelmate` |
+| 9 | Switch to a better saved network on its own | `mg1300-uplink proactive 0/1` (`trm_proactive`) |
+| 10 | Also use 5 GHz networks; the router's own 5 GHz Wi-Fi then follows the uplink's channel | `mg1300-uplink band5 0/1` (Travelmate's radio list) |
+| 11 | Weakest signal to connect to | `mg1300-uplink minsignal DBM` (`trm_minquality`) |
+
+The failover decides whether the Wi-Fi or another uplink carries the traffic ([19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)). Details: [19. The page Wi-Fi uplink](19-internet.md#the-page-wi-fi-uplink).
+
+## Devices
+
+![Devices with numbers](images/screens/devices-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Connected now**: Wi-Fi devices from the access points' station lists (with band and signal), wired ones when they answer; guests are marked | `mg1300-clients list` (`iwinfo assoclist`, ARP/neighbours, DHCP leases for names) |
+| 2 | **Name**: a name of your own | `mg1300-clients name MAC NAME`, a section `client` in `/etc/config/mg1300` |
+| 3 | **Block internet**: the device still reaches the router and the other devices, not the internet | `mg1300-clients block MAC 1`; an nftables table of its own that a firewall restart cannot drop (`mg1300-switch` checks it every few seconds) |
+| 4 | **Past the VPN**: this device goes out directly while the VPN is on | `mg1300-split device MAC 1`, [VPN exceptions](17-more-functions.md#vpn-exceptions) |
+| 5 | **Seen before**: devices with a name or a block that are not connected now | the `client` sections |
+| 6 | **Blocked: allow again** | `mg1300-clients block MAC 0` |
+
+Everything goes by the MAC address: a phone with a new random address per network is a new device. Details: [17. Devices](17-more-functions.md#devices).
+
+## Guest Wi-Fi
+
+![Guest Wi-Fi with numbers](images/screens/guest-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **On**: name, password and QR code for the guests | `mg1300-guest status` |
+| 2 | **Turn off**: the access points go off, the settings stay | `mg1300-guest off` (disables the `guest…` wifi-ifaces) |
+| 3 | **Settings** | the first save creates the sections `guest…` in `wireless`, `network` (a free range, here `192.168.9.1/24`), `dhcp` and the firewall zone `guest` |
+| 4 | **Suggest one**: a random password, made in the browser | the page only |
+| 5 | **WPA3**: WPA2 and WPA3 side by side (`sae-mixed`) | `mg1300-guest set SSID 1` |
+| 6 | **Save and turn on** | `mg1300-guest set SSID WPA3` with the password on stdin, then `mg1300-guest on` |
+
+Guests reach the internet but neither your devices, nor the router's pages, nor each other (zone `guest`, client isolation); with the VPN on they go through it, and the kill switch holds for them. A network `guest` made by hand or by another tool is left alone. Details: [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi).
+
+## VPN setup
+
+![VPN setup with numbers](images/screens/vpn-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Now**: server, addresses, DNS and internal domains of the configuration, and the state of the tunnel as on the VPN switch page | `mg1300-vpn status`, `mg1300-switch status` |
+| 2 | **Hotel login (5 min)**: opens the kill switch so a login page can be reached | `mg1300-killswitch open 5` |
+| 3 | **Turn off** / **Turn on**: like the slide switch, until the switch is moved or the router restarts | `mg1300-switch override off/on` |
+| 4 | **Edit**: loads the configuration as text; the keys show as `(unchanged)` and never leave the router | `mg1300-vpn export` |
+| 5 | **Delete VPN** | `mg1300-vpn remove`; the kill switch is applied again at once |
+| 6 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`, the search domains of `wg0`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
+| 7 | **While the VPN is off, ask the network the router is connected to for these names**: for a home network that knows them; off by default | `mg1300-vpn direct 0/1` (`mg1300.switch.vpn_domains_direct`) |
+| 8 | **Replace with a new configuration**: paste the text that starts with `[Interface]` | |
+| 9 | **Choose .conf file…**: read in the browser, nothing is uploaded before *Check* or *Save* | the page only |
+| 10 | **Check** shows what would be set up; **Save** sets it up | `mg1300-vpn check` and `mg1300-vpn import`, the text on stdin: interface `wg0` (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
+
+Details: [8. VPN setup](08-slide-switch.md#vpn-setup), [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up).
+
+## VPN switch
+
+![VPN switch with numbers](images/screens/vpn-switch-marked.png)
+
+Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This page is a LuCI form: **Save & Apply** writes the options, and the daemon reloads them.
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Now**: slide switch, tunnel, server, handshake, traffic, kill switch, last message | `mg1300-switch status`; the slide switch is GPIO 16 (`BTN_0`), read at boot from debugfs |
+| 2 | **Hotel login (5 min)**, **Turn off**, **VPN setup** | `mg1300-killswitch open 5`, `mg1300-switch override` |
+| 3 | **Function** of the switch: tunnel, guest Wi-Fi, Wi-Fi uplink, LEDs or nothing; with another function the VPN is turned on and off with the buttons and stays that way over a restart | `action` (`wireguard`, `guest`, `uplink`, `leds`, `none`), `vpn` |
+| 4 | **Tunnel interface** | `interface` (default `wg0`) |
+| 5 | **Reverse direction** | `invert` |
+| 6 | **Kill switch**: while the switch is on, devices reach the internet only through the tunnel, also while it starts or after it failed | `killswitch`; `mg1300-killswitch`, an nftables table `inet mg1300_killswitch` |
+| 7 | **Hotel login by itself**: open the kill switch on its own at a login page, once per connection; off by default | `auto_login`, `auto_login_minutes` |
+| 8 | **Starting the tunnel**: only with a working uplink and a set clock | |
+| 9 | **Wait for the clock (NTP)**, and *start anyway after* | `wait_ntp`, `ntp_timeout` |
+| 10 | **Uplink check**: this address has to answer a ping first; *wait after the check* | `probe_host`, `settle` |
+
+Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
+
+## Setup assistant
+
+![Setup assistant with numbers](images/screens/setup-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Admin password**: the password of `root` for LuCI and SSH; empty keeps it | `mg1300-setup apply`, both passwords on stdin |
+| 2 | **Wi-Fi name** and password | the access points in `/etc/config/wireless`; after a flash the public password `mango2setup` is refused |
+| 3 | **Same name on 2.4 and 5 GHz**: off shows a second field for 5 GHz | |
+| 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
+| 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
+| 6 | **Time zone** | `/etc/config/system` (`zonename`, `timezone`) |
+| 7 | **Save and apply**: one Wi-Fi reload; the page loses the connection for a moment if it came over Wi-Fi | |
+| 8 | **VPN (optional)**: leads to the [VPN setup](#vpn-setup) | |
+
+While the password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`). Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
+
+## More functions
+
+![More functions with numbers](images/screens/more-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
+| 2 | one row per thing, each with its own *Save* | |
+| 3 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |
+| 4 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run every 3 s by `mg1300-switch` |
+| 5 | **LEDs by state**, the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
+| 6 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
+| 7 | **Whole devices** past the VPN: chosen on [Devices](#devices) | `mg1300-split device MAC 1` |
+| 8 | **WireGuard server**: reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
+| 9 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested | `mg1300-lan address ADDRESS` (`network.lan`, DHCP follows) |
+| 10 | **Use as a second LAN socket**: the WAN socket joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`) |
+
+Details: [17. More functions](17-more-functions.md#more-functions).
+
+## Diagnose
+
+![Diagnose with numbers](images/screens/diagnose-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Check now**: changes nothing | `mg1300-diagnose` (also on the shell) |
+| 2 | the answer in one sentence: the first problem, or *Everything works* | |
+| 3 | the steps in order: connection, address range, DNS, login page, internet, clock | pings, DNS lookups and the login check of the uplink in use |
+| 4 | VPN and the devices' DNS | `mg1300-switch status`, the kill switch, dnsmasq |
+| 5 | **Report to copy**: for an issue; holds no names, addresses or keys | |
+
+Details: [17. Diagnose](17-more-functions.md#diagnose).
+
+## Capture
+
+![Capture with numbers](images/screens/capture-marked.png)
+
+From the package `luci-app-mango2-sniffer`, command `mg1300-sniffer`. Only for your own network or with permission.
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | the warning: recordings can contain passwords and personal data | |
+| 2 | **Status**: a capture that runs, with its files | `mg1300-sniffer status` |
+| 3 | **New capture**: where, how much, how long | `mg1300-sniffer start IFACE DIR SIZE FILES DURATION FILTER`, `tcpdump` in a ring of files; stops by itself when free memory gets low |
+| 4 | **Interface**: `br-lan` for what your devices send, `mon0` for Wi-Fi frames | `mg1300-sniffer ifaces` |
+| 5 | **Filter** in tcpdump syntax | passed to `tcpdump` as separate words, never through a shell |
+| 6 | **Wi-Fi networks around you**: scan on both radios, tick the ones you may test | `mg1300-sniffer scan` |
+| 7 | **Wi-Fi monitor interface**: `mon0` on a radio (`phy0`, `phy1` as `iw dev` shows them) | `mg1300-sniffer monitor-add PHY CHANNEL`, `monitor-del` |
+| 8 | **Recordings**: download and delete | `mg1300-sniffer list`, `delete` |
+
+Details: [14. Sniffing](14-sniffing.md).
+
+## Updates
+
+![Updates with numbers](images/screens/updates-marked.png)
+
+From openwrt-mango2: the package `luci-app-gl-upgrade` and the command `gl-upgrade`.
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Firmware status**: installed version, latest release, date | `gl-upgrade` compares `/etc/mg1300_version` with the GitHub releases |
+| 2 | **Keep settings** for the upgrade | `sysupgrade` with or without `-n` |
+| 3 | **Accepted releases**: final only, or release candidates too | `gl-upgrade channel`, kept over upgrades |
+| 4 | **Check for updates** | `gl-upgrade check` |
+| 5 | **Upgrade firmware**: download, check the signature and the SHA256, flash | `gl-upgrade flash`; signed with usign ([10. Signed releases](10-online-upgrade.md#signed-releases)) |
+| 6 | **Switch off online upgrade** | `gl-upgrade disable` (`enable` to switch it on); off on a fresh install |
+| 7 | **Backup / flash firmware**: LuCI's page for a backup and a file by hand | **System ➔ Backup / Flash Firmware** |
+
+The functions of mango2wrt-plus are also updated with `apk upgrade`, without a new image ([7. Packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)). Details: [10. Online upgrade](10-online-upgrade.md).
+
+## Dashboard
+
+![Dashboard with numbers](images/screens/dashboard-marked.png)
+
+LuCI's dashboard (`luci-mod-dashboard`) with the cards of this image, which are files in `/www/luci-static/resources/view/dashboard/include/`.
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Internet**: LuCI's card | |
+| 2 | **VPN**: state, last handshake, kill switch, and the buttons hotel login, turn off, VPN switch, VPN setup | `26_vpn.js`, the same state as the start page |
+| 3 | **Uplinks**: which way the traffic leaves (here: through the tunnel, via the Wi-Fi uplink), every uplink with internet or not; buttons to Wi-Fi uplink and failover | `25_uplinks.js`; the state comes from mwan3 and `mg1300-failover` |
+| 4–6 | uptime, CPU, memory: LuCI's cards | |
+| 7 | **WAN traffic** of the uplink in use | LuCI, with the history of `luci.dashboard` |
+| 8 | **System load** | LuCI |
+| 9 | the tabs below, **Layout** chooses which cards are shown | LuCI; the image adds the tabs *VPN* and *Uplinks* |
+
+While the password or the Wi-Fi is missing, a card *Finish setup* comes first. Details: [16. Dashboard](16-control-room-theme.md#dashboard).
+
+## Advanced view, themes, phone
+
+![Advanced view with the menu Travel opened](images/screens/advanced.png)
+
+The advanced view: the whole LuCI menu (Status, System, Services, Network), with **Travel** as its first entry; **Easy view** goes back. Same router, same password, only the menu differs.
+
+| Light | Mono |
+|---|---|
+| ![Start page, light](images/screens/start-light.png) | ![Start page, mono](images/screens/start-mono.png) |
+| ![Dashboard, light](images/screens/dashboard-light.png) | ![Dashboard, mono](images/screens/dashboard-mono.png) |
+
+The theme in [its variants](16-control-room-theme.md#variants): *ControlRoom* follows the browser, *Dark*, *Light*, and *Mono*, which shows state by words, line weight and dashes instead of colour.
+
+![Start page on a phone](images/screens/start-phone.png)
+
+On a phone the tiles stack and the menu wraps.

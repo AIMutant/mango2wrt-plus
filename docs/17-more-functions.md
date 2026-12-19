@@ -14,15 +14,25 @@ What came with rc16. Everything on this page is **off until you switch it on**, 
 
 All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally always the same for this router; a device that makes up a new one is a new device. Shell: `mg1300-clients`.
 
+![Devices page](images/screens/devices.png)
+
+Every point of the page: [20. Devices](20-screens.md#devices).
+
 ## Guest Wi-Fi
 
 > **Where:** **Travel ➔ Guest Wi-Fi** · **Default:** off · **Undo:** **Turn off** on the page · **Issue:** [#162](../../../issues/162)
 
 **Travel ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices, they can reach the network the router is connected to (the hotel's). Shell: `mg1300-guest`.
 
+![Guest Wi-Fi page](images/screens/guest.png)
+
+Every point of the page: [20. Guest Wi-Fi](20-screens.md#guest-wi-fi).
+
 ## More functions
 
-All on **Travel ➔ More functions**.
+All on **Travel ➔ More functions**; every point of the page with a picture: [20. More functions](20-screens.md#more-functions).
+
+![More functions page](images/screens/more.png)
 
 ### Schedule
 
@@ -86,6 +96,8 @@ When the network the router connects to uses the router's own range (192.168.8.x
 > **Where:** **Travel ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)
 
 **Travel ➔ Diagnose** ([#170](../../../issues/170)), also linked on the start page when there is no internet: checks the connection, the address range, DNS, login page, internet, clock, VPN and kill switch and names the first problem in one sentence. It changes nothing. The report to copy holds no names, addresses or keys. Shell: `mg1300-diagnose`.
+
+![Diagnose page after Check now](images/screens/diagnose.png)
 
 ## Per Wi-Fi network: More…
 

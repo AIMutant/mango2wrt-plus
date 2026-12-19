@@ -83,6 +83,7 @@ for path, node in menu.items():
 assert len(views) == 10, sorted(views)
 assert menu["admin/travel/updates"]["action"] == {"type": "alias", "path": "admin/system/gl-upgrade"}
 PY
+grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-mg1300-easy.js" && ok "easy menu: VPN setup is not active on VPN switch (whole path segments)" || fail "easy menu: active by whole path segments"
 for f in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js "$R"/menu-mg1300-easy.js; do
 	grep -qE "admin/(network|system|status|services)/mg1300-" "$f" && fail "${f##*/}: links the old address" || ok "${f##*/}: links the Travel addresses"
 done

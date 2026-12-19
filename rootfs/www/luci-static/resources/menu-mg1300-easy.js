@@ -38,7 +38,7 @@ return baseclass.extend({
 		const here = L.env.dispatchpath.join('/');
 		EASY.forEach(([path, title]) => {
 			if (!this.lookup(tree, path)) return;
-			ul.appendChild(E('li', { 'class': here.indexOf(path) === 0 ? 'active' : '' }, [E('a', { 'href': L.url(path) }, [title])]));
+			ul.appendChild(E('li', { 'class': (here === path || here.indexOf(path + '/') === 0) ? 'active' : '' }, [E('a', { 'href': L.url(path) }, [title])]));
 		});
 		if (this.lookup(tree, 'admin/logout'))
 			ul.appendChild(E('li', {}, [E('a', { 'href': L.url('admin/logout') }, [_('Log out')])]));

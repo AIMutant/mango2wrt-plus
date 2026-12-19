@@ -91,7 +91,10 @@ eq "$(get wireless.radio1)" "wifi-device" "second radio on the same band keeps i
 eq "$(get wireless.x.device)" "radio1" "its access point is untouched"
 
 # interfaces after the band (#193): only on a router being set up
-mkdir -p "$T/etc/config"
+mkdir -p "$T/etc/config" "$T/etc/uci-defaults" "$T/etc/ssl"
+# as on the router: the script itself is in /etc (its comments name phy interfaces), and so are
+# files that are no settings
+cp "$SCRIPT" "$T/etc/uci-defaults/"; echo 'MIIphy+abc' > "$T/etc/ssl/cert.pem"
 export MG1300_ETC=$T/etc MG1300_SHADOW=$T/shadow-new
 # as "wifi config" makes them on a fresh flash
 fresh_db() {
@@ -134,7 +137,7 @@ get wireless.radio_2g.ifname_prefix >/dev/null && fail "a setting names phy+: na
 rm "$T/etc/config/firewall"; mkdir -p "$T/etc/nftables.d"; echo 'iifname "phy1-ap0" accept' > "$T/etc/nftables.d/10-own.nft"
 fresh_db; run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "an nft rule names phy1-ap0: names kept" || ok "an nft rule names phy1-ap0: names kept"
-rm -r "$T/etc/nftables.d"; echo 'interface=phy0-ap0' > "$T/etc/dnsmasq.conf"
+rm -r "$T/etc/nftables.d"; echo 'interface=phy?-ap0' > "$T/etc/dnsmasq.conf"
 fresh_db; run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "anywhere in /etc (dnsmasq.conf): names kept" || ok "anywhere in /etc (dnsmasq.conf): names kept"
 rm "$T/etc/dnsmasq.conf"

@@ -7,8 +7,8 @@
 # phy0-ap0 (OpenWrt's default prefix is the phy name); a prefix of one's own stays, so
 # ifname_prefix 'phy0-' keeps the old names. Only on a router being set up: the radio was just
 # made by "wifi config" (renamed from radioN in this run), the Wi-Fi config holds nothing but the
-# default access points of "wifi config", root has no password, and nothing in /etc names an
-# interface by a phy name (phy0-ap0, phy0-ap+, phy+, phy*). On one in use, settings, firewall rules
+# default access points of "wifi config", root has no password, and no setting or script in /etc
+# names an interface by a phy name (also patterns: phy+, phy*, phy?-ap0, phy[01]-ap0). On one in use, settings, firewall rules
 # or scripts may name the old interfaces and would point to nothing; there it is switched on by
 # hand (docs/19). Only radio_<band>: a second radio on the band keeps its names. Not while Wi-Fi
 # changes wait to be applied, which a commit would save.
@@ -52,7 +52,9 @@ fresh() {
 	uci -q show wireless | grep -E "^wireless\.[^.=]+=wifi-iface$" | grep -qvE "^wireless\.default_radio[^.=]*=" && return 1
 	[ -r "$SHADOW" ] || return 1
 	awk -F: '$1 == "root" { f = 1; exit ($2 == "" ? 0 : 1) } END { if (!f) exit 1 }' "$SHADOW" || return 1
-	! grep -rqsE 'phy([0-9]+)?[-+*]' "$ETC"
+	# settings and scripts that may name an interface (not this script, whose comments do)
+	! grep -rqsE 'phy[-+*?[0-9]' "$ETC/config" "$ETC/firewall.user" "$ETC/nftables.d" "$ETC/rc.local" \
+		"$ETC/crontabs" "$ETC/hotplug.d" "$ETC/dnsmasq.conf" "$ETC/dnsmasq.d" "$ETC/sqm" "$ETC/mwan3.user"
 }
 prefix=0
 fresh && prefix=1

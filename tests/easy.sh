@@ -28,7 +28,7 @@ done
 python3 - "$ROOT/rootfs/usr/share/luci/menu.d/luci-app-mg1300.json" <<'PY' && ok "start page is the landing page (order 0)" || fail "start page is the landing page"
 import json, sys
 m = json.load(open(sys.argv[1]))
-assert m["admin/home"]["order"] < 1 and m["admin/home"]["action"]["path"] == "mg1300/home"
+assert m["admin/travel"]["order"] == 0 and m["admin/travel/home"]["order"] == 0 and m["admin/travel/home"]["action"]["path"] == "mg1300/home"
 PY
 
 # every menu entry of the image: its view exists and its ACL group is defined
@@ -55,26 +55,35 @@ PY
 [ $? -eq 0 ] || FAIL=1
 
 # the dropdown Travel: every page of these packages under admin/travel, the old addresses lead there
-python3 - "$ROOT" <<'PY' && ok "Travel menu: all pages in it, old addresses are hidden aliases to it" || fail "Travel menu"
+python3 - "$ROOT" <<'PY' && ok "menu Travel: all pages in it, old addresses are hidden aliases to it" || fail "menu Travel"
 import json, glob, sys
 root = sys.argv[1]
 menu = {}
 files = glob.glob(root + "/rootfs/usr/share/luci/menu.d/*.json")
 for f in files:
     for path, node in json.load(open(f)).items():
-        # a node in two files must be the same (LuCI merges them)
-        assert path not in menu or menu[path] == node, path
+        # a node in two files must be the same (LuCI merges them); only luci-app-mango2, which has
+        # the start page, puts Travel first: the capture page alone must not become the landing page
+        if path in menu:
+            a, b = dict(menu[path]), dict(node)
+            a.pop("order", None); b.pop("order", None)
+            assert a == b, path
+            node = dict(node, **{k: v for k, v in menu[path].items() if k == "order"})
         menu[path] = node
 t = menu["admin/travel"]
 assert t["title"] == "Travel" and t["action"]["type"] == "firstchild"
-assert menu["admin/home"]["order"] < t["order"] < 10, "Travel comes right after Start, before Status"
+assert t["order"] == 0, "Travel is the first menu, in place of Start"
+assert menu["admin/travel/home"]["title"] == "Start", "Start is the first entry of the dropdown"
+assert "title" not in menu["admin/home"] and menu["admin/home"]["action"] == {"type": "alias", "path": "admin/travel/home"}, "old start address leads there"
 for f in files:
     assert "admin/travel" in json.load(open(f)), f + ": defines the dropdown itself"
+sn = json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-mg1300-sniffer.json"))
+assert "order" not in sn["admin/travel"], "the capture page alone does not put Travel first"
 views = set()
 for path, node in menu.items():
     a = node.get("action", {})
     if a.get("type") == "view":
-        assert path == "admin/home" or path.startswith("admin/travel/"), path + " is outside Travel"
+        assert path.startswith("admin/travel/"), path + " is outside the dropdown"
         views.add(path)
     if a.get("type") == "alias" and not path.startswith("admin/travel/"):
         assert "title" not in node, path + ": an old address stays out of the menu"

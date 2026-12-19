@@ -1,7 +1,6 @@
 {
 	"admin/travel": {
 		"title": "Travel",
-		"order": 1,
 		"action": {
 			"type": "firstchild"
 		}

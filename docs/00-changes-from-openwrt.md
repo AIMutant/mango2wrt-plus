@@ -62,7 +62,7 @@ They run in the background. Each one does nothing until it is used or switched o
 
 ## LuCI pages of this image
 
-All of them in the menu of the **easy view** (Control Room theme). In the **advanced view** and with another theme they are in one dropdown, **Travel**, next to LuCI's unchanged menus ([the menu Travel](16-control-room-theme.md#the-menu-travel)); the old addresses of the pages lead there.
+All of them are in one dropdown, **Travel**, the first entry of the menu: in the **easy view** (Control Room theme: Travel, Dashboard, Advanced view) and in the **advanced view** and with another theme, next to LuCI's unchanged menus ([the menu Travel](16-control-room-theme.md#the-menu-travel)); the old addresses of the pages lead there.
 
 | Page | What | Details |
 |---|---|---|

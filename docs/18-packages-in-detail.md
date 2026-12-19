@@ -84,7 +84,7 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 | Diagnose | **Travel ➔ Diagnose** | no picture yet |
 | Dashboard cards: uplinks, VPN, finish setup | **Status ➔ Overview** (with `luci-mod-dashboard`) | no picture yet |
 
-All pages are in the dropdown **Travel** ([the menu Travel](16-control-room-theme.md#the-menu-travel)), the start page is **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
+All pages are in the dropdown **Travel** ([the menu Travel](16-control-room-theme.md#the-menu-travel)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
 **Behind the pages:** rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 

@@ -168,7 +168,7 @@ return view.extend({
 					(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 					E('div', { 'class': 'right' }, [
 						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch settings')]), ' ',
-						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])
+						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/travel/home') }, [_('To the start page')])
 					])
 				]);
 			});

@@ -47,14 +47,15 @@
 				document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
 				L.require(easy ? 'menu-mg1300-easy' : 'menu-bootstrap');
 				var a = document.getElementById('mg1300-mode');
-				if (!a) return;
+				/* the easy menu has its own entry "Advanced view"; the button leads back from the full menu */
+				if (!a || easy) return;
 				a.textContent = easy ? {{ sprintf('%J', _('Advanced view')) }} : {{ sprintf('%J', _('Easy view')) }};
 				a.title = easy ? {{ sprintf('%J', _('Show the full menu')) }} : {{ sprintf('%J', _('Show only the main pages')) }};
 				a.style.display = '';
 				a.addEventListener('click', function(ev) {
 					ev.preventDefault();
 					try { window.localStorage.setItem('mg1300-mode', easy ? 'advanced' : 'easy'); } catch (e) {}
-					location.href = easy ? L.url('admin/dashboard') : L.url('admin/home');
+					location.href = easy ? L.url('admin/dashboard') : L.url('admin/travel/home');
 				});
 			})();
 		</script>

@@ -14,7 +14,7 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 
 | Function | Where | Default | Details |
 |---|---|---|---|
-| Start page with tiles and Wi-Fi QR code, easy and advanced view | **Start** after the login | on | [16. Start page](16-control-room-theme.md#start-page) |
+| Start page with tiles and Wi-Fi QR code, easy and advanced view | **Travel ➔ Start** after the login | on | [16. Start page](16-control-room-theme.md#start-page) |
 | Control Room theme (dark, light, mono) | **System ➔ System ➔ Language and Style** | on | [16. Control Room theme](16-control-room-theme.md) |
 | Dashboard cards *Uplinks*, *VPN*, *Finish setup* | **Status ➔ Overview** | on | [16. Dashboard](16-control-room-theme.md#dashboard) |
 | Setup assistant; first Wi-Fi after a flash | **Travel ➔ Setup assistant** | on | [above](#first-things-after-the-flash), [Flash](03-flash.md#first-flash-from-gls-firmware) |

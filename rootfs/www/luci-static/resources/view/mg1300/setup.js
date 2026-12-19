@@ -99,7 +99,7 @@ return view.extend({
 						E('li', {}, [E('a', { 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
 						ota ? E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]), ' – ', _('updates from GitHub')]) : ''
 					]),
-					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])])
+					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/travel/home') }, [_('To the start page')])])
 				]);
 				});
 			});

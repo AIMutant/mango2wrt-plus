@@ -31,6 +31,8 @@ config switch 'switch'
 config usb 'usb'
 	# Log changes of the usb-control GPIO (GPIO 15), see mg1300-hwtest
 	option log '1'
+	# usbmuxd (iPhone tethering) only while an Apple device is plugged in; 0: at boot as usual
+	option usbmuxd_on_demand '1'
 
 config failover 'failover'
 	# Uplink failover with mwan3 (#63), see mg1300-failover. Uplinks in order of preference;

@@ -67,7 +67,7 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
 | **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server, diagnose page ([docs](docs/17-more-functions.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/17-more-functions.md#ad-blocking)) |
-| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (short menu) and the **advanced view** (full LuCI menu, all pages of this image in one dropdown *Travel*) one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
+| **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (Travel, Dashboard, Advanced view) and the **advanced view** (full LuCI menu); all pages of this image in one dropdown *Travel* in both, one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |
 | **Tested build** | shell tests on every pull request, reproducible build in CI |
 

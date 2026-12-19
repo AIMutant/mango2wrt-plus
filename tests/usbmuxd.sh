@@ -61,8 +61,13 @@ eq "$(hp remove usb_device 5ac/12a8/1201)" "" "on_demand 0: unplugging does not 
 mv "$T/init" "$T/init.off"
 eq "$(boot)$(hp add usb_device 5ac/1/1)" "" "without usbmuxd: nothing"
 
+# install and upgrade: the service is switched on (apk enables new services only on a fresh install)
+printf '#!/bin/sh\ncase $1 in enabled) [ -f "$ON" ] ;; enable) touch "$ON"; echo enable >> "$LOG" ;; esac\n' > "$T/ondemand"; chmod +x "$T/ondemand"
+export MG1300_USBMUXD_ONDEMAND_INIT=$T/ondemand ON=$T/on
+: > "$LOG"; sh "$ROOT/rootfs/etc/uci-defaults/41-mg1300-usbmuxd"; sh "$ROOT/rootfs/etc/uci-defaults/41-mg1300-usbmuxd"
+eq "$(cat "$LOG")" "enable" "uci-defaults: the boot service is switched on, once"
 grep -q "option usbmuxd_on_demand '1'" "$ROOT/rootfs/etc/config/mg1300" && ok "default on" || fail "default on"
-for f in etc/init.d/mg1300-usbmuxd etc/hotplug.d/usb/39-mg1300-usbmuxd; do
+for f in etc/init.d/mg1300-usbmuxd etc/uci-defaults/41-mg1300-usbmuxd etc/hotplug.d/usb/39-mg1300-usbmuxd; do
 	grep -qx "$f" "$ROOT/packages/mango2-travel/files.list" && ok "mango2-travel: $f" || fail "mango2-travel: $f"
 done
 exit $FAIL

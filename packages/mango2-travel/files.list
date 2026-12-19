@@ -13,6 +13,7 @@ etc/travelmate/mg1300-click.login
 etc/uci-defaults/10-mg1300-radio-names
 etc/uci-defaults/40-mg1300-tethering
 etc/init.d/mg1300-usbmuxd
+etc/uci-defaults/41-mg1300-usbmuxd
 etc/hotplug.d/usb/39-mg1300-usbmuxd
 etc/uci-defaults/42-mg1300-travelmate
 etc/uci-defaults/44-mg1300-dns

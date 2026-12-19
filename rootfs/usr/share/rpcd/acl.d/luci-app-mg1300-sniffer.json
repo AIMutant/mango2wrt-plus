@@ -1,6 +1,6 @@
 {
 	"luci-app-mg1300-sniffer": {
-		"description": "Grant access to the capture page (mango2wrt > Capture)",
+		"description": "Grant access to the capture page (Travel > Capture)",
 		"read": {
 			"ubus": {
 				"mg1300-sniffer": [ "status", "ifaces", "files", "scan" ]

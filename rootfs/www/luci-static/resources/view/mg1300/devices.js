@@ -5,7 +5,7 @@
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 
-/* mango2wrt ➔ Devices (#160): who is connected, names of one's own, internet on or off, and past
+/* Travel ➔ Devices (#160): who is connected, names of one's own, internet on or off, and past
    the VPN (#166). */
 
 return view.extend({

@@ -1,6 +1,6 @@
 {
 	"luci-app-mg1300-uplink": {
-		"description": "mango2wrt > Wi-Fi uplink (#68)",
+		"description": "Travel > Wi-Fi uplink (#68)",
 		"read": {
 			"ubus": {
 				"mg1300-uplink": [
@@ -32,7 +32,7 @@
 		}
 	},
 	"luci-app-mg1300-switch": {
-		"description": "mango2wrt > VPN switch and the dashboard card VPN (#69, #67)",
+		"description": "Travel > VPN switch and the dashboard card VPN (#69, #67)",
 		"read": {
 			"ubus": {
 				"mg1300": [
@@ -56,7 +56,7 @@
 		}
 	},
 	"luci-app-mg1300-setup": {
-		"description": "mango2wrt > Setup assistant and the dashboard card Finish setup (#70)",
+		"description": "Travel > Setup assistant and the dashboard card Finish setup (#70)",
 		"read": {
 			"ubus": {
 				"mg1300-setup": [
@@ -154,7 +154,7 @@
 		}
 	},
 	"luci-app-mg1300-devices": {
-		"description": "mango2wrt > Devices (#160, #166)",
+		"description": "Travel > Devices (#160, #166)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -174,7 +174,7 @@
 		}
 	},
 	"luci-app-mg1300-guest": {
-		"description": "mango2wrt > Guest Wi-Fi (#162)",
+		"description": "Travel > Guest Wi-Fi (#162)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -192,7 +192,7 @@
 		}
 	},
 	"luci-app-mg1300-extras": {
-		"description": "mango2wrt > More functions (#164, #165, #166, #168, #169, #172)",
+		"description": "Travel > More functions (#164, #165, #166, #168, #169, #172)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -222,7 +222,7 @@
 		}
 	},
 	"luci-app-mg1300-diagnose": {
-		"description": "mango2wrt > Diagnose (#170)",
+		"description": "Travel > Diagnose (#170)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [

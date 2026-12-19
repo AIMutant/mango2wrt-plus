@@ -55,7 +55,7 @@ PY
 [ $? -eq 0 ] || FAIL=1
 
 # the dropdown Travel: every page of these packages under admin/travel, the old addresses lead there
-python3 - "$ROOT" <<'PY' && ok "menu mango2wrt: all pages in it, old addresses are hidden aliases to it" || fail "menu mango2wrt"
+python3 - "$ROOT" <<'PY' && ok "menu Travel: all pages in it, old addresses are hidden aliases to it" || fail "menu Travel"
 import json, glob, sys
 root = sys.argv[1]
 menu = {}
@@ -66,8 +66,8 @@ for f in files:
         assert path not in menu or menu[path] == node, path
         menu[path] = node
 t = menu["admin/travel"]
-assert t["title"] == "mango2wrt" and t["action"]["type"] == "firstchild"
-assert t["order"] == 0, "mango2wrt is the first menu, in place of Start"
+assert t["title"] == "Travel" and t["action"]["type"] == "firstchild"
+assert t["order"] == 0, "Travel is the first menu, in place of Start"
 assert menu["admin/travel/home"]["title"] == "Start", "Start is the first entry of the dropdown"
 assert "title" not in menu["admin/home"] and menu["admin/home"]["action"] == {"type": "alias", "path": "admin/travel/home"}, "old start address leads there"
 for f in files:

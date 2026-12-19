@@ -1,5 +1,5 @@
 #!/bin/sh
-# Setup assistant (#70): the backend of mango2wrt ➔ Setup assistant and of the dashboard card
+# Setup assistant (#70): the backend of Travel ➔ Setup assistant and of the dashboard card
 # "Finish setup".
 #
 #   mg1300-setup state

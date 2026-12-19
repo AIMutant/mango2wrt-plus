@@ -7,7 +7,7 @@
 'require mg1300.vpnstate as vs';
 'require mg1300.links as links';
 
-/* mango2wrt ➔ VPN switch (#69): the state right now, and what the slide switch does */
+/* Travel ➔ VPN switch (#69): the state right now, and what the slide switch does */
 
 return view.extend({
 	load() {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Packet capture control for the LuCI page "mango2wrt > Capture" (and for the shell).
+# Packet capture control for the LuCI page "Travel > Capture" (and for the shell).
 # Only for your own devices and networks, or with permission to test.
 #
 #   mg1300-sniffer status

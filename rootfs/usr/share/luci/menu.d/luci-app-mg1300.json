@@ -1,6 +1,6 @@
 {
 	"admin/travel": {
-		"title": "mango2wrt",
+		"title": "Travel",
 		"order": 0,
 		"action": {
 			"type": "firstchild"

@@ -11,7 +11,7 @@ What each apk package of mango2wrt-plus and of openwrt-mango2 contains, what you
 | [`luci-app-mango2`](#luci-app-mango2) | mango2wrt-plus | start page, easy view, the pages for the functions | mango2-travel, LuCI | yes |
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | mango2wrt-plus | the Control Room theme | LuCI | yes |
 | [`mango2-sniffer`](#mango2-sniffer) | mango2wrt-plus | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
-| [`luci-app-mango2-sniffer`](#luci-app-mango2-sniffer) | mango2wrt-plus | the page **mango2wrt ➔ Capture** | mango2-sniffer, LuCI | yes |
+| [`luci-app-mango2-sniffer`](#luci-app-mango2-sniffer) | mango2wrt-plus | the page **Travel ➔ Capture** | mango2-sniffer, LuCI | yes |
 | [`mango2-plus`](#mango2-plus) | mango2wrt-plus | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
 | [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
 | [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
@@ -74,17 +74,17 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 | Page | Menu | Picture |
 |---|---|---|
 | Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page (mock-up)](images/start-page-dark.png) |
-| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **mango2wrt ➔ Wi-Fi uplink** | ![Wi-Fi uplink (mock-up)](images/theme-uplink-dark.png) |
-| Setup assistant | **mango2wrt ➔ Setup assistant** | ![setup assistant (mock-up)](images/theme-setup-dark.png) |
-| VPN setup: paste the WireGuard configuration or pick the `.conf` file | **mango2wrt ➔ VPN setup** | ![VPN setup (mock-up)](images/vpn-setup-dark.png) |
-| VPN switch: function of the slide switch, kill switch, hotel login | **mango2wrt ➔ VPN switch** | no picture yet |
-| Devices | **mango2wrt ➔ Devices** | no picture yet |
-| Guest Wi-Fi | **mango2wrt ➔ Guest Wi-Fi** | no picture yet |
-| More functions: schedule, LEDs, VPN exceptions, WireGuard server, address range | **mango2wrt ➔ More functions** | no picture yet |
-| Diagnose | **mango2wrt ➔ Diagnose** | no picture yet |
+| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Travel ➔ Wi-Fi uplink** | ![Wi-Fi uplink (mock-up)](images/theme-uplink-dark.png) |
+| Setup assistant | **Travel ➔ Setup assistant** | ![setup assistant (mock-up)](images/theme-setup-dark.png) |
+| VPN setup: paste the WireGuard configuration or pick the `.conf` file | **Travel ➔ VPN setup** | ![VPN setup (mock-up)](images/vpn-setup-dark.png) |
+| VPN switch: function of the slide switch, kill switch, hotel login | **Travel ➔ VPN switch** | no picture yet |
+| Devices | **Travel ➔ Devices** | no picture yet |
+| Guest Wi-Fi | **Travel ➔ Guest Wi-Fi** | no picture yet |
+| More functions: schedule, LEDs, VPN exceptions, WireGuard server, address range | **Travel ➔ More functions** | no picture yet |
+| Diagnose | **Travel ➔ Diagnose** | no picture yet |
 | Dashboard cards: uplinks, VPN, finish setup | **Status ➔ Overview** (with `luci-mod-dashboard`) | no picture yet |
 
-All pages are in the dropdown **mango2wrt** ([the menu mango2wrt](16-control-room-theme.md#the-menu-mango2wrt)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
+All pages are in the dropdown **Travel** ([the menu Travel](16-control-room-theme.md#the-menu-travel)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
 **Behind the pages:** rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 
@@ -110,7 +110,7 @@ At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose
 
 ## luci-app-mango2-sniffer
 
-The page **mango2wrt ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
+The page **Travel ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
 
 **Remove:** `apk del luci-app-mango2-sniffer`.
 

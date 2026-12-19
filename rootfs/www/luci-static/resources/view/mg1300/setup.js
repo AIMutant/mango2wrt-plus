@@ -4,7 +4,7 @@
 'require ui';
 'require mg1300.links as links';
 
-/* mango2wrt ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
+/* Travel ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
 
 const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
 const callApply = rpc.declare({ object: 'mg1300-setup', method: 'apply', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'zonename', 'timezone', 'wpa3'], expect: { '': {} } });

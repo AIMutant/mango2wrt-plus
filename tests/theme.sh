@@ -88,6 +88,7 @@ F=$U/controlroom/footer.ut
 grep -q "readfile('/etc/mg1300_version')" "$F" && ok "footer reads the image version" || fail "footer reads the image version"
 grep -q "readfile('/usr/share/mango2wrt-plus/luci-theme-controlroom.version')" "$F" && ok "footer prefers the version of the installed package (apk upgrade)" || fail "footer: package version"
 grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openwrt-mango2 {{ entityencode(m2ver) }}' "$F" && ok "footer names the base openwrt-mango2 with its release" || fail "footer: openwrt-mango2"
+grep -q "mgst.remote_version != mgver" "$F" && ok "footer: no hint for the release the packages have already" || fail "footer: hint for the installed release"
 grep -q 'mango2wrt-plus {{ entityencode(mgver) }}' "$F" && ok "footer names mango2wrt-plus" || fail "footer: mango2wrt-plus"
 grep -q "mango2wrt-plus/\$(PKG_NAME).version" "$ROOT/packages/plus.mk" && ok "every package writes its version file" || fail "plus.mk: version file"
 grep -q 'releases/tag/${mgver}' "$F" && ok "footer links a release version to its release page" || fail "footer links a release version"

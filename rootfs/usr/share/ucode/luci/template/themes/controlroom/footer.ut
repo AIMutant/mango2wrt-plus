@@ -17,7 +17,9 @@
 	   the version turns green and points to the upgrade page */
 	let mgst = null;
 	try { mgst = json(readfile('/tmp/gl-upgrade/cached_status.json') ?? 'null'); } catch (e) { mgst = null; }
-	const mgnew = (type(mgst) == 'object' && mgst.update_available === true && type(mgst.remote_version) == 'string' && mgst.remote_version != '') ? mgst.remote_version : null;
+	/* the check compares with the image's version: after "apk upgrade" the packages may be that
+	   release already, then there is nothing to announce */
+	const mgnew = (type(mgst) == 'object' && mgst.update_available === true && type(mgst.remote_version) == 'string' && mgst.remote_version != '' && mgst.remote_version != mgver) ? mgst.remote_version : null;
 -%}
 		{% if (!blank_page): %}
 		</div>

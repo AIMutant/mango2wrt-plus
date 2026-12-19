@@ -95,7 +95,8 @@ mkdir -p "$T/etc/config" "$T/etc/uci-defaults" "$T/etc/ssl"
 # as on the router: the script itself is in /etc (its comments name phy interfaces), and so are
 # files that are no settings
 cp "$SCRIPT" "$T/etc/uci-defaults/"; echo 'MIIphy+abc' > "$T/etc/ssl/cert.pem"
-export MG1300_ETC=$T/etc MG1300_SHADOW=$T/shadow-new
+mkdir -p "$T/net/lo"
+export MG1300_ETC=$T/etc MG1300_SHADOW=$T/shadow-new MG1300_SYSNET=$T/net
 # as "wifi config" makes them on a fresh flash
 fresh_db() {
 	cat > "$UCI_DB" <<'DB'
@@ -159,5 +160,9 @@ get wireless.radio_2g.ifname_prefix >/dev/null && fail "radio named before: no p
 # Wi-Fi changes wait to be applied: a commit would save them
 fresh_db; PENDING="wireless.default_radio0.ssid='New'" run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "pending Wi-Fi changes: no prefix" || ok "pending Wi-Fi changes: no prefix"
+
+# an install of the package on a router in use: its Wi-Fi is up
+mkdir -p "$T/net/phy0-ap0/phy80211"; fresh_db; run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "Wi-Fi up (install on a router in use): names kept" || ok "Wi-Fi up (install on a router in use): names kept"
 
 exit $FAIL

@@ -8,12 +8,14 @@
 # ifname_prefix 'phy0-' keeps the old names. Only on a router being set up: the radio was just
 # made by "wifi config" (renamed from radioN in this run), the Wi-Fi config holds nothing but the
 # default access points of "wifi config", root has no password, and no setting or script in /etc
-# names an interface by a phy name (also patterns: phy+, phy*, phy?-ap0, phy[01]-ap0). On one in use, settings, firewall rules
+# names an interface by a phy name (also patterns: phy+, phy*, phy?-ap0, phy[01]-ap0), and no Wi-Fi
+# interface is up yet (first boot; not an install of the package on a router in use). On one in use, settings, firewall rules
 # or scripts may name the old interfaces and would point to nothing; there it is switched on by
 # hand (docs/19). Only radio_<band>: a second radio on the band keeps its names. Not while Wi-Fi
 # changes wait to be applied, which a commit would save.
 ETC=${MG1300_ETC:-/etc}
 SHADOW=${MG1300_SHADOW:-$ETC/shadow}
+SYSNET=${MG1300_SYSNET:-/sys/class/net}
 pending=$(uci -q changes wireless)
 
 changed=0
@@ -48,6 +50,9 @@ done
 
 fresh() {
 	[ -n "$renamed" ] && [ -z "$pending" ] || return 1
+	# first boot: these scripts run before netifd brings up Wi-Fi; an interface up means a router in
+	# use (an install of the package on one)
+	for n in "$SYSNET"/*/phy80211; do [ -e "$n" ] && return 1; done
 	# nothing but the access points "wifi config" makes (default_radio...)
 	uci -q show wireless | grep -E "^wireless\.[^.=]+=wifi-iface$" | grep -qvE "^wireless\.default_radio[^.=]*=" && return 1
 	[ -r "$SHADOW" ] || return 1

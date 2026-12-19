@@ -18,8 +18,28 @@
 	let mgst = null;
 	try { mgst = json(readfile('/tmp/gl-upgrade/cached_status.json') ?? 'null'); } catch (e) { mgst = null; }
 	/* the check compares with the image's version: after "apk upgrade" the packages may be that
-	   release already, then there is nothing to announce */
-	const mgnew = (type(mgst) == 'object' && mgst.update_available === true && type(mgst.remote_version) == 'string' && mgst.remote_version != '' && mgst.remote_version != mgver) ? mgst.remote_version : null;
+	   release or a newer one already, then there is nothing to announce. Release tags compare by
+	   their numbers, a final release after its rcs; other versions (test builds) as before */
+	function mgkey(v) {
+		const m = match(v ?? '', /^v([0-9.]+)-mg1300\.([0-9]+)(-rc([0-9]+))?$/);
+		if (!m) return null;
+		/* the OpenWrt release padded to four parts (25.12 = 25.12.0.0), then mg1300 and rc */
+		const k = map(split(m[1], '.'), n => +n);
+		while (length(k) < 4) push(k, 0);
+		if (length(k) > 4) return null;
+		push(k, +m[2], m[4] ? +m[4] : 1000000);
+		return k;
+	}
+	function mgnewer(a, b) {
+		const ka = mgkey(a), kb = mgkey(b);
+		if (!ka || !kb) return a != b;
+		for (let i = 0; i < length(ka) || i < length(kb); i++) {
+			const x = ka[i] ?? 0, y = kb[i] ?? 0;
+			if (x != y) return x > y;
+		}
+		return false;
+	}
+	const mgnew = (type(mgst) == 'object' && mgst.update_available === true && type(mgst.remote_version) == 'string' && mgst.remote_version != '' && mgnewer(mgst.remote_version, mgver)) ? mgst.remote_version : null;
 -%}
 		{% if (!blank_page): %}
 		</div>

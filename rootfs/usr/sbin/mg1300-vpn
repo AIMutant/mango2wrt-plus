@@ -10,6 +10,8 @@
 #   mg1300-vpn import            replace the tunnel by the configuration on stdin
 #   mg1300-vpn remove            delete the tunnel
 #   mg1300-vpn domains [DOMAIN..] the tunnel's internal domains (none: no internal domains)
+#   mg1300-vpn direct 0|1        internal domains while the VPN is off: no answer (0, default) or
+#                                ask the DNS of the network the router is connected to (1)
 #   mg1300-vpn export            JSON: the tunnel as a WireGuard configuration, to edit it (#118)
 #
 # Editing (#118): "export" writes the keys as "(unchanged)", so they never leave the router. An
@@ -349,8 +351,8 @@ cmd_status() {
 		[ -n "$h" ] && eps="$eps $(hostport "$h" "${p:-51820}")"
 	done
 	addrs=$(get "network.$I.addresses"); dns=$(get "network.$I.dns"); doms=$(get "network.$I.dns_search")
-	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"domains":%s,"endpoints":%s}\n' \
-		"$(js "$I")" "$(jarr $addrs)" "$(jarr $dns)" "$(jarr $doms)" "$(jarr $eps)"
+	printf '{"configured":true,"interface":%s,"addresses":%s,"dns":%s,"domains":%s,"direct":%s,"endpoints":%s}\n' \
+		"$(js "$I")" "$(jarr $addrs)" "$(jarr $dns)" "$(jarr $doms)" "$( [ "$(get mg1300.switch.vpn_domains_direct)" = 1 ] && echo true || echo false)" "$(jarr $eps)"
 }
 
 cmd_check() {
@@ -403,6 +405,16 @@ cmd_domains() {
 	printf '{"ok":true,"domains":%s}\n' "$(jarr $d)"
 }
 
+# internal domains while the VPN is off on purpose: at the network's DNS (1) or no answer (0)
+cmd_direct() {
+	case $1 in 0|1) ;; *) die "direct: 0 or 1" ;; esac
+	uci -q get mg1300.switch >/dev/null || die "no switch settings"
+	uci set "mg1300.switch.vpn_domains_direct=$1"
+	uci commit mg1300
+	"${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}" sync >/dev/null 2>&1
+	printf '{"ok":true,"direct":%s}\n' "$( [ "$1" = 1 ] && echo true || echo false)"
+}
+
 # the tunnel as a WireGuard configuration, keys as (unchanged) (#118)
 cmd_export() {
 	local I s t a d h p v
@@ -440,6 +452,7 @@ case $1 in
 status) cmd_status ;;
 export) cmd_export ;;
 domains) shift; cmd_domains "$@" ;;
+direct) cmd_direct "$2" ;;
 check) cmd_check ;;
 import) cmd_import ;;
 remove) cmd_remove ;;

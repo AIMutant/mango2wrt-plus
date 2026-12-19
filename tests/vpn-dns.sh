@@ -100,6 +100,24 @@ eq "$(cat "$T/hup")" "" "unchanged: no signal"
 echo '{"up":true,"dns-server":["10.66.0.1"]}' > "$T/if/wg0"; sync
 eq "$(stat -c %i "$T/servers")" "$ino" "written in place (the jail mounts the file)"
 sh "$BIN" status | grep -q "corp.example/10.66.0.1" && ok "status: per domain servers" || fail "status: per domain servers"
+# internal domains while the VPN is off on purpose (vpn_domains_direct, off by default)
+echo '{"up":false}' > "$T/if/wg0"
+echo off > "$T/state/position"; sync
+eq "$(grep corp "$T/servers")" "server=/corp.example/" "direct off (default): no answer also with the VPN off"
+uci set mg1300.switch.vpn_domains_direct=1
+echo off > "$T/state/position"; sync
+eq "$(grep corp "$T/servers" | tr '\n' ' ')" "server=/corp.example/192.0.2.53 server=/corp.example/192.0.2.54 " "direct on, VPN off: internal domains at the uplinks' DNS"
+grep -q "server=/corp.example/10.66" "$T/servers" && fail "direct: never the tunnel's DNS while it is down" || ok "direct: never the tunnel's DNS while it is down"
+echo on > "$T/state/position"; sync
+eq "$(grep corp "$T/servers")" "server=/corp.example/" "direct on, VPN wanted but not up: still no answer"
+rm -f "$T/state/position"; sync
+eq "$(grep corp "$T/servers")" "server=/corp.example/" "direct on, position unknown: no answer"
+echo off > "$T/state/position"; echo 99999999999 > "$T/state/killswitch-open"; sync
+eq "$(grep corp "$T/servers")" "server=/corp.example/" "direct on, hotel login open: no answer"
+rm -f "$T/state/killswitch-open"
+echo '{"up":true,"dns-server":["10.66.0.1"]}' > "$T/if/wg0"; sync
+eq "$(grep corp "$T/servers")" "server=/corp.example/10.66.0.1" "direct on, tunnel up: the tunnel's DNS as before"
+uci set mg1300.switch.vpn_domains_direct=0; rm -f "$T/state/position"
 uci set network.wg0.dns=""; sync
 grep -q corp "$T/servers" && fail "tunnel without DNS: no domain entries" || ok "tunnel without DNS: no domain entries"
 uci set mg1300.switch.action=none; sync

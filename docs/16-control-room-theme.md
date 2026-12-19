@@ -114,7 +114,7 @@ The first page after the login. It has big tiles for the internet (which way, or
 
 | Desktop | On a phone |
 |---|---|
-| ![Start page](images/screens/start.png) | <img src="images/screens/start-phone.png" alt="Start page on a phone" width="260"> |
+| ![Start page](images/screens/start.png) | ![Start page on a phone](images/screens/start-phone.png) |
 
 In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. The grey tiles need image rc7 or later ([#97](../../../issues/97)). Mono works in dark and light mode, like the other variants.
 

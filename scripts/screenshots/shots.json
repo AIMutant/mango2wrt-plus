@@ -15,7 +15,7 @@
 	{"id": "advanced", "path": "admin/dashboard", "mode": "advanced", "hover": "#topmenu > li.dropdown > a", "maxHeight": 620},
 	{"id": "start-light", "path": "admin/travel/home", "theme": "light"},
 	{"id": "start-mono", "path": "admin/travel/home", "theme": "mono"},
-	{"id": "start-phone", "path": "admin/travel/home", "width": 390, "height": 844, "mobile": true},
+	{"id": "start-phone", "path": "admin/travel/home", "width": 390, "height": 844, "mobile": true, "maxHeight": 844},
 	{"id": "dashboard-light", "path": "admin/dashboard", "theme": "light", "maxHeight": 800},
 	{"id": "dashboard-mono", "path": "admin/dashboard", "theme": "mono", "maxHeight": 800}
 ]

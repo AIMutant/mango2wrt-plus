@@ -245,6 +245,6 @@ The advanced view: the whole LuCI menu (Status, System, Services, Network), with
 
 The theme in [its variants](16-control-room-theme.md#variants): *ControlRoom* follows the browser, *Dark*, *Light*, and *Mono*, which shows state by words, line weight and dashes instead of colour.
 
-<img src="images/screens/start-phone.png" alt="Start page on a phone" width="300">
+![Start page on a phone](images/screens/start-phone.png)
 
 On a phone the tiles stack and the menu wraps.

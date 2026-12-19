@@ -17,6 +17,11 @@ for name in ['start', 'menu', 'start-phone', 'advanced', 'uplink', 'vpn']:
 		ph = ph.resize((round(ph.width * H / ph.height), H))
 		canvas.paste(ph, ((W - ph.width) // 2, 0))
 		im = canvas
+	if im.height < H:
+		# a short picture (the open menus): the rest in the page colour, not black
+		canvas = Image.new('RGB', (W, H), im.getpixel((2, im.height - 2)))
+		canvas.paste(im, (0, 0))
+		im = canvas
 	frames.append(im.crop((0, 0, W, H)).resize((720, 450), Image.LANCZOS)
 		.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))
 frames[0].save(out, save_all=True, append_images=frames[1:], duration=2500, loop=0, optimize=True)

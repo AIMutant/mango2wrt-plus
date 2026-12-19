@@ -34,7 +34,8 @@ PORT=$PORT WWW=$WWW node "$HERE/server.js" 2> "$CACHE/server.log" &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 1
-node --experimental-websocket "$HERE/shoot.js" "$OUT" "$@" 2>&1 | grep -v ExperimentalWarning
+# no pipe: a failing shoot.js has to stop the script (set -e) before old pictures are shrunk
+NODE_NO_WARNINGS=1 node --experimental-websocket "$HERE/shoot.js" "$OUT" "$@"
 grep -E "unmocked|missing" "$CACHE/server.log" | sort | uniq -c >&2 || true
 
 # 256 colours per picture: a third of the size, no visible change on these flat pages (needs python3-pil)
@@ -43,8 +44,9 @@ import os, sys
 from PIL import Image
 out = sys.argv[1]
 for f in sorted(os.listdir(out)):
-	if f.endswith('.png'):
-		p = os.path.join(out, f)
+	p = os.path.join(out, f)
+	# only the new ones: a picture with a palette is done already
+	if f.endswith('.png') and Image.open(p).mode != 'P':
 		Image.open(p).convert('RGB').quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(p, optimize=True)
 PY
 

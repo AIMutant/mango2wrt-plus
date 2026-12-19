@@ -5,3 +5,7 @@
 
 # Raw flash dumps hold MACs, calibration data and config
 /dumps/mtd/
+
+# Python byte code (python3 imports scripts/*.py in tests)
+__pycache__/
+*.pyc

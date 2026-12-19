@@ -12,7 +12,10 @@
 # A second file, read by dnsmasq as servers file (uci-defaults/44-mg1300-dns), holds per domain
 # servers (#136):
 # - the tunnel's internal domains (network.wg0.dns_search): at the tunnel's DNS while it is up;
-#   while it is down they get no answer, so these names never go out over the uplink;
+#   while it is down they get no answer, so these names never go out over the uplink. With
+#   mg1300.switch.vpn_domains_direct 1 (off by default) they are asked at the uplinks' DNS
+#   instead, but only while the VPN is off on purpose (switch or pages: off), not while it starts,
+#   is broken or the hotel login is open: for a home network that knows these names itself;
 # - the host names of the VPN servers: always at the uplinks' DNS. The router needs them to
 #   reach the tunnel at all, also when the tunnel is up but broken.
 # dnsmasq rereads that file on SIGHUP. It is written in place: dnsmasq's jail mounts the file.
@@ -105,6 +108,14 @@ needed() {
 	for n in $(uci -q get mg1300.split.domain); do echo "$n"; done
 }
 
+# internal domains at the uplinks' DNS: switched on, and the VPN off on purpose (the position the
+# switch daemon acts on, after the buttons of the pages), not while the login window is open
+direct_now() {
+	[ "$(cfg vpn_domains_direct 0)" = 1 ] || return 1
+	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" = off ] || return 1
+	! login_open
+}
+
 servers_wanted() {
 	local I st dns d h a sec
 	vpn_managed || return 0
@@ -118,7 +129,13 @@ servers_wanted() {
 			dns=$(printf '%s' "$st" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null | head -n 1)
 			[ -n "$dns" ] || dns=$(uci -q get "network.$I.dns" | cut -d' ' -f1)
 		fi
-		for d in $(uci -q get "network.$I.dns_search"); do echo "server=/$d/$dns"; done
+		for d in $(uci -q get "network.$I.dns_search"); do
+			if [ -z "$dns" ] && direct_now; then
+				for a in $(uplink_dns "$I"); do echo "server=/$d/$a"; done
+			else
+				echo "server=/$d/$dns"
+			fi
+		done
 	fi
 	# the VPN servers' names, at the uplinks' DNS
 	for h in $(for sec in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do

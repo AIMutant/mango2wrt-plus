@@ -13,7 +13,8 @@ list)
 	"check": { "config": "x" },
 	"import": { "config": "x" },
 	"remove": {},
-	"domains": { "domains": "x" }
+	"domains": { "domains": "x" },
+	"direct": { "on": 0 }
 }
 JSON
 	;;
@@ -31,6 +32,8 @@ call)
 		set -f
 		# shellcheck disable=SC2046 # one argument per domain
 		"$BIN" domains $(arg domains) ;;
+	direct)
+		case $(arg on) in 1|true) "$BIN" direct 1 ;; *) "$BIN" direct 0 ;; esac ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac
 	;;

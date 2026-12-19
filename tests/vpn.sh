@@ -298,6 +298,12 @@ eq "$(echo "$out" | J "d['domains']")" "['intra.example']" "domains: set by hand
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "intra.example" "domains: old exceptions removed"
 eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "domains: server entries untouched"
 out=$(sh "$BIN" domains 'bad;rm'); eq "$(echo "$out" | J "d['ok']")" False "domains: shell characters refused"
+eq "$(sh "$BIN" status | J "d['direct']")" False "status: internal domains without VPN not asked (default)"
+out=$(MG1300_DNS_BIN=true sh "$BIN" direct 1); eq "$(echo "$out" | J "d['ok'], d['direct']")" "True True" "direct 1"
+eq "$(get mg1300.switch.vpn_domains_direct)" 1 "direct: saved in mg1300.switch"
+eq "$(sh "$BIN" status | J "d['direct']")" True "status: direct"
+out=$(MG1300_DNS_BIN=true sh "$BIN" direct yes); eq "$(echo "$out" | J "d['ok']")" False "direct: only 0 or 1"
+MG1300_DNS_BIN=true sh "$BIN" direct 0 >/dev/null; eq "$(get mg1300.switch.vpn_domains_direct)" 0 "direct 0"
 sh "$BIN" domains >/dev/null
 eq "$(get network.wg0.dns_search)" "" "domains: none"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "" "domains: none, no exceptions"
@@ -357,7 +363,7 @@ uci set network.wg0_peer1.endpoint_host='a"b\c.example'
 sh "$BIN" export | python3 -c "import json,sys; json.load(sys.stdin)" && ok "export: valid JSON with quotes and backslashes" || fail "export: valid JSON"
 
 # rpcd wrapper: key via stdin, list
-eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'domains', 'export', 'import', 'remove', 'status']" "rpcd: methods"
+eq "$(sh "$RPC" list | J "sorted(d)")" "['check', 'direct', 'domains', 'export', 'import', 'remove', 'status']" "rpcd: methods"
 reset_db
 req=$(python3 -c "import json,sys; print(json.dumps({'config': sys.argv[1]}))" "$CONF")
 out=$(printf '%s\n' "$req" | sh "$RPC" call import)

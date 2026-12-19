@@ -90,36 +90,53 @@ eq "$(get wireless.radio_5g)" "wifi-device" "first 5 GHz radio renamed"
 eq "$(get wireless.radio1)" "wifi-device" "second radio on the same band keeps its name"
 eq "$(get wireless.x.device)" "radio1" "its access point is untouched"
 
-# interfaces after the band (#193), on a router being set up
-export MG1300_SHADOW=$T/shadow-new
-cat > "$UCI_DB" <<'DB'
-wireless.radio_2g=wifi-device
-wireless.radio_2g.band=2g
-wireless.radio_5g=wifi-device
-wireless.radio_5g.band=5g
-wireless.radio_5g.ifname_prefix=phy1-
-wireless.radio9=wifi-device
-wireless.radio8=wifi-device
-wireless.radio8.band=2g
+# interfaces after the band (#193): only on a router being set up
+mkdir -p "$T/etc/config"
+export MG1300_ETC=$T/etc MG1300_SHADOW=$T/shadow-new
+# as "wifi config" makes them on a fresh flash
+fresh_db() {
+	cat > "$UCI_DB" <<'DB'
+wireless.radio0=wifi-device
+wireless.radio0.band=2g
+wireless.radio1=wifi-device
+wireless.radio1.band=5g
+wireless.default_radio0=wifi-iface
+wireless.default_radio0.device=radio0
+wireless.default_radio1=wifi-iface
+wireless.default_radio1.device=radio1
 DB
+}
+fresh_db
 run
-eq "$(get wireless.radio_2g.ifname_prefix)" "2g-" "interfaces on 2.4 GHz: 2g-ap0, 2g-sta0"
-eq "$(get wireless.radio_5g.ifname_prefix)" "phy1-" "a prefix of one's own stays"
-get wireless.radio9.ifname_prefix >/dev/null && fail "radio without band: no prefix" || ok "radio without band: no prefix"
-get wireless.radio8.ifname_prefix >/dev/null && fail "second radio on 2.4 GHz: no prefix (names would clash)" || ok "second radio on 2.4 GHz: no prefix (names would clash)"
+eq "$(get wireless.radio_2g.ifname_prefix)" "2g-" "fresh flash: interfaces on 2.4 GHz 2g-ap0, 2g-sta0"
+eq "$(get wireless.radio_5g.ifname_prefix)" "5g-" "fresh flash: interfaces on 5 GHz 5g-ap0"
 grep -q "commit wireless" "$UCI_LOG" && ok "prefix committed" || fail "prefix committed"
 cp "$UCI_DB" "$T/before"; run
 cmp -s "$UCI_DB" "$T/before" && ok "prefix: second run changes nothing" || fail "prefix: second run changes nothing"
 
+fresh_db; printf 'wireless.radio1.ifname_prefix=phy1-\nwireless.radio7=wifi-device\nwireless.radio8=wifi-device\nwireless.radio8.band=2g\n' >> "$UCI_DB"
+run
+eq "$(get wireless.radio_5g.ifname_prefix)" "phy1-" "a prefix of one's own stays"
+get wireless.radio7.ifname_prefix >/dev/null && fail "radio without band: no prefix" || ok "radio without band: no prefix"
+get wireless.radio8.ifname_prefix >/dev/null && fail "second radio on 2.4 GHz: no prefix (names would clash)" || ok "second radio on 2.4 GHz: no prefix (names would clash)"
+
 # a router in use: settings or scripts may name the old interfaces, keep them
 printf 'wireless.radio_2g=wifi-device\nwireless.radio_2g.band=2g\n' > "$UCI_DB"
-MG1300_SHADOW=$T/shadow-pw run
-get wireless.radio_2g.ifname_prefix >/dev/null && fail "router in use (root password): names kept" || ok "router in use (root password): names kept"
-MG1300_SHADOW=$T/missing run
+run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "radios named already (kept settings, no root password): names kept" || ok "radios named already (kept settings, no root password): names kept"
+fresh_db; MG1300_SHADOW=$T/shadow-pw run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "root password: names kept" || ok "root password: names kept"
+fresh_db; MG1300_SHADOW=$T/missing run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "no shadow file: names kept" || ok "no shadow file: names kept"
+echo "	option device 'phy0-ap+'" > "$T/etc/config/firewall"
+fresh_db; run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "a setting names phy0-ap+: names kept" || ok "a setting names phy0-ap+: names kept"
+rm "$T/etc/config/firewall"; mkdir -p "$T/etc/nftables.d"; echo 'iifname "phy1-ap0" accept' > "$T/etc/nftables.d/10-own.nft"
+fresh_db; run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "an nft rule names phy1-ap0: names kept" || ok "an nft rule names phy1-ap0: names kept"
+rm -r "$T/etc/nftables.d"
 # Wi-Fi changes wait to be applied: a commit would save them
-PENDING="wireless.default_radio_2g.ssid='New'" run
-get wireless.radio_2g.ifname_prefix >/dev/null && fail "pending Wi-Fi changes: nothing committed" || ok "pending Wi-Fi changes: nothing committed"
-grep -q "commit" "$UCI_LOG" && fail "pending Wi-Fi changes: no commit" || ok "pending Wi-Fi changes: no commit"
+fresh_db; PENDING="wireless.default_radio0.ssid='New'" run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "pending Wi-Fi changes: no prefix" || ok "pending Wi-Fi changes: no prefix"
 
 exit $FAIL

@@ -5,13 +5,18 @@
 # again. Runs at every flash; does nothing once the names are set.
 # The interfaces on them too (#193): ifname_prefix 2g-/5g- gives 2g-ap0, 2g-sta0, 5g-ap0 instead of
 # phy0-ap0 (OpenWrt's default prefix is the phy name); a prefix of one's own stays, so
-# ifname_prefix 'phy0-' keeps the old names. Only on a router being set up (root has no password
-# yet): on one in use, settings, firewall rules or scripts may name the old interfaces (also by
-# patterns like phy0-ap+), and they would point to nothing; there it is switched on by hand
-# (docs/19). Only radio_<band>: a second radio on the band keeps its names. Not while Wi-Fi
-# changes wait to be applied, which a commit would save.
+# ifname_prefix 'phy0-' keeps the old names. Only on a router being set up: its radios were
+# just made by "wifi config" (renamed from radio0/radio1 in this run), root has no password and
+# nothing in /etc names an interface by its phy name (also patterns like phy0-ap+). On one in use,
+# settings, firewall rules or scripts may name the old interfaces and would point to nothing;
+# there it is switched on by hand (docs/19). Only radio_<band>: a second radio on the band keeps
+# its names. Not while Wi-Fi changes wait to be applied, which a commit would save.
+ETC=${MG1300_ETC:-/etc}
+SHADOW=${MG1300_SHADOW:-$ETC/shadow}
+pending=$(uci -q changes wireless)
 
 changed=0
+renamed=0
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
 	band=$(uci -q get "wireless.$dev.band")
 	case $band in 2g|5g|6g|60g) ;; *) continue ;; esac
@@ -37,15 +42,17 @@ for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$
 	esac
 	logger -t mg1300 "Wi-Fi radio $dev is now $new" 2>/dev/null
 	changed=1
+	renamed=1
 done
 
-SHADOW=${MG1300_SHADOW:-/etc/shadow}
 fresh() {
+	[ "$renamed" = 1 ] && [ -z "$pending" ] || return 1
 	[ -r "$SHADOW" ] || return 1
-	awk -F: '$1 == "root" { f = 1; exit ($2 == "" ? 0 : 1) } END { if (!f) exit 1 }' "$SHADOW"
+	awk -F: '$1 == "root" { f = 1; exit ($2 == "" ? 0 : 1) } END { if (!f) exit 1 }' "$SHADOW" || return 1
+	! grep -rqsE 'phy[0-9]+[-+*]' "$ETC/config" "$ETC/firewall.user" "$ETC/nftables.d" "$ETC/rc.local" "$ETC/crontabs" "$ETC/hotplug.d"
 }
 prefix=0
-fresh && [ -z "$(uci -q changes wireless)" ] && prefix=1
+fresh && prefix=1
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
 	[ "$prefix" = 1 ] || break
 	band=$(uci -q get "wireless.$dev.band")

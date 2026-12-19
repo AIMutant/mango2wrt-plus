@@ -47,6 +47,8 @@ eq "$(boot)" "usbmuxd stop " "boot: already out of the boot"
 echo 05ac > "$T/sys/devices/usb1/1-2/idVendor"
 eq "$(boot)" "usbmuxd start " "boot with an iPhone plugged in: started (its event may have come too early)"
 echo 1d6b > "$T/sys/devices/usb1/1-2/idVendor"
+: > "$LOG"; rm -f "$ENABLED"; sh -c ". '$INITD'; stop"
+eq "$(cat "$LOG" | tr '\n' ' ')" "usbmuxd enable usbmuxd start " "stop (package removed): usbmuxd back at boot and running"
 grep -q '^START=99$' "$INITD" && ok "boot: after usbmuxd's own start (S94)" || fail "boot: START=99"
 
 # 0: usbmuxd as its package sets it up, also on unplugging

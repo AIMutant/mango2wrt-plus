@@ -14,7 +14,7 @@ if command -v mksquashfs >/dev/null 2>&1; then
 	mksquashfs "$T/src" "$T/img.sq" -comp xz -b 262144 -noappend -quiet >/dev/null 2>&1
 	mksquashfs "$T/src" "$T/img-noD.sq" -comp xz -b 262144 -noappend -quiet -noD >/dev/null 2>&1
 fi
-python3 -I - "$ROOT/scripts/stock-dump-files.py" "$T" <<'PY'
+python3 -I -B - "$ROOT/scripts/stock-dump-files.py" "$T" <<'PY'
 import importlib.util, lzma, os, struct, sys
 spec = importlib.util.spec_from_file_location('s', sys.argv[1]); s = importlib.util.module_from_spec(spec); spec.loader.exec_module(s)
 T = sys.argv[2]; bad = []

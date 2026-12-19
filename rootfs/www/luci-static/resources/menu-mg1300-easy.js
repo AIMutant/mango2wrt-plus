@@ -10,14 +10,14 @@
 
 const EASY = [
 	['admin/home', _('Start')],
-	['admin/network/mg1300-uplink', _('Wi-Fi uplink')],
-	['admin/network/mg1300-devices', _('Devices')],
-	['admin/network/mg1300-guest', _('Guest Wi-Fi')],
-	['admin/system/mg1300-vpn', _('VPN setup')],
-	['admin/system/mg1300-switch', _('VPN switch')],
-	['admin/system/mg1300-setup', _('Setup')],
-	['admin/system/mg1300-extras', _('More functions')],
-	['admin/status/mg1300-diagnose', _('Diagnose')],
+	['admin/travel/uplink', _('Wi-Fi uplink')],
+	['admin/travel/devices', _('Devices')],
+	['admin/travel/guest-wifi', _('Guest Wi-Fi')],
+	['admin/travel/vpn', _('VPN setup')],
+	['admin/travel/vpn-switch', _('VPN switch')],
+	['admin/travel/setup', _('Setup')],
+	['admin/travel/more', _('More functions')],
+	['admin/travel/diagnose', _('Diagnose')],
 	['admin/system/gl-upgrade', _('Updates')]
 ];
 

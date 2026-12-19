@@ -148,6 +148,10 @@ jobs:
 
           mkdir -p out
           cp "$RUNNER_TEMP"/work/out/image/*gl-mg1300* out/
+          # the image once more with the version in its name, the file to download and flash; the
+          # name without it stays, the online upgrade of every installed image looks for that one
+          v=${RELEASE_TAG:-test-$(git rev-parse --short=7 HEAD)}
+          for f in out/*squashfs-sysupgrade.bin; do cp "$f" "${f%.bin}-$v.bin"; done
           # build information goes into the release, covered by sha256sums (#34)
           if [ -n "$RELEASE_TAG" ]; then
             ./scripts/release-assets.sh "$RELEASE_TAG" "$RUNNER_TEMP/work" out

@@ -159,8 +159,8 @@ return view.extend({
 		const portal = /net cp/.test(trm), nok = /net nok/.test(trm);
 		const working = rows.find(r => r.state !== 'offline' && r.state !== 'disconnecting' &&
 			!(r.u.id === 'trm_wwan' && (portal || nok)));
-		const page = 'admin/network/mg1300-uplink';
-		const go = E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/network/mg1300-uplink') }, [_('Connect to a Wi-Fi')]);
+		const page = 'admin/travel/uplink';
+		const go = E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/uplink') }, [_('Connect to a Wi-Fi')]);
 		if (!rows.length) {
 			/* saved Wi-Fi networks, none connected: the uplink page says why (#124) */
 			const saved = (up.known || []).filter(k => k.enabled).length;
@@ -179,13 +179,13 @@ return view.extend({
 				netDetails(wifi.net, up.link)
 			], [
 				portalpage.link(),
-				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mg1300-uplink') }, [_('Other Wi-Fi')])
+				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/uplink') }, [_('Other Wi-Fi')])
 			], page);
 		}
 		if (!working)
 			return tile('warn', '🌐', _('Internet'), _('Connected, but no internet'), [
 				E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')]),
-				E('div', {}, [E('a', { 'href': L.url('admin/status/mg1300-diagnose') }, [_('Find out where it hangs')])]),
+				E('div', {}, [E('a', { 'href': L.url('admin/travel/diagnose') }, [_('Find out where it hangs')])]),
 				netDetails(rows[0].net, rows[0] === wifi ? up.link : null)
 			], wifi ? [portalpage.link(), go] : [go], page);
 		const viaWifi = working.u.id === 'trm_wwan';
@@ -199,7 +199,7 @@ return view.extend({
 	},
 
 	vpnTile(v) {
-		const page = 'admin/system/mg1300-vpn';
+		const page = 'admin/travel/vpn';
 		const s = vs.summary(v), ks = (v && v.killswitch) || {};
 		if (!v)
 			return tile('warn', '🛡', _('VPN'), _('Unknown'), [E('div', {}, [_('The router did not answer. Trying again.')])], [], page);
@@ -208,7 +208,7 @@ return view.extend({
 				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url(page) }, [_('Set up VPN')])], page);
 		const actions = vs.buttons(v, () => this.refreshVpn());
 		const open = ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : '';
-		const kill = E('div', {}, [E('a', { 'href': L.url('admin/system/mg1300-switch') }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
+		const kill = E('div', {}, [E('a', { 'href': L.url('admin/travel/vpn-switch') }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
 		const sub = [];
 		if (s.state === 'silent')
 			sub.push(_('The tunnel is on, but the server has not answered yet. Check the internet above and the configuration.'));
@@ -239,9 +239,9 @@ return view.extend({
 
 	wifiTile(radios) {
 		const aps = uci.sections('wireless', 'wifi-iface').filter(s => s.mode === 'ap' && s.network === 'lan' && s.disabled !== '1');
-		const setup = E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-setup') }, [_('Change')]);
+		const setup = E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/setup') }, [_('Change')]);
 		if (!aps.length)
-			return tile('bad', '📶', _('My Wi-Fi'), _('Off'), [], [setup], 'admin/system/mg1300-setup');
+			return tile('bad', '📶', _('My Wi-Fi'), _('Off'), [], [setup], 'admin/travel/setup');
 		const names = aps.map(s => s.ssid).filter((x, i, a) => x && a.indexOf(x) === i);
 		const ap = aps.find(s => s.key) || aps[0];
 		const keyEl = E('span', { 'class': 'mg1300-key' }, ['••••••••']);
@@ -263,7 +263,7 @@ return view.extend({
 			].concat(air, [
 				E('div', {}, [_('Scan the code with the phone camera to join.')])
 			]))])
-		], [show, setup], 'admin/system/mg1300-setup');
+		], [show, setup], 'admin/travel/setup');
 	},
 
 	/* the uplink uses the router's own address range (#169): connected, and nothing works */
@@ -272,7 +272,7 @@ return view.extend({
 		return E('div', {}, [c ? E('div', { 'class': 'alert-message warning' }, [
 			E('h4', {}, [_('Address conflict')]),
 			E('p', {}, [_('%s uses the same address range (%s) as %s. Until one of them changes, nothing works reliably.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]),
-			E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/system/mg1300-extras') + '#mg1300-x-lan' }, [_('Choose another range')])
+			E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/more') + '#mg1300-x-lan' }, [_('Choose another range')])
 		]) : '']);
 	},
 
@@ -283,8 +283,8 @@ return view.extend({
 			list.length ? E('table', { 'class': 'mg1300-details' }, list.slice(0, 6).map(l =>
 				E('tr', {}, [E('td', {}, [l.name || _('no name')]), E('td', {}, [l.ip || ''])]))) : '',
 			list.length > 6 ? E('div', {}, [_('and %d more').format(list.length - 6)]) : ''
-		], [E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mg1300-devices') }, [_('Names, block')]),
-			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/dashboard') }, [_('Traffic')])], 'admin/network/mg1300-devices');
+		], [E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/devices') }, [_('Names, block')]),
+			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/dashboard') }, [_('Traffic')])], 'admin/travel/devices');
 	},
 
 	/* "up to date" only after a check (#146) */

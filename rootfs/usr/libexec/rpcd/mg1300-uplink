@@ -1,5 +1,5 @@
 #!/bin/sh
-# rpcd plugin: ubus object "mg1300-uplink", the page Network ➔ Wi-Fi uplink (#68)
+# rpcd plugin: ubus object "mg1300-uplink", the page Travel ➔ Wi-Fi uplink (#68)
 BIN=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
 
 arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }

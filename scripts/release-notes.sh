@@ -44,7 +44,8 @@ for p in "$OUT"/*; do
 	[ -f "$p" ] || continue
 	f=${p##*/}
 	case $f in
-		*squashfs-sysupgrade.bin) d='**flash this** (first flash and updates)' ;;
+		*squashfs-sysupgrade-*.bin) d='**flash this** (first flash and updates)' ;;
+		*squashfs-sysupgrade.bin) d='the same image without the version in its name, for the online upgrade' ;;
 		*initramfs-kernel.bin) d='kernel that runs from RAM, for developers' ;;
 		*.manifest) d='list of the packages in the image' ;;
 		sha256sums) d='checksums of every file here' ;;

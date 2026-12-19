@@ -14,7 +14,7 @@ define Package/luci-app-mango2-sniffer
 endef
 
 define Package/luci-app-mango2-sniffer/description
-  The page Services > Capture: start and stop a capture, download it.
+  The page Travel > Capture: start and stop a capture, download it.
 endef
 
 # on a running router (not in the ImageBuilder): LuCI and rpcd load the new pages, menus,

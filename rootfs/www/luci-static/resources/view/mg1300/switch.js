@@ -7,7 +7,7 @@
 'require mg1300.vpnstate as vs';
 'require mg1300.links as links';
 
-/* System ➔ VPN switch (#69): the state right now, and what the slide switch does */
+/* Travel ➔ VPN switch (#69): the state right now, and what the slide switch does */
 
 return view.extend({
 	load() {
@@ -16,7 +16,7 @@ return view.extend({
 
 	stateBox(v) {
 		const btns = vs.buttons(v, () => this.refreshState());
-		btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/system/mg1300-vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')]));
+		btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')]));
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-switch-state' }, [
 			E('h3', {}, [_('Now')]),
 			vs.table(v),
@@ -53,7 +53,7 @@ return view.extend({
 		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
 		   option's key list on the first value, so do not read it */
 		if (!tunnels.length) o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
-		if (!tunnels.length) o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': L.url('admin/system/mg1300-vpn') }, [_('VPN setup')])]);
+		if (!tunnels.length) o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': L.url('admin/travel/vpn') }, [_('VPN setup')])]);
 		o.default = 'wg0';
 
 		o = s.option(form.Flag, 'invert', _('Reverse direction'), _('Off where GL.iNet has on.'));

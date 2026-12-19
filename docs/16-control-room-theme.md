@@ -37,6 +37,25 @@ What it looks like:
 
 The theme starts in the **easy view**: the menu shows only the pages that matter on the road (Start, Wi-Fi uplink, Devices, Guest Wi-Fi, VPN setup, VPN switch, Setup, More functions, Diagnose, Updates). **Advanced view** in the top bar shows the full LuCI menu; **Easy view** goes back. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72)). Other themes always show the full menu.
 
+### The menu Travel
+
+In the advanced view, and with every other theme, all pages of mango2wrt-plus are in **one dropdown, Travel**, right after *Start* ([#183](../../../issues/183)):
+
+| Travel ➔ | What | Package |
+|---|---|---|
+| Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
+| VPN setup | the WireGuard configuration | `luci-app-mango2` |
+| VPN switch | state, slide switch, kill switch, hotel login | `luci-app-mango2` |
+| Devices | who is connected, names, block internet | `luci-app-mango2` |
+| Guest Wi-Fi | guest network with QR code | `luci-app-mango2` |
+| More functions | schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-mango2` |
+| Diagnose | where the internet hangs | `luci-app-mango2` |
+| Capture | packet capture | `luci-app-mango2-sniffer` |
+| Setup assistant | password, Wi-Fi, time zone | `luci-app-mango2` |
+| Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
+
+LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ Travelmate**, **Network ➔ MultiWAN Manager** and so on). The pages used to be spread over Status, System, Network and Services; their old addresses (`admin/network/mg1300-uplink` and so on) still work and lead to the new place, so bookmarks keep working. Installed alone, only the pages that are there show up in it. The pictures below still show the menu before the dropdown; screenshots from the router follow ([#175](../../../issues/175)).
+
 | Easy view: start page | Advanced view: full LuCI menu |
 |---|---|
 | ![Start page in the easy view](images/start-page-dark.png) | ![Advanced view with the Network menu open](images/advanced-view.png) |

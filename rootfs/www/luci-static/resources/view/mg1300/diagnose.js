@@ -5,7 +5,7 @@
 'require mg1300.portal as portalpage';
 'require mg1300.links as links';
 
-/* Status ➔ Diagnose (#170): where does the internet hang? */
+/* Travel ➔ Diagnose (#170): where does the internet hang? */
 
 const MARK = { ok: ['✔', '#2e7d32'], warn: ['⚠', '#b26a00'], bad: ['✘', '#c62828'], skip: ['–', 'inherit'] };
 

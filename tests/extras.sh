@@ -450,10 +450,11 @@ for m in have: assert re.search(r'^\t%s\)' % m, src, re.M), m
 js = open(r + 'www/luci-static/resources/mg1300/tools.js').read()
 assert set(re.findall(r"call\('([a-z_]+)'", js)) == have
 for p, e in menu.items():
-    assert os.path.exists(r + 'www/luci-static/resources/view/' + e['action']['path'] + '.js'), p
-    for d in e['depends']['acl']: assert d in acl, d
+    if e['action']['type'] == 'view':
+        assert os.path.exists(r + 'www/luci-static/resources/view/' + e['action']['path'] + '.js'), p
+    for d in e.get('depends', {}).get('acl', []): assert d in acl or d == 'luci-app-gl-upgrade', d
 easy = open(r + 'www/luci-static/resources/menu-mg1300-easy.js').read()
-for p in ('devices', 'guest', 'extras', 'diagnose'): assert 'mg1300-' + p in easy, p
+for p in ('devices', 'guest-wifi', 'more', 'diagnose'): assert 'admin/travel/' + p in easy, p
 PY
 if command -v node >/dev/null 2>&1; then
 	for f in "$ROOT"/rootfs/www/luci-static/resources/view/mg1300/*.js "$ROOT"/rootfs/www/luci-static/resources/mg1300/tools.js; do

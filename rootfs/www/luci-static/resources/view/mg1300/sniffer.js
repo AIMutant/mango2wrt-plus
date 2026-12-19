@@ -171,7 +171,7 @@ return view.extend({
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, _('Wi-Fi networks around you')),
 			E('p', { 'class': 'cbi-section-descr' }, _('The router listens on both radios while its own access points keep running. Tick the networks you own or may test and press "Use for capture".') + ' '),
-			E('p', {}, [ _('To connect the router to one of them: '), E('a', { 'href': L.url('admin/network/mg1300-uplink') }, [ _('Wi-Fi uplink') ]) ]),
+			E('p', {}, [ _('To connect the router to one of them: '), E('a', { 'href': L.url('admin/travel/uplink') }, [ _('Wi-Fi uplink') ]) ]),
 			E('div', {}, [
 				E('button', { 'class': 'btn cbi-button cbi-button-action', click: function(ev) { ev.preventDefault(); return self.doScan(); } }, _('Scan now')), ' ',
 				E('label', {}, [ this.autoScan, ' ', _('Refresh every 15 seconds') ])

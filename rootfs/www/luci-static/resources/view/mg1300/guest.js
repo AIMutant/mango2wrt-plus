@@ -5,7 +5,7 @@
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 
-/* Network ➔ Guest Wi-Fi (#162) */
+/* Travel ➔ Guest Wi-Fi (#162) */
 
 return view.extend({
 	handleSaveApply: null,

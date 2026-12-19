@@ -1,13 +1,33 @@
 {
-	"admin/services/mg1300-sniffer": {
+	"admin/travel": {
+		"title": "Travel",
+		"order": 1,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/travel/capture": {
 		"title": "Capture",
-		"order": 90,
+		"order": 80,
 		"action": {
 			"type": "view",
 			"path": "mg1300/sniffer"
 		},
 		"depends": {
-			"acl": [ "luci-app-mg1300-sniffer" ]
+			"acl": [
+				"luci-app-mg1300-sniffer"
+			]
+		}
+	},
+	"admin/services/mg1300-sniffer": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/capture"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-sniffer"
+			]
 		}
 	}
 }

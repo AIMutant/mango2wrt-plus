@@ -91,7 +91,7 @@ return baseclass.extend({
 
 	links() {
 		return E('div', { 'class': 'mg1300-uplink-links', 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, [
-			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mg1300-uplink') }, [_('Wi-Fi uplink')]),
+			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/uplink') }, [_('Wi-Fi uplink')]),
 			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mwan3') }, [_('Failover')])
 		]);
 	},

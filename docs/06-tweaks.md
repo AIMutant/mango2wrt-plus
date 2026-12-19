@@ -4,7 +4,7 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 
 ## First things after the flash
 
-- **System ➔ Setup assistant** ([#70](../../../issues/70)) sets the admin password, the Wi-Fi (name, password, WPA2/WPA3, country, both bands on) and the time zone in one step. The country list is the one of the Wi-Fi driver; the page suggests the country already set, else the one of the browser's language, and otherwise asks. Empty password fields keep the current passwords, except the public password of the first Wi-Fi after a flash (`mango2setup`), which the page does not accept; the WPA3 box shows the current setting and applies also when the password stays. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
+- **Travel ➔ Setup assistant** ([#70](../../../issues/70)) sets the admin password, the Wi-Fi (name, password, WPA2/WPA3, country, both bands on) and the time zone in one step. The country list is the one of the Wi-Fi driver; the page suggests the country already set, else the one of the browser's language, and otherwise asks. Empty password fields keep the current passwords, except the public password of the first Wi-Fi after a flash (`mango2setup`), which the page does not accept; the WPA3 box shows the current setting and applies also when the password stays. The dashboard shows a card *Finish setup* with a link to it as long as one of these is missing.
 - Add your SSH public key under **System ➔ Administration**; afterwards you can switch off password login for SSH.
 - Host name and more under **System ➔ System**, the Wi-Fi in detail under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
 - Make a settings backup: `sysupgrade -b /tmp/backup.tar.gz`, copy it off the router.
@@ -17,22 +17,22 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 | Start page with tiles and Wi-Fi QR code, easy and advanced view | **Start** after the login | on | [16. Start page](16-control-room-theme.md#start-page) |
 | Control Room theme (dark, light, mono) | **System ➔ System ➔ Language and Style** | on | [16. Control Room theme](16-control-room-theme.md) |
 | Dashboard cards *Uplinks*, *VPN*, *Finish setup* | **Status ➔ Overview** | on | [16. Dashboard](16-control-room-theme.md#dashboard) |
-| Setup assistant; first Wi-Fi after a flash | **System ➔ Setup assistant** | on | [above](#first-things-after-the-flash), [Flash](03-flash.md#first-flash-from-gls-firmware) |
-| VPN setup from a WireGuard configuration (pasted text or `.conf` file) | **System ➔ VPN setup** | – | [8. VPN setup](08-slide-switch.md#vpn-setup) |
-| Slide switch: VPN, guest Wi-Fi, Wi-Fi uplink or LEDs | **System ➔ VPN switch** | VPN | [8. Slide switch](08-slide-switch.md) |
-| Kill switch, hotel login (by hand or by itself) | **System ➔ VPN switch**, start page | on, by itself off | [8. Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
-| DNS with the VPN, internal domains | **System ➔ VPN setup** | on | [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
-| Wi-Fi uplink with Travelmate, login pages | **Network ➔ Wi-Fi uplink** | on | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
-| MAC address, access point and simple login per Wi-Fi network | **Network ➔ Wi-Fi uplink ➔ More…** | off | [19. Per network](19-internet.md#per-wi-fi-network-more) |
+| Setup assistant; first Wi-Fi after a flash | **Travel ➔ Setup assistant** | on | [above](#first-things-after-the-flash), [Flash](03-flash.md#first-flash-from-gls-firmware) |
+| VPN setup from a WireGuard configuration (pasted text or `.conf` file) | **Travel ➔ VPN setup** | – | [8. VPN setup](08-slide-switch.md#vpn-setup) |
+| Slide switch: VPN, guest Wi-Fi, Wi-Fi uplink or LEDs | **Travel ➔ VPN switch** | VPN | [8. Slide switch](08-slide-switch.md) |
+| Kill switch, hotel login (by hand or by itself) | **Travel ➔ VPN switch**, start page | on, by itself off | [8. Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
+| DNS with the VPN, internal domains | **Travel ➔ VPN setup** | on | [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| Wi-Fi uplink with Travelmate, login pages | **Travel ➔ Wi-Fi uplink** | on | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
+| MAC address, access point and simple login per Wi-Fi network | **Travel ➔ Wi-Fi uplink ➔ More…** | off | [19. Per network](19-internet.md#per-wi-fi-network-more) |
 | USB tethering | plug in the phone | ready | [19. USB tethering](19-internet.md#usb-tethering) |
 | Failover: cable, phone, Wi-Fi | **Status ➔ MultiWAN Manager** | on | [19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
-| Devices: names, block internet | **Network ➔ Devices** | on | [17. Devices](17-more-functions.md#devices) |
-| Guest Wi-Fi with QR code | **Network ➔ Guest Wi-Fi** | off | [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
-| Schedule, LEDs, VPN exceptions, WireGuard server, address range | **System ➔ More functions** | off (LEDs on) | [17. More functions](17-more-functions.md#more-functions) |
-| Diagnose | **Status ➔ Diagnose** | – | [17. Diagnose](17-more-functions.md#diagnose) |
+| Devices: names, block internet | **Travel ➔ Devices** | on | [17. Devices](17-more-functions.md#devices) |
+| Guest Wi-Fi with QR code | **Travel ➔ Guest Wi-Fi** | off | [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
+| Schedule, LEDs, VPN exceptions, WireGuard server, address range | **Travel ➔ More functions** | off (LEDs on) | [17. More functions](17-more-functions.md#more-functions) |
+| Diagnose | **Travel ➔ Diagnose** | – | [17. Diagnose](17-more-functions.md#diagnose) |
 | Encrypted DNS | **Services ➔ HTTPS DNS Proxy** | off | [17. Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | Ad blocking | `mg1300-adblock on` | off | [17. Ad blocking](17-more-functions.md#ad-blocking) |
-| Capture hotspot | **Services ➔ Capture** | off | [14. Sniffing](14-sniffing.md) |
+| Capture hotspot | **Travel ➔ Capture** | off | [14. Sniffing](14-sniffing.md) |
 | Online upgrade, update hint in the footer | **System ➔ Updates** | off until switched on | [10. Online upgrade](10-online-upgrade.md) |
 | More TX power | `/etc/modules.d` | off | [9. TX power](09-tx-power.md) |
 | Settings from GL's firmware | `mg1300-config-import` | – | [13. Config migration](13-config-migration.md) |

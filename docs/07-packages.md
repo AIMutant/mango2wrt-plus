@@ -14,7 +14,7 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 | Encrypted DNS | `https-dns-proxy`, `luci-app-https-dns-proxy` |
 | Ad blocking (off by default) | `adblock-fast`, `luci-app-adblock-fast` |
 
-Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home (the lighter `adblock-fast` is in, switched off, see [Tweaks](17-more-functions.md#ad-blocking)). Add them to the list, or install them with `apk` on the router, if you want them. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
+Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home (the lighter `adblock-fast` is in, switched off, see [Tweaks](17-more-functions.md#ad-blocking)). Add them to the list, or install them with `apk` on the router, if you want them. For Tailscale on this board: OpenWrt's package (`apk add tailscale`) works but is slow, Go has only generic encryption code for this processor; [mipsle-chacha](https://github.com/dilorenzo1987/mipsle-chacha-public) is an outside project that speeds it up for the Mango 2 (about twice the throughput through a relay, own builds of the community "tiny" `tailscaled`). It was made on GL's firmware and is not tested with this image; mind the RAM. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
 
 On an installed system the same set is installed with `apk add <package>`, but packages added that way are lost on the next firmware upgrade, which is the reason for building them in.
 

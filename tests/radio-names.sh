@@ -86,4 +86,21 @@ eq "$(get wireless.radio_5g)" "wifi-device" "first 5 GHz radio renamed"
 eq "$(get wireless.radio1)" "wifi-device" "second radio on the same band keeps its name"
 eq "$(get wireless.x.device)" "radio1" "its access point is untouched"
 
+# interfaces after the band (#193)
+cat > "$UCI_DB" <<'DB'
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+wireless.radio_5g=wifi-device
+wireless.radio_5g.band=5g
+wireless.radio_5g.ifname_prefix=phy1-
+wireless.radio9=wifi-device
+DB
+run
+eq "$(get wireless.radio_2g.ifname_prefix)" "2g-" "interfaces on 2.4 GHz: 2g-ap0, 2g-sta0"
+eq "$(get wireless.radio_5g.ifname_prefix)" "phy1-" "a prefix of one's own stays"
+get wireless.radio9.ifname_prefix >/dev/null && fail "radio without band: no prefix" || ok "radio without band: no prefix"
+grep -q "commit wireless" "$UCI_LOG" && ok "prefix committed" || fail "prefix committed"
+cp "$UCI_DB" "$T/before"; run
+cmp -s "$UCI_DB" "$T/before" && ok "prefix: second run changes nothing" || fail "prefix: second run changes nothing"
+
 exit $FAIL

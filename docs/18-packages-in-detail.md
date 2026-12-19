@@ -28,7 +28,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 
 | Script | What |
 |---|---|
-| `10-mg1300-radio-names` | radios named `radio_2g` and `radio_5g`, so that settings and pages find them by band |
+| `10-mg1300-radio-names` | radios named `radio_2g` and `radio_5g`, so that settings and pages find them by band; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` (`ifname_prefix`) |
 | `40-mg1300-tethering` | an interface for USB tethering (phone over USB), used by the failover |
 | `41-mg1300-usbmuxd` | switches on the service `mg1300-usbmuxd` (usbmuxd only while an Apple device is plugged in), also on an upgrade by `apk upgrade` |
 | `42-mg1300-travelmate` | Travelmate on: uplinks on the 2.4 GHz radio (5 GHz stays for your own Wi-Fi), login page detection on, no open networks joined by itself, its own internet check off (it would drop a hotel network before the login) |

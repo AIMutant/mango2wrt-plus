@@ -1,7 +1,7 @@
 #!/bin/sh
 # LEDs by state (#172): created once. On the GL-MG1300 (blue:run and white:system) on, with the
 # looks of the issue: VPN on blue, VPN starting blue blinking, online white, offline white blinking.
-# On other routers off, with the names to fill in under Travel > More functions.
+# On other routers off, with the names to fill in under mango2wrt > More functions.
 LEDS=${MG1300_LEDS_DIR:-/sys/class/leds}
 uci -q get mg1300.leds >/dev/null && exit 0
 uci set mg1300.leds=leds

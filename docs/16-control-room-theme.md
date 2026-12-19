@@ -37,12 +37,13 @@ What it looks like:
 
 The theme starts in the **easy view**: the menu shows only the pages that matter on the road (Start, Wi-Fi uplink, Devices, Guest Wi-Fi, VPN setup, VPN switch, Setup, More functions, Diagnose, Updates). **Advanced view** in the top bar shows the full LuCI menu; **Easy view** goes back. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72)). Other themes always show the full menu.
 
-### The menu Travel
+### The menu mango2wrt
 
-In the advanced view, and with every other theme, all pages of mango2wrt-plus are in **one dropdown, Travel**, right after *Start* ([#183](../../../issues/183)):
+In the advanced view, and with every other theme, all pages of mango2wrt-plus are in **one dropdown, mango2wrt**, the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
 
-| Travel ➔ | What | Package |
+| mango2wrt ➔ | What | Package |
 |---|---|---|
+| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router | `luci-app-mango2` |
 | Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
 | VPN setup | the WireGuard configuration | `luci-app-mango2` |
 | VPN switch | state, slide switch, kill switch, hotel login | `luci-app-mango2` |
@@ -62,7 +63,7 @@ LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ T
 
 ## Start page
 
-> **Where:** **Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-mango2` can only be removed on its own where `mango2-plus` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
+> **Where:** **mango2wrt ➔ Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-mango2` can only be removed on its own where `mango2-plus` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
 
 After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
 

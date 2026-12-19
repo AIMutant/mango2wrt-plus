@@ -4,7 +4,7 @@
 'require ui';
 'require mg1300.links as links';
 
-/* Travel ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
+/* mango2wrt ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
 
 const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
 const callApply = rpc.declare({ object: 'mg1300-setup', method: 'apply', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'zonename', 'timezone', 'wpa3'], expect: { '': {} } });
@@ -99,7 +99,7 @@ return view.extend({
 						E('li', {}, [E('a', { 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
 						ota ? E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]), ' – ', _('updates from GitHub')]) : ''
 					]),
-					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/home') }, [_('To the start page')])])
+					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/travel/home') }, [_('To the start page')])])
 				]);
 				});
 			});

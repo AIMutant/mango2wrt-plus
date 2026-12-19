@@ -6,7 +6,7 @@ Each function starts with a short card: **Where** to find it, the **Default**, h
 
 ## Travelmate: hotel and airport Wi-Fi
 
-> **Where:** **Travel ➔ Wi-Fi uplink** (start page: *Connect to Wi-Fi*), all options in **Services ➔ Travelmate** · **Default:** on, does nothing until you save a network · **Undo:** **Services ➔ Travelmate ➔ Enabled** off · **Issue:** [#65](../../../issues/65), [#68](../../../issues/68), [#85](../../../issues/85)
+> **Where:** **mango2wrt ➔ Wi-Fi uplink** (start page: *Connect to Wi-Fi*), all options in **Services ➔ Travelmate** · **Default:** on, does nothing until you save a network · **Undo:** **Services ➔ Travelmate ➔ Enabled** off · **Issue:** [#65](../../../issues/65), [#68](../../../issues/68), [#85](../../../issues/85)
 
 Travelmate connects the router to a Wi-Fi network as an uplink, remembers several of them, picks the best, reconnects and detects login pages. The image sets it up ready to use: Travelmate is on, uses the **2.4 GHz radio** (`radio_2g`) for the uplink, checks for login pages, and adds no open networks on its own. Travelmate's own internet check is off: a hotel or train network has no internet before the login, and with the check on Travelmate would drop it before you can log in. The failover checks the internet of every uplink instead ([#85](../../../issues/85)). Its interface `trm_wwan` is in the `wan` zone with metric 30.
 
@@ -41,7 +41,7 @@ For every saved network, under **More…**:
 
 ### Login pages
 
-Travelmate detects the redirect, and the start page shows **Login needed** with the button **Open the login page**, also on *Travel ➔ Wi-Fi uplink*. It opens a plain `http://` page, which the network answers with its login page. The router meanwhile asks the network for that address itself (`mg1300-uplink portal`): some networks redirect to a name that does not resolve and hide the real login page in the redirect; then the button goes straight to the login page ([#148](../../../issues/148)). The button is also there when the Wi-Fi is connected but has no internet. You can also open any plain `http://` page yourself from a connected device.
+Travelmate detects the redirect, and the start page shows **Login needed** with the button **Open the login page**, also on *mango2wrt ➔ Wi-Fi uplink*. It opens a plain `http://` page, which the network answers with its login page. The router meanwhile asks the network for that address itself (`mg1300-uplink portal`): some networks redirect to a name that does not resolve and hide the real login page in the redirect; then the button goes straight to the login page ([#148](../../../issues/148)). The button is also there when the Wi-Fi is connected but has no internet. You can also open any plain `http://` page yourself from a connected device.
 
 With the slide switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the start page first, or let it open by itself ([kill switch and hotel login](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
 
@@ -52,7 +52,7 @@ The slide switch is the master for the tunnel: on = tunnel on. With the switch o
 ### Limits
 
 - Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The uplink is on 2.4 GHz (more range in hotels), the 5 GHz Wi-Fi stays as it is for your devices.
-- To allow uplinks on 5 GHz too: the option on **Travel ➔ Wi-Fi uplink**, **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
+- To allow uplinks on 5 GHz too: the option on **mango2wrt ➔ Wi-Fi uplink**, **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
 - The weakest signal Travelmate takes is `trm_minquality`, a quality of `2 × (dBm + 100)` percent (default 35, about −82 dBm); `mg1300-uplink minsignal -88` sets it in dBm, `mg1300-uplink minsignal default` goes back.
 - The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio1`); an update renames them and every setting that points to them ([#64](../../../issues/64)).
 - Shell: `mg1300-uplink` (scan, connect, order, per-network settings).
@@ -98,4 +98,4 @@ Checks that are bound to one uplink, like Travelmate's login page and internet c
 
 ## When nothing works
 
-**Travel ➔ Diagnose** checks the way to the internet step by step and names the first problem ([Diagnose](17-more-functions.md#diagnose)). When the network you connect to uses the router's own range (192.168.8.x), the start page says so: [address range](17-more-functions.md#address-range-and-wan-socket).
+**mango2wrt ➔ Diagnose** checks the way to the internet step by step and names the first problem ([Diagnose](17-more-functions.md#diagnose)). When the network you connect to uses the router's own range (192.168.8.x), the start page says so: [address range](17-more-functions.md#address-range-and-wan-socket).

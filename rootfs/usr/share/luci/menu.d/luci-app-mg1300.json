@@ -1,5 +1,12 @@
 {
-	"admin/home": {
+	"admin/travel": {
+		"title": "mango2wrt",
+		"order": 0,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/travel/home": {
 		"title": "Start",
 		"order": 0,
 		"action": {
@@ -10,13 +17,6 @@
 			"acl": [
 				"luci-app-mg1300-home"
 			]
-		}
-	},
-	"admin/travel": {
-		"title": "Travel",
-		"order": 1,
-		"action": {
-			"type": "firstchild"
 		}
 	},
 	"admin/travel/uplink": {
@@ -221,6 +221,17 @@
 		"depends": {
 			"acl": [
 				"luci-app-mg1300-setup"
+			]
+		}
+	},
+	"admin/home": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/home"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-home"
 			]
 		}
 	}

@@ -54,7 +54,7 @@
 				a.addEventListener('click', function(ev) {
 					ev.preventDefault();
 					try { window.localStorage.setItem('mg1300-mode', easy ? 'advanced' : 'easy'); } catch (e) {}
-					location.href = easy ? L.url('admin/dashboard') : L.url('admin/home');
+					location.href = easy ? L.url('admin/dashboard') : L.url('admin/travel/home');
 				});
 			})();
 		</script>

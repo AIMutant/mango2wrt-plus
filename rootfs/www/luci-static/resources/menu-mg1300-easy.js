@@ -9,7 +9,7 @@
  */
 
 const EASY = [
-	['admin/home', _('Start')],
+	['admin/travel/home', _('Start')],
 	['admin/travel/uplink', _('Wi-Fi uplink')],
 	['admin/travel/devices', _('Devices')],
 	['admin/travel/guest-wifi', _('Guest Wi-Fi')],

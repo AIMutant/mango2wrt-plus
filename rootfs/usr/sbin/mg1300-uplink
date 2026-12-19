@@ -1,5 +1,5 @@
 #!/bin/sh
-# Wi-Fi uplink (#68): the backend of the page Travel ➔ Wi-Fi uplink. It writes the same
+# Wi-Fi uplink (#68): the backend of the page mango2wrt ➔ Wi-Fi uplink. It writes the same
 # sections as Travelmate's own page (a station "trm_uplinkN" in /etc/config/wireless and an
 # "uplink" in /etc/config/travelmate), so both pages can be used side by side. Travelmate tries
 # the networks in the order of the stations in /etc/config/wireless.

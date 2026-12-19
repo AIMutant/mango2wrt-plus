@@ -44,6 +44,7 @@ What this image changes compared to plain OpenWrt, with the defaults and how to 
 | [18. The packages in detail](18-packages-in-detail.md) | every apk package: what it contains, its pages, commands, settings, install and removal |
 | [11. Hardware, related devices, repository layout](11-hardware-and-layout.md) | board facts, links to the OpenWrt Table of Hardware |
 | [12. Building, CI, tests, staying in sync](12-building-ci-tests.md) | for contributors |
+| [21. GL.iNet's firmware, looked at from the dumps](21-stock-firmware-analysis.md) | boot loader, flash layout, what GL's firmware contains, ideas for this image |
 
 Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.8.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
 

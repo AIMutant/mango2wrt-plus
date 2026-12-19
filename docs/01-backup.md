@@ -14,7 +14,7 @@ The Mango 2 has a 2 MB NOR flash with the boot loader and the factory data, and 
 | `log`, `CFG` | GL's logs and settings | 256 KB, 128 KB |
 | `ubi` | the firmware (NAND) | 128 MB |
 
-The OpenWrt image only writes to `ubi`; it never touches the NOR. The `factory` dump is still the one file you must not lose, because it cannot be recreated.
+The OpenWrt image only writes to `ubi`; it never touches the NOR. The `factory` dump is still the one file you must not lose, because it cannot be recreated. **Do not share it either:** besides the MAC addresses it holds GL's identity of your device, with a certificate and its private key for GL's cloud ([21. GL's firmware](21-stock-firmware-analysis.md)).
 
 ## Steps
 

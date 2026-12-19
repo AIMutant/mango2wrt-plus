@@ -9,10 +9,14 @@ fail() { echo "FAIL $1"; FAIL=1; }
 eq()   { [ "$1" = "$2" ] && ok "$3" || fail "$3 (got '$1', want '$2')"; }
 
 mkdir "$T/bin"
-cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
+cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci-real"
+# "uci changes": what $PENDING says; everything else the fake
+printf '#!/bin/sh\n[ "$1" = -q ] && [ "$2" = changes ] && { printf "%%s" "$PENDING"; exit 0; }\nexec "%s/bin/uci-real" "$@"\n' "$T" > "$T/bin/uci"
 printf '#!/bin/sh\n:\n' > "$T/bin/logger"
-chmod +x "$T/bin/uci" "$T/bin/logger"
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log
+chmod +x "$T/bin/uci" "$T/bin/uci-real" "$T/bin/logger"
+# a router in use (root has a password) unless a test says otherwise
+echo 'root:$1$x$y:0:0:99999:7:::' > "$T/shadow-pw"; echo 'root:::0:99999:7:::' > "$T/shadow-new"
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_SHADOW=$T/shadow-pw
 get() { uci -q get "$1"; }
 run() { : > "$UCI_LOG"; sh "$SCRIPT"; }
 
@@ -86,7 +90,8 @@ eq "$(get wireless.radio_5g)" "wifi-device" "first 5 GHz radio renamed"
 eq "$(get wireless.radio1)" "wifi-device" "second radio on the same band keeps its name"
 eq "$(get wireless.x.device)" "radio1" "its access point is untouched"
 
-# interfaces after the band (#193)
+# interfaces after the band (#193), on a router being set up
+export MG1300_SHADOW=$T/shadow-new
 cat > "$UCI_DB" <<'DB'
 wireless.radio_2g=wifi-device
 wireless.radio_2g.band=2g
@@ -106,14 +111,15 @@ grep -q "commit wireless" "$UCI_LOG" && ok "prefix committed" || fail "prefix co
 cp "$UCI_DB" "$T/before"; run
 cmp -s "$UCI_DB" "$T/before" && ok "prefix: second run changes nothing" || fail "prefix: second run changes nothing"
 
-# a setting names an interface by its old name: keep the phy names
-cat > "$UCI_DB" <<'DB'
-wireless.radio_2g=wifi-device
-wireless.radio_2g.band=2g
-sqm.uplink=queue
-sqm.uplink.interface=phy0-sta0
-DB
-run
-get wireless.radio_2g.ifname_prefix >/dev/null && fail "old interface name in a setting: names kept" || ok "old interface name in a setting: names kept"
+# a router in use: settings or scripts may name the old interfaces, keep them
+printf 'wireless.radio_2g=wifi-device\nwireless.radio_2g.band=2g\n' > "$UCI_DB"
+MG1300_SHADOW=$T/shadow-pw run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "router in use (root password): names kept" || ok "router in use (root password): names kept"
+MG1300_SHADOW=$T/missing run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "no shadow file: names kept" || ok "no shadow file: names kept"
+# Wi-Fi changes wait to be applied: a commit would save them
+PENDING="wireless.default_radio_2g.ssid='New'" run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "pending Wi-Fi changes: nothing committed" || ok "pending Wi-Fi changes: nothing committed"
+grep -q "commit" "$UCI_LOG" && fail "pending Wi-Fi changes: no commit" || ok "pending Wi-Fi changes: no commit"
 
 exit $FAIL

@@ -5,9 +5,11 @@
 # again. Runs at every flash; does nothing once the names are set.
 # The interfaces on them too (#193): ifname_prefix 2g-/5g- gives 2g-ap0, 2g-sta0, 5g-ap0 instead of
 # phy0-ap0 (OpenWrt's default prefix is the phy name); a prefix of one's own stays, so
-# ifname_prefix 'phy0-' keeps the old names. Only radio_<band>: a second radio on the band keeps
-# its names. Not at all while a setting names an interface by the old names (SQM, firewall, a
-# device section ...): it would point to nothing. Takes effect at the next "wifi" or reboot.
+# ifname_prefix 'phy0-' keeps the old names. Only on a router being set up (root has no password
+# yet): on one in use, settings, firewall rules or scripts may name the old interfaces (also by
+# patterns like phy0-ap+), and they would point to nothing; there it is switched on by hand
+# (docs/19). Only radio_<band>: a second radio on the band keeps its names. Not while Wi-Fi
+# changes wait to be applied, which a commit would save.
 
 changed=0
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
@@ -37,10 +39,15 @@ for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$
 	changed=1
 done
 
-oldref=$(uci -q show 2>/dev/null | grep -E "phy[0-9]+-(ap|sta|mesh|adhoc|monitor)[0-9]+" | grep -v "\.ifname_prefix=" | head -n 1)
-[ -n "$oldref" ] && logger -t mg1300 "Wi-Fi interfaces keep their phy names: a setting names one ($oldref)" 2>/dev/null
+SHADOW=${MG1300_SHADOW:-/etc/shadow}
+fresh() {
+	[ -r "$SHADOW" ] || return 1
+	awk -F: '$1 == "root" { f = 1; exit ($2 == "" ? 0 : 1) } END { if (!f) exit 1 }' "$SHADOW"
+}
+prefix=0
+fresh && [ -z "$(uci -q changes wireless)" ] && prefix=1
 for dev in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"); do
-	[ -z "$oldref" ] || break
+	[ "$prefix" = 1 ] || break
 	band=$(uci -q get "wireless.$dev.band")
 	case $band in 2g|5g|6g|60g) ;; *) continue ;; esac
 	[ "$dev" = "radio_$band" ] || continue

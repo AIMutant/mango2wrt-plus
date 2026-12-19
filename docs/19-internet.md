@@ -54,7 +54,7 @@ The slide switch is the master for the tunnel: on = tunnel on. With the switch o
 - Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The uplink is on 2.4 GHz (more range in hotels), the 5 GHz Wi-Fi stays as it is for your devices.
 - To allow uplinks on 5 GHz too: the option on **Travel ➔ Wi-Fi uplink**, **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
 - The weakest signal Travelmate takes is `trm_minquality`, a quality of `2 × (dBm + 100)` percent (default 35, about −82 dBm); `mg1300-uplink minsignal -88` sets it in dBm, `mg1300-uplink minsignal default` goes back.
-- The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio1`); an update renames them and every setting that points to them ([#64](../../../issues/64)). The interfaces on them are named after the band too: `2g-ap0` (access point), `2g-sta0` (uplink), `5g-ap0`, instead of `phy0-ap0`… ([#193](../../../issues/193)); after an update from the next `wifi` or reboot on.
+- The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio1`); an update renames them and every setting that points to them ([#64](../../../issues/64)). The interfaces on them are named after the band too: `2g-ap0` (access point), `2g-sta0` (uplink), `5g-ap0`, instead of `phy0-ap0`… ([#193](../../../issues/193)); after an update from the next `wifi` or reboot on, but not while a setting names an interface by its old name (SQM, firewall, a device section), and not for a second radio on the same band.
 - Shell: `mg1300-uplink` (scan, connect, order, per-network settings).
 
 ## USB tethering

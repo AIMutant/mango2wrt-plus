@@ -94,13 +94,26 @@ wireless.radio_5g=wifi-device
 wireless.radio_5g.band=5g
 wireless.radio_5g.ifname_prefix=phy1-
 wireless.radio9=wifi-device
+wireless.radio8=wifi-device
+wireless.radio8.band=2g
 DB
 run
 eq "$(get wireless.radio_2g.ifname_prefix)" "2g-" "interfaces on 2.4 GHz: 2g-ap0, 2g-sta0"
 eq "$(get wireless.radio_5g.ifname_prefix)" "phy1-" "a prefix of one's own stays"
 get wireless.radio9.ifname_prefix >/dev/null && fail "radio without band: no prefix" || ok "radio without band: no prefix"
+get wireless.radio8.ifname_prefix >/dev/null && fail "second radio on 2.4 GHz: no prefix (names would clash)" || ok "second radio on 2.4 GHz: no prefix (names would clash)"
 grep -q "commit wireless" "$UCI_LOG" && ok "prefix committed" || fail "prefix committed"
 cp "$UCI_DB" "$T/before"; run
 cmp -s "$UCI_DB" "$T/before" && ok "prefix: second run changes nothing" || fail "prefix: second run changes nothing"
+
+# a setting names an interface by its old name: keep the phy names
+cat > "$UCI_DB" <<'DB'
+wireless.radio_2g=wifi-device
+wireless.radio_2g.band=2g
+sqm.uplink=queue
+sqm.uplink.interface=phy0-sta0
+DB
+run
+get wireless.radio_2g.ifname_prefix >/dev/null && fail "old interface name in a setting: names kept" || ok "old interface name in a setting: names kept"
 
 exit $FAIL

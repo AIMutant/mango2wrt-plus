@@ -38,7 +38,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `95-mg1300-adblock` | adblock-fast prepared but off |
 | `/etc/board.d/98-mg1300-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
 
-**Services** (`/etc/init.d`): `mg1300-switch` (watches the switch every 3 s, keeps the tunnel, the kill switch, the DNS and the LEDs as they should be), `mg1300-dns`, `mg1300-schedule`.
+**Services** (`/etc/init.d`): `mg1300-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `mg1300.usb.usbmuxd_on_demand 0` leaves it alone), `mg1300-switch` (watches the switch every 3 s, keeps the tunnel, the kill switch, the DNS and the LEDs as they should be), `mg1300-dns`, `mg1300-schedule`.
 
 **Commands** (`/usr/sbin`, each with `status` for a JSON overview; most pages call them):
 

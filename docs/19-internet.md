@@ -62,7 +62,7 @@ The slide switch is the master for the tunnel: on = tunnel on. With the switch o
 > **Where:** plug in the phone; the interface `tether_usb` under **Network ➔ Interfaces** · **Default:** interface ready, used when a phone shares its internet · **Undo:** delete the interface · **Issue:** [#63](../../../issues/63)
 
 - **Android:** switch on USB tethering on the phone and connect it. The image has a DHCP interface `tether_usb` on `usb0` in the `wan` zone with a higher metric than the wired WAN, so Ethernet wins when both are connected.
-- **iPhone:** unlock it, tap *Trust*, run `idevicepair pair`. `usbmuxd` starts by itself. The network device has another name than `usb0`: look at `ip -br link`, then add a DHCP interface for it in the `wan` zone. Not verified on hardware.
+- **iPhone:** unlock it, tap *Trust*, run `idevicepair pair`. `usbmuxd` starts by itself when the phone is plugged in (and stops when it is unplugged; at boot it is not started, which saves about 2 MB of RAM). The network device has another name than `usb0`: look at `ip -br link`, then add a DHCP interface for it in the `wan` zone. Not verified on hardware.
 
 Drivers and details: [7. Packages](07-packages.md#usb-tethering); a USB LTE stick: [15. LTE modem](15-lte-modem.md).
 

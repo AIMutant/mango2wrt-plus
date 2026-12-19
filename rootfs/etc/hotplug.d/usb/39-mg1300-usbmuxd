@@ -1,0 +1,33 @@
+#!/bin/sh
+# usbmuxd only while an Apple device is plugged in (iPhone/iPad tethering): it needs about 2 MB of
+# RAM and nothing else uses it. /etc/init.d/mg1300-usbmuxd keeps it out of the boot; this starts it
+# when a device of Apple (USB vendor 05ac) comes and stops it when the last one is gone. Android
+# tethering does not need it (usb0, a kernel driver). Runs before usbmuxd's own 40-usbmuxd.
+# mg1300.usb.usbmuxd_on_demand 0: nothing here, usbmuxd as its package sets it up.
+INIT=${MG1300_USBMUXD_INIT:-/etc/init.d/usbmuxd}
+SYSUSB=${MG1300_SYSFS_USB:-/sys/bus/usb/devices}
+SYS=${MG1300_SYSFS:-/sys}
+
+[ "$DEVTYPE" = usb_device ] || exit 0
+[ -x "$INIT" ] || exit 0
+[ "$(uci -q get mg1300.usb.usbmuxd_on_demand)" = 0 ] && exit 0
+
+# another Apple device than the one that is leaving (its sysfs entry may still be there)
+other_apple() {
+	local v d gone
+	gone=$(readlink -f "$SYS$DEVPATH" 2>/dev/null)
+	for v in "$SYSUSB"/*/idVendor; do
+		[ "$(cat "$v" 2>/dev/null)" = 05ac ] || continue
+		d=$(readlink -f "${v%/idVendor}" 2>/dev/null)
+		[ -n "$gone" ] && [ "$d" = "$gone" ] && continue
+		return 0
+	done
+	return 1
+}
+
+case $PRODUCT in 5ac/*) ;; *) exit 0 ;; esac
+case $ACTION in
+	add) "$INIT" start ;;
+	remove) other_apple || "$INIT" stop ;;
+esac
+exit 0

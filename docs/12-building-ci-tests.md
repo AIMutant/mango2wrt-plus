@@ -76,6 +76,20 @@ sh scripts/shellcheck.sh    # shellcheck 0.11 over every shell script, warnings 
 `tests/run.sh` runs every script in `tests/`: for example `static.sh` (shell and JavaScript syntax, executable bits, pinned actions, package and keep lists), `switch.sh` (switch logic against stand-ins), `gl-upgrade.sh`, `sniffer.sh`, and `commands.sh`, which stops scripts in the image from calling commands that BusyBox on the router lacks (`paste` once emptied the Wi-Fi scan on the device while every test on the PC passed). `.shellcheckrc` sets the BusyBox dialect. The `test` workflow runs both, with a pinned shellcheck binary, on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
 
 
+## Screenshots
+
+The pictures in `docs/images/screens` and `docs/images/tour.gif` ([20. Every page explained](20-screens.md)) are taken by a script, not on a router:
+
+```sh
+$ sh scripts/screenshots/run.sh                       # all of shots.json into docs/images/screens
+$ sh scripts/screenshots/run.sh /tmp/shots uplink vpn # some of them, somewhere else
+```
+
+- `run.sh` fetches LuCI at the commit of the image (`LUCI_COMMIT`) and the update page of openwrt-mango2 into `~/.cache/mango2wrt-screenshots`, starts `server.js`, and takes the shots with headless Chromium (`shoot.js`, over the DevTools protocol, no npm packages). Needs node 20 or later, `chromium`, `curl`, and `python3-pil` to shrink the pictures and make the tour.
+- `server.js` serves the real pages: LuCI's files with this repository's `rootfs/www` on top, the menu of a router (`menu.json`), and a page frame like the theme's header and footer. Instead of the router's `ubus` it answers from `mock.js`: **made-up data only**, documentation addresses (`192.0.2.x`, `198.51.100.x`, `203.0.113.x`, `10.20.30.x`, `2001:db8::`), names like *Hotel Example*, `corp.example`, `vpn.example.net`, MAC addresses `02:00:00:00:00:xx`. A call it does not know is listed at the end (`unmocked`), as is a file it cannot find (`missing`).
+- `shots.json`: one entry per picture, with the page, theme (`dark`, `light`, `mono`), view (`easy`, `advanced`), size, a script to run first (open a scan) and the numbered marks of [20](20-screens.md); a mark names an element by CSS or by its text (`"text:Saved networks"`). A shot with marks gives `<id>.png` and `<id>-marked.png`.
+- After a change to a page: take its picture again and check the numbers on [20](20-screens.md). `tests/screenshots.sh` makes sure that the stand-in data stays made up and that every picture the docs show exists.
+
 ## Staying in sync with the original
 
 This repository started as a copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300). GitHub cannot import from that server (HTTP 403), so changes have to be merged by hand from a machine that can reach it:

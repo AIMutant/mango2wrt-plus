@@ -3,7 +3,7 @@
 What each apk package of mango2wrt-plus and of openwrt-mango2 contains, what you see of it, the commands and settings it brings, how to install it on its own and how to remove it. How the packages reach the router (feeds, `apk upgrade`, installer) is on [7. Packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade).
 
 > [!NOTE]
-> **About the pictures.** The pictures marked *mock-up* are rendered with the image's theme and page styles and made-up data, not taken on a router. Screenshots from a real router follow ([#175](../../../issues/175)); where a page has no picture yet, the text says so. They will show test data only, never real networks, names or addresses.
+> **About the pictures.** They are taken from the real pages with made-up data, not on a router ([how](12-building-ci-tests.md#screenshots)): test data only, never real networks, names or addresses. Every page with numbers and what is behind each point: [20. Every page explained](20-screens.md).
 
 | Package | Repository | In short | Needs | Other routers |
 |---|---|---|---|---|
@@ -74,16 +74,16 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 
 | Page | Menu | Picture |
 |---|---|---|
-| Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page (mock-up)](images/start-page-dark.png) |
-| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Travel ➔ Wi-Fi uplink** | ![Wi-Fi uplink (mock-up)](images/theme-uplink-dark.png) |
-| Setup assistant | **Travel ➔ Setup assistant** | ![setup assistant (mock-up)](images/theme-setup-dark.png) |
-| VPN setup: paste the WireGuard configuration or pick the `.conf` file | **Travel ➔ VPN setup** | ![VPN setup (mock-up)](images/vpn-setup-dark.png) |
-| VPN switch: function of the slide switch, kill switch, hotel login | **Travel ➔ VPN switch** | no picture yet |
-| Devices | **Travel ➔ Devices** | no picture yet |
-| Guest Wi-Fi | **Travel ➔ Guest Wi-Fi** | no picture yet |
-| More functions: schedule, LEDs, VPN exceptions, WireGuard server, address range | **Travel ➔ More functions** | no picture yet |
-| Diagnose | **Travel ➔ Diagnose** | no picture yet |
-| Dashboard cards: uplinks, VPN, finish setup | **Status ➔ Overview** (with `luci-mod-dashboard`) | no picture yet |
+| Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page](images/screens/start.png) [every point](20-screens.md#start) |
+| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Travel ➔ Wi-Fi uplink** | ![Wi-Fi uplink](images/screens/uplink.png) [every point](20-screens.md#wi-fi-uplink) |
+| Setup assistant | **Travel ➔ Setup assistant** | ![setup assistant](images/screens/setup.png) [every point](20-screens.md#setup-assistant) |
+| VPN setup: paste the WireGuard configuration or pick the `.conf` file | **Travel ➔ VPN setup** | ![VPN setup](images/screens/vpn.png) [every point](20-screens.md#vpn-setup) |
+| VPN switch: function of the slide switch, kill switch, hotel login | **Travel ➔ VPN switch** | ![VPN switch](images/screens/vpn-switch.png) [every point](20-screens.md#vpn-switch) |
+| Devices | **Travel ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
+| Guest Wi-Fi | **Travel ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
+| More functions: schedule, LEDs, VPN exceptions, WireGuard server, address range | **Travel ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
+| Diagnose | **Travel ➔ Diagnose** | ![Diagnose](images/screens/diagnose.png) [every point](20-screens.md#diagnose) |
+| Dashboard cards: uplinks, VPN, finish setup | **Dashboard** (with `luci-mod-dashboard`) | ![Dashboard](images/screens/dashboard.png) [every point](20-screens.md#dashboard) |
 
 All pages are in the dropdown **Travel** ([the menu Travel](16-control-room-theme.md#the-menu-travel)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
@@ -97,7 +97,7 @@ A LuCI theme in four variants: **controlroom** (follows the light or dark settin
 
 | Dark | Light | Mono |
 |---|---|---|
-| ![dark (mock-up)](images/theme-controlroom-dark.png) | ![light (mock-up)](images/theme-controlroom-light.png) | ![mono (mock-up)](images/theme-controlroom-mono.png) |
+| ![dark](images/screens/start.png) | ![light](images/screens/start-light.png) | ![mono](images/screens/start-mono.png) |
 
 At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose another under **System ➔ System ➔ Language and Style**, it stays. Its stylesheets carry a version that changes with every image and `apk upgrade`, so the browser does not keep old ones ([#173](../../../issues/173)). Needs only LuCI: it can be installed alone on any OpenWrt 25.12, without the travel functions.
 

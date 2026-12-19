@@ -10,9 +10,9 @@ Each function starts with a short card: **Where** to find it, the **Default**, h
 
 Travelmate connects the router to a Wi-Fi network as an uplink, remembers several of them, picks the best, reconnects and detects login pages. The image sets it up ready to use: Travelmate is on, uses the **2.4 GHz radio** (`radio_2g`) for the uplink, checks for login pages, and adds no open networks on its own. Travelmate's own internet check is off: a hotel or train network has no internet before the login, and with the check on Travelmate would drop it before you can log in. The failover checks the internet of every uplink instead ([#85](../../../issues/85)). Its interface `trm_wwan` is in the `wan` zone with metric 30.
 
-![Wi-Fi uplink page (mock-up)](images/theme-uplink-dark.png)
+![Wi-Fi uplink page after a scan](images/screens/uplink.png)
 
-*Mock-up with made-up data; a screenshot from the router follows ([#175](../../../issues/175)).*
+Every point of the page: [20. Wi-Fi uplink](20-screens.md#wi-fi-uplink).
 
 ### The page Wi-Fi uplink
 

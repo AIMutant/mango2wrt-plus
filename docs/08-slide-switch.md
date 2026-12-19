@@ -38,7 +38,9 @@ Whether debugfs shows the switch on the vanilla kernel still has to be checked w
 
 The easy way: **Travel ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. **Edit** loads the VPN that is set up as such a text, to change the server, the port, the allowed networks and so on; the private and preshared keys show as `(unchanged)` and never leave the router, and stay as they are unless you put a new key in their place ([#118](../../../issues/118)). Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](08-slide-switch.md#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
 
-![VPN setup page with a pasted configuration and the preview](images/vpn-setup-dark.png)
+![VPN setup page with a VPN set up](images/screens/vpn.png)
+
+Every point of the page: [20. VPN setup](20-screens.md#vpn-setup).
 
 By hand instead:
 
@@ -123,6 +125,10 @@ What the pages call the state of the VPN ([#146](../../../issues/146)):
 
 If the last handshake is older than five minutes, the tile turns orange: the tunnel is idle, or the server cannot be reached.
 
+
+![VPN switch page](images/screens/vpn-switch.png)
+
+Every point of the page: [20. VPN switch](20-screens.md#vpn-switch).
 
 - **Travel ➔ VPN switch:** on top the state right now (switch, tunnel, server, handshake, traffic, kill switch) with the buttons, below it what the switch does: the tunnel interface, direction, kill switch, NTP wait.
 - **Travel ➔ VPN setup** shows the same state and buttons next to the configuration ([#149](../../../issues/149)).

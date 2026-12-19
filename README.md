@@ -48,7 +48,7 @@ Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
 > [!NOTE]
 > **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
 
-<p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, phone view, easy and advanced menu, VPN setup" width="720"></p>
+<p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, the menu Travel, phone view, advanced view, Wi-Fi uplink, VPN setup" width="720"></p>
 
 ## Features
 
@@ -73,17 +73,17 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 
 ## A look at it
 
-The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view and the VPN setup, all in the *Control Room* theme. More in [Tweaks: start page, easy view, theme](docs/16-control-room-theme.md#start-page).
+The start page after the login with the short menu of the easy view, the full LuCI menu of the advanced view, the Wi-Fi uplink and the VPN setup, all in the *Control Room* theme. **[Every page with numbers and what is behind each of them](docs/20-screens.md)**.
 
 | Start page, easy view: short menu with the main pages | On a phone |
 |---|---|
-| ![Start page with tiles for internet, VPN, Wi-Fi with QR code, devices and router](docs/images/start-page-dark.png) | ![Start page on a phone, dark](docs/images/start-page-phone-dark.png) |
+| ![Start page with tiles for internet, VPN, Wi-Fi with QR code, devices and router](docs/images/screens/start.png) | <img src="docs/images/screens/start-phone.png" alt="Start page on a phone, dark" width="260"> |
 
-| Advanced view: the full LuCI menu, one click away | VPN setup: paste the WireGuard config |
+| Advanced view: the full LuCI menu, one click away | Wi-Fi uplink: scan, tap, password |
 |---|---|
-| ![Advanced view with the full LuCI menu and the status page](docs/images/advanced-view.png) | ![VPN setup page with a pasted configuration and the preview](docs/images/vpn-setup-dark.png) |
+| ![Advanced view with the full LuCI menu and the menu Travel opened](docs/images/screens/advanced.png) | ![Wi-Fi uplink with saved networks and networks in range](docs/images/screens/uplink.png) |
 
-<sub>Mock-ups rendered with the image's theme and page styles and made-up data, not taken on a router.</sub>
+<sub>Taken from the real pages with made-up data (documentation addresses, invented names), not on a router: [how](docs/12-building-ci-tests.md#screenshots).</sub>
 
 ## Quick start
 

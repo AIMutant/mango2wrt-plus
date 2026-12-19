@@ -111,7 +111,13 @@ return baseclass.extend({
 			sub: sub,
 			stacked: true
 		});
-		node.appendChild(this.links());
+		/* the buttons on a line of their own below icon and text, else they squeeze the text */
+		const links = this.links();
+		links.style.flexBasis = '100%';
+		node.style.flexWrap = 'wrap';
+		const text = node.querySelector('.dashboard-kpi-text');
+		if (text) text.style.flex = '1 1 0';
+		node.appendChild(links);
 		return node;
 	},
 

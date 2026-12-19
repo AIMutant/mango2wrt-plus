@@ -4,7 +4,7 @@
 
 The default web interface theme of this image: a calm "control room" look on top of LuCI's Bootstrap theme. It changes colours, type and shapes only; every LuCI page works as before. Design rules: [#29](../../../issues/29).
 
-> The pictures on this page are mock-ups: rendered with the image's theme CSS (on top of LuCI's Bootstrap CSS), the pages' own styles and made-up data, not screenshots taken on a router. They show the dark mode; only the table of variants below shows the light one.
+> The pictures on this page are taken from the real pages with made-up data, not on a router ([how](12-building-ci-tests.md#screenshots)); only the login is still a mock-up. Every page with numbers and what is behind each point: [20. Every page explained](20-screens.md).
 
 The theme is the package `luci-theme-controlroom` on this repository's [package feed](07-packages.md#the-packages-of-this-image-and-apk-upgrade). It needs only LuCI, so it can be installed on its own, also on a router with [openwrt-mango2](03-flash.md#way-a-the-installer) (the installer offers it, on [other routers](03-flash.md#on-other-travel-routers) with OpenWrt 25.12 too); the easy view with the start page needs `luci-app-mango2` as well.
 
@@ -21,7 +21,7 @@ Pick one under **System ➔ System ➔ Language and Style**. A router that keeps
 
 | Dark | Light | Mono |
 |---|---|---|
-| ![Status page, dark](images/theme-controlroom-dark.png) | ![Status page, light](images/theme-controlroom-light.png) | ![Status page, mono](images/theme-controlroom-mono.png) |
+| ![Dashboard, dark](images/screens/dashboard.png) | ![Dashboard, light](images/screens/dashboard-light.png) | ![Dashboard, mono](images/screens/dashboard-mono.png) |
 
 What it looks like:
 - **Shapes:** square corners, panels with a small cut corner.
@@ -55,11 +55,11 @@ In both views, and with every other theme, all pages of mango2wrt-plus are in **
 | Setup assistant | password, Wi-Fi, time zone | `luci-app-mango2` |
 | Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
 
-LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ Travelmate**, **Network ➔ MultiWAN Manager** and so on). The pages used to be spread over Status, System, Network and Services; their old addresses (`admin/network/mg1300-uplink` and so on) still work and lead to the new place, so bookmarks keep working. Installed alone, only the pages that are there show up in it. The pictures below still show the menu before the dropdown; screenshots from the router follow ([#175](../../../issues/175)).
+LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ Travelmate**, **Network ➔ MultiWAN Manager** and so on). The pages used to be spread over Status, System, Network and Services; their old addresses (`admin/network/mg1300-uplink` and so on) still work and lead to the new place, so bookmarks keep working. Installed alone, only the pages that are there show up in it.
 
-| Easy view: start page | Advanced view: full LuCI menu |
+| Easy view: the menu Travel | Advanced view: full LuCI menu |
 |---|---|
-| ![Start page in the easy view](images/start-page-dark.png) | ![Advanced view with the Network menu open](images/advanced-view.png) |
+| ![Start page in the easy view with the menu Travel opened](images/screens/menu.png) | ![Advanced view with the menu Travel opened](images/screens/advanced.png) |
 
 ## Start page
 
@@ -91,7 +91,11 @@ Pictures: [below](#start).
 The Control Room theme is the default on a fresh install; Footstrap and Bootstrap are installed too. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic, and three cards of this image:
 - *Uplinks*: which way the traffic leaves the router, the state of every uplink (internet ok or not, from the failover), and buttons to the pages Wi-Fi uplink and failover.
 - *VPN*: slide switch, tunnel, kill switch, and the hotel login button.
-- *Finish setup*: shown only while the password or the Wi-Fi is missing. Idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
+- *Finish setup*: shown only while the password or the Wi-Fi is missing.
+
+![Dashboard with the cards VPN and Uplinks](images/screens/dashboard.png)
+
+What each card shows and what is behind it: [20. Dashboard](20-screens.md#dashboard). The dashboard's idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
 
 
 ## The pages, one by one
@@ -100,7 +104,9 @@ The Control Room theme is the default on a fresh install; Footstrap and Bootstra
 
 LuCI's login form, in the theme's colours.
 
-![Login, dark](images/theme-login-dark.png)
+![Login, dark (mock-up)](images/theme-login-dark.png)
+
+*Mock-up: the login page is made on the router, the pictures of the other pages are not.*
 
 ### Start
 
@@ -108,29 +114,31 @@ The first page after the login. It has big tiles for the internet (which way, or
 
 | Desktop | On a phone |
 |---|---|
-| ![Start page](images/start-page-dark.png) | ![Start page on a phone](images/start-page-phone-dark.png) |
+| ![Start page](images/screens/start.png) | <img src="images/screens/start-phone.png" alt="Start page on a phone" width="260"> |
 
-In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. Here behind a hotel login page, with the VPN waiting and an update available. The grey tiles need image rc7 or later ([#97](../../../issues/97)). Mono works in dark and light mode, like the other variants.
+In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. The grey tiles need image rc7 or later ([#97](../../../issues/97)). Mono works in dark and light mode, like the other variants.
 
-![Start page, mono, behind a login page](images/theme-start-mono.png)
+| Light | Mono |
+|---|---|
+| ![Start page, light](images/screens/start-light.png) | ![Start page, mono](images/screens/start-mono.png) |
 
 ### Wi-Fi uplink
 
 Saved networks in the order they are tried, networks in range, connect with one tap ([details](19-internet.md#travelmate-hotel-and-airport-wi-fi)).
 
-![Wi-Fi uplink page](images/theme-uplink-dark.png)
+![Wi-Fi uplink page](images/screens/uplink.png)
 
 ### VPN setup
 
 Paste the WireGuard configuration of your VPN provider or pick the `.conf` file, check it, save it ([details](08-slide-switch.md#vpn-setup)).
 
-![VPN setup page, dark](images/vpn-setup-dark.png)
+![VPN setup page, dark](images/screens/vpn.png)
 
 ### Setup assistant
 
 After a fresh flash: admin password, Wi-Fi name and password, country and time zone on one page ([details](06-tweaks.md#first-things-after-the-flash)).
 
-![Setup assistant, dark](images/theme-setup-dark.png)
+![Setup assistant, dark](images/screens/setup.png)
 
 ## For your own pages
 
@@ -167,4 +175,4 @@ Files:
 - Templates: `rootfs/usr/share/ucode/luci/template/themes/controlroom/`
 - Variants: `controlroom-dark`, `-light` and `-mono` are links to the same files; the header template picks the mode from the theme name.
 
-`tests/theme.sh` checks the rules above, and `docs/images` holds the mock-ups.
+`tests/theme.sh` checks the rules above; `scripts/screenshots` takes the pictures in `docs/images/screens` ([12. Screenshots](12-building-ci-tests.md#screenshots)).

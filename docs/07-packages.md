@@ -41,7 +41,7 @@ On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) th
 `rootfs/etc/uci-defaults/40-mg1300-tethering` runs on the first boot of a new image and creates a DHCP interface `tether_usb` on `usb0` in the `wan` firewall zone, with a higher metric than the wired WAN so that Ethernet wins when both are up. It does nothing if the interface already exists, and it finds the zone by name.
 
 - **Android:** plug in the phone and switch on *USB tethering*. RNDIS shows up as `usb0` and gets an address through DHCP. Check with `ip -br link` and `ip -br addr`.
-- **iPhone:** unlock the phone, tap *Trust*, then pair it with `idevicepair pair`; `usbmuxd` is started by a hotplug handler. The network device gets a different name than `usb0`; look it up with `ip -br link` and add a DHCP interface for it in LuCI under **Network ➔ Interfaces**, in the `wan` zone.
+- **iPhone:** unlock the phone, tap *Trust*, then pair it with `idevicepair pair`; `usbmuxd` is not started at boot but when an Apple device is plugged in, and stopped when the last one is gone (it needs about 2 MB of RAM); `/etc/init.d/usbmuxd enable` brings back the start at boot. The network device gets a different name than `usb0`; look it up with `ip -br link` and add a DHCP interface for it in LuCI under **Network ➔ Interfaces**, in the `wan` zone.
 - **Other adapters** (CDC NCM, USB Ethernet) need the same: an interface with the right device name in the `wan` zone.
 
 The package set, the first-boot script and the tethering steps are not tested on hardware yet. The three iPhone steps in particular follow the documentation of the packages and have not been tried here.

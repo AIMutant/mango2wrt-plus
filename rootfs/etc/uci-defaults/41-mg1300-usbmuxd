@@ -1,0 +1,18 @@
+#!/bin/sh
+# usbmuxd (iPhone tethering) is not started at boot but by hotplug when an Apple device is plugged
+# in (hotplug.d/usb/39-mg1300-usbmuxd): it saves about 2 MB of RAM. Once: a marker in
+# /etc/config/mg1300 keeps the choice of someone who turns it on again with
+# "/etc/init.d/usbmuxd enable".
+INIT=${MG1300_USBMUXD_INIT:-/etc/init.d/usbmuxd}
+[ -x "$INIT" ] || exit 0
+[ "$(uci -q get mg1300.usb.usbmuxd_on_demand)" = 1 ] && exit 0
+uci -q get mg1300.usb >/dev/null || uci set mg1300.usb=usb
+uci set mg1300.usb.usbmuxd_on_demand=1
+uci commit mg1300
+"$INIT" disable
+# stop it unless an Apple device is plugged in right now
+for v in "${MG1300_SYSFS_USB:-/sys/bus/usb/devices}"/*/idVendor; do
+	[ "$(cat "$v" 2>/dev/null)" = 05ac ] && exit 0
+done
+"$INIT" stop >/dev/null 2>&1
+exit 0

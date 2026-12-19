@@ -32,6 +32,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 | Failover with `mwan3`: pings over every uplink, traffic moves to one that works | on | **Network ➔ MultiWAN Manager**, or `/etc/init.d/mwan3 disable` | [Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
 | Plain DNS of the uplink; `https-dns-proxy` installed but off (it blocks every login page) | encrypted DNS off | **Services ➔ HTTPS DNS Proxy** | [Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | DNS follows the VPN: while the tunnel is up only its DNS servers are asked | on | `uci set mg1300.switch.vpn_dns=0` | [DNS with the tunnel](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| Internal domains of the VPN get no answer while it is down; optionally asked at the network's DNS while the VPN is off on purpose | no answer | **Travel ➔ VPN setup**, or `mg1300-vpn direct 1` | [Internal domains](08-slide-switch.md#internal-domains-of-the-vpn) |
 | White LED shows the state of the tunnel | on | **System ➔ LED Configuration** | [Slide switch](08-slide-switch.md) |
 | Control Room theme instead of Bootstrap | on | **System ➔ System ➔ Language and Style** | [16. Control Room](16-control-room-theme.md) |
 | Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](17-more-functions.md#ad-blocking) |

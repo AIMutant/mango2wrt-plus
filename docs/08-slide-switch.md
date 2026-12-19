@@ -16,6 +16,7 @@ The slide switch controls a tunnel, by default the interface `wg0`. On other rou
 | *(metric)* | not an option: the daemon sets `metric=1` on the tunnel interface if it has none, and the image sets `metric=10` on `wan`. A tunnel that routes `0.0.0.0/0` with the same metric as the WAN would replace the WAN's default route, and the router would have no internet after you switch the tunnel off (found on the device). Keep the tunnel's metric lower than the WAN's |
 | `wait_ntp`, `ntp_timeout` | wait for the clock to be set by NTP before starting the tunnel (default `1`), and start anyway after this many seconds of working uplink without a sync (default `120`, for networks that block NTP) |
 | `vpn_dns` | `1` (default): while the tunnel is up and its configuration names DNS servers, the router asks only those, so no DNS question leaves past the tunnel (#104). `0`: the DNS of every interface, mixed |
+| `vpn_domains_direct` | `1`: the [internal domains](#internal-domains-of-the-vpn) are asked at the DNS of the network the router is connected to while the VPN is off on purpose. `0` (default): no answer for them without the VPN |
 | `killswitch` | `1` (default): while the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed (#67). `0`: no kill switch |
 | `boot_level` | level that `/sys/kernel/debug/gpio` shows in the "on" position (`hi`, `lo`, `auto` = `lo`) |
 
@@ -63,6 +64,10 @@ The router's own lookups (update check, NTP, Travelmate) go through dnsmasq too,
 ### Internal domains of the VPN
 
 A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. While the tunnel is down these names get no answer: they are never asked over the hotel's network ([#136](../../../issues/136)). `mg1300-dns` writes these entries at run time to `/tmp/resolv.conf.d/mg1300.servers`, not into the configuration. On **Travel ➔ VPN setup** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
+
+**At home without the VPN** ([#186](../../../issues/186)): when the network the router is connected to knows these names itself (your home router serves `corp.example`), tick **While the VPN is off, ask the network the router is connected to for these names** under the internal domains on **Travel ➔ VPN setup** (or `mg1300-vpn direct 1`). Off by default. Even when ticked, these names go to that network's DNS only while the VPN is off on purpose (switch or *Turn off*), never while it starts or is broken and never during the hotel login; with the VPN up they go to the VPN's DNS as before. The other side: whatever network you are on with the VPN off then sees which of these names you look up.
+
+Names without a dot (`nas` instead of `nas.corp.example`) are never sent to any DNS server: that is OpenWrt's default (`domainneeded`). To change it: **Network ➔ DHCP and DNS ➔ Filter ➔ Domain required** off, or `uci set dhcp.@dnsmasq[0].domainneeded=0; uci commit dhcp; /etc/init.d/dnsmasq restart`.
 
 ## Kill switch and hotel login
 

@@ -23,7 +23,7 @@ PEB_MAGIC, VID_MAGIC, LAYOUT_VOL = b'UBI#', b'UBI!', 0x7fffefff
 def ubi_volumes(dump):
     """{name: bytes} of the UBI volumes; missing logical blocks stay 0xff."""
     peb = 131072
-    lebs, names, data_off = collections.defaultdict(dict), {}, None
+    lebs, seqs, names, data_off = collections.defaultdict(dict), {}, {}, None
     for i in range(len(dump) // peb):
         b = dump[i * peb:(i + 1) * peb]
         if b[:4] != PEB_MAGIC:
@@ -33,6 +33,7 @@ def ubi_volumes(dump):
         if v[:4] != VID_MAGIC:
             continue
         vol, lnum = struct.unpack('>II', v[8:16])
+        sqnum = struct.unpack('>Q', v[24:32])[0]
         if vol == LAYOUT_VOL:
             for k in range(128):
                 r = b[data_off + k * 172:data_off + (k + 1) * 172]
@@ -40,7 +41,10 @@ def ubi_volumes(dump):
                     n = struct.unpack('>H', r[14:16])[0]
                     names[k] = r[16:16 + n].decode(errors='replace')
             continue
-        lebs[vol][lnum] = b[data_off:]
+        # two copies of one logical block (wear levelling, an interrupted change): the newer wins
+        if seqs.get((vol, lnum), -1) < sqnum:
+            seqs[(vol, lnum)] = sqnum
+            lebs[vol][lnum] = b[data_off:]
     leb = peb - (data_off or 0)
     out = {}
     for vol, blocks in lebs.items():
@@ -52,23 +56,44 @@ def ubi_volumes(dump):
 
 
 def metadata_runs(img):
-    """Runs of consecutive squashfs metadata blocks: [(disk offset, compressed length, data)]."""
-    blocks = []
+    """Runs of consecutive squashfs metadata blocks: [(disk offset, stored length, data)].
+
+    A metadata block is a 2-byte header and up to 8 KiB of data, xz-packed, or stored raw (bit
+    0x8000) when packing would not make it smaller. A run starts at an xz block and follows the
+    headers from there, so raw blocks inside a table are kept."""
+    def block(p):
+        if p + 2 > len(img):
+            return None
+        hdr = struct.unpack('<H', img[p:p + 2])[0]
+        n = hdr & 0x7fff
+        if not 0 < n <= 8194 or p + 2 + n > len(img):
+            return None
+        if hdr & 0x8000:
+            return (p, n, img[p + 2:p + 2 + n]) if n <= 8192 else None
+        try:
+            x = lzma.LZMADecompressor().decompress(img[p + 2:p + 2 + n])
+        except lzma.LZMAError:
+            return None
+        return (p, n, x) if 0 < len(x) <= 8192 else None
+    runs, seen = [], set()
     for m in re.finditer(rb'\xfd7zXZ\x00', img):
         p = m.start() - 2
-        clen = struct.unpack('<H', img[p:p + 2])[0] & 0x7fff
-        try:
-            blocks.append((p, clen, lzma.LZMADecompressor().decompress(img[p + 2:p + 2 + clen])))
-        except lzma.LZMAError:
-            pass
-    runs, cur = [], []
-    for b in blocks:
-        if cur and cur[-1][0] + 2 + cur[-1][1] != b[0]:
-            runs.append(cur)
-            cur = []
-        cur.append(b)
-    if cur:
-        runs.append(cur)
+        if p in seen:
+            continue
+        run, b = [], block(p)
+        while b:
+            run.append(b)
+            seen.add(b[0])
+            b = block(b[0] + 2 + b[1])
+        # raw blocks right before it (a table stored unpacked): their header length ends where the run starts
+        while run:
+            q = next((q for q in range(max(0, run[0][0] - 8194), run[0][0] - 2)
+                      if struct.unpack('<H', img[q:q + 2])[0] == 0x8000 | (run[0][0] - q - 2)), None)
+            if q is None:
+                break
+            run.insert(0, (q, run[0][0] - q - 2, img[q + 2:run[0][0]]))
+        if run:
+            runs.append(run)
     return runs
 
 
@@ -110,24 +135,39 @@ def parse_inodes(buf, bs):
 
 
 def tree(run):
-    """Split one run into inode and directory table, return [(path, inode)]."""
+    """Split one run into inode and directory table, return (block size, inodes, [(path, inode)]).
+
+    The split is not guessed from where inode parsing stops (the start of a directory table can
+    parse as an inode): every block boundary is tried, and the one whose inode table parses to its
+    end and whose directories all resolve to a complete tree wins."""
     sizes = [len(x) for _, _, x in run]
+    starts = [sum(sizes[:i]) for i in range(len(sizes) + 1)]
     buf = b''.join(x for _, _, x in run)
     for bs in (262144, 131072):
-        inodes, end = parse_inodes(buf, bs)
-        # the directory table starts with a new metadata block
-        starts = [sum(sizes[:i]) for i in range(len(sizes) + 1)]
-        if inodes and end in starts and end < len(buf):
-            break
-    else:
-        raise SystemExit('no inode table found that ends on a block boundary')
-    split = starts.index(end)
+        for split in range(1, len(run)):
+            try:
+                result = try_split(run, buf[:starts[split]], split, bs)
+            except (struct.error, KeyError, UnicodeError, RecursionError, StopIteration, ValueError):
+                continue
+            if result:
+                return (bs,) + result
+    raise SystemExit('no split into inode and directory table gives a complete tree')
+
+
+def try_split(run, ibuf, split, bs):
+    inodes, end = parse_inodes(ibuf, bs)
+    if not inodes or end != len(ibuf) or len(inodes) < 2:
+        return None
+    if sorted(inodes) != list(range(1, len(inodes) + 1)):
+        return None
     base = run[split][0]
     dmap, dbuf = {}, b''
     for p, _, x in run[split:]:
         dmap[p - base] = len(dbuf)
         dbuf += x
-    root = next(n for n, e in inodes.items() if e['t'] == 'd' and e['par'] > max(inodes))
+    roots = [n for n, e in inodes.items() if e['t'] == 'd' and e['par'] > len(inodes)]
+    if len(roots) != 1:
+        return None
 
     def listing(e):
         pos = dmap[e['sb']] + e['off']
@@ -136,19 +176,24 @@ def tree(run):
             cnt, _, base_ino = struct.unpack_from('<III', dbuf, pos); pos += 12
             for _ in range(cnt + 1):
                 _, io, _, ns = struct.unpack_from('<HhHH', dbuf, pos); pos += 8
-                out.append((dbuf[pos:pos + ns + 1].decode(errors='replace'), base_ino + io)); pos += ns + 1
+                out.append((dbuf[pos:pos + ns + 1].decode(), base_ino + io)); pos += ns + 1
         return out
 
     paths = []
 
-    def walk(n, path):
+    def walk(n, path, depth=0):
+        if depth > 64:
+            raise ValueError('loop')
         for name, child in listing(inodes[n]):
-            e = inodes.get(child, {'t': '?'})
+            e = inodes[child]
             paths.append((path + '/' + name, e))
             if e['t'] == 'd':
-                walk(child, path + '/' + name)
-    walk(root, '')
-    return bs, len(inodes), paths
+                walk(child, path + '/' + name, depth + 1)
+    walk(roots[0], '')
+    # every inode but the root is reached exactly once (hard links aside)
+    if len(paths) < len(inodes) - 1:
+        return None
+    return len(inodes), paths
 
 
 def main():

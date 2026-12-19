@@ -34,7 +34,7 @@ The OpenWrt image only writes to `ubi`; it never touches the NOR. The `factory` 
    $ ls -l
    ```
 
-   Sizes must be exactly 524288 (`mtd0`), 65536 (`mtd1`), 65536 (`mtd2`), 262144 (`mtd3`) and 131072 (`mtd4`) bytes. Copy the folder to a second place (USB stick, cloud) and keep it.
+   Sizes must be exactly 524288 (`mtd0`), 65536 (`mtd1`), 65536 (`mtd2`), 262144 (`mtd3`) and 131072 (`mtd4`) bytes. Copy the folder to a second place you control (a USB stick, another disk of your own) and keep it. Not to a cloud unless encrypted first: `mtd2` holds GL's device certificate and its private key ([21](21-stock-firmware-analysis.md)).
 
 4. Optional: the whole firmware partition (about 128 MB). Useful if you want to restore GL's firmware byte for byte:
 

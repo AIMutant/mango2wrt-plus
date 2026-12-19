@@ -62,8 +62,13 @@ menu = {}
 files = glob.glob(root + "/rootfs/usr/share/luci/menu.d/*.json")
 for f in files:
     for path, node in json.load(open(f)).items():
-        # a node in two files must be the same (LuCI merges them)
-        assert path not in menu or menu[path] == node, path
+        # a node in two files must be the same (LuCI merges them); only luci-app-mango2, which has
+        # the start page, puts Travel first: the capture page alone must not become the landing page
+        if path in menu:
+            a, b = dict(menu[path]), dict(node)
+            a.pop("order", None); b.pop("order", None)
+            assert a == b, path
+            node = dict(node, **{k: v for k, v in menu[path].items() if k == "order"})
         menu[path] = node
 t = menu["admin/travel"]
 assert t["title"] == "Travel" and t["action"]["type"] == "firstchild"
@@ -72,6 +77,8 @@ assert menu["admin/travel/home"]["title"] == "Start", "Start is the first entry 
 assert "title" not in menu["admin/home"] and menu["admin/home"]["action"] == {"type": "alias", "path": "admin/travel/home"}, "old start address leads there"
 for f in files:
     assert "admin/travel" in json.load(open(f)), f + ": defines the dropdown itself"
+sn = json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-mg1300-sniffer.json"))
+assert "order" not in sn["admin/travel"], "the capture page alone does not put Travel first"
 views = set()
 for path, node in menu.items():
     a = node.get("action", {})

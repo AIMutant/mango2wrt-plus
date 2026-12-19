@@ -351,7 +351,15 @@ return view.extend({
 			links.more(['admin/network/network', 'admin/network/mwan3', 'admin/network/wireless', 'admin/network/dhcp']),
 			E('div', { 'class': 'mg1300-foot' }, [
 				E('span', {}, [_('Everything else, for experts: ')]),
-				E('a', { 'href': '#', 'click': ev => { ev.preventDefault(); setMode('advanced'); location.href = L.url('admin/dashboard'); } }, [_('Advanced view (full menu)')])
+				E('a', { 'href': '#', 'click': ev => {
+					ev.preventDefault();
+					setMode('advanced');
+					/* the dashboard comes with mango2-plus; without it LuCI's status page */
+					ui.menu.load().then(tree => {
+						const dash = tree && tree.children && tree.children.admin && tree.children.admin.children && tree.children.admin.children.dashboard;
+						location.href = L.url(dash ? 'admin/dashboard' : 'admin/status/overview');
+					}, () => { location.href = L.url('admin/status/overview'); });
+				} }, [_('Advanced view (full menu)')])
 			])
 		]);
 	}

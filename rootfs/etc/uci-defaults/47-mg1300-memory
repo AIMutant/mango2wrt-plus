@@ -1,0 +1,9 @@
+#!/bin/sh
+# #198, #200: the memory reserve of /etc/sysctl.d/20-mg1300-memory.conf now, not only after the
+# next boot; zram swap on (package zram-swap; it starts by itself at boot).
+sysctl -q -p /etc/sysctl.d/20-mg1300-memory.conf >/dev/null 2>&1
+if [ -x /etc/init.d/zram ]; then
+	/etc/init.d/zram enable
+	grep -q '^/dev/zram' /proc/swaps 2>/dev/null || /etc/init.d/zram start >/dev/null 2>&1
+fi
+exit 0

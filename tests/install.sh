@@ -175,7 +175,7 @@ for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S"; echo mango2-plus); do
 done
 ok "package names of the script checked"
 g=$(sed -n 's/^GENERIC_ALL="\(.*\)"$/\1/p' "$S" | tr ' ' '\n' | sort)
-d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/mango2-plus/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|mango2-travel' | sort)
+d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/mango2-plus/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|mango2-travel\|zram-swap' | sort)
 [ -n "$g" ] && [ "$g" = "$d" ] && ok "everything on other routers = mango2-plus without the Mango 2 parts" || fail "GENERIC_ALL and mango2-plus differ: $(echo $g) / $(echo $d)"
 grep -q "install.sh" "$ROOT/.github/workflows/build.yml" && ok "workflow puts install.sh on the feed" || fail "install.sh not on the feed"
 # no root password: nothing happens

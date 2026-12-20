@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.svg" alt="OpenWrt for the GL.iNet GL-MG1300 (Mango 2)" width="720">
+<img src="docs/images/banner.svg" alt="Mango2 Wrt+: OpenWrt to go. Travel router firmware for the GL.iNet GL-MG1300 (Mango 2)" width="720">
 
 # mango2wrt-plus
 

@@ -298,17 +298,23 @@ rm -f "$T/nft/mg1300_traffic"; C ensure
 has "$(cat "$T/nft/mg1300_traffic" 2>/dev/null)" "update @up { ether saddr timeout 1d }" "traffic table loaded by ensure"
 has "$(cat "$T/nft/mg1300_traffic")" "update @down { ether daddr timeout 1d }" "both directions"
 printf 'table bridge mg1300_traffic {\n\tset up {\n\t\ttype ether_addr\n\t\telements = { 02:00:00:00:00:01 timeout 1d expires 23h59m counter packets 10 bytes 2048,\n\t\t\t     02:00:00:00:00:02 timeout 1d expires 23h counter packets 1 bytes 64 }\n\t}\n}\n' > "$T/nft/set_up"
-printf 'table bridge mg1300_traffic {\n\tset down {\n\t\telements = { 02:00:00:00:00:01 timeout 1d expires 23h59m counter packets 99 bytes 1048576 }\n\t}\n}\n' > "$T/nft/set_down"
+printf 'table bridge mg1300_traffic {\n\tset down {\n\t\telements = { 02:00:00:00:00:01 timeout 1d expires 23h59m counter packets 99 bytes 3221225472 }\n\t}\n}\n' > "$T/nft/set_down"
 l=$(C list)
-eq "$(printf '%s\n' "$l" | J "[(c['rx'],c['tx']) for c in d['clients'] if c['mac'][-1]=='1'][0]")" "(1048576, 2048)" "traffic: down and up of a device"
+eq "$(printf '%s\n' "$l" | J "[(c['rx'],c['tx']) for c in d['clients'] if c['mac'][-1]=='1'][0]")" "(3221225472, 2048)" "traffic: down and up of a device, above 2 GiB too"
 eq "$(printf '%s\n' "$l" | J "[(c['rx'],c['tx']) for c in d['clients'] if c['mac'][-1]=='2'][0]")" "(0, 64)" "a device with traffic one way only"
 eq "$(printf '%s\n' "$l" | J "[c['rx'] for c in d['clients'] if c['mac'][-1]=='4'][0]")" 0 "no traffic: 0"
+date +%s > "$T/traffic-since"; C ensure; l=$(C list)
 t=$(printf '%s\n' "$l" | J "d['traffic_since']"); [ "$t" -ge 0 ] 2>/dev/null && [ "$t" -lt 60 ] && ok "counted since the table was loaded ($t s)" || fail "traffic_since ($t)"
 rm -f "$T/nft/mg1300_traffic" "$T/nft/set_up" "$T/nft/set_down"; touch "$T/nft/fail"; rm -f "$T/traffic-since"; C ensure
-eq "$(cat "$T/traffic-since")" failed "no bridge support: noted"
+eq "$(cut -d' ' -f1 "$T/traffic-since")" failed "no bridge support: noted"
 : > "$T/nft/log"; C ensure; eq "$(grep -c mg1300_traffic "$T/nft/log")" 0 "and not tried again every few seconds"
 eq "$(C list | J "d['traffic_since']")" None "the page knows there are no counters"
-rm -f "$T/nft/fail" "$T/traffic-since"
+rm -f "$T/nft/fail"; echo "failed 0" > "$T/traffic-since"; C ensure
+[ -f "$T/nft/mg1300_traffic" ] && ok "after 10 minutes tried again (kmod-nft-bridge installed since)" || fail "retry after a failure"
+uci set 'firewall.@defaults[0]=defaults'; uci set 'firewall.@defaults[0].flow_offloading=1'
+eq "$(C list | J "d['offloading']")" True "flow offloading is reported (the counters miss most of it)"
+uci -q delete 'firewall.@defaults[0]'; rm -f "$T/nft/mg1300_traffic"
+rm -f "$T/traffic-since"
 
 # ---- schedule (#164) ----
 P() { sh "$S/mg1300-schedule" "$@"; }

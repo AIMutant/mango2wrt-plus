@@ -78,8 +78,9 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Connected now: %d').format(on.length)]),
 				on.length ? table(on) : E('em', {}, [_('No device.')]),
-				E('p', { 'class': 'cbi-value-description' }, [c.traffic_since == null ? _('No traffic counters on this router: apk add kmod-nft-bridge, then restart it.')
-					: _('Down / up: traffic of each device to and through the router since %s ago (restart, firewall restart); a device away for a day starts again at 0.').format('%t'.format(c.traffic_since))])
+				E('p', { 'class': 'cbi-value-description' }, [c.traffic_since == null ? _('No traffic counters on this router: apk add kmod-nft-bridge; they start within 10 minutes.')
+					: _('Down / up: traffic of each device to and through the router since %s ago (restart, firewall restart); a device away for a day starts again at 0.').format('%t'.format(c.traffic_since))
+						+ (c.offloading ? ' ' + _('Flow offloading is on (Firewall page): only the first packets of each connection are counted.') : '')])
 			]),
 			off.length ? E('div', { 'class': 'cbi-section' }, [E('h3', {}, [_('Seen before')]), table(off)]) : ''
 		]);

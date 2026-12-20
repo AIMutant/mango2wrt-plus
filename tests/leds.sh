@@ -67,6 +67,10 @@ eq "$(trig blue:run)" timer "old handshake, sent without answer: VPN starting"
 apply; eq "$(trig blue:run)" timer "no answer: a look without anything sent stays VPN starting"
 printf 'PEERKEY=\t100\t1000\n' > "$T/tr"; apply
 eq "$(trig blue:run)" timer "no answer: still starting while sending"
+# the page asks for the status meanwhile: it only looks and changes nothing
+cp "$T/run/transfer" "$T/tr.before"; printf 'PEERKEY=\t100\t1050\n' > "$T/tr"
+eq "$("$L" status | jsonfilter -e '@.state')" vpn_starting "status shows no answer too"
+cmp -s "$T/run/transfer" "$T/tr.before" && [ -f "$T/run/noanswer" ] && ok "status writes nothing" || fail "status changed the notes"
 # an answer comes back: on again
 printf 'PEERKEY=\t180\t1100\n' > "$T/tr"; apply
 eq "$(look blue:run)" "none/1" "something received again: VPN on"

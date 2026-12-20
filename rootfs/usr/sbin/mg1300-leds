@@ -33,8 +33,8 @@ look_ok() {
 	case ${1#* } in on|blink|heartbeat) ;; *) return 1 ;; esac
 }
 
-state_now() {
-	local i dev="" hs now st tr prev rx
+state_now() { # [ro]: only look (status, the page), keep the notes of the watcher as they are
+	local i dev="" hs now st tr prev rx ro=$1
 	i=$(get mg1300.switch.interface); i=${i:-wg0}
 	st=$(ifstatus "$i" 2>/dev/null)
 	if [ "$(jf "$st" '@.up')" = true ]; then
@@ -42,19 +42,25 @@ state_now() {
 		hs=$("$WG" show "$dev" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
 		now=$(date +%s)
 		if [ "${hs:-0}" -le 0 ]; then echo vpn_starting; return; fi
-		if [ $((now - hs)) -le 180 ]; then rm -f "$RUN/noanswer"; echo vpn; return; fi
+		if [ $((now - hs)) -le 180 ]; then [ -n "$ro" ] || rm -f "$RUN/noanswer"; echo vpn; return; fi
 		# old handshake: sending since the last look without receiving anything means no answer.
 		# WireGuard sends then only every 5 s, the watcher looks every 3 s: "no answer" stays until
 		# something comes back (a look without anything sent must not show "vpn" again)
 		tr=$("$WG" show "$dev" transfer 2>/dev/null | awk '{ r += $2; t += $3 } END { print r + 0, t + 0 }')
-		prev=$(cat "$RUN/transfer" 2>/dev/null); mkdir -p "$RUN"; echo "$tr" > "$RUN/transfer"
 		rx=${tr% *}
+		if [ -n "$ro" ]; then
+			if [ "$(cat "$RUN/noanswer" 2>/dev/null)" = "$rx" ]; then echo vpn_starting; else echo vpn; fi
+			return
+		fi
+		prev=$(cat "$RUN/transfer" 2>/dev/null); mkdir -p "$RUN"
+		echo "$tr" > "$RUN/transfer.$$" && mv -f "$RUN/transfer.$$" "$RUN/transfer"
+		case $prev in *[0-9]" "[0-9]*) ;; *) prev="" ;; esac
 		if [ -n "$prev" ] && [ "$rx" = "${prev% *}" ] && [ "${tr#* }" -gt "${prev#* }" ]; then echo "$rx" > "$RUN/noanswer"
 		elif [ -n "$prev" ] && [ "$rx" != "${prev% *}" ]; then rm -f "$RUN/noanswer"; fi
 		if [ "$(cat "$RUN/noanswer" 2>/dev/null)" = "$rx" ]; then echo vpn_starting; else echo vpn; fi
 		return
 	fi
-	rm -f "$RUN/noanswer"
+	[ -n "$ro" ] || rm -f "$RUN/noanswer"
 	[ "$(jf "$st" '@.pending')" = true ] && { echo vpn_starting; return; }
 	if ip route show default 2>/dev/null | grep -v " dev ${i} " | grep -q .; then echo online; else echo offline; fi
 }
@@ -160,7 +166,7 @@ cmd_status() {
 		"$(tf "$(opt enabled)")" "$(js "$(ledname one)")" "$(js "$(ledname two)")" \
 		"$([ -n "$(ledname one)" ] && [ -d "$SYS/$(ledname one)" ] && echo true || echo false)" \
 		"$([ -n "$(ledname two)" ] && [ -d "$SYS/$(ledname two)" ] && echo true || echo false)" \
-		"$([ -f "$RUN/off" ] && echo true || echo false)" "$(js "$(state_now)")" "${out#,}" "${all#,}"
+		"$([ -f "$RUN/off" ] && echo true || echo false)" "$(js "$(state_now ro)")" "${out#,}" "${all#,}"
 }
 
 case $1 in

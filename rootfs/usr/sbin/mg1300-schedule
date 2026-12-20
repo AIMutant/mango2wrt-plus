@@ -176,6 +176,6 @@ case $1 in
 	boot) cmd_boot ;;
 	reboot) cmd_reboot ;;
 	turn)
-		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;
+		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) exec 8>"$LOCK"; flock 8; turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;
 	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|sync|boot|reboot" >&2; exit 2 ;;
 esac

@@ -366,6 +366,8 @@ eq "$(get wireless.trm_uplink1.disabled)" "$up_before" "the uplink on the same r
 has "$(cat "$T/log")" "wifi reload" "the Wi-Fi restarts"
 SW event pressed; eq "$(get wireless.own.disabled)$(get wireless.own.mg1300_off)" 0 "switch on: My Wi-Fi on again"; settle
 eq "$(get wireless.own5.disabled)" 1 "an access point that was off by hand stays off"
+SW event released; settle; eq "$(get wireless.own.disabled)" 1 "switch off again: My Wi-Fi off"
+uci set mg1300.switch.action=wireguard; mode; eq "$(get wireless.own.disabled)$(get wireless.own.mg1300_off)" 0 "another function chosen while off: My Wi-Fi on again"
 has "$(sh "$S/mg1300-schedule" turn wifi of)" error "turn: only on or off"
 uci set mg1300.switch.action=wireguard; rm -rf "$T/state"; mkdir "$T/state"
 

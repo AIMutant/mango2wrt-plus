@@ -107,6 +107,10 @@ sync_mode() {
 			[ -n "$pos" ] && run_function "$a" "$pos"
 		fi
 	fi
+	# leaving a function that turned something off: on again, so that no Wi-Fi stays off for good (#203)
+	if [ -n "$old" ] && [ "$old" != "$a" ]; then
+		case $old in wifi|leds) run_function "$old" on ;; esac
+	fi
 	[ "$old" = "$a" ] || echo "$a" > "$MODE"
 }
 

@@ -6,7 +6,7 @@ Images are built by GitHub Actions from this repository. The repository is publi
 
 Releases exist for tagged builds (`v25.12.7-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
 
-- Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-<tag>.bin` (the tag of the release in the name, for example `...-sysupgrade-v25.12.6-mg1300.2-rc20.bin`; releases up to rc19 have only the name without it; the same image without the tag is there for the online upgrade), `sha256sums` and `sha256sums.sig`.
+- Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-<tag>.bin` (the tag of the release in the name, for example `...-sysupgrade-v25.12.7-mg1300.1-rc1.bin`; releases up to v25.12.6-mg1300.2-rc19 have only the name without it; the same image without the tag is there for the online upgrade), `sha256sums` and `sha256sums.sig`.
 - GitHub CLI:
 
   ```sh
@@ -15,7 +15,7 @@ Releases exist for tagged builds (`v25.12.7-mg1300.N`) and contain the images, a
 
   Replace the tag with the one you want; `gh release list -R AIMutant/mango2wrt-plus` shows them all.
 
-**Release candidates:** a tag like `v25.12.6-mg1300.2-rc1` is a test build for an upcoming `.2`. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade never offers it. Use it when you want to help testing; for everyday use take the newest release without `-rc`.
+**Release candidates:** a tag like `v25.12.7-mg1300.1-rc1` is a test build for an upcoming `v25.12.7-mg1300.1`. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade never offers it. Use it when you want to help testing; for everyday use take the newest release without `-rc`.
 
 ## From a workflow run (builds of `main`)
 

@@ -5,7 +5,8 @@ name: Build
 # Builds run only when asked for (#94): a manual run without "release_tag" builds the branch it
 # runs on and keeps the images as a workflow artifact (a test build). Merges to main start no
 # build of their own, so a release no longer waits behind one.
-# A tag like v25.12.6-mg1300.1 builds against that OpenWrt release and
+# A tag like v25.12.7-mg1300.1 builds with the openwrt-mango2 release in MANGO2_RELEASE (on that
+# OpenWrt release) and
 # publishes a GitHub release with the images and their checksums.
 # A manual run with "release_tag" does the same without pushing a tag: it
 # checks the tag is new, builds main, publishes a draft, checks the assets

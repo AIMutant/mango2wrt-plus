@@ -177,8 +177,9 @@ cmd_timeblock() {
 	is_flag "$2"
 	is_mac "$1" || die "not a MAC address"
 	m=$(lower "$1")
-	{ grep -vx "$m" "$TIMEBLOCK" 2>/dev/null; [ "$2" = 1 ] && echo "$m"; } > "$TIMEBLOCK.new"
-	mv "$TIMEBLOCK.new" "$TIMEBLOCK"
+	exec 9>"$TIMEBLOCK.lock"; flock 9
+	{ grep -vx "$m" "$TIMEBLOCK" 2>/dev/null; [ "$2" = 1 ] && echo "$m"; } > "$TIMEBLOCK.$$"
+	mv "$TIMEBLOCK.$$" "$TIMEBLOCK"
 	cmd_apply || die "could not load the rules"
 	done_ok
 }

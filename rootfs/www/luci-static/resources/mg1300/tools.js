@@ -23,6 +23,7 @@ return baseclass.extend({
 	ledsNames: call('leds_names', ['one', 'two']),
 	schedule: call('schedule'),
 	scheduleSet: call('schedule_set', ['what', 'enabled', 'off', 'on', 'days']),
+	deviceTimes: call('device_times', ['mac', 'enabled', 'off', 'on', 'days']),
 	lan: call('lan'),
 	lanAddress: call('lan_address', ['address', 'network']),
 	lanWanport: call('lan_wanport', ['role']),

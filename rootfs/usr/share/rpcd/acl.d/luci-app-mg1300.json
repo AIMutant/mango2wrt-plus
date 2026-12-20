@@ -170,7 +170,7 @@
 					"client_name",
 					"client_block",
 					"exception_device",
-					"schedule_set"
+					"device_times"
 				]
 			}
 		}

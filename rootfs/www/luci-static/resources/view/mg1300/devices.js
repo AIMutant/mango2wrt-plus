@@ -9,7 +9,7 @@
    VPN (#166), and internet times per device (#208). */
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
-const devKey = mac => 'dev_' + mac.toLowerCase().replace(/:/g, '');
+const dayNames = days => DAYS.filter(([n]) => String(days).split(' ').indexOf(String(n)) >= 0).map(d => d[1]).join(' ');
 
 return view.extend({
 	handleSaveApply: null,
@@ -45,14 +45,15 @@ return view.extend({
 	},
 
 	/* internet times of one device (#208): off at, on at, on these days */
-	times(c, t, clock) {
-		t = t || {};
+	times(c) {
+		/* the latest data, not what the row was built with: a row that looks the same is kept */
+		const clock = this.sched && this.sched.clock, t = (this.sched && this.sched.devices || {})[c.mac.toLowerCase()] || {};
 		const days = String(t.days || '0 1 2 3 4 5 6').split(' ');
 		const on = E('input', { 'type': 'checkbox', 'checked': t.enabled ? '' : null });
 		const time = (v, label) => E('input', { 'type': 'time', 'value': v, 'aria-label': label, 'style': 'width:auto' });
 		const t1 = time(t.off || '22:00', _('no internet from')), t2 = time(t.on || '07:00', _('until'));
 		const boxes = DAYS.map(([n, name]) => [n, E('input', { 'type': 'checkbox', 'checked': days.indexOf(String(n)) >= 0 ? '' : null }), name]);
-		const save = (enabled) => tools.check(tools.scheduleSet(devKey(c.mac), enabled, t1.value, t2.value, boxes.filter(b => b[1].checked).map(b => b[0]).join(' ')))
+		const save = (enabled) => tools.check(tools.deviceTimes(c.mac, String(enabled), t1.value, t2.value, boxes.filter(b => b[1].checked).map(b => b[0]).join(' ')))
 			.then(res => { if (res) { ui.hideModal(); return this.refresh(); } });
 		ui.showModal([_('Internet times of %s').format(c.name || c.mac)], [
 			E('p', {}, [_('On the days ticked the device has no internet from the first time until the second, also past midnight; it still reaches the router and the other devices. It takes effect at once.')
@@ -68,7 +69,7 @@ return view.extend({
 		]);
 	},
 
-	row(c, past, t, clock) {
+	row(c, past, t) {
 		/* random addresses are marked by the second digit */
 		const random = /^.[26ae]/i.test(c.mac);
 		return E('tr', { 'class': 'tr', 'style': c.connected ? '' : 'opacity:.55' }, [
@@ -76,7 +77,7 @@ return view.extend({
 				E('strong', {}, [c.name || _('no name')]),
 				c.network === 'guest' ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('guest')]) : '',
 				t && t.enabled ? E('div', { 'style': 'font-size:.9em' + (t.blocked_now ? ';color:#c62828' : '') }, [
-					(t.blocked_now ? _('No internet now') + ' · ' : '') + _('no internet %s–%s').format(t.off, t.on)]) : '',
+					(t.blocked_now ? _('No internet now') + ' · ' : '') + _('no internet %s–%s').format(t.off, t.on) + ' ' + dayNames(t.days)]) : '',
 				E('div', { 'style': 'opacity:.7;font-size:.9em' }, [c.mac + (random ? ' ' + _('(random)') : '')])
 			]),
 			E('td', { 'class': 'td', 'data-title': _('Connected') }, [c.connected
@@ -84,7 +85,7 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Address') }, [c.ip || '-']),
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
 				E('button', { 'class': 'btn cbi-button', 'click': () => this.rename(c) }, [_('Name')]),
-				E('button', { 'class': 'btn cbi-button', 'click': () => this.times(c, t, clock) }, [_('Times')]),
+				E('button', { 'class': 'btn cbi-button', 'click': () => this.times(c) }, [_('Times')]),
 				E('button', { 'class': 'btn cbi-button' + (c.blocked ? ' cbi-button-negative' : ''), 'click': ui.createHandlerFn(this, () =>
 					this.act(tools.clientBlock(c.mac, c.blocked ? 0 : 1))) }, [c.blocked ? _('Blocked: allow again') : _('Block internet')]),
 				E('button', { 'class': 'btn cbi-button' + (past ? ' cbi-button-negative' : ''), 'click': ui.createHandlerFn(this, () => {
@@ -96,10 +97,14 @@ return view.extend({
 	},
 
 	list(c, x, s) {
-		const past = x.devices || [], all = c.clients || [], times = (s && s.devices) || {};
+		this.sched = s || {};
+		const past = x.devices || [], times = this.sched.devices || {};
+		/* devices with times only: listed while away too, so that the times can be changed */
+		const all = (c.clients || []).concat(Object.keys(times).filter(m => !(c.clients || []).some(d => d.mac.toLowerCase() == m))
+			.map(m => ({ mac: m, name: '', own_name: '', host: '', connected: false, blocked: false })));
 		const table = l => E('table', { 'class': 'table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [_('Device'), _('Connected'), _('Address'), ''].map(t => E('th', { 'class': 'th' }, [t])))
-		].concat(l.map(d => this.row(d, past.indexOf(d.mac) >= 0, times[d.mac.toLowerCase()], s && s.clock))));
+		].concat(l.map(d => this.row(d, past.indexOf(d.mac) >= 0, times[d.mac.toLowerCase()]))));
 		const on = all.filter(d => d.connected), off = all.filter(d => !d.connected);
 		return E('div', { 'id': 'mg1300-devices' }, [
 			E('div', { 'class': 'cbi-section' }, [

@@ -11,7 +11,7 @@ What came with rc16. Everything on this page is **off until you switch it on**, 
 - **Name:** one of your own.
 - **Block internet:** the device still reaches the router and the other devices, but not the internet.
 - **Past the VPN:** see [VPN exceptions](#vpn-exceptions).
-- **Times** ([#208](../../../issues/208)): no internet for this device at fixed times, e.g. a child's tablet from 21:00 until 07:00 on school days. The days are the ones on which it starts; the end can be the next morning. The device still reaches the router and the other devices. Unlike the [schedule](#schedule) it takes effect at once when you save inside the time, and *Block internet* by hand stays as it is. After a restart the device has internet until the router's clock is set. Shell: `mg1300-schedule set dev_MAC 1 21:00 07:00 "1 2 3 4"` (the MAC without colons), `mg1300-schedule set dev_MAC delete`.
+- **Times** ([#208](../../../issues/208)): no internet for this device at fixed times, e.g. a child's tablet from 21:00 until 07:00 on school days. The days are the ones on which it starts; the end can be the next morning. The device still reaches the router and the other devices. Unlike the [schedule](#schedule) it takes effect at once when you save inside the time, and *Block internet* by hand stays as it is. After a restart the device has internet until the router's clock is set. A device with times stays on the page while it is away. Shell: `mg1300-schedule device MAC 1 21:00 07:00 "0 1 2 3 4"`, `mg1300-schedule device MAC delete`.
 
 All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally always the same for this router; a device that makes up a new one is a new device. Shell: `mg1300-clients`.
 

@@ -7,6 +7,7 @@
 #   mg1300-schedule set reboot 0|1 AT - DAYS
 #   mg1300-schedule set dev_MAC 0|1 OFF ON DAYS             a device's internet (MAC without colons)
 #   mg1300-schedule set dev_MAC delete                       its times removed
+#   mg1300-schedule device MAC 0|1|delete OFF ON DAYS        the same with a MAC (the Devices page)
 #   mg1300-schedule sync      what should be off now? run by cron at the times, and once the clock is set
 #   mg1300-schedule boot      before the network starts: everything on again
 #   mg1300-schedule reboot    restart, unless the router just did
@@ -81,6 +82,9 @@ turn() { # what off|on
 			elif [ "$2" = off ]; then "$LEDS" turnoff; else "$LEDS" turnon; fi ;;
 		dev_*) "$CLIENTS" timeblock "$(dev_mac "$1")" "$([ "$2" = off ] && echo 1 || echo 0)" ;;
 	esac >/dev/null 2>&1
+	# a device's block that did not load is not remembered: the next sync tries again
+	case $1 in dev_*) return ;; esac
+	return 0
 	log "$1 $2"
 }
 
@@ -96,7 +100,7 @@ cmd_sync() {
 	for w in $(whats); do
 		want=$(state "$w")
 		[ "$want" = "$(last "$w")" ] && continue
-		turn "$w" "$want"
+		turn "$w" "$want" || continue
 		remember "$w" "$want"
 	done
 	return 0
@@ -141,6 +145,8 @@ cmd_set() { # what enabled off on days
 		wifi|guest|leds|reboot) ;;
 		dev_*)
 			printf '%s' "${1#dev_}" | grep -qx '[0-9a-f]\{12\}' || die "a device: dev_ and its MAC address without colons"
+			# with the lock of sync: two writers of the device list at once would lose one
+			exec 8>"$LOCK"; flock 8
 			if [ "$2" = delete ]; then
 				[ "$(last "$1")" = off ] && turn "$1" on
 				rm -f "$RUN/$1"; uci -q delete "$s"; uci commit mg1300; write_cron; done_ok; return
@@ -165,9 +171,14 @@ cmd_set() { # what enabled off on days
 	case $1 in
 		reboot) ;;
 		dev_*)
-			# a device follows its times at once (with the clock set): saving inside the time blocks it
-			if [ -f "$TIME_VALID" ] && [ "$(state "$1")" != "$(last "$1")" ]; then turn "$1" "$(state "$1")"; fi
-			remember "$1" "$(state "$1")" ;;
+			# a device follows its times at once (with the clock set): saving inside the time blocks it.
+			# Without a clock nothing is blocked, and that is what is remembered: sync does the rest
+			if [ ! -f "$TIME_VALID" ]; then
+				[ "$(last "$1")" = off ] && turn "$1" on
+				remember "$1" on
+			elif [ "$(state "$1")" != "$(last "$1")" ]; then
+				turn "$1" "$(state "$1")" && remember "$1" "$(state "$1")"
+			fi ;;
 		*)
 			# off right now by the old times: back on. Never off at once by saving: the next time counts
 			[ "$(last "$1")" = off ] && [ "$(state "$1")" = on ] && later turn "$1" on
@@ -208,6 +219,9 @@ case $1 in
 	sync) cmd_sync ;;
 	boot) cmd_boot ;;
 	reboot) cmd_reboot ;;
+	device)
+		is_mac "$2" || die "not a MAC address"
+		cmd_set "dev_$(lower "$2" | tr -d :)" "$3" "$4" "$5" "$6" ;;
 	turn)
 		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) exec 8>"$LOCK"; flock 8; turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;
 	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|set dev_MAC delete|sync|boot|reboot" >&2; exit 2 ;;

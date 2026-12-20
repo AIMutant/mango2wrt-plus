@@ -34,7 +34,7 @@ cat > "$T/bin/nft" <<'SH'
 case "$1 $2 $3" in
 	"list table inet") cat "$NFTDIR/$4" 2>/dev/null ;;
 	"delete table inet") rm "$NFTDIR/$4" 2>/dev/null ;;
-	"-f - ") cat > "$NFTDIR/new"; t=$(sed -n 's/^table inet \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
+	"-f - ") [ -f "$NFTDIR/fail" ] && exit 1; cat > "$NFTDIR/new"; t=$(sed -n 's/^table inet \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
 	*) exit 1 ;;
 esac
 SH
@@ -347,6 +347,14 @@ NOW="3 23 10" P set dev_020000000004 0 22:00 07:00 "1 2 3" >/dev/null
 NOW="3 23 20" P set dev_020000000004 1 22:00 07:00 "3" >/dev/null; P set dev_020000000004 delete >/dev/null
 eq "$(get mg1300.sched_dev_020000000004)$( [ -f "$T/nft/mg1300_clients" ] && echo blocked)" "" "removed: no section, internet again"
 P boot; eq "$(cat "$MG1300_TIMEBLOCK" 2>/dev/null)" "" "restart: nobody blocked by times until the clock is set"
+rm "$T/time-valid"; NOW="1 23 00" P device 02:00:00:00:00:05 1 22:00 07:00 1 >/dev/null
+[ -f "$T/nft/mg1300_clients" ] && fail "saved without a clock: not blocked" || ok "saved without a clock: not blocked"
+touch "$T/time-valid"; NOW="1 23 00" P sync; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:05" "the clock set: blocked by the next sync"
+has "$(P device 02:00:00:00:00 1 22:00 07:00 1)" error "device: a whole MAC address"
+NOW="2 07 00" P sync; touch "$T/nft/fail"; NOW="1 22 00" P sync
+eq "$(cat "$T/sched/dev_020000000005" 2>/dev/null)" on "rules did not load: not remembered as blocked"
+rm -f "$T/nft/fail"; NOW="1 22 10" P sync; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:05" "and tried again by the next sync"
+P device 02:00:00:00:00:05 delete >/dev/null; eq "$(get mg1300.sched_dev_020000000005)" "" "device … delete"
 
 # ---- address range and WAN socket (#165, #169) ----
 L() { sh "$S/mg1300-lan" "$@"; }

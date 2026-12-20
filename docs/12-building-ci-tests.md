@@ -103,7 +103,7 @@ sh tests/run.sh
 git push origin sync/upstream  # open a pull request, merge when `test` is green
 ```
 
-Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. The device support, its patches and the board.json backport are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2); look there for new device-tree fixes, a newer OpenWrt release, and whether GL.iNet's own MG1300 support has been merged into OpenWrt. Here, `MANGO2WRT_REF` and `OPENWRT_REF` in `build.sh` follow it.
+Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. The device support, its patches and the board.json backport are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2); look there for new device-tree fixes, a newer OpenWrt release, and whether GL.iNet's own MG1300 support has been merged into OpenWrt. Here, `MANGO2_RELEASE` (the openwrt-mango2 release whose SDK and ImageBuilder are used) and `OPENWRT_REF` in `build.sh` follow it.
 
 ## Wiki
 

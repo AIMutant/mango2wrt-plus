@@ -34,7 +34,7 @@ look_ok() {
 }
 
 state_now() {
-	local i dev="" hs now st tr prev
+	local i dev="" hs now st tr prev rx
 	i=$(get mg1300.switch.interface); i=${i:-wg0}
 	st=$(ifstatus "$i" 2>/dev/null)
 	if [ "$(jf "$st" '@.up')" = true ]; then
@@ -42,13 +42,19 @@ state_now() {
 		hs=$("$WG" show "$dev" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
 		now=$(date +%s)
 		if [ "${hs:-0}" -le 0 ]; then echo vpn_starting; return; fi
-		if [ $((now - hs)) -le 180 ]; then echo vpn; return; fi
-		# old handshake: sending since the last look without receiving anything means no answer
+		if [ $((now - hs)) -le 180 ]; then rm -f "$RUN/noanswer"; echo vpn; return; fi
+		# old handshake: sending since the last look without receiving anything means no answer.
+		# WireGuard sends then only every 5 s, the watcher looks every 3 s: "no answer" stays until
+		# something comes back (a look without anything sent must not show "vpn" again)
 		tr=$("$WG" show "$dev" transfer 2>/dev/null | awk '{ r += $2; t += $3 } END { print r + 0, t + 0 }')
 		prev=$(cat "$RUN/transfer" 2>/dev/null); mkdir -p "$RUN"; echo "$tr" > "$RUN/transfer"
-		if [ -n "$prev" ] && [ "${tr% *}" = "${prev% *}" ] && [ "${tr#* }" -gt "${prev#* }" ]; then echo vpn_starting; else echo vpn; fi
+		rx=${tr% *}
+		if [ -n "$prev" ] && [ "$rx" = "${prev% *}" ] && [ "${tr#* }" -gt "${prev#* }" ]; then echo "$rx" > "$RUN/noanswer"
+		elif [ -n "$prev" ] && [ "$rx" != "${prev% *}" ]; then rm -f "$RUN/noanswer"; fi
+		if [ "$(cat "$RUN/noanswer" 2>/dev/null)" = "$rx" ]; then echo vpn_starting; else echo vpn; fi
 		return
 	fi
+	rm -f "$RUN/noanswer"
 	[ "$(jf "$st" '@.pending')" = true ] && { echo vpn_starting; return; }
 	if ip route show default 2>/dev/null | grep -v " dev ${i} " | grep -q .; then echo online; else echo offline; fi
 }
@@ -61,7 +67,13 @@ want_trigger() { case $1 in on|off) echo none ;; blink) echo timer ;; heartbeat)
 drifted() {
 	local n=$1 p=$2
 	[ -n "$n" ] && [ -d "$SYS/$n" ] || return 1
-	[ "$(trigger_of "$n")" != "$(want_trigger "$p")" ]
+	[ "$(trigger_of "$n")" != "$(want_trigger "$p")" ] && return 0
+	# the same trigger "none", but switched on or off by someone else
+	case $p in
+		on) [ "$(cat "$SYS/$n/brightness" 2>/dev/null)" = 0 ] ;;
+		off) [ "$(cat "$SYS/$n/brightness" 2>/dev/null)" != 0 ] ;;
+		*) return 1 ;;
+	esac
 }
 
 set_led() {

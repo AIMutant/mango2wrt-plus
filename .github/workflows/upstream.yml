@@ -44,7 +44,7 @@ jobs:
 
           Update before the next release:
           - first openwrt-mango2: merge the OpenWrt tag there and release it (see its README)
-          - \`OPENWRT_REF\` and \`MANGO2WRT_REF\` in \`build.sh\`, the OpenWrt badge and the version in README.md and docs
+          - \`OPENWRT_REF\` and \`MANGO2_RELEASE\` (the new openwrt-mango2 release) in \`build.sh\`, the OpenWrt badge and the version in README.md and docs
           - a test build (Actions ➔ Build ➔ Run workflow on the update branch)
           - release as \`${latest}-mg1300.1\` (rc first)
 

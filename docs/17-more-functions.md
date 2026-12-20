@@ -81,7 +81,23 @@ Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the pac
 
 Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn it on, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
 
-The internet connection has to let the packets in: a public IPv4 address, or a port forward (UDP, 51820 by default) in the router in front of this one. In hotels, trains and on mobile networks that is usually not possible. The server is independent of the VPN of the slide switch; with that VPN on, devices that send everything through the router go on through it, and the kill switch holds for them.
+The internet connection has to let the packets in: a public IPv4 address, or a port forward (UDP, 51820 by default) in the router in front of this one. At home that address usually changes: see [Dynamic DNS](#dynamic-dns). In hotels, trains and on mobile networks that is usually not possible. The server is independent of the VPN of the slide switch; with that VPN on, devices that send everything through the router go on through it, and the kill switch holds for them.
+
+### Dynamic DNS
+
+> **Where:** **Travel ➔ More functions ➔ Dynamic DNS** · **Default:** off, the package is not in the image · **Undo:** switch it off there · **Issue:** [#206](../../../issues/206)
+
+A name that follows the router's address from outside when it changes, so that the devices of the [WireGuard server](#wireguard-server) find home ([#206](../../../issues/206)). It uses OpenWrt's `ddns-scripts`, which is not in the image: `apk update && apk add ddns-scripts` (about 90 KB; the certificates for https, `ca-bundle`, are in the image). You need an account with a provider.
+
+- **Provider:** one of the about 70 that `ddns-scripts` knows (duckdns.org, dynv6.com, desec.io, ...), or an update URL of your own with `[IP]` in it, and maybe `[DOMAIN]`, `[USERNAME]`, `[PASSWORD]`.
+- **Name, user name, password or token** as the provider gives them. The password is stored in `/etc/config/ddns`, never shown again; leave the field empty to keep it.
+- The address is the one the internet sees (`ip_source web`), so it also works behind a router in front of this one. `ddns-scripts` checks it every 10 minutes and tells the provider when it changed.
+- The card shows the address of the name in the DNS (or the one last sent, while the name does not resolve yet), when it was last told, and the last error since then.
+- The WireGuard server takes the name as its address from outside when it had none, an IPv4 address, or the name before. A name set by hand stays. Devices already set up keep the address in their configuration.
+
+Only the section `mg1300` in `/etc/config/ddns` is touched; other services there stay as they are, and LuCI's `luci-app-ddns` (Lua) is not needed. Shell: `mg1300-ddns status`, `mg1300-ddns set duckdns.org myhome.duckdns.org "" TOKEN`, `mg1300-ddns off`.
+
+Tested on a Mango 2 with an update URL of a test server in the LAN: the update arrived with the name, the user name and the router's public address; off stops the updater.
 
 ### Address range and WAN socket
 

@@ -19,7 +19,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi(), tools.usb()].map(p => L.resolveDefault(p, {})));
+		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi(), tools.usb(), tools.ddns()].map(p => L.resolveDefault(p, {})));
 	},
 
 	section(id, title, about, body) {
@@ -185,6 +185,44 @@ return view.extend({
 		]);
 	},
 
+	/* ---- dynamic DNS (#206) ---- */
+	ddns(d) {
+		const again = () => new Promise(r => window.setTimeout(r, 3000)).then(() => this.redraw('ddns', tools.ddns, this.ddns));
+		const about = _('A name that follows the address from outside when it changes, for the WireGuard server at home. You need an account with a provider; the router tells it its address from outside every few minutes.');
+		if (!d.installed)
+			return this.section('ddns', _('Dynamic DNS'), about, [E('p', {}, [_('Needs the package ddns-scripts (about 90 KB): apk update && apk add ddns-scripts, then reload this page.')])]);
+		const list = (d.providers || []).slice().sort(), own = d.provider && list.indexOf(d.provider) < 0;
+		const provider = E('select', { 'class': 'cbi-input-select' }, [E('option', { 'value': '' }, [_('choose')])]
+			.concat(list.map(p => E('option', { 'value': p, 'selected': p === d.provider ? '' : null }, [p])))
+			.concat([E('option', { 'value': 'url', 'selected': own ? '' : null }, [_('update URL of my own')])]));
+		const url = text(own ? d.provider : '', 'https://dyn.example.net/update?host=[DOMAIN]&ip=[IP]');
+		const urlField = tools.field(_('Update URL'), url, _('[IP] is replaced by the address; also [DOMAIN], [USERNAME], [PASSWORD].'));
+		const show = () => { urlField.style.display = provider.value === 'url' ? '' : 'none'; };
+		provider.addEventListener('change', show);
+		const name = text(d.name, 'myhome.example.net'), user = text(d.user, _('as the provider says'));
+		const pw = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password', 'placeholder': d.password_set ? _('stored: empty keeps it') : '' });
+		const state = !d.on ? '' : d.address
+			? _('%s points to %s, last told %s ago.').format(d.name, d.address, d.updated_age != null ? '%t'.format(d.updated_age) : '?')
+			: _('Not told yet.') + (d.running ? '' : ' ' + _('The updater is not running.'));
+		const node = this.section('ddns', _('Dynamic DNS'), about, [
+			state ? E('p', {}, [state]) : '',
+			d.on && d.error ? E('p', { 'style': 'color:#c62828' }, [d.error]) : '',
+			d.certificates ? '' : E('p', { 'style': 'color:#c62828' }, [_('No certificates for https: apk add ca-bundle.')]),
+			tools.field(_('Provider'), provider),
+			urlField,
+			tools.field(_('Name'), name, _('The name at the provider; the WireGuard server then uses it as its address from outside.')),
+			tools.field(_('User name'), user),
+			tools.field(_('Password or token'), pw),
+			E('div', { 'style': 'margin:.6em 0' }, [
+				button('cbi-button-save', d.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () =>
+					tools.check(tools.ddnsSet(provider.value === 'url' ? url.value.trim() : provider.value, name.value.trim(), user.value.trim(), pw.value)).then(res => res && again()))), ' ',
+				d.on ? button('', _('Turn off'), ui.createHandlerFn(this, () => tools.check(tools.ddnsOff()).then(res => res && again()))) : ''
+			])
+		]);
+		show();
+		return node;
+	},
+
 	/* ---- address range and WAN socket ---- */
 	lan(l) {
 		const addr = text((l.conflict && l.conflict.network === 'lan' && l.free) || String(l.address || '').replace(/\/.*$/, ''));
@@ -213,10 +251,10 @@ return view.extend({
 		]);
 	},
 
-	render([s, x, w, l, d, f, u]) {
+	render([s, x, w, l, d, f, u, n]) {
 		return E('div', {}, [
 			E('h2', {}, [_('More functions')]),
-			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.lan(l), this.wifi(f), this.usb(u),
+			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.ddns(n), this.lan(l), this.wifi(f), this.usb(u),
 			links.more(['admin/network/network', 'admin/network/firewall', 'admin/system/leds', 'admin/system/startup'])
 		]);
 	}

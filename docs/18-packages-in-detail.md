@@ -60,6 +60,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-usb` | the USB port at USB 2.0 only, against noise on 2.4 GHz | [USB port](17-more-functions.md#usb-port) |
 | `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
 | `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
+| `mg1300-ddns` | Dynamic DNS for it, with the optional `ddns-scripts` | [Dynamic DNS](17-more-functions.md#dynamic-dns) |
 | `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |
 | `mg1300-adblock` | adblock-fast on and off | [ad blocking](17-more-functions.md#ad-blocking) |
 | `mg1300-diagnose` | the way to the internet step by step | [Diagnose](17-more-functions.md#diagnose) |
@@ -83,7 +84,7 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 | VPN switch: function of the slide switch, kill switch, hotel login | **Travel ➔ VPN switch** | ![VPN switch](images/screens/vpn-switch.png) [every point](20-screens.md#vpn-switch) |
 | Devices | **Travel ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
 | Guest Wi-Fi | **Travel ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
-| More functions: schedule, LEDs, VPN exceptions, WireGuard server, address range | **Travel ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
+| More functions: schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range | **Travel ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
 | Diagnose | **Travel ➔ Diagnose** | ![Diagnose](images/screens/diagnose.png) [every point](20-screens.md#diagnose) |
 | Dashboard cards: uplinks, VPN, finish setup | **Dashboard** (with `luci-mod-dashboard`) | ![Dashboard](images/screens/dashboard.png) [every point](20-screens.md#dashboard) |
 

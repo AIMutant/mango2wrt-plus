@@ -31,6 +31,9 @@ list)
 	"server_off": {},
 	"server_add": { "name": "x", "scope": "x" },
 	"server_remove": { "id": "x" },
+	"ddns": {},
+	"ddns_set": { "provider": "x", "name": "x", "user": "x", "password": "x" },
+	"ddns_off": {},
 	"wifi": {},
 	"wifi_bssid": { "mode": "x" },
 	"usb": {},
@@ -68,6 +71,9 @@ call)
 	server_off) "$BIN/mg1300-wgserver" off ;;
 	server_add) "$BIN/mg1300-wgserver" add "$(arg name)" "$(arg scope)" ;;
 	server_remove) "$BIN/mg1300-wgserver" remove "$(arg id)" ;;
+	ddns) "$BIN/mg1300-ddns" status ;;
+	ddns_set) "$BIN/mg1300-ddns" set "$(arg provider)" "$(arg name)" "$(arg user)" "$(arg password)" ;;
+	ddns_off) "$BIN/mg1300-ddns" off ;;
 	wifi) "$BIN/mg1300-wifi" status ;;
 	wifi_bssid) "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
 	usb) "$BIN/mg1300-usb" status ;;

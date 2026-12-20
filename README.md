@@ -65,7 +65,7 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on); new versions of this image's functions also with `apk upgrade`, without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |
 | **Capture hotspot** | `tcpdump`, monitor mode and a LuCI capture page for **your own** network ([docs](docs/14-sniffing.md)) |
-| **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server, diagnose page ([docs](docs/17-more-functions.md)) |
+| **Devices, guest Wi-Fi, more** | device list with blocking, guest Wi-Fi with QR code, schedule, VPN exceptions by device or domain, WireGuard server with dynamic DNS, diagnose page ([docs](docs/17-more-functions.md)) |
 | **Ad blocking** | optional `adblock-fast`, off by default, small default lists ([docs](docs/17-more-functions.md#ad-blocking)) |
 | **LuCI themes** | the *Control Room* theme by default (dark, light, mono) with an **easy view** (Travel, Dashboard, Advanced view) and the **advanced view** (full LuCI menu); all pages of this image in one dropdown *Travel* in both, one click apart; Footstrap and Bootstrap too ([docs with pictures](docs/16-control-room-theme.md)) |
 | **Self-test** | `mg1300-selftest` checks the installed system on the router ([docs](docs/04-test.md)) |

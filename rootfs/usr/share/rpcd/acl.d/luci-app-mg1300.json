@@ -204,7 +204,8 @@
 					"server",
 					"lan",
 					"wifi",
-					"usb"
+					"usb",
+					"ddns"
 				]
 			}
 		},
@@ -222,7 +223,9 @@
 					"lan_address",
 					"lan_wanport",
 					"wifi_bssid",
-					"usb_speed"
+					"usb_speed",
+					"ddns_set",
+					"ddns_off"
 				]
 			}
 		}

@@ -1,0 +1,128 @@
+#!/bin/sh
+# Dynamic DNS (#206): keeps a name pointing at the address from outside, for the WireGuard server
+# (#168) at home, where that address changes. Uses OpenWrt's ddns-scripts, an optional package
+# (apk add ddns-scripts), with one section "mg1300" in /etc/config/ddns; other sections there
+# are left alone. The address is the one the internet sees (ip_source web), also behind a
+# router in front of this one.
+#
+#   mg1300-ddns status                     JSON: installed, on, provider, name, user, address,
+#                                          age of the last update, last error, the providers
+#                                          ddns-scripts knows; never the password
+#   mg1300-ddns set PROVIDER NAME USER     password on stdin (not the command line, where ps
+#                                          shows it); empty: the stored one stays, for the same
+#                                          provider only. PROVIDER: one of the list, or an update
+#                                          URL of your own (http(s)://..., with [IP] and maybe
+#                                          [DOMAIN], [USERNAME], [PASSWORD]: a token belongs in the
+#                                          password, the URL is shown on the page)
+#   mg1300-ddns off
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+S=ddns.mg1300
+SERVICES=${MG1300_DDNS_SERVICES:-/usr/share/ddns/default}
+INIT=${MG1300_DDNS_INIT:-/etc/init.d/ddns}
+UPDATER=${MG1300_DDNS_UPDATER:-/usr/lib/ddns/dynamic_dns_updater.sh}
+RUN=${MG1300_DDNS_RUN:-/var/run/ddns}
+LOGS=${MG1300_DDNS_LOGS:-/var/log/ddns}
+# the providers are reached over https: the certificates of ca-bundle (in the image)
+CERTS=${MG1300_DDNS_CERTS:-/etc/ssl/certs/ca-certificates.crt}
+
+installed() { [ -x "$INIT" ]; }
+providers() { ls "$SERVICES" 2>/dev/null | sed -n 's/\.json$//p'; }
+# ddns-scripts runs the URL through eval in single quotes: only characters of a URL, no quote,
+# $, backtick, semicolon or backslash
+is_url() { printf '%s' "$1" | grep -Eqx "https?://[][A-Za-z0-9._~:/?#@!&+,=%-]+" && case $1 in *'[IP]'*) ;; *) return 1 ;; esac; }
+
+json_providers() {
+	local p first=1
+	printf '['
+	for p in $(providers); do
+		[ $first = 1 ] || printf ','; first=0
+		js "$p"
+	done
+	printf ']'
+}
+
+cmd_status() {
+	local up age=null addr err pid pw on=false
+	# ddns-scripts keeps the uptime of its last successful update
+	up=$(cat "$RUN/mg1300.update" 2>/dev/null)
+	case $up in ''|*[!0-9]*) ;; *) [ "$up" -gt 0 ] && age=$(($(uptime_s) - up)) ;; esac
+	# the address the name has in the DNS; before that is known, the one last sent
+	addr=$(cat "$RUN/mg1300.ip" 2>/dev/null)
+	[ -n "$addr" ] || addr=$(sed -n "s/.*Update successful - IP '\([^']*\)'.*/\1/p" "$LOGS/mg1300.log" 2>/dev/null | tail -n 1)
+	# the last error or warning of the updater since its last success, without the password
+	err=$(awk '/successful/ { e = "" } /ERROR|WARN/ { e = $0 } END { print e }' "$LOGS/mg1300.log" 2>/dev/null | sed 's/^ *[0-9:]* *//')
+	pw=$(get $S.password)
+	[ -n "$pw" ] && err=$(printf '%s' "$err" | sed "s|$(printf '%s' "$pw" | sed 's/[]\/$*.^|[]/\\&/g')|***|g")
+	pid=$(cat "$RUN/mg1300.pid" 2>/dev/null)
+	[ "$(get $S.enabled)" = 1 ] && on=true
+	printf '{"installed":%s,"on":%s,"provider":%s,"name":%s,"user":%s,"password_set":%s,"address":%s,"updated_age":%s,"running":%s,"error":%s,"certificates":%s,"providers":%s}\n' \
+		"$(installed && echo true || echo false)" "$on" "$(js "$(get $S.service_name)$(get $S.update_url)")" \
+		"$(js "$(get $S.domain)")" "$(js "$(get $S.username)")" "$([ -n "$pw" ] && echo true || echo false)" \
+		"$(js "$addr")" "$age" \
+		"$([ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && echo true || echo false)" "$(js "$err")" "$([ -s "$CERTS" ] && echo true || echo false)" "$(json_providers)"
+}
+
+restart() {
+	"$INIT" enable >/dev/null 2>&1
+	later "$INIT" restart
+}
+
+cmd_set() { # provider name user; password on stdin
+	local p=$1 name=$2 user=$3 pw host
+	pw=$(head -c 300)
+	installed || die "ddns-scripts is not installed: apk add ddns-scripts"
+	if is_url "$p"; then :
+	elif providers | grep -qxF "$p"; then :
+	else die "provider: one of the list, or an update URL with [IP] in it"; fi
+	is_domain "$name" || die "name: like myhome.example.net"
+	case $user$pw in *[[:cntrl:]]*) die "no control characters" ;; esac
+	# the stored password only for the same provider: never one provider's token to another
+	[ -n "$pw" ] || [ "$p" != "$(get $S.service_name)$(get $S.update_url)" ] || pw=$(get $S.password)
+	[ -n "$pw" ] || case $p in http*) ;; *) die "the password or token of the provider is missing" ;; esac
+	host=$(get mg1300.wgserver.host)
+	uci -q batch <<UCI
+set ddns.global=ddns
+set $S=service
+set $S.enabled=1
+set $S.domain=$name
+set $S.lookup_host=$name
+set $S.use_ipv6=0
+set $S.ip_source=web
+set $S.interface=wan
+delete $S.service_name
+delete $S.update_url
+UCI
+	# every value set apart: a space or quote in a token must not end the batch line
+	uci set "$S.username=$user"; uci set "$S.password=$pw"
+	if is_url "$p"; then uci set "$S.update_url=$p"; else uci set "$S.service_name=$p"; fi
+	# https, also for a provider whose URL in ddns-scripts says http; an own URL as written.
+	# The certificates are those of ca-bundle
+	case $p in http://*) uci set $S.use_https=0 ;; *) uci set $S.use_https=1 ;; esac
+	uci set "$S.cacert=$CERTS"
+	uci commit ddns
+	# the WireGuard server's address from outside: this name, unless one was set by hand
+	if [ -n "$(get mg1300.wgserver)" ] && { [ -z "$host" ] || is_ip4 "$host" || [ "$host" = "$(get mg1300.ddns_name.name)" ]; }; then
+		uci set "mg1300.wgserver.host=$name"
+	fi
+	uci set mg1300.ddns_name=ddns; uci set "mg1300.ddns_name.name=$name"
+	uci commit mg1300
+	restart
+	done_ok
+}
+
+cmd_off() {
+	[ -n "$(get $S)" ] || { done_ok; return; }
+	uci set $S.enabled=0; uci commit ddns
+	[ -x "$UPDATER" ] && "$UPDATER" -S mg1300 stop >/dev/null 2>&1
+	restart
+	done_ok
+}
+
+case $1 in
+	status) cmd_status ;;
+	set) cmd_set "$2" "$3" "$4" ;;
+	off) cmd_off ;;
+	*) echo "usage: mg1300-ddns status|set PROVIDER NAME USER (password on stdin)|off" >&2; exit 2 ;;
+esac

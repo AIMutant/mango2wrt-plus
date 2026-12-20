@@ -47,5 +47,6 @@ usr/sbin/mg1300-switch
 usr/sbin/mg1300-uplink
 usr/sbin/mg1300-vpn
 usr/sbin/mg1300-wgserver
+usr/sbin/mg1300-ddns
 usr/share/mg1300/lib.sh
 usr/share/mg1300/selftest.d

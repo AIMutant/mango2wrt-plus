@@ -390,6 +390,53 @@ has "$(W remove lan)" error "removes only its own devices"
 settle; : > "$T/log"; W remove wgs_peer2 >/dev/null; settle; has "$(cat "$T/log")" "ifup wgs0" "removed: the running server forgets the device"; W remove wgs_peer3 >/dev/null; W off >/dev/null; settle
 eq "$(get network.wgs0)$(get firewall.wgserver)" "" "off without devices: nothing left"
 
+# ---- dynamic DNS (#206) ----
+DN() { sh "$S/mg1300-ddns" "$@"; }
+# the password comes on stdin: DNP PASSWORD set ...
+DNP() { printf '%s' "$1" | { shift; sh "$S/mg1300-ddns" "$@"; }; }
+export MG1300_DDNS_CERTS=$T/ddns/certs MG1300_DDNS_SERVICES=$T/ddns/services MG1300_DDNS_INIT=$T/ddns/init MG1300_DDNS_RUN=$T/ddns/run MG1300_DDNS_LOGS=$T/ddns/log MG1300_DDNS_UPDATER=$T/ddns/updater
+mkdir -p "$T/ddns/services" "$T/ddns/run" "$T/ddns/log"
+eq "$(DN status | J "d['installed']")" False "without ddns-scripts: says so"
+has "$(DNP pw set duckdns.org home.example.net user)" "apk add ddns-scripts" "and refuses"
+printf '#!/bin/sh\necho "ddns $*" >> "$UCI_LOG"\n' > "$T/ddns/init"; cp "$T/ddns/init" "$T/ddns/updater"; chmod +x "$T/ddns/init" "$T/ddns/updater"
+touch "$T/ddns/services/duckdns.org.json" "$T/ddns/services/dynv6.com.json"
+eq "$(DN status | J "d['providers']")" "['duckdns.org', 'dynv6.com']" "the providers of ddns-scripts"
+has "$(DNP pw set nosuch.example home.example.net user)" error "unknown provider refused"
+has "$(DNP pw set duckdns.org 'a b' user)" error "name checked"
+has "$(DN set duckdns.org home.example.net user </dev/null)" error "a provider needs its password"
+has "$(DN set 'https://dyn.example.net/u?h=home' home.example.net '' </dev/null)" error "an own URL needs [IP]"
+has "$(DN set "https://dyn.example.net/u?ip=[IP]';reboot;'" home.example.net '' </dev/null)" error "an URL that would break out of ddns-scripts' quotes refused"
+has "$(DN set 'https://dyn.example.net/u?ip=[IP]$(reboot)' home.example.net '' </dev/null)" error "and one with \$( )"
+W on 203.0.113.7 51821 >/dev/null; settle
+: > "$T/log"; DNP 'to ken"x' set duckdns.org home.example.net "" >/dev/null; settle
+eq "$(get ddns.mg1300.service_name)/$(get ddns.mg1300.domain)/$(get ddns.mg1300.enabled)/$(get ddns.mg1300.ip_source)" "duckdns.org/home.example.net/1/web" "service section written"
+eq "$(get ddns.mg1300.password)" 'to ken"x' "a token with a space and a quote kept whole"
+eq "$(get ddns.mg1300.cacert)/$(get ddns.mg1300.use_https)" "$T/ddns/certs/1" "the provider over https, with the certificates of ca-bundle"
+eq "$(DN status | J "d['certificates']")" False "no ca-bundle: said"
+has "$(cat "$T/log")" "ddns restart" "ddns-scripts restarted"
+eq "$(get mg1300.wgserver.host)" home.example.net "the WireGuard server takes the name instead of an address"
+st=$(DN status); hasnt "$st" "to ken" "the password is never shown"; eq "$(printf '%s\n' "$st" | J "d['password_set']")" True "only that one is stored"
+DN set duckdns.org home.example.net "" </dev/null >/dev/null; eq "$(get ddns.mg1300.password)" 'to ken"x' "no password given: the stored one stays"
+has "$(DN set dynv6.com home.example.net "" </dev/null)" error "another provider: not the token of the old one"
+printf " 095900  info : Update successful - IP '203.0.113.8' send\n" > "$T/ddns/log/mg1300.log"
+eq "$(DN status | J "d['address']")" 203.0.113.8 "the address last sent, while the name does not resolve yet"
+# the uptime of the update: 1 s after the start (a fresh CI runner has been up less than a minute)
+echo 203.0.113.9 > "$T/ddns/run/mg1300.ip"; echo 1 > "$T/ddns/run/mg1300.update"
+echo ' 10:00:00 ERROR : wrong token to ken"x' >> "$T/ddns/log/mg1300.log"
+st=$(DN status); eq "$(printf '%s\n' "$st" | J "d['address']")" 203.0.113.9 "the address of the name in the DNS"
+a=$(printf '%s\n' "$st" | J "d['updated_age']"); u=$(cut -d. -f1 /proc/uptime)
+[ "$a" -ge $((u - 3)) ] 2>/dev/null && [ "$a" -le "$u" ] && ok "and when (by the uptime)" || fail "age of the update ($a, uptime $u)"
+eq "$(printf '%s\n' "$st" | J "d['error']")" 'ERROR : wrong token ***' "the last error, the password masked"
+printf " 100100  info : Update successful - IP '203.0.113.9' send\n" >> "$T/ddns/log/mg1300.log"
+eq "$(DN status | J "d['error']")" "" "an error before the last success is not shown"
+uci set mg1300.wgserver.host=vpn.example.org
+DN set 'http://192.0.2.1:8080/u?h=[DOMAIN]&ip=[IP]' other.example.net "" </dev/null >/dev/null
+eq "$(get ddns.mg1300.use_https)" 0 "an own http URL as written"
+eq "$(get ddns.mg1300.update_url)/$(get ddns.mg1300.service_name)" "http://192.0.2.1:8080/u?h=[DOMAIN]&ip=[IP]/" "an update URL of one's own"
+eq "$(get mg1300.wgserver.host)" vpn.example.org "a name set by hand for the server stays"
+: > "$T/log"; DN off >/dev/null; settle; eq "$(get ddns.mg1300.enabled)" 0 "off"; has "$(cat "$T/log")" "ddns -S mg1300 stop" "its updater stopped"
+W off >/dev/null; settle
+
 # ---- per network: MAC address, access point, login (#158, #163, #167) ----
 U() { sh "$S/mg1300-uplink" "$@"; }
 m=$(U mac trm_uplink1 random | J "d['mac']")

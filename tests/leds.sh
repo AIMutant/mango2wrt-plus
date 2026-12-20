@@ -63,12 +63,36 @@ eq "$(look blue:run)" "none/1" "old handshake, idle tunnel: VPN on"
 # old handshake, sending without anything back: starting
 printf 'PEERKEY=\t100\t900\n' > "$T/tr"; apply
 eq "$(trig blue:run)" timer "old handshake, sent without answer: VPN starting"
+# no answer stays while nothing new is sent (WireGuard sends every 5 s, the watcher looks every 3 s)
+apply; eq "$(trig blue:run)" timer "no answer: a look without anything sent stays VPN starting"
+printf 'PEERKEY=\t100\t1000\n' > "$T/tr"; apply
+eq "$(trig blue:run)" timer "no answer: still starting while sending"
+# the page asks for the status meanwhile: it only looks and changes nothing
+cp "$T/run/transfer" "$T/tr.before"; printf 'PEERKEY=\t100\t1050\n' > "$T/tr"
+eq "$("$L" status | jsonfilter -e '@.state')" vpn_starting "status shows no answer too"
+cmp -s "$T/run/transfer" "$T/tr.before" && [ -f "$T/run/noanswer" ] && ok "status writes nothing" || fail "status changed the notes"
+# an answer comes back: on again
+printf 'PEERKEY=\t180\t1100\n' > "$T/tr"; apply
+eq "$(look blue:run)" "none/1" "something received again: VPN on"
+apply; eq "$(look blue:run)" "none/1" "and stays on while idle"
+# a fresh handshake ends "no answer" too
+printf 'PEERKEY=\t180\t1300\n' > "$T/tr"; apply; printf 'PEERKEY=\t%s\n' "$(date +%s)" > "$T/hs"; apply
+eq "$(look blue:run)" "none/1" "fresh handshake: VPN on"
+printf 'PEERKEY=\t%s\n' "$(($(date +%s) - 600))" > "$T/hs"; apply
+eq "$(look blue:run)" "none/1" "old handshake again, no answer forgotten"
 # no handshake at all: starting
 : > "$T/hs"; fresh; apply
 eq "$(trig blue:run)" timer "no handshake yet: VPN starting"
 # another program set an LED of ours (LED Configuration, led reload): ours again at the next run
 echo "none timer heartbeat [netdev]" > "$T/sys/white:system/trigger"; apply
 eq "$(trig white:system)" none "taken over by another trigger: set back at once"
+# switched off by another program with the same trigger "none": on again at the next run
+echo "default via 192.0.2.1 dev wan" > "$T/routes"; rm -f "$T/if/wg0"; fresh; apply
+echo 0 > "$T/sys/white:system/brightness"; apply
+eq "$(look white:system)" "none/1" "switched off by another program, same trigger: on again at once"
+echo 1 > "$T/sys/blue:run/brightness"; apply
+eq "$(look blue:run)" "none/0" "switched on by another program: off again at once"
+rm -f "$T/routes"; echo '{"up":true,"l3_device":"wg0"}' > "$T/if/wg0"; : > "$T/hs"
 
 # off wins until on
 "$L" off >/dev/null; echo 1 > "$T/sys/blue:run/brightness"; echo "[none] timer heartbeat netdev" > "$T/sys/blue:run/trigger"; apply

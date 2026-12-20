@@ -62,7 +62,7 @@ The times are in `/etc/crontabs/root`, marked `# mg1300-schedule`; other lines t
 | Online without VPN | white on |
 | No internet | white blinking |
 
-Each state can be off, one LED or both, on, blinking or heartbeat. Other routers start with it off: choose which LEDs are 1 and 2 (the names of **System ➔ LED Configuration**) and switch it on. Boot, failsafe and updates keep OpenWrt's blinking, so a setting can never hide a failsafe. "LEDs" on the slide switch or in the schedule turns both off whatever the state; on again, they show the state. Switched off here, the LEDs follow **System ➔ LED Configuration** again. On the command line: `mg1300-leds status`.
+A server that stops answering shows after about 3 to 5 minutes (the last handshake must be older than 3 minutes, and the router sends without getting anything back; measured on the router: 189 and 264 s); the LED then blinks until something comes back. Each state can be off, one LED or both, on, blinking or heartbeat. Other routers start with it off: choose which LEDs are 1 and 2 (the names of **System ➔ LED Configuration**) and switch it on. Boot, failsafe and updates keep OpenWrt's blinking, so a setting can never hide a failsafe. "LEDs" on the slide switch or in the schedule turns both off whatever the state; on again, they show the state. Switched off here, the LEDs follow **System ➔ LED Configuration** again. On the command line: `mg1300-leds status`.
 
 ### VPN exceptions
 

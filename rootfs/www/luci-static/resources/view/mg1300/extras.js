@@ -6,7 +6,8 @@
 'require mg1300.links as links';
 
 /* Travel ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
-   server (#168), the router's address range (#169) and the WAN socket (#165). */
+   server (#168), the router's address range (#169), the WAN socket (#165) and the own Wi-Fi's
+   address (#202). */
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
 const text = (value, placeholder) => E('input', { 'type': 'text', 'class': 'cbi-input-text', 'value': value || '', 'placeholder': placeholder || '' });
@@ -18,7 +19,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds()].map(p => L.resolveDefault(p, {})));
+		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi()].map(p => L.resolveDefault(p, {})));
 	},
 
 	section(id, title, about, body) {
@@ -51,6 +52,26 @@ return view.extend({
 				tools.check(tools.ledsNames(one.value, two.value)).then(res => res && tools.check(tools.ledsSet(on.checked ? 1 : 0, pick[0].value, pick[1].value, pick[2].value, pick[3].value)))
 					.then(res => { if (!res) return; tools.info(_('Saved. The LEDs change within a few seconds.')); return this.redraw('leds', tools.leds, this.leds); })))
 		]));
+	},
+
+	/* ---- address of the own Wi-Fi (#202) ---- */
+	wifi(w) {
+		const set = mode => tools.check(tools.wifiBssid(mode)).then(res => {
+			if (!res) return;
+			tools.info(_('Saved. The Wi-Fi restarts: connect again in a few seconds.'));
+			return new Promise(r => window.setTimeout(r, 1500)).then(() => this.redraw('wifi', tools.wifi, this.wifi));
+		});
+		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
+		return this.section('wifi', _('Address of my Wi-Fi'),
+			_('Every Wi-Fi sends its address (BSSID). With the factory address anyone who logs Wi-Fi networks can recognise this router from place to place. A random address is made once and kept until you make a new one; devices that know the Wi-Fi connect as before.'), [
+			E('p', {}, [w.random_bssid ? _('Random addresses are on.') : _('The access points use the factory address.')]),
+			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: press "Make new addresses", or restart the router.')]) : '',
+			(w.aps || []).length ? E('ul', {}, w.aps.map(a => E('li', {}, [(a.ssid || a.section) + (a.network === 'guest' ? ' (' + _('guest') + ')' : '') + ': ' + (KIND[a.address] || a.address)]))) : '',
+			E('div', { 'style': 'margin:.6em 0' }, w.random_bssid ? [
+				button('cbi-button-action', _('Make new addresses'), ui.createHandlerFn(this, () => set('new'))), ' ',
+				button('', _('Back to the factory address'), ui.createHandlerFn(this, () => set('off')))
+			] : [button('cbi-button-save', _('Use random addresses'), ui.createHandlerFn(this, () => set('on')))])
+		]);
 	},
 
 	/* ---- schedule ---- */
@@ -173,10 +194,10 @@ return view.extend({
 		]);
 	},
 
-	render([s, x, w, l, d]) {
+	render([s, x, w, l, d, f]) {
 		return E('div', {}, [
 			E('h2', {}, [_('More functions')]),
-			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.lan(l),
+			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.lan(l), this.wifi(f),
 			links.more(['admin/network/network', 'admin/network/firewall', 'admin/system/leds', 'admin/system/startup'])
 		]);
 	}

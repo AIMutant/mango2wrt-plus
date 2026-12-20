@@ -56,6 +56,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-clients` | devices: names, block | [Devices](17-more-functions.md#devices) |
 | `mg1300-guest` | guest Wi-Fi with its own network and QR code | [Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
 | `mg1300-schedule` | Wi-Fi, guest Wi-Fi, LEDs off and on at fixed times, restart | [Schedule](17-more-functions.md#schedule) |
+| `mg1300-wifi` | random addresses (BSSID) for the own and the guest Wi-Fi | [Address of my Wi-Fi](17-more-functions.md#address-of-my-wi-fi) |
 | `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
 | `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
 | `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |

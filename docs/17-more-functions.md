@@ -91,6 +91,12 @@ When the network the router connects to uses the router's own range (192.168.8.x
 
 **Use as a second LAN socket** makes the WAN socket a LAN socket, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks.
 
+### Address of my Wi-Fi
+
+> **Where:** **Travel ➔ More functions ➔ Address of my Wi-Fi** · **Default:** off (the factory address) · **Undo:** **Back to the factory address** · **Issue:** [#202](../../../issues/202)
+
+Every Wi-Fi sends its address (BSSID). A travel router that keeps the factory address can be recognised by anyone who logs Wi-Fi networks, from hotel to hotel. **Use random addresses** gives each access point of the own and the guest Wi-Fi a random, locally administered address. It is made once and kept over restarts until **Make new addresses**; devices that know the Wi-Fi connect as before (they go by name and password). A guest Wi-Fi set up later gets one too; an address set by hand in `/etc/config/wireless` is left alone. The Wi-Fi restarts for each change. The Wi-Fi uplink has a setting of its own: [Per Wi-Fi network](#per-wi-fi-network-more). On the command line: `mg1300-wifi status`, `mg1300-wifi bssid on|new|off`.
+
 ## Diagnose
 
 > **Where:** **Travel ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)

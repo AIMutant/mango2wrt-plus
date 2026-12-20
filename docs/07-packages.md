@@ -47,6 +47,20 @@ On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) th
 
 The package set, the first-boot script and the tethering steps are not tested on hardware yet. The three iPhone steps in particular follow the documentation of the packages and have not been tried here.
 
+## Optional: share a USB stick in your network (ksmbd)
+
+Not in the image, measured on a Mango 2 ([#209](../../../issues/209)): `apk update && apk add ksmbd-server luci-app-ksmbd` takes about 0.5 MB of flash; the SMB server runs in the kernel (module `ksmbd`, about 230 KB) with a small helper (`ksmbd.mountd`, two processes of about 1 MB each). Shares are set up in LuCI under **Services ➔ Network Shares**, or in `/etc/config/ksmbd`:
+
+```
+config share
+	option name 'usb'
+	option path '/mnt/sda1'
+	option read_only 'yes'
+	option guest_ok 'yes'
+```
+
+By default it binds only to the interface of `lan` (`interfaces = br-lan`, `bind interfaces only = yes`): devices on the guest Wi-Fi and in the network the router connects to do not reach it (tested: a connection to port 445 from the uplink is refused). Keep it that way on the road, and prefer `read_only` and a user (`ksmbd.adduser`) over `guest_ok`. The USB storage drivers are in the image; ext4, FAT and exFAT work as they are, NTFS needs `apk add kmod-fs-ntfs3`. To remove it: `apk del luci-app-ksmbd ksmbd-server`.
+
 ## Optional: capture and analysis set
 
 `configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools`, `nlbwmon` and nothing more for USB storage (its drivers are in the default image). They are not in the default image. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.

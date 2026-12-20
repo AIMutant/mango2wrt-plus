@@ -33,6 +33,8 @@ list)
 	"server_remove": { "id": "x" },
 	"wifi": {},
 	"wifi_bssid": { "mode": "x" },
+	"usb": {},
+	"usb_speed": { "speed": "x" },
 	"diagnose": {}
 }
 JSON
@@ -68,6 +70,8 @@ call)
 	server_remove) "$BIN/mg1300-wgserver" remove "$(arg id)" ;;
 	wifi) "$BIN/mg1300-wifi" status ;;
 	wifi_bssid) "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
+	usb) "$BIN/mg1300-usb" status ;;
+	usb_speed) "$BIN/mg1300-usb" speed "$(arg speed)" ;;
 	diagnose) "$BIN/mg1300-diagnose" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac

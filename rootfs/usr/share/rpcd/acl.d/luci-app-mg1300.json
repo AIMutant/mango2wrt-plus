@@ -201,7 +201,8 @@
 					"exceptions",
 					"server",
 					"lan",
-					"wifi"
+					"wifi",
+					"usb"
 				]
 			}
 		},
@@ -218,7 +219,8 @@
 					"server_remove",
 					"lan_address",
 					"lan_wanport",
-					"wifi_bssid"
+					"wifi_bssid",
+					"usb_speed"
 				]
 			}
 		}

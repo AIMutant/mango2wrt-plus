@@ -33,6 +33,8 @@ return baseclass.extend({
 	serverRemove: call('server_remove', ['id']),
 	wifi: call('wifi'),
 	wifiBssid: call('wifi_bssid', ['mode']),
+	usb: call('usb'),
+	usbSpeed: call('usb_speed', ['speed']),
 	diagnose: call('diagnose'),
 
 	/* the answer, or null after showing its error */

@@ -39,7 +39,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `95-mg1300-adblock` | adblock-fast prepared but off |
 | `/etc/board.d/98-mg1300-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
 
-**Services** (`/etc/init.d`): `mg1300-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `mg1300.usb.usbmuxd_on_demand 0` leaves it alone), `mg1300-switch` (watches the switch every 3 s, keeps the tunnel, the kill switch, the DNS and the LEDs as they should be), `mg1300-dns`, `mg1300-schedule`.
+**Services** (`/etc/init.d`): `mg1300-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `mg1300.usb.usbmuxd_on_demand 0` leaves it alone), `mg1300-switch` (watches the switch every 3 s, keeps the tunnel, the kill switch, the DNS and the LEDs as they should be), `mg1300-dns`, `mg1300-schedule`, `mg1300-usb` (early in the boot: the USB port at USB 2.0 if chosen).
 
 **Commands** (`/usr/sbin`, each with `status` for a JSON overview; most pages call them):
 
@@ -57,6 +57,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-guest` | guest Wi-Fi with its own network and QR code | [Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
 | `mg1300-schedule` | Wi-Fi, guest Wi-Fi, LEDs off and on at fixed times, restart | [Schedule](17-more-functions.md#schedule) |
 | `mg1300-wifi` | random addresses (BSSID) for the own and the guest Wi-Fi | [Address of my Wi-Fi](17-more-functions.md#address-of-my-wi-fi) |
+| `mg1300-usb` | the USB port at USB 2.0 only, against noise on 2.4 GHz | [USB port](17-more-functions.md#usb-port) |
 | `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
 | `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
 | `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |

@@ -114,17 +114,17 @@ After the first boot the router answers on `192.168.8.1`, the same address as on
 |---|---|
 | **Start here** | [Changes to OpenWrt](docs/00-changes-from-openwrt.md): what this image does differently, the defaults, how to undo them |
 | **Install** | [Backup](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) |
-| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Packages](docs/07-packages.md) · [Slide switch](docs/08-slide-switch.md) · [TX power](docs/09-tx-power.md) · [Online upgrade](docs/10-online-upgrade.md) · [Control Room theme](docs/16-control-room-theme.md) · [Devices, guest Wi-Fi and more](docs/17-more-functions.md) |
-| **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) · [LTE modem](docs/15-lte-modem.md) |
-| **Develop** | [Hardware and layout](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [Contributing](CONTRIBUTING.md) |
+| **Use** | [FAQ](docs/05-faq.md) · [Tweaks](docs/06-tweaks.md) · [Internet](docs/19-internet.md) · [Slide switch](docs/08-slide-switch.md) · [Devices, guest Wi-Fi and more](docs/17-more-functions.md) · [Every page explained](docs/20-screens.md) · [Control Room theme](docs/16-control-room-theme.md) · [Online upgrade](docs/10-online-upgrade.md) · [TX power](docs/09-tx-power.md) · [LTE modem](docs/15-lte-modem.md) |
+| **Migrate and capture** | [GL.iNet settings](docs/13-config-migration.md) · [Capture hotspot](docs/14-sniffing.md) |
+| **Develop and reference** | [Packages](docs/07-packages.md) · [Packages in detail](docs/18-packages-in-detail.md) · [Hardware and layout](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [GL.iNet's firmware](docs/21-stock-firmware-analysis.md) · [Contributing](CONTRIBUTING.md) |
 
 The complete index is in [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release candidates, not final yet.** The current one is **rc16**. Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
+**Release candidates, not final yet.** The current one is **v25.12.7-mg1300.1-rc1** (OpenWrt 25.12.7, on openwrt-mango2 v25.12.7-mango2.1-rc1). Before the final release it has to pass the [field test checklist (#80)](../../issues/80) on real hardware.
 
-Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
+Tested on a real GL-MG1300 (from the first release candidates on, flashed from GL's firmware and updated):
 
 - [x] Image builds against OpenWrt 25.12.7 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
 - [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, `mg1300-selftest` passes
@@ -137,6 +137,8 @@ Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and up
 - [x] Scan of both bands at the first try (4 s), switching between saved uplinks, a 5 GHz uplink, VPN on and off without the slide switch (rc12 with the fixes of rc13)
 - [x] Login page of a real captive portal opens behind the router (rc12, [#85](../../issues/85)); DNS after a reboot and with the tunnel up and down ([#136](../../issues/136))
 - [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
+- [x] Online upgrade with *Keep Settings* from v25.12.6-mg1300.2-rc23 to v25.12.7-mg1300.1-rc1: settings kept, LuCI pages right without clearing the browser cache ([#173](../../issues/173)), `mg1300-selftest` without a warning
+- [x] Memory: about 50 MB available with zram swap ([#198](../../issues/198), [#200](../../issues/200)); traffic per device within 2 % of what was sent ([#201](../../issues/201)); LEDs by state with real state detection ([#172](../../issues/172))
 
 Found in testing on hardware and fixed since rc6:
 - **Captive portals:** login pages did not open, because encrypted DNS blocked every lookup before the login, and Travelmate kept reconnecting ([#85](../../issues/85)).
@@ -181,16 +183,15 @@ New in rc16 ([all of it](docs/17-more-functions.md), off until you switch it on)
 - WAN socket as a second LAN socket ([#165](../../issues/165)), warning about an address conflict with the uplink ([#169](../../issues/169)), diagnose page ([#170](../../issues/170))
 - fixed: while the VPN is wanted but not up, the devices' DNS questions no longer reach the uplink ([#132](../../issues/132))
 
-Still to test on hardware (field test [#80](../../issues/80)):
+New since rc16 (rc17 to rc23 and v25.12.7-mg1300.1-rc1):
+- **Base:** OpenWrt 25.12.7 ([#219](../../issues/219)); built on the releases of openwrt-mango2, with this image's functions as apk packages on a feed of their own (`apk upgrade`)
+- **Menu:** all pages in one dropdown *Travel*, Start first; easy view Travel, Dashboard, Advanced view ([#183](../../issues/183))
+- **Devices:** internet times per device ([#208](../../issues/208)), traffic per device ([#201](../../issues/201))
+- **Wi-Fi:** interfaces named after their band (`2g-ap0`, `2g-sta0`, [#193](../../issues/193)), random address (BSSID) of the own Wi-Fi ([#202](../../issues/202)), the slide switch can turn the own Wi-Fi on and off ([#203](../../issues/203))
+- **More:** dynamic DNS for the WireGuard server ([#206](../../issues/206)), USB port at USB 2.0 against noise on 2.4 GHz, more free memory with zram ([#198](../../issues/198), [#200](../../issues/200)), `usbmuxd` only while an Apple device is plugged in
+- **Docs:** every change to OpenWrt ([0](docs/00-changes-from-openwrt.md)), every page explained ([20](docs/20-screens.md)), Tailscale, ksmbd, why OpenVPN is not built in ([7](docs/07-packages.md)), GL.iNet's firmware ([21](docs/21-stock-firmware-analysis.md))
 
-| Topic | Issue |
-|---|---|
-| Captive portal login (hotel, train, airport) with the VPN and the kill switch on | [#80](../../issues/80) |
-| Failover: cable without internet, USB tethering, Wi-Fi uplink; the tunnel follows | [#63](../../issues/63) |
-| Kill switch: no leak over IPv4, IPv6 and DNS when the tunnel is down | [#67](../../issues/67) |
-| VPN setup with a provider's configuration; start page, setup assistant, Wi-Fi uplink page | [#78](../../issues/78), [#72](../../issues/72), [#70](../../issues/70), [#68](../../issues/68) |
-| Update with *Keep Settings*: settings, saved networks and the tunnel survive | [#80](../../issues/80) |
-| *Control Room* theme on real LuCI pages | [#29](../../issues/29) |
+Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
 All open work is in the [issue tracker](../../issues).
 

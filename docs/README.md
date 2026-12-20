@@ -46,7 +46,7 @@ What this image changes compared to plain OpenWrt, with the defaults and how to 
 | [12. Building, CI, tests, staying in sync](12-building-ci-tests.md) | for contributors |
 | [21. GL.iNet's firmware, looked at from the dumps](21-stock-firmware-analysis.md) | boot loader, flash layout, what GL's firmware contains, ideas for this image |
 
-Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.8.1` after the first OpenWrt boot; on GL's firmware it is `192.168.8.1`.
+Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.8.1`, as on GL's firmware; with openwrt-mango2 alone it is OpenWrt's `192.168.1.1`.
 
 Several things below are marked **not verified on hardware**. They follow documentation or analysis, nobody has tried them on a Mango 2 yet. When you try one, please report the result in the matching [issue](../../../issues).
 

@@ -24,13 +24,13 @@ The tunnel is started only when the router has a working uplink: a default route
 
 `mg1300-switch status` prints position, wanted state, tunnel and uplink. GPIO 15 (`usb-control` on GL's firmware) is described in the device tree and logged with `logread -e mg1300-usb`. On GL's firmware it is a "something is plugged in" signal, see [hardware and layout](11-hardware-and-layout.md#usb-port-power-and-gpio-15).
 
-**What was measured on GL's firmware** (this image is not tested yet, [#6](../../../issues/6), [#7](../../../issues/7)):
+**What was measured on GL's firmware** (confirmed on this image: [#6](../../../issues/6), [#7](../../../issues/7)):
 
 - The switch is GPIO 16, active low. **On = pin low (`lo` in debugfs), off = `hi`.** That is why `boot_level auto` means `lo` and `invert` is `0`: moving to "on" gives `pressed`, to "off" `released`.
 - GL's firmware sends **no event at boot**, in neither position. The state after boot comes from its saved configuration, not from the switch, so the two can disagree after the switch was moved while the router was off. This daemon reads the position from debugfs at boot for that reason.
 - On GL's firmware, flipping the switch restarts the network for a few seconds (the LAN link drops briefly); expect the same when the tunnel starts or stops.
 
-Whether debugfs shows the switch on the vanilla kernel still has to be checked with `mg1300-hwtest gpio`. The logic is covered by `tests/switch.sh`, which uses stand-ins for `uci`, `ifup` and `ping`.
+On this image debugfs shows the switch the same way (`mg1300-switch status`: `gpio read`; `mg1300-hwtest gpio`). The logic is covered by `tests/switch.sh`, which uses stand-ins for `uci`, `ifup` and `ping`.
 
 ## VPN setup
 

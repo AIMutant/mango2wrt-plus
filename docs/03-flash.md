@@ -14,7 +14,7 @@ The image has the same board name and compatibility version as GL's firmware, so
 **Option B, SSH** (shows errors, recommended):
 
 ```sh
-$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.6-mg1300.2-rc20.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
+$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.7-mg1300.1-rc1.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
 $ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
 # sysupgrade -T /tmp/image.bin
@@ -103,7 +103,7 @@ Both are safe to use side by side. The image version in the footer and in the on
 ### A new image
 
 ```sh
-$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.6-mg1300.2-rc20.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
+$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.7-mg1300.1-rc1.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
 $ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
 # sysupgrade -T /tmp/image.bin

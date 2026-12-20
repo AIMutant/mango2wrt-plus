@@ -100,7 +100,7 @@ After the update, `mg1300-selftest` must still work, and files in `/root` and th
 # apk update && apk upgrade -s                                       # what an upgrade would change
 ```
 
-Expected: the packages with the version of the release (for example `25.12.6.2_rc18`), the feeds of openwrt-mango2 and of mango2wrt-plus, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
+Expected: the packages with the version of the release (for example `25.12.7.1_rc1`), the feeds of openwrt-mango2 and of mango2wrt-plus, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
 
 ## Report
 

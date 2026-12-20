@@ -23,16 +23,16 @@ GitHub Actions builds the packages and the image on GitHub-hosted runners (`.git
 
 - **Test build:** start the *Build* workflow by hand without `release_tag`, on any branch (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref BRANCH`). It builds that branch and keeps the images as a workflow artifact (`openwrt-gl-mg1300`), downloadable from the run page for 90 days. Pushes and merges start no build of their own: a release no longer waits behind one ([#94](../../../issues/94)). Pull requests run the tests (`test.yml`), not the build.
 - **Manual build:** **Actions ➔ Build ➔ Run workflow** builds the selected branch the same way.
-- **Tag build:** a tag like `v25.12.6-mg1300.2` builds against upstream OpenWrt `v25.12.6` (the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade image, its manifest and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release. Every release also carries `build-info-<tag>.tar.gz` (the openwrt-mango2 release it is built on, the commit, the packages built, the image manifest, the package lists, the file list of `rootfs/`), made by `scripts/release-assets.sh` before the checksums, so the signed `sha256sums` covers it. After publishing, the step *Put the packages on the feed* copies the packages and their index, signed with the secret `APK_PRIVATE_KEY` (its public part is `rootfs/etc/apk/keys/mango2wrt-plus.pem`; a release without it stops), to the branch `gh-pages`, folder `<series>/` (for example `25.12/`): GitHub Pages serves it as the feed of [apk upgrade](07-packages.md#the-packages-of-this-image-and-apk-upgrade). Kernel modules are on the feed of openwrt-mango2. The release text is written at every build by `scripts/release-notes.sh`: a header (release candidates are marked as pre-release), **Changes since the previous release** (one line per merged pull request, its title and number, taken from the history between the previous tag and the build, plus a link to the full diff), the how-to from `.github/release-notes.md` (`@TAG@` and `@OPENWRT_REF@` are replaced) and a table of the files that are really attached. So give every pull request a title that reads well as a change note, and keep the template free of statements that go out of date; the status lives in the README. The checkout fetches the full history for this. Edit the text of a published release by hand only to add test results.
+- **Tag build:** a tag like `v25.12.7-mg1300.1` builds with the SDK and ImageBuilder of the openwrt-mango2 release in `MANGO2_RELEASE` (for OpenWrt `v25.12.7`, the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade image, its manifest and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release. Every release also carries `build-info-<tag>.tar.gz` (the openwrt-mango2 release it is built on, the commit, the packages built, the image manifest, the package lists, the file list of `rootfs/`), made by `scripts/release-assets.sh` before the checksums, so the signed `sha256sums` covers it. After publishing, the step *Put the packages on the feed* copies the packages and their index, signed with the secret `APK_PRIVATE_KEY` (its public part is `rootfs/etc/apk/keys/mango2wrt-plus.pem`; a release without it stops), to the branch `gh-pages`, folder `<series>/` (for example `25.12/`): GitHub Pages serves it as the feed of [apk upgrade](07-packages.md#the-packages-of-this-image-and-apk-upgrade). Kernel modules are on the feed of openwrt-mango2. The release text is written at every build by `scripts/release-notes.sh`: a header (release candidates are marked as pre-release), **Changes since the previous release** (one line per merged pull request, its title and number, taken from the history between the previous tag and the build, plus a link to the full diff), the how-to from `.github/release-notes.md` (`@TAG@` and `@OPENWRT_REF@` are replaced) and a table of the files that are really attached. So give every pull request a title that reads well as a change note, and keep the template free of statements that go out of date; the status lives in the README. The checkout fetches the full history for this. Edit the text of a published release by hand only to add test results.
 
   ```sh
-  git tag v25.12.6-mg1300.2
-  git push origin v25.12.6-mg1300.2
+  git tag v25.12.7-mg1300.1
+  git push origin v25.12.7-mg1300.1
   ```
 
-- **Newer OpenWrt first** ([#102](../../../issues/102)): before the build, `scripts/upstream-check.sh` compares the OpenWrt release the build uses with the newest final release of the same series (25.12.x; release candidates do not count). A release build stops when a newer one is out: update `OPENWRT_REF` in `build.sh` first, or start the run with `allow_older_openwrt` for a fix on the old base. A test build only warns. A new series (for example 26.03) is only reported. The workflow *OpenWrt releases* (`upstream.yml`) runs the same check once a day and opens an issue per new version, so the update is planned before anyone starts a build.
-- **Release without pushing a tag:** start the *Build* workflow by hand (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref main -f release_tag=v25.12.6-mg1300.2`). With `release_tag` set it checks that neither the tag nor a release exists (before the long build), builds `main`, creates the release as a **draft**, checks that every built file is attached, and only then publishes it, which creates the tag on the built commit. `prerelease` (default on) marks it as a pre-release. A published release is never replaced; a draft left over from a failed run is. GitHub normally does not start workflows for tags created with the workflow's own token, so no second build should start (to be confirmed by the first real run).
-- **Release candidates:** a tag may end in `-rcN`, e.g. `v25.12.6-mg1300.2-rc1`. It builds like any other tag, is always published as a **pre-release**, and so never becomes "latest": the online upgrade does not offer it. Use `-rc1`, `-rc2`, ... for test builds of an upcoming `-mg1300.N`, and tag the final build without the suffix.
+- **Newer OpenWrt first** ([#102](../../../issues/102)): before the build, `scripts/upstream-check.sh` compares the OpenWrt release the build uses with the newest final release of the same series (25.12.x; release candidates do not count). A release build stops when a newer one is out: release openwrt-mango2 on it and update `OPENWRT_REF` and `MANGO2_RELEASE` in `build.sh` first, or start the run with `allow_older_openwrt` for a fix on the old base. A test build only warns. A new series (for example 26.03) is only reported. The workflow *OpenWrt releases* (`upstream.yml`) runs the same check once a day and opens an issue per new version, so the update is planned before anyone starts a build.
+- **Release without pushing a tag:** start the *Build* workflow by hand (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref main -f release_tag=v25.12.7-mg1300.1`). With `release_tag` set it checks that neither the tag nor a release exists (before the long build), builds `main`, creates the release as a **draft**, checks that every built file is attached, and only then publishes it, which creates the tag on the built commit; that tag starts no second build. `prerelease` (default on) marks it as a pre-release. A published release is never replaced; a draft left over from a failed run is. 
+- **Release candidates:** a tag may end in `-rcN`, e.g. `v25.12.7-mg1300.1-rc1`. It builds like any other tag, is always published as a **pre-release**, and so never becomes "latest": the online upgrade does not offer it. Use `-rc1`, `-rc2`, ... for test builds of an upcoming `-mg1300.N`, and tag the final build without the suffix.
 
 - **No release starts on its own:** a new OpenWrt release only opens an issue (*OpenWrt releases*, above). A release of openwrt-mango2 on the new OpenWrt release comes first, then `OPENWRT_REF` and `MANGO2_RELEASE` here, and a release candidate; the nightly job that tagged and built a release by itself is gone ([#137](../../../issues/137)).
 
@@ -48,23 +48,11 @@ How the runner is set up:
 What that means for builds and downloads:
 
 - **Downloads need no login.** Release assets can be fetched by anyone, also by the router (online upgrade, [in-firmware upgrades](10-online-upgrade.md)). Workflow artifacts still need a GitHub login.
-- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes about 45 minutes (image only) to an hour (a release with every kernel module, ImageBuilder and SDK), so avoid re-running failed builds blindly.
+- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes about 50 minutes (test build, image only) to two hours (a release with every kernel module, ImageBuilder and SDK), so avoid re-running failed builds blindly.
 - **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
 - **Only the owner can push.** `main` is protected (pull request and the `test` check required, no force push), release tags `v*` cannot be moved or deleted, and workflows from outside contributors need approval before they run.
 
 The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
-
-### Staying in sync with the original repository
-
-GitHub cannot import from the original Gitea server (it answers HTTP 403), so pull its changes from a machine that can reach it:
-
-```sh
-git remote add upstream https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300.git
-git fetch upstream
-git merge upstream/main
-git push origin main
-```
-
 
 ## Tests
 
@@ -73,7 +61,7 @@ sh tests/run.sh             # every tests/*.sh, found by name
 sh scripts/shellcheck.sh    # shellcheck 0.11 over every shell script, warnings fail
 ```
 
-`tests/run.sh` runs every script in `tests/`: for example `static.sh` (shell and JavaScript syntax, executable bits, pinned actions, package and keep lists), `switch.sh` (switch logic against stand-ins), `gl-upgrade.sh`, `sniffer.sh`, and `commands.sh`, which stops scripts in the image from calling commands that BusyBox on the router lacks (`paste` once emptied the Wi-Fi scan on the device while every test on the PC passed). `.shellcheckrc` sets the BusyBox dialect. The `test` workflow runs both, with a pinned shellcheck binary, on every pull request and takes about a minute. The firmware build runs only on `main`, tags and by hand, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
+`tests/run.sh` runs every script in `tests/`: for example `static.sh` (shell and JavaScript syntax, executable bits, pinned actions, package and keep lists), `switch.sh` (switch logic against stand-ins), `gl-upgrade.sh`, `sniffer.sh`, and `commands.sh`, which stops scripts in the image from calling commands that BusyBox on the router lacks (`paste` once emptied the Wi-Fi scan on the device while every test on the PC passed). `.shellcheckrc` sets the BusyBox dialect. The `test` workflow runs both, with a pinned shellcheck binary, on every pull request and takes about a minute. The firmware build runs only by hand and for releases, so pull requests cost almost no Actions minutes. Merge only after `test` is green.
 
 
 ## Screenshots
@@ -92,22 +80,11 @@ $ sh scripts/screenshots/run.sh /tmp/shots uplink vpn # some of them, somewhere 
 
 ## Staying in sync with the original
 
-This repository started as a copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300). GitHub cannot import from that server (HTTP 403), so changes have to be merged by hand from a machine that can reach it:
-
-```sh
-git remote add upstream https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300.git
-git fetch upstream
-git switch -c sync/upstream origin/main
-git merge upstream/main        # resolve conflicts, usually in README.md and the workflows
-sh tests/run.sh
-git push origin sync/upstream  # open a pull request, merge when `test` is green
-```
-
-Keep `LICENSE` (GPL-2.0) and the credits at the top of this README. The device support, its patches and the board.json backport are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2); look there for new device-tree fixes, a newer OpenWrt release, and whether GL.iNet's own MG1300 support has been merged into OpenWrt. Here, `MANGO2_RELEASE` (the openwrt-mango2 release whose SDK and ImageBuilder are used) and `OPENWRT_REF` in `build.sh` follow it.
+This repository started as a copy of [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) by Kovasky Buezo. Since the split, the device support (device tree, image definition, mt76 patches, board.json backport) lives in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2), and that is where changes of the original are taken over; this repository has no OpenWrt tree left to merge into. Also look there for a newer OpenWrt release and whether GL.iNet's own MG1300 support has been merged into OpenWrt. Here, `MANGO2_RELEASE` (the openwrt-mango2 release whose SDK and ImageBuilder are used) and `OPENWRT_REF` in `build.sh` follow it. Keep `LICENSE` (GPL-2.0) and the credits at the top of the README.
 
 ## Wiki
 
-The pages in `docs/` are the source. A GitHub wiki is a separate git repository (`<repo>.wiki.git`), and wikis of private repositories need a paid GitHub plan, so the wiki is a copy that is made on demand:
+The pages in `docs/` are the source. A GitHub wiki is a separate git repository (`<repo>.wiki.git`), so the wiki is a copy that is made on demand:
 
 ```sh
 git clone https://github.com/AIMutant/mango2wrt-plus.wiki.git /tmp/wiki   # after enabling the wiki and creating its first page in the web UI

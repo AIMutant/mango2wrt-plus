@@ -14,8 +14,11 @@ fi
 # memory of the GL-MG1300 (mango2-plus, #198, #200): the smaller kernel reserve and zram swap
 if [ -f /etc/sysctl.d/20-mg1300-memory.conf ]; then
 	mf=$(cat /proc/sys/vm/min_free_kbytes 2>/dev/null)
-	if [ "$mf" = 4096 ]; then ok "kernel memory reserve 4 MB"; else warn "vm.min_free_kbytes is $mf, not 4096 (reboot?)"; fi
-	if grep -q '^/dev/zram' /proc/swaps 2>/dev/null; then ok "zram swap active"; else warn "no zram swap: /etc/init.d/zram start"; fi
+	want=$(sed -n 's/^vm.min_free_kbytes *= *\([0-9]*\).*/\1/p' /etc/sysctl.d/20-mg1300-memory.conf)
+	if [ "$mf" = "$want" ]; then ok "kernel memory reserve $mf kB"; else warn "vm.min_free_kbytes is $mf, not $want as set in /etc/sysctl.d/20-mg1300-memory.conf (reboot?)"; fi
+	if grep -q '^/dev/zram' /proc/swaps 2>/dev/null; then ok "zram swap active"
+	elif ! ls /etc/rc.d/S*zram >/dev/null 2>&1; then ok "zram swap switched off (/etc/init.d/zram enable)"
+	else warn "no zram swap: /etc/init.d/zram start"; fi
 fi
 
 # slide switch service and upgrade keep list

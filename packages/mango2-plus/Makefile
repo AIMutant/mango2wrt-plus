@@ -22,6 +22,7 @@ endef
 
 define Package/mango2-plus/conffiles
 /etc/gl-upgrade.conf
+/etc/sysctl.d/20-mg1300-memory.conf
 endef
 
 define Build/Compile

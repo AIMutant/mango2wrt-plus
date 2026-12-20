@@ -6,8 +6,8 @@
 'require mg1300.links as links';
 
 /* Travel ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
-   server (#168), the router's address range (#169), the WAN socket (#165) and the own Wi-Fi's
-   address (#202). */
+   server (#168), the router's address range (#169), the WAN socket (#165), the own Wi-Fi's
+   address (#202) and the USB port's speed (openwrt-mango2 #8). */
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
 const text = (value, placeholder) => E('input', { 'type': 'text', 'class': 'cbi-input-text', 'value': value || '', 'placeholder': placeholder || '' });
@@ -19,7 +19,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi()].map(p => L.resolveDefault(p, {})));
+		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi(), tools.usb()].map(p => L.resolveDefault(p, {})));
 	},
 
 	section(id, title, about, body) {
@@ -71,6 +71,25 @@ return view.extend({
 				button('cbi-button-action', _('Make new addresses'), ui.createHandlerFn(this, () => set('new'))), ' ',
 				button('', _('Back to the factory address'), ui.createHandlerFn(this, () => set('off')))
 			] : [button('cbi-button-save', _('Use random addresses'), ui.createHandlerFn(this, () => set('on')))])
+		]);
+	},
+
+	/* ---- USB port at USB 2.0 (openwrt-mango2 #8) ---- */
+	usb(u) {
+		if (!u.superspeed_ports && !u.usb2_only) return '';
+		const set = speed => tools.check(tools.usbSpeed(speed)).then(res => {
+			if (!res) return;
+			tools.info(speed === 'usb2' ? _('Saved. A USB 3 device now works at USB 2.0.') : _('Saved. Plug a device in anew for USB 3.'));
+			return this.redraw('usb', tools.usb, this.usb);
+		});
+		const fast = (u.devices || []).filter(d => d.speed >= 5000).map(d => d.name);
+		return this.section('usb', _('USB port'),
+			_('USB 3 sends broadband noise around 2.4 GHz, and the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. At USB 2.0 the port is quiet, and slower (about 35 MB/s).'), [
+			E('p', {}, [u.usb2_only ? _('The port works at USB 2.0 only.') : _('The port works at USB 3.')]),
+			fast.length ? E('p', {}, [_('At USB 3 right now: %s.').format(fast.join(', '))]) : '',
+			E('div', { 'style': 'margin:.6em 0' }, [u.usb2_only
+				? button('', _('Allow USB 3 again'), ui.createHandlerFn(this, () => set('usb3')))
+				: button('cbi-button-action', _('USB 2.0 only'), ui.createHandlerFn(this, () => set('usb2')))])
 		]);
 	},
 
@@ -194,10 +213,10 @@ return view.extend({
 		]);
 	},
 
-	render([s, x, w, l, d, f]) {
+	render([s, x, w, l, d, f, u]) {
 		return E('div', {}, [
 			E('h2', {}, [_('More functions')]),
-			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.lan(l), this.wifi(f),
+			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.lan(l), this.wifi(f), this.usb(u),
 			links.more(['admin/network/network', 'admin/network/firewall', 'admin/system/leds', 'admin/system/startup'])
 		]);
 	}

@@ -1,0 +1,8 @@
+#!/bin/sh /etc/rc.common
+# USB port at USB 2.0 only, as set on More functions (mg1300.usb.usb2_only, openwrt-mango2 #8):
+# right after the kernel modules are loaded (boot, START 10), before anything uses the port.
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=11
+
+boot() { start; }
+start() { /usr/sbin/mg1300-usb apply; }

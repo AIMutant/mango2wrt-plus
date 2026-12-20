@@ -1,0 +1,67 @@
+#!/bin/sh
+# USB port at USB 2.0 only (openwrt-mango2 #8). USB 3 sends broadband noise around 2.4 GHz, and
+# on a small router the port sits next to the antennas: a busy USB 3 stick can make the 2.4 GHz
+# Wi-Fi uplink slow. "usb2" disables the ports of every SuperSpeed root hub in sysfs, so a device
+# comes up over the USB 2.0 wires (slower, about 35 MB/s, but quiet). "usb3" enables them again;
+# a device already plugged in stays at USB 2.0 until it is plugged in anew.
+#
+#   mg1300-usb status        JSON: usb2_only, superspeed ports, devices with their speed
+#   mg1300-usb speed usb2|usb3
+#   mg1300-usb apply         as set in mg1300.usb.usb2_only (at boot)
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+USB=${MG1300_SYSUSB:-/sys/bus/usb/devices}
+
+# the "disable" files of the ports of every SuperSpeed (USB 3) root hub
+ss_ports() {
+	local h s
+	for h in "$USB"/usb*; do
+		[ -f "$h/speed" ] || continue
+		s=$(cat "$h/speed")
+		[ "${s:-0}" -ge 5000 ] 2>/dev/null || continue
+		ls "$h"/*-0:1.0/usb*-port*/disable 2>/dev/null
+	done
+}
+
+set_ports() { # 1: off (USB 2.0 only), 0: on
+	local f n=0
+	for f in $(ss_ports); do echo "$1" > "$f" 2>/dev/null && n=$((n + 1)); done
+	echo "$n"
+}
+
+cmd_status() {
+	local d first=1 n
+	n=$(ss_ports | wc -l)
+	printf '{"usb2_only":%s,"superspeed_ports":%s,"devices":[' "$(tf "$(get mg1300.usb.usb2_only)")" "$n"
+	for d in "$USB"/[0-9]*-[0-9]*; do
+		case ${d##*/} in *:*) continue ;; esac
+		[ -f "$d/speed" ] || continue
+		[ $first = 1 ] || printf ','; first=0
+		printf '{"name":%s,"speed":%s}' "$(js "$(cat "$d/product" 2>/dev/null || echo "${d##*/}")")" "$(cat "$d/speed")"
+	done
+	printf ']}\n'
+}
+
+cmd_speed() {
+	local n v
+	case $1 in usb2) v=1 ;; usb3) v=0 ;; *) die "usb2 or usb3" ;; esac
+	n=$(set_ports "$v")
+	[ "$v" = 0 ] || [ "$n" -gt 0 ] || die "no USB 3 port found"
+	uci -q get mg1300.usb >/dev/null || uci set mg1300.usb=usb
+	uci set "mg1300.usb.usb2_only=$v"
+	uci commit mg1300
+	done_ok
+}
+
+cmd_apply() {
+	[ "$(get mg1300.usb.usb2_only)" = 1 ] || return 0
+	set_ports 1 >/dev/null
+}
+
+case $1 in
+	status) cmd_status ;;
+	speed) cmd_speed "$2" ;;
+	apply) cmd_apply ;;
+	*) echo "usage: mg1300-usb status|speed usb2|usb3|apply" >&2; exit 2 ;;
+esac

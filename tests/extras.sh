@@ -235,6 +235,24 @@ g Guests3 "" >/dev/null; settle; eq "$(get wireless.guest_radio_2g.macaddr)" "" 
 has "$(BW bssid maybe)" error "unknown mode"
 uci -q delete wireless.own5.macaddr
 
+# ---- USB port at USB 2.0 (openwrt-mango2 #8) ----
+U=$T/usb; export MG1300_SYSUSB=$U
+mkdir -p "$U/usb1/1-0:1.0/usb1-port1" "$U/usb2/2-0:1.0/usb2-port1" "$U/2-1" "$U/2-1:1.0"
+echo 480 > "$U/usb1/speed"; echo 0 > "$U/usb1/1-0:1.0/usb1-port1/disable"
+echo 5000 > "$U/usb2/speed"; echo 0 > "$U/usb2/2-0:1.0/usb2-port1/disable"
+echo 5000 > "$U/2-1/speed"; echo "Stick" > "$U/2-1/product"
+US() { sh "$S/mg1300-usb" "$@"; }
+eq "$(US status | J "(d['usb2_only'], d['superspeed_ports'], d['devices'])")" "(False, 1, [{'name': 'Stick', 'speed': 5000}])" "USB status: one USB 3 port, a stick at USB 3"
+eq "$(US speed usb2 | J "d['ok']")" True "USB 2.0 only"
+eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")$(cat "$U/usb1/1-0:1.0/usb1-port1/disable")" 10 "the USB 3 port is disabled, the USB 2.0 port not"
+eq "$(get mg1300.usb.usb2_only)" 1 "kept in mg1300.usb"
+echo 0 > "$U/usb2/2-0:1.0/usb2-port1/disable"; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 1 "at boot: disabled again"
+eq "$(US speed usb3 | J "d['ok']")" True "USB 3 again"; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")$(get mg1300.usb.usb2_only)" 00 "port enabled, setting off"
+echo 1 > "$U/usb2/2-0:1.0/usb2-port1/disable"; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 1 "apply with the setting off touches nothing"
+has "$(US speed fast)" error "unknown speed"
+rm -rf "$U/usb2"; has "$(US speed usb2)" "no USB 3 port" "a router without USB 3: refused"
+eq "$(get mg1300.usb.usb2_only)" 0 "and not stored"
+
 # ---- devices (#160) ----
 printf '1 02:00:00:00:00:01 192.168.8.11 phone *\n1 02:00:00:00:00:04 192.168.8.14 * *\n' > "$T/leases"
 printf '192.168.8.11 lladdr 02:00:00:00:00:01 STALE\n192.168.8.12 lladdr 02:00:00:00:00:02 REACHABLE\n192.168.8.13 lladdr 02:00:00:00:00:03 REACHABLE\n' > "$NEIGH"

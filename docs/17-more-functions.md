@@ -89,13 +89,13 @@ The internet connection has to let the packets in: a public IPv4 address, or a p
 
 A name that follows the router's address from outside when it changes, so that the devices of the [WireGuard server](#wireguard-server) find home ([#206](../../../issues/206)). It uses OpenWrt's `ddns-scripts`, which is not in the image: `apk update && apk add ddns-scripts` (about 90 KB; the certificates for https, `ca-bundle`, are in the image). You need an account with a provider.
 
-- **Provider:** one of the about 70 that `ddns-scripts` knows (duckdns.org, dynv6.com, desec.io, ...), or an update URL of your own with `[IP]` in it, and maybe `[DOMAIN]`, `[USERNAME]`, `[PASSWORD]`.
-- **Name, user name, password or token** as the provider gives them. The password is stored in `/etc/config/ddns`, never shown again; leave the field empty to keep it.
+- **Provider:** one of the about 70 that `ddns-scripts` knows (duckdns.org, dynv6.com, desec.io, ...), always over https; or an update URL of your own with `[IP]` in it, and maybe `[DOMAIN]`, `[USERNAME]`, `[PASSWORD]`, used as written (http only if you write http). Only the characters of a URL are taken: `ddns-scripts` puts it into a shell command.
+- **Name, user name, password or token** as the provider gives them. The password is stored in `/etc/config/ddns` and never shown again; leave the field empty to keep it for the same provider. Put a token into the password field and `[PASSWORD]` into an own URL, not the token itself: the URL is shown on the page.
 - The address is the one the internet sees (`ip_source web`), so it also works behind a router in front of this one. `ddns-scripts` checks it every 10 minutes and tells the provider when it changed.
 - The card shows the address of the name in the DNS (or the one last sent, while the name does not resolve yet), when it was last told, and the last error since then.
 - The WireGuard server takes the name as its address from outside when it had none, an IPv4 address, or the name before. A name set by hand stays. Devices already set up keep the address in their configuration.
 
-Only the section `mg1300` in `/etc/config/ddns` is touched; other services there stay as they are, and LuCI's `luci-app-ddns` (Lua) is not needed. Shell: `mg1300-ddns status`, `mg1300-ddns set duckdns.org myhome.duckdns.org "" TOKEN`, `mg1300-ddns off`.
+Only the section `mg1300` in `/etc/config/ddns` is touched; other services there stay as they are, and LuCI's `luci-app-ddns` (Lua) is not needed. Shell: `mg1300-ddns status`, `printf %s TOKEN | mg1300-ddns set duckdns.org myhome.duckdns.org ""` (the password on stdin, not where `ps` shows it), `mg1300-ddns off`.
 
 Tested on a Mango 2 with an update URL of a test server in the LAN: the update arrived with the name, the user name and the router's public address; off stops the updater.
 

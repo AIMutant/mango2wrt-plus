@@ -196,11 +196,11 @@ return view.extend({
 			.concat(list.map(p => E('option', { 'value': p, 'selected': p === d.provider ? '' : null }, [p])))
 			.concat([E('option', { 'value': 'url', 'selected': own ? '' : null }, [_('update URL of my own')])]));
 		const url = text(own ? d.provider : '', 'https://dyn.example.net/update?host=[DOMAIN]&ip=[IP]');
-		const urlField = tools.field(_('Update URL'), url, _('[IP] is replaced by the address; also [DOMAIN], [USERNAME], [PASSWORD].'));
+		const urlField = tools.field(_('Update URL'), url, _('[IP] is replaced by the address; also [DOMAIN], [USERNAME], [PASSWORD]. Put a token in the password field and [PASSWORD] in the URL: the URL is shown here.'));
 		const show = () => { urlField.style.display = provider.value === 'url' ? '' : 'none'; };
 		provider.addEventListener('change', show);
 		const name = text(d.name, 'myhome.example.net'), user = text(d.user, _('as the provider says'));
-		const pw = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password', 'placeholder': d.password_set ? _('stored: empty keeps it') : '' });
+		const pw = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password', 'placeholder': d.password_set ? _('stored: empty keeps it for this provider') : '' });
 		const state = !d.on ? '' : d.address
 			? _('%s points to %s, last told %s ago.').format(d.name, d.address, d.updated_age != null ? '%t'.format(d.updated_age) : '?')
 			: _('Not told yet.') + (d.running ? '' : ' ' + _('The updater is not running.'));

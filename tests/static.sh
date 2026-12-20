@@ -18,6 +18,12 @@ for f in rootfs/usr/sbin/mg1300-switch rootfs/etc/init.d/mg1300-switch \
          rootfs/usr/sbin/mg1300-adblock rootfs/etc/uci-defaults/95-mg1300-adblock rootfs/etc/board.d/98-mg1300-lan; do
 	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
 done
+# and every command, rpcd plugin and init script (the tests call them with sh, rpcd and procd do not)
+n=0
+for f in "$ROOT"/rootfs/usr/sbin/* "$ROOT"/rootfs/usr/libexec/rpcd/* "$ROOT"/rootfs/etc/init.d/*; do
+	[ -x "$f" ] || { fail "executable ${f#"$ROOT"/}"; n=$((n + 1)); }
+done
+[ $n = 0 ] && ok "commands, rpcd plugins and init scripts are executable"
 
 # awk: gsub(/\\/, "\\\\") doubles a backslash with mawk and gawk, but not with the router's BusyBox
 # awk, and the JSON built from it is invalid (#154). "\\\\&" works with all of them.

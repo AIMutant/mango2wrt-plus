@@ -8,10 +8,12 @@
 #   mg1300-ddns status                     JSON: installed, on, provider, name, user, address,
 #                                          age of the last update, last error, the providers
 #                                          ddns-scripts knows; never the password
-#   mg1300-ddns set PROVIDER NAME USER [PASSWORD]
-#                                          PROVIDER: one of the list, or an update URL of your own
-#                                          (http(s)://..., with [IP] and maybe [DOMAIN], [USERNAME],
-#                                          [PASSWORD]). No PASSWORD: the stored one stays
+#   mg1300-ddns set PROVIDER NAME USER     password on stdin (not the command line, where ps
+#                                          shows it); empty: the stored one stays, for the same
+#                                          provider only. PROVIDER: one of the list, or an update
+#                                          URL of your own (http(s)://..., with [IP] and maybe
+#                                          [DOMAIN], [USERNAME], [PASSWORD]: a token belongs in the
+#                                          password, the URL is shown on the page)
 #   mg1300-ddns off
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
@@ -27,7 +29,9 @@ CERTS=${MG1300_DDNS_CERTS:-/etc/ssl/certs/ca-certificates.crt}
 
 installed() { [ -x "$INIT" ]; }
 providers() { ls "$SERVICES" 2>/dev/null | sed -n 's/\.json$//p'; }
-is_url() { printf '%s' "$1" | grep -Eqx 'https?://[^[:space:]"]+' && case $1 in *'[IP]'*) ;; *) return 1 ;; esac; }
+# ddns-scripts runs the URL through eval in single quotes: only characters of a URL, no quote,
+# $, backtick, semicolon or backslash
+is_url() { printf '%s' "$1" | grep -Eqx "https?://[][A-Za-z0-9._~:/?#@!&+,=%-]+" && case $1 in *'[IP]'*) ;; *) return 1 ;; esac; }
 
 json_providers() {
 	local p first=1
@@ -65,15 +69,17 @@ restart() {
 	later "$INIT" restart
 }
 
-cmd_set() { # provider name user [password]
-	local p=$1 name=$2 user=$3 pw=$4 host
+cmd_set() { # provider name user; password on stdin
+	local p=$1 name=$2 user=$3 pw host
+	pw=$(head -c 300)
 	installed || die "ddns-scripts is not installed: apk add ddns-scripts"
 	if is_url "$p"; then :
 	elif providers | grep -qxF "$p"; then :
 	else die "provider: one of the list, or an update URL with [IP] in it"; fi
 	is_domain "$name" || die "name: like myhome.example.net"
 	case $user$pw in *[[:cntrl:]]*) die "no control characters" ;; esac
-	[ -n "$pw" ] || pw=$(get $S.password)
+	# the stored password only for the same provider: never one provider's token to another
+	[ -n "$pw" ] || [ "$p" != "$(get $S.service_name)$(get $S.update_url)" ] || pw=$(get $S.password)
 	[ -n "$pw" ] || case $p in http*) ;; *) die "the password or token of the provider is missing" ;; esac
 	host=$(get mg1300.wgserver.host)
 	uci -q batch <<UCI
@@ -91,8 +97,10 @@ UCI
 	# every value set apart: a space or quote in a token must not end the batch line
 	uci set "$S.username=$user"; uci set "$S.password=$pw"
 	if is_url "$p"; then uci set "$S.update_url=$p"; else uci set "$S.service_name=$p"; fi
-	# ddns-scripts takes https for every https URL; it needs the certificates of ca-bundle
-	uci -q delete $S.use_https; uci set "$S.cacert=$CERTS"
+	# https, also for a provider whose URL in ddns-scripts says http; an own URL as written.
+	# The certificates are those of ca-bundle
+	case $p in http://*) uci set $S.use_https=0 ;; *) uci set $S.use_https=1 ;; esac
+	uci set "$S.cacert=$CERTS"
 	uci commit ddns
 	# the WireGuard server's address from outside: this name, unless one was set by hand
 	if [ -n "$(get mg1300.wgserver)" ] && { [ -z "$host" ] || is_ip4 "$host" || [ "$host" = "$(get mg1300.ddns_name.name)" ]; }; then
@@ -114,7 +122,7 @@ cmd_off() {
 
 case $1 in
 	status) cmd_status ;;
-	set) cmd_set "$2" "$3" "$4" "$5" ;;
+	set) cmd_set "$2" "$3" "$4" ;;
 	off) cmd_off ;;
-	*) echo "usage: mg1300-ddns status|set PROVIDER NAME USER [PASSWORD]|off" >&2; exit 2 ;;
+	*) echo "usage: mg1300-ddns status|set PROVIDER NAME USER (password on stdin)|off" >&2; exit 2 ;;
 esac

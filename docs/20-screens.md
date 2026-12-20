@@ -158,7 +158,7 @@ While the password or the Wi-Fi is missing, the dashboard shows the card *Finish
 | 6 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
 | 7 | **Whole devices** past the VPN: chosen on [Devices](#devices) | `mg1300-split device MAC 1` |
 | 8 | **WireGuard server**: reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
-| 9 | **Dynamic DNS**: a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER PASSWORD`, `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
+| 9 | **Dynamic DNS**: a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
 | 10 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested | `mg1300-lan address ADDRESS` (`network.lan`, DHCP follows) |
 | 11 | **Use as a second LAN socket**: the WAN socket joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`) |
 

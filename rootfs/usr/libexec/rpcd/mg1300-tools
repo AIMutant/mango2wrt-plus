@@ -72,7 +72,7 @@ call)
 	server_add) "$BIN/mg1300-wgserver" add "$(arg name)" "$(arg scope)" ;;
 	server_remove) "$BIN/mg1300-wgserver" remove "$(arg id)" ;;
 	ddns) "$BIN/mg1300-ddns" status ;;
-	ddns_set) "$BIN/mg1300-ddns" set "$(arg provider)" "$(arg name)" "$(arg user)" "$(arg password)" ;;
+	ddns_set) arg password | tr -d '\n' | "$BIN/mg1300-ddns" set "$(arg provider)" "$(arg name)" "$(arg user)" ;;
 	ddns_off) "$BIN/mg1300-ddns" off ;;
 	wifi) "$BIN/mg1300-wifi" status ;;
 	wifi_bssid) "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;

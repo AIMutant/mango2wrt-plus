@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="Mango2 Wrt+: OpenWrt to go. Travel router firmware for the GL.iNet GL-MG1300 (Mango 2)">
-  <title>Mango2 Wrt+: OpenWrt to go</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" role="img" aria-label="Mango2 Wrt+: travel add-on for OpenWrt-based travel routers, and a ready image for the GL.iNet GL-MG1300 (Mango 2)">
+  <title>Mango2 Wrt+: travel add-on for OpenWrt-based travel routers</title>
   <defs>
     <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
       <path d="M24 0H0V24" fill="none" stroke="#151a17" stroke-width="1"/>
@@ -41,8 +41,8 @@
 
   <!-- name -->
   <text x="192" y="140" font-size="66" font-weight="700" fill="#dfe6e1" letter-spacing="2">MANGO2 WRT<tspan fill="#ff8a1f">+</tspan></text>
-  <text x="195" y="178" font-size="21" class="dim" letter-spacing=".06em">OpenWrt to go · travel router firmware</text>
-  <text x="195" y="204" font-size="21" class="dim" letter-spacing=".06em">for the GL.iNet GL-MG1300 (Mango 2)</text>
+  <text x="195" y="178" font-size="21" class="dim" letter-spacing=".06em">Travel add-on for OpenWrt-based routers</text>
+  <text x="195" y="204" font-size="21" class="dim" letter-spacing=".06em">and an image for the GL-MG1300 (Mango 2)</text>
 
   <!-- the device with its slide switch -->
   <g transform="translate(880 82)" fill="none" stroke-linecap="round" stroke-linejoin="round">

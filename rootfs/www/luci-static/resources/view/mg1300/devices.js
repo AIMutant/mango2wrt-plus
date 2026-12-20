@@ -6,7 +6,9 @@
 'require mg1300.links as links';
 
 /* Travel ➔ Devices (#160): who is connected, names of one's own, internet on or off, past the
-   VPN (#166), and internet times per device (#208). */
+   VPN (#166), internet times per device (#208), and the traffic of each device (#201). */
+
+const bytes = n => n > 0 ? '%1024.1mB'.format(n) : '-';
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
 const dayNames = days => DAYS.filter(([n]) => String(days).split(' ').indexOf(String(n)) >= 0).map(d => d[1]).join(' ');
@@ -83,6 +85,7 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Connected') }, [c.connected
 				? c.via.replace('cable', _('cable')) + (c.signal != null ? ', ' + c.signal + ' dBm' : '') : _('no')]),
 			E('td', { 'class': 'td', 'data-title': _('Address') }, [c.ip || '-']),
+			E('td', { 'class': 'td', 'data-title': _('Down / up') }, [bytes(c.rx) + ' / ' + bytes(c.tx)]),
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
 				E('button', { 'class': 'btn cbi-button', 'click': () => this.rename(c) }, [_('Name')]),
 				E('button', { 'class': 'btn cbi-button', 'click': () => this.times(c) }, [_('Times')]),
@@ -103,13 +106,15 @@ return view.extend({
 		const all = (c.clients || []).concat(Object.keys(times).filter(m => !(c.clients || []).some(d => d.mac.toLowerCase() == m))
 			.map(m => ({ mac: m, name: '', own_name: '', host: '', connected: false, blocked: false })));
 		const table = l => E('table', { 'class': 'table' }, [
-			E('tr', { 'class': 'tr table-titles' }, [_('Device'), _('Connected'), _('Address'), ''].map(t => E('th', { 'class': 'th' }, [t])))
+			E('tr', { 'class': 'tr table-titles' }, [_('Device'), _('Connected'), _('Address'), _('Down / up'), ''].map(t => E('th', { 'class': 'th' }, [t])))
 		].concat(l.map(d => this.row(d, past.indexOf(d.mac) >= 0, times[d.mac.toLowerCase()]))));
 		const on = all.filter(d => d.connected), off = all.filter(d => !d.connected);
 		return E('div', { 'id': 'mg1300-devices' }, [
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Connected now: %d').format(on.length)]),
-				on.length ? table(on) : E('em', {}, [_('No device.')])
+				on.length ? table(on) : E('em', {}, [_('No device.')]),
+				E('p', { 'class': 'cbi-value-description' }, [c.traffic_since == null ? _('No traffic counters: nlbwmon is not running (apk add nlbwmon).')
+					: _('Down / up: what each device received and sent through the router this month, since %s ago at most (the counters start again with every restart).').format('%t'.format(c.traffic_since))])
 			]),
 			off.length ? E('div', { 'class': 'cbi-section' }, [E('h3', {}, [_('Seen before')]), table(off)]) : ''
 		]);

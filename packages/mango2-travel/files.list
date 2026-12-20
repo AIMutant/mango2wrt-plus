@@ -1,4 +1,6 @@
 etc/board.d/98-mg1300-lan
+etc/sysctl.d/21-mg1300-nlbwmon.conf
+etc/uci-defaults/46-mg1300-nlbwmon
 etc/config/mg1300
 etc/hotplug.d/iface/25-mg1300-failover
 etc/hotplug.d/iface/26-mg1300-dns

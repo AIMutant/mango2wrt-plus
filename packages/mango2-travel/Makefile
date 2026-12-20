@@ -8,7 +8,7 @@ define Package/mango2-travel
   SECTION:=utils
   CATEGORY:=Utilities
   TITLE:=Travel router functions of mango2wrt-plus (any router with OpenWrt 25.12)
-  DEPENDS:=+travelmate +mwan3 +wireguard-tools +iptables-nft
+  DEPENDS:=+travelmate +mwan3 +wireguard-tools +iptables-nft +nlbwmon
   PKGARCH:=all
 endef
 
@@ -23,6 +23,7 @@ endef
 
 define Package/mango2-travel/conffiles
 /etc/config/mg1300
+/etc/sysctl.d/21-mg1300-nlbwmon.conf
 endef
 
 define Build/Compile

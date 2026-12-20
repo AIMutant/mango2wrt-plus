@@ -121,9 +121,9 @@ const CALLS = {
 	'mg1300-sniffer.files': () => ({ files: [] }),
 	'mg1300-sniffer.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
 	'mg1300-tools.clients': () => ({ connected: clients.length, clients: clients.map(c => ({ mac: c.mac, name: c.name, own_name: '', host: c.name,
-		ip: c.ip, connected: true, via: c.iface.startsWith('5g') ? '5 GHz' : '2.4 GHz', signal: c.signal, network: 'lan', blocked: false }))
-		.concat([{ mac: '02:00:00:00:00:21', name: 'guest-phone', own_name: '', host: 'guest-phone', ip: '192.168.9.120', connected: true, via: 'Guest Wi-Fi', signal: -70, network: 'guest', blocked: false },
-			{ mac: '02:00:00:00:00:14', name: 'e-reader', own_name: 'E-reader', host: '', ip: '192.168.8.104', connected: false, via: '', signal: null, network: '', blocked: true }]) }),
+		ip: c.ip, connected: true, via: c.iface.startsWith('5g') ? '5 GHz' : '2.4 GHz', signal: c.signal, network: 'lan', blocked: false, rx: c.rx, tx: c.tx }))
+		.concat([{ mac: '02:00:00:00:00:21', name: 'guest-phone', own_name: '', host: 'guest-phone', ip: '192.168.9.120', connected: true, via: 'Guest Wi-Fi', signal: -70, network: 'guest', blocked: false, rx: 5200000, tx: 410000 },
+			{ mac: '02:00:00:00:00:14', name: 'e-reader', own_name: 'E-reader', host: '', ip: '192.168.8.104', connected: false, via: '', signal: null, network: '', blocked: true, rx: 0, tx: 0 }]), traffic_since: 9000 }),
 	'mg1300-tools.exceptions': () => ({ devices: [], domains: ['corp.example'], active: false }),
 	'mg1300-tools.guest': () => ({ configured: true, on: true, ssid: 'Mango2-Guest', key: 'guest-example-42', encryption: 'sae-mixed', network: '192.168.9.1/24', by_schedule: false }),
 	'mg1300-tools.leds': () => ({ enabled: true, one: 'white:system', two: 'blue:wlan', have_one: true, have_two: true, off: false, state: 'vpn',

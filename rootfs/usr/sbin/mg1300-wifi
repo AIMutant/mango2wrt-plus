@@ -7,7 +7,8 @@
 #
 #   mg1300-wifi status          JSON: random_bssid, access points with their address kind
 #   mg1300-wifi bssid on|off|new
-#   mg1300-wifi apply           addresses for access points that have none yet (mg1300-guest); no reload
+#   mg1300-wifi apply           addresses for access points that have none yet (at boot, mg1300-guest);
+#                               prints "changed" then; no restart of the Wi-Fi
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
@@ -15,7 +16,8 @@ WIFI=${MG1300_WIFI:-wifi}
 
 aps() { aps_of lan; aps_of guest; }
 on() { [ "$(get mg1300.wifi.random_bssid)" = 1 ]; }
-ours() { [ "$(get "wireless.$1.mg1300_random")" = 1 ]; }
+# ours while the address is still the one made here: one set by hand later is left alone
+ours() { local m; m=$(get "wireless.$1.mg1300_random"); [ -n "$m" ] && [ "$m" = "$(get "wireless.$1.macaddr")" ]; }
 
 # a locally administered address of a single device: second digit 2, 6, a or e
 random_mac() {
@@ -26,8 +28,10 @@ random_mac() {
 }
 
 give() { # section: a new random address
-	uci set "wireless.$1.macaddr=$(random_mac)"
-	uci set "wireless.$1.mg1300_random=1"
+	local m
+	m=$(random_mac)
+	uci set "wireless.$1.macaddr=$m"
+	uci set "wireless.$1.mg1300_random=$m"
 }
 
 cmd_status() {
@@ -66,8 +70,8 @@ cmd_bssid() {
 		off)
 			uci -q get mg1300.wifi >/dev/null && uci set mg1300.wifi.random_bssid=0
 			for s in $(aps); do
-				ours "$s" || continue
-				uci -q delete "wireless.$s.macaddr"; uci -q delete "wireless.$s.mg1300_random"
+				ours "$s" && uci -q delete "wireless.$s.macaddr"
+				uci -q delete "wireless.$s.mg1300_random"
 			done ;;
 		*) die "on, off or new" ;;
 	esac
@@ -78,10 +82,12 @@ cmd_bssid() {
 	done_ok
 }
 
+# prints "changed" when an access point got an address: a running one needs a full "wifi"
 cmd_apply() {
 	on || return 0
-	fill && uci commit wireless
-	return 0
+	fill || return 0
+	uci commit wireless
+	echo changed
 }
 
 case $1 in

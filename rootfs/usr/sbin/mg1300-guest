@@ -116,8 +116,8 @@ cmd_set() { # ssid wpa3; key on stdin
 		uci -q delete "wireless.$s.mg1300_off"
 	done
 	for s in network dhcp firewall mg1300 wireless; do uci commit $s; done
-	# random addresses (#202) also for the new access points
-	[ -x "$WIFI_BIN" ] && "$WIFI_BIN" apply >/dev/null 2>&1
+	# random addresses (#202) also for the new access points; a new address needs a full restart
+	[ -x "$WIFI_BIN" ] && [ "$("$WIFI_BIN" apply 2>/dev/null)" = changed ] && FULL_WIFI=1
 	# the block first, then the Wi-Fi
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
 	later start_all
@@ -127,7 +127,8 @@ cmd_set() { # ssid wpa3; key on stdin
 start_all() {
 	"$FW_INITD" reload; "$NET_INITD" reload; "$DNSMASQ_INITD" reload
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply
-	"$WIFI" reload
+	# "wifi reload" keeps the old address of a running access point
+	if [ "${FULL_WIFI:-0}" = 1 ]; then "$WIFI"; else "$WIFI" reload; fi
 }
 
 cmd_switch() { # 0: on, 1: off

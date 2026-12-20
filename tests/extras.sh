@@ -202,6 +202,8 @@ uci -q delete firewall.myvpn
 
 # ---- random address of the own Wi-Fi (#202) ----
 BW() { sh "$S/mg1300-wifi" "$@"; }
+# the guest Wi-Fi restarts in the background: up to 5 s for its line
+waitwifi() { local i=0; while [ $i -lt 50 ] && ! grep -q "^wifi" "$T/log"; do sleep 0.1; i=$((i + 1)); done; }
 islocal() { printf '%s' "$1" | grep -Eqx '[0-9a-f][26ae](:[0-9a-f]{2}){5}'; }
 uci set wireless.own5.macaddr=02:00:00:00:00:55
 eq "$(BW status | J "(d['random_bssid'], [a['address'] for a in d['aps']])")" "(False, ['factory', 'manual', 'factory', 'factory'])" "status: factory and set by hand"
@@ -213,15 +215,21 @@ islocal "$a1" && islocal "$g1" && ok "own and guest access points: locally admin
 eq "$(get wireless.own5.macaddr)" 02:00:00:00:00:55 "an address set by hand is left alone"
 eq "$(get wireless.trm_uplink1.macaddr)" "" "the uplink keeps its own setting"
 grep -qx "wifi " "$T/log" && ok "the Wi-Fi restarts fully (reload keeps the old address)" || fail "full wifi restart: $(cat "$T/log")"
-BW apply; eq "$(get wireless.own.macaddr)" "$a1" "kept: apply does not change an address"
+eq "$(BW apply)" "" "apply with nothing to do says nothing"; eq "$(get wireless.own.macaddr)" "$a1" "kept: apply does not change an address"
 BW bssid new >/dev/null; settle; b1=$(get wireless.own.macaddr)
 [ "$b1" != "$a1" ] && islocal "$b1" && ok "new: a new address" || fail "new ($a1 -> $b1)"
 eq "$(get wireless.own5.macaddr)" 02:00:00:00:00:55 "new: an address set by hand is still left alone"
 uci -q delete wireless.guest_radio_5g.macaddr; uci -q delete wireless.guest_radio_5g.mg1300_random
-g Guests3 "" >/dev/null; settle
+: > "$T/log"; g Guests3 "" >/dev/null; settle
 islocal "$(get wireless.guest_radio_5g.macaddr)" && ok "guest Wi-Fi set up again: its access points get one too" || fail "guest apply"
+waitwifi; grep -qx "wifi " "$T/log" && ok "guest: a new address, a full Wi-Fi restart" || fail "guest full restart: $(cat "$T/log")"
+uci set wireless.own.macaddr=02:00:00:00:00:66
+BW bssid new >/dev/null; settle; eq "$(get wireless.own.macaddr)" 02:00:00:00:00:66 "an address set by hand after a random one: new leaves it alone"
+BW bssid off >/dev/null; settle; eq "$(get wireless.own.macaddr)$(get wireless.own.mg1300_random)" 02:00:00:00:00:66 "off leaves it too, only our mark goes"
+uci -q delete wireless.own.macaddr; BW bssid on >/dev/null; settle
 BW bssid off >/dev/null; settle
 eq "$(get wireless.own.macaddr)$(get wireless.guest_radio_2g.macaddr)$(get wireless.own.mg1300_random)" "" "off: back to the factory addresses"
+: > "$T/log"; g Guests3 "" >/dev/null; waitwifi; grep -qx "wifi reload" "$T/log" && ok "guest: no new address, only a reload" || fail "guest reload: $(cat "$T/log")"
 eq "$(get wireless.own5.macaddr)" 02:00:00:00:00:55 "off: an address set by hand stays"
 g Guests3 "" >/dev/null; settle; eq "$(get wireless.guest_radio_2g.macaddr)" "" "off: a guest Wi-Fi set up later keeps the factory address"
 has "$(BW bssid maybe)" error "unknown mode"

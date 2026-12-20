@@ -65,6 +65,7 @@ return view.extend({
 		return this.section('wifi', _('Address of my Wi-Fi'),
 			_('Every Wi-Fi sends its address (BSSID). With the factory address anyone who logs Wi-Fi networks can recognise this router from place to place. A random address is made once and kept until you make a new one; devices that know the Wi-Fi connect as before.'), [
 			E('p', {}, [w.random_bssid ? _('Random addresses are on.') : _('The access points use the factory address.')]),
+			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: press "Make new addresses", or restart the router.')]) : '',
 			(w.aps || []).length ? E('ul', {}, w.aps.map(a => E('li', {}, [(a.ssid || a.section) + (a.network === 'guest' ? ' (' + _('guest') + ')' : '') + ': ' + (KIND[a.address] || a.address)]))) : '',
 			E('div', { 'style': 'margin:.6em 0' }, w.random_bssid ? [
 				button('cbi-button-action', _('Make new addresses'), ui.createHandlerFn(this, () => set('new'))), ' ',

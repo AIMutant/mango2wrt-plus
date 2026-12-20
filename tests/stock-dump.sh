@@ -47,5 +47,21 @@ for name in ('img.sq', 'img-noD.sq'):
 	names = {q for q, _ in paths}
 	say(n == len(paths) + 1 and {'/usr/bin/tool300', '/www/a/b/deep', '/d2/c', '/usr/bin/link1'} <= names,
 		f'{name} without its first 4 KiB: every path ({len(paths)})')
+# random data in front of the tables that happens to look like a raw block header (#212's CI)
+p = os.path.join(T, 'img.sq')
+if os.path.exists(p):
+	img = open(p, 'rb').read(); img = b'\xff' * 4096 + img[4096:]
+	runs = [r for r in s.metadata_runs(img) if r]
+	run = max(runs, key=lambda r: sum(len(x) for _, _, x in r))
+	q = run[0][0]
+	fake = struct.pack('<H', 0x8000 | 100) + os.urandom(100)
+	img = img[:q - len(fake)] + fake + img[q:]
+	runs = [r for r in s.metadata_runs(img) if r]
+	run = max(runs, key=lambda r: sum(len(x) for _, _, x in r))
+	try:
+		bs, n, paths = s.tree(run)
+		say(run[0][1] == 100 and n == len(paths) + 1, 'a chance raw header in front of the tables is dropped again')
+	except SystemExit as e:
+		say(False, 'a chance raw header in front of the tables is dropped again (' + str(e) + ')')
 sys.exit(1 if bad else 0)
 PY

@@ -140,17 +140,24 @@ def tree(run):
     The split is not guessed from where inode parsing stops (the start of a directory table can
     parse as an inode): every block boundary is tried, and the one whose inode table parses to its
     end and whose directories all resolve to a complete tree wins."""
-    sizes = [len(x) for _, _, x in run]
-    starts = [sum(sizes[:i]) for i in range(len(sizes) + 1)]
-    buf = b''.join(x for _, _, x in run)
-    for bs in (262144, 131072):
-        for split in range(1, len(run)):
-            try:
-                result = try_split(run, buf[:starts[split]], split, bs)
-            except (struct.error, KeyError, UnicodeError, RecursionError, StopIteration, ValueError):
-                continue
-            if result:
-                return (bs,) + result
+    # raw blocks found in front of the run may be chance matches of a header in other data: the
+    # run is also tried without them (a raw block stores as many bytes as it holds)
+    lead = 0
+    while lead < len(run) - 1 and run[lead][1] == len(run[lead][2]):
+        lead += 1
+    for first in range(lead + 1):
+        part = run[first:]
+        sizes = [len(x) for _, _, x in part]
+        starts = [sum(sizes[:i]) for i in range(len(sizes) + 1)]
+        buf = b''.join(x for _, _, x in part)
+        for bs in (262144, 131072):
+            for split in range(1, len(part)):
+                try:
+                    result = try_split(part, buf[:starts[split]], split, bs)
+                except (struct.error, KeyError, UnicodeError, RecursionError, StopIteration, ValueError):
+                    continue
+                if result:
+                    return (bs,) + result
     raise SystemExit('no split into inode and directory table gives a complete tree')
 
 

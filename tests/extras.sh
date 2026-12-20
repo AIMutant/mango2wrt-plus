@@ -284,6 +284,28 @@ if command -v busybox >/dev/null 2>&1; then
 	eq "$(C list | J "[c['name'] for c in d['clients'] if c['mac'][-1]=='4'][0]")" 'TV "big" \ kitchen' "the same with BusyBox awk"
 	rm "$T/bin/awk"
 fi
+# traffic (#201) from nlbwmon
+eq "$(printf '%s\n' "$l" | J "(d['traffic_since'], d['clients'][0]['rx'])")" "(None, 0)" "no nlbwmon: no counters, and the page knows"
+cat > "$T/bin/nlbw" <<'SH'
+#!/bin/sh
+case "$*" in
+	"-c list") echo 2026-12-01 ;;
+	"-c json -g mac") echo '{"columns":["mac","conns","rx_bytes","rx_pkts","tx_bytes","tx_pkts"],"data":[["02:00:00:00:00:01",12,3221225472,900,2048,30],["02:00:00:00:00:02",1,500,2,700,3]]}' ;;
+	*) exit 1 ;;
+esac
+SH
+chmod +x "$T/bin/nlbw"
+l=$(C list)
+eq "$(printf '%s\n' "$l" | J "[(c['rx'], c['tx']) for c in d['clients'] if c['mac'][-1]=='1'][0]")" "(3221225472, 2048)" "traffic: down and up of a device, above 2 GiB too"
+eq "$(printf '%s\n' "$l" | J "[(c['rx'], c['tx']) for c in d['clients'] if c['mac'][-1]=='2'][0]")" "(500, 700)" "of the next one"
+eq "$(printf '%s\n' "$l" | J "[c['rx'] for c in d['clients'] if c['mac'][-1]=='3'][0]")" 0 "a device without traffic: 0"
+t=$(printf '%s\n' "$l" | J "d['traffic_since']"); [ "$t" -gt 0 ] 2>/dev/null && ok "counted since a time ($t s)" || fail "since when ($t)"
+if command -v busybox >/dev/null 2>&1; then
+	printf '#!/bin/sh\nexec busybox awk "$@"\n' > "$T/bin/awk"; chmod +x "$T/bin/awk"
+	eq "$(C list | J "[c['rx'] for c in d['clients'] if c['mac'][-1]=='1'][0]")" 3221225472 "above 2 GiB with BusyBox awk too"
+	rm "$T/bin/awk"
+fi
+rm "$T/bin/nlbw"
 C block 02:00:00:00:00:04 1 >/dev/null
 has "$(cat "$T/nft/mg1300_clients")" "ether saddr { 02:00:00:00:00:04 } counter reject" "blocked"
 rm "$T/nft/mg1300_clients"; C ensure; [ -f "$T/nft/mg1300_clients" ] && ok "firewall restarted: blocked again" || fail "firewall restarted: blocked again"

@@ -71,6 +71,8 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 6 | **Blocked: allow again** | `mg1300-clients block MAC 0` |
 | 7 | **Times**: no internet for this device at fixed times; the row shows them, red while they apply. A device with times stays listed while it is away | `mg1300-schedule device MAC 1 OFF ON DAYS` (rpcd `device_times`), a section `schedule` per device in `/etc/config/mg1300`; `mg1300-clients timeblock` puts it in the same nftables table as a block (in `/var/run`, not kept over a restart) |
 
+The column **Down / up** shows each device's traffic through the router this month, since the last restart at most: `rx` and `tx` of `mg1300-clients list`, from `nlbw -c json -g mac` of OpenWrt's `nlbwmon` ([#201](../../../issues/201)).
+
 Everything goes by the MAC address: a phone with a new random address per network is a new device. Details: [17. Devices](17-more-functions.md#devices).
 
 ## Guest Wi-Fi

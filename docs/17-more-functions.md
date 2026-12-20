@@ -101,7 +101,7 @@ Every Wi-Fi sends its address (BSSID). A travel router that keeps the factory ad
 
 > **Where:** **Travel ➔ More functions ➔ USB port** (only on routers with a USB 3 port) · **Default:** USB 3 · **Undo:** **Allow USB 3 again** · **Issue:** [openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)
 
-USB 3 sends broadband noise around 2.4 GHz, and on the Mango 2 the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. **USB 2.0 only** disables the ports of the USB 3 root hub in sysfs, so a device comes up over the USB 2.0 wires: quiet, and slower (about 35 MB/s). Tethering by USB is not affected, phones use USB 2.0 anyway. The setting holds over restarts (`/etc/init.d/mg1300-usb`). Back to USB 3, a device that is plugged in has to be plugged in anew. On the command line: `mg1300-usb status`, `mg1300-usb speed usb2|usb3`.
+USB 3 sends broadband noise around 2.4 GHz, and on the Mango 2 the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. **USB 2.0 only** disables the ports of the USB 3 root hub in sysfs, so a device comes up over the USB 2.0 wires: quiet, and slower (about 35 MB/s). Tethering by USB is not affected, phones use USB 2.0 anyway. A USB 3 disk that is mounted has to be unmounted first (**System ➔ Mount Points**); at boot the setting comes before the disks are mounted, and is skipped when one is mounted already (extroot). The setting holds over restarts (`/etc/init.d/mg1300-usb`). Back to USB 3, a device that is plugged in has to be plugged in anew. On the command line: `mg1300-usb status`, `mg1300-usb speed usb2|usb3`.
 
 ## Diagnose
 

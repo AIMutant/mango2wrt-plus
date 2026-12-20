@@ -249,6 +249,14 @@ eq "$(get mg1300.usb.usb2_only)" 1 "kept in mg1300.usb"
 echo 0 > "$U/usb2/2-0:1.0/usb2-port1/disable"; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 1 "at boot: disabled again"
 eq "$(US speed usb3 | J "d['ok']")" True "USB 3 again"; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")$(get mg1300.usb.usb2_only)" 00 "port enabled, setting off"
 echo 1 > "$U/usb2/2-0:1.0/usb2-port1/disable"; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 1 "apply with the setting off touches nothing"
+mkdir -p "$U/usb2/2-0:1.0/2-1/2-1:1.0/host0/block/sda" "$T/block"; ln -s "$U/usb2/2-0:1.0/2-1/2-1:1.0/host0/block/sda" "$T/block/sda"
+export MG1300_SYSBLOCK=$T/block MG1300_MOUNTS=$T/mounts
+echo "/dev/sda1 /mnt/sda1 ext4 rw 0 0" > "$T/mounts"; echo 0 > "$U/usb2/2-0:1.0/usb2-port1/disable"; uci set mg1300.usb.usb2_only=0
+has "$(US speed usb2)" "unmount it first" "a mounted USB 3 disk: refused"
+eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")$(get mg1300.usb.usb2_only)" 00 "and nothing changed"
+uci set mg1300.usb.usb2_only=1; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 0 "at boot with a disk mounted already (extroot): skipped"
+has "$(cat "$T/log")" "USB 2.0 only skipped" "and logged"
+: > "$T/mounts"; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 1 "not mounted: applied"; US speed usb3 >/dev/null
 has "$(US speed fast)" error "unknown speed"
 rm -rf "$U/usb2"; has "$(US speed usb2)" "no USB 3 port" "a router without USB 3: refused"
 eq "$(get mg1300.usb.usb2_only)" 0 "and not stored"

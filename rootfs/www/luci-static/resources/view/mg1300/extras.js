@@ -84,7 +84,7 @@ return view.extend({
 		});
 		const fast = (u.devices || []).filter(d => d.speed >= 5000).map(d => d.name);
 		return this.section('usb', _('USB port'),
-			_('USB 3 sends broadband noise around 2.4 GHz, and the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. At USB 2.0 the port is quiet, and slower (about 35 MB/s).'), [
+			_('USB 3 sends broadband noise around 2.4 GHz, and the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. At USB 2.0 the port is quiet, and slower (about 35 MB/s). Unmount a USB 3 disk before.'), [
 			E('p', {}, [u.usb2_only ? _('The port works at USB 2.0 only.') : _('The port works at USB 3.')]),
 			fast.length ? E('p', {}, [_('At USB 3 right now: %s.').format(fast.join(', '))]) : '',
 			E('div', { 'style': 'margin:.6em 0' }, [u.usb2_only

@@ -12,6 +12,10 @@
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
 USB=${MG1300_SYSUSB:-/sys/bus/usb/devices}
+SYSBLOCK=${MG1300_SYSBLOCK:-/sys/block}
+MOUNTS=${MG1300_MOUNTS:-/proc/mounts}
+
+log() { logger -t mg1300-usb "$*" 2>/dev/null; }
 
 # the "disable" files of the ports of every SuperSpeed (USB 3) root hub
 ss_ports() {
@@ -22,6 +26,20 @@ ss_ports() {
 		[ "${s:-0}" -ge 5000 ] 2>/dev/null || continue
 		ls "$h"/*-0:1.0/usb*-port*/disable 2>/dev/null
 	done
+}
+
+# a disk at USB 3 with a mounted file system: disabling the port would pull it out mid-write
+ss_mounted() {
+	local b hubs h
+	hubs=$(for h in "$USB"/usb*; do [ "$(cat "$h/speed" 2>/dev/null || echo 0)" -ge 5000 ] 2>/dev/null && echo "${h##*/}"; done)
+	[ -n "$hubs" ] || return 1
+	for b in "$SYSBLOCK"/sd*; do
+		[ -e "$b" ] || continue
+		for h in $hubs; do
+			case $(readlink -f "$b") in */"$h"/*) grep -q "^/dev/${b##*/}" "$MOUNTS" 2>/dev/null && return 0 ;; esac
+		done
+	done
+	return 1
 }
 
 set_ports() { # 1: off (USB 2.0 only), 0: on
@@ -46,6 +64,7 @@ cmd_status() {
 cmd_speed() {
 	local n v
 	case $1 in usb2) v=1 ;; usb3) v=0 ;; *) die "usb2 or usb3" ;; esac
+	[ "$v" = 0 ] || ! ss_mounted || die "a USB 3 disk is mounted: unmount it first (System ➔ Mount Points), then try again"
 	n=$(set_ports "$v")
 	[ "$v" = 0 ] || [ "$n" -gt 0 ] || die "no USB 3 port found"
 	uci -q get mg1300.usb >/dev/null || uci set mg1300.usb=usb
@@ -54,8 +73,10 @@ cmd_speed() {
 	done_ok
 }
 
+# at boot (before fstab mounts the disks) and when a USB 3 hub appears (hotplug)
 cmd_apply() {
 	[ "$(get mg1300.usb.usb2_only)" = 1 ] || return 0
+	if ss_mounted; then log "USB 2.0 only skipped: a USB 3 disk is mounted already (extroot?)"; return 0; fi
 	set_ports 1 >/dev/null
 }
 

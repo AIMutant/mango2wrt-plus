@@ -177,7 +177,7 @@ New in rc16 ([all of it](docs/17-more-functions.md), off until you switch it on)
 - guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164)), LEDs by state ([#172](../../issues/172))
 - VPN exceptions by device or domain ([#166](../../issues/166)), WireGuard server with QR code ([#168](../../issues/168))
 - per Wi-Fi network: MAC address ([#158](../../issues/158)), one access point ([#163](../../issues/163)), simple login pages confirmed by the router ([#167](../../issues/167))
-- the slide switch can also control the guest Wi-Fi, the Wi-Fi uplink or the LEDs ([#161](../../issues/161)); the kill switch can open by itself at a login page ([#159](../../issues/159))
+- the slide switch can also control the guest Wi-Fi, the own Wi-Fi ([#203](../../issues/203)), the Wi-Fi uplink or the LEDs ([#161](../../issues/161)); the kill switch can open by itself at a login page ([#159](../../issues/159))
 - WAN socket as a second LAN socket ([#165](../../issues/165)), warning about an address conflict with the uplink ([#169](../../issues/169)), diagnose page ([#170](../../issues/170))
 - fixed: while the VPN is wanted but not up, the devices' DNS questions no longer reach the uplink ([#132](../../issues/132))
 

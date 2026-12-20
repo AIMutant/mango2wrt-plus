@@ -107,7 +107,9 @@ While the switch is on, the kill switch holds and the tunnel is not up, the devi
 
 ## Other functions of the switch
 
-**Travel ➔ VPN switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
+**Travel ➔ VPN switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the own Wi-Fi ([#203](../../../issues/203)), the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
+
+**My Wi-Fi on/off** turns off the access points of the own Wi-Fi; ones that were off already stay off when it comes back. The Wi-Fi uplink keeps working, but drops for a moment, as it shares the radio. With the switch *off* the router has no Wi-Fi of its own, also after a restart: reach it by cable (LAN socket) or move the switch. The schedule's *My Wi-Fi* uses the same marks: whichever comes first turns it off, either turns it on again.
 
 The VPN is then turned on and off with the buttons on the pages or with `mg1300-switch override on`. That choice is kept over a restart, so a restart never drops the protection, and if the VPN was on when you changed the function, it stays on. The same holds for *Nothing*. Back on *Tunnel*, the switch decides again as it stands.
 

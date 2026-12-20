@@ -1,7 +1,7 @@
 # Slide switch and USB events of the GL-MG1300, handled by /usr/sbin/mg1300-switch
 
 config switch 'switch'
-	# what the switch turns on and off: wireguard | guest | uplink | leds | none (#161)
+	# what the switch turns on and off: wireguard | guest | wifi | uplink | leds | none (#161, #203)
 	option action 'wireguard'
 	# netifd interface that the switch controls
 	option interface 'wg0'

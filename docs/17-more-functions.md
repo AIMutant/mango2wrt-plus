@@ -137,4 +137,4 @@ Not verified on hardware: the download and blocking itself, memory use with the 
 
 ## The slide switch and the hotel login
 
-The slide switch can also turn the guest Wi-Fi, the Wi-Fi uplink or the LEDs on and off, and the kill switch can open by itself at a login page: [Slide switch](08-slide-switch.md#other-functions-of-the-switch).
+The slide switch can also turn the guest Wi-Fi, the own Wi-Fi, the Wi-Fi uplink or the LEDs on and off, and the kill switch can open by itself at a login page: [Slide switch](08-slide-switch.md#other-functions-of-the-switch).

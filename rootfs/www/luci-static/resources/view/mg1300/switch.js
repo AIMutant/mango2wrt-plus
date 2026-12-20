@@ -41,6 +41,7 @@ return view.extend({
 		let o = s.option(form.ListValue, 'action', _('Function'));
 		o.value('wireguard', _('Tunnel on/off (WireGuard)'));
 		o.value('guest', _('Guest Wi-Fi on/off'));
+		o.value('wifi', _('My Wi-Fi on/off'));
 		o.value('uplink', _('Wi-Fi uplink on/off'));
 		o.value('leds', _('LEDs on/off'));
 		o.value('none', _('Nothing'));

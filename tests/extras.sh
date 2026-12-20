@@ -68,7 +68,7 @@ export MG1300_TRM_INITD=trm MG1300_REBOOT=reboot MG1300_CRONTAB=$T/crontab MG130
 export MG1300_SCHED_LOCK=$T/sched.lock MG1300_CONNECT_LOCK=$T/connect.lock MG1300_TIME_VALID=$T/time-valid
 export MG1300_KILLSWITCH=$S/mg1300-killswitch MG1300_FAILOVER_BIN=$S/mg1300-failover MG1300_SPLIT_BIN=$S/mg1300-split
 export MG1300_UPLINK_BIN=$S/mg1300-uplink MG1300_GUEST_BIN=$S/mg1300-guest MG1300_LAN_BIN=$S/mg1300-lan
-export MG1300_WIFI_BIN=$S/mg1300-wifi MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
+export MG1300_SCHEDULE_BIN=$S/mg1300-schedule MG1300_WIFI_BIN=$S/mg1300-wifi MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
 export MG1300_UCI_SAVEDIR=$T/none MG1300_TRM_RUNTIME=$T/trm.json MG1300_GPIO_DEBUGFS=$T/gpio MG1300_DNSMASQ_HUP="echo hup >> $T/log"
 export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/resolv MG1300_SERVERS_OUT=$T/servers
 get() { uci -q get "$1"; }
@@ -394,6 +394,16 @@ uci set mg1300.switch.action=uplink; mode; eq "$(get travelmate.global.trm_enabl
 SW event pressed; eq "$(get travelmate.global.trm_enabled)" 1 "Wi-Fi uplink on"; settle
 uci set mg1300.switch.action=guest; mode; eq "$(sh "$S/mg1300-guest" status | J "d['on']")" True "guest Wi-Fi on"
 SW event released; eq "$(sh "$S/mg1300-guest" status | J "d['on']")" False "guest Wi-Fi off"; settle
+up_before=$(get wireless.trm_uplink1.disabled)
+uci set mg1300.switch.action=wifi; : > "$T/log"; mode
+eq "$(get wireless.own.disabled)$(get wireless.own.mg1300_off)" 11 "My Wi-Fi off with the switch off (#203)"
+eq "$(get wireless.trm_uplink1.disabled)" "$up_before" "the uplink on the same radio is not touched"
+has "$(cat "$T/log")" "wifi reload" "the Wi-Fi restarts"
+SW event pressed; eq "$(get wireless.own.disabled)$(get wireless.own.mg1300_off)" 0 "switch on: My Wi-Fi on again"; settle
+eq "$(get wireless.own5.disabled)" 1 "an access point that was off by hand stays off"
+SW event released; settle; eq "$(get wireless.own.disabled)" 1 "switch off again: My Wi-Fi off"
+uci set mg1300.switch.action=wireguard; mode; eq "$(get wireless.own.disabled)$(get wireless.own.mg1300_off)" 0 "another function chosen while off: My Wi-Fi on again"
+has "$(sh "$S/mg1300-schedule" turn wifi of)" error "turn: only on or off"
 uci set mg1300.switch.action=wireguard; rm -rf "$T/state"; mkdir "$T/state"
 
 # ---- login pages (#167) ----

@@ -159,7 +159,8 @@
 			"ubus": {
 				"mg1300-tools": [
 					"clients",
-					"exceptions"
+					"exceptions",
+					"schedule"
 				]
 			}
 		},
@@ -168,7 +169,8 @@
 				"mg1300-tools": [
 					"client_name",
 					"client_block",
-					"exception_device"
+					"exception_device",
+					"schedule_set"
 				]
 			}
 		}

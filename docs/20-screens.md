@@ -69,6 +69,7 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 4 | **Past the VPN**: this device goes out directly while the VPN is on | `mg1300-split device MAC 1`, [VPN exceptions](17-more-functions.md#vpn-exceptions) |
 | 5 | **Seen before**: devices with a name or a block that are not connected now | the `client` sections |
 | 6 | **Blocked: allow again** | `mg1300-clients block MAC 0` |
+| 7 | **Times**: no internet for this device at fixed times; the row shows them, red while they apply | `mg1300-schedule set dev_MAC …`, a section `schedule` per device in `/etc/config/mg1300`; `mg1300-clients timeblock` puts it in the same nftables table as a block (in `/var/run`, not kept over a restart) |
 
 Everything goes by the MAC address: a phone with a new random address per network is a new device. Details: [17. Devices](17-more-functions.md#devices).
 

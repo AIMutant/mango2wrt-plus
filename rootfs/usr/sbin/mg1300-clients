@@ -8,6 +8,8 @@
 #   mg1300-clients ensure            the same, only when they are missing (a firewall restart
 #                                    deletes every table); every few seconds by mg1300-switch
 #   mg1300-clients apply             load the block rules (at boot, by mg1300-switch)
+#   mg1300-clients timeblock MAC 0|1 no internet by the device's times (mg1300-schedule, #208); not
+#                                    kept over a restart, the schedule sets it again once the clock is set
 #
 # Connected means: in the station list of an access point, or for a wired device an answer to
 # the kernel's neighbour check. A DHCP lease alone says nothing, it lasts for hours after a
@@ -21,6 +23,7 @@ IW=${MG1300_IW:-iw}
 LEASES=${MG1300_LEASES:-/tmp/dhcp.leases}
 SYSNET=${MG1300_SYSNET:-/sys/class/net}
 TABLE=mg1300_clients
+TIMEBLOCK=${MG1300_TIMEBLOCK:-/var/run/mg1300-clients-timeblock}
 
 sections() { uci -q show mg1300 | sed -n 's/^mg1300\.\([^.=]*\)=client$/\1/p'; }
 sec_of() { echo "client_$(printf '%s' "$1" | tr -d ':' | tr 'A-F' 'a-f')"; }
@@ -143,6 +146,11 @@ cmd_apply() {
 		[ "$(get "mg1300.$s.blocked")" = 1 ] || continue
 		m=$(get "mg1300.$s.mac"); is_mac "$m" && list="$list${list:+, }$m"
 	done
+	# blocked by their times (#208), once each
+	for m in $(cat "$TIMEBLOCK" 2>/dev/null); do
+		is_mac "$m" || continue
+		case ", $list, " in *", $m, "*) ;; *) list="$list${list:+, }$m" ;; esac
+	done
 	if [ -z "$list" ]; then
 		"$NFT" list table inet $TABLE >/dev/null 2>&1 && "$NFT" delete table inet $TABLE
 		return 0
@@ -160,15 +168,27 @@ NFT
 }
 
 cmd_ensure() {
-	uci -q show mg1300 | grep -q "^mg1300\.client_.*\.blocked='1'" || return 0
+	uci -q show mg1300 | grep -q "^mg1300\.client_.*\.blocked='1'" || [ -s "$TIMEBLOCK" ] || return 0
 	"$NFT" list table inet $TABLE >/dev/null 2>&1 || cmd_apply
+}
+
+cmd_timeblock() {
+	local m
+	is_flag "$2"
+	is_mac "$1" || die "not a MAC address"
+	m=$(lower "$1")
+	{ grep -vx "$m" "$TIMEBLOCK" 2>/dev/null; [ "$2" = 1 ] && echo "$m"; } > "$TIMEBLOCK.new"
+	mv "$TIMEBLOCK.new" "$TIMEBLOCK"
+	cmd_apply || die "could not load the rules"
+	done_ok
 }
 
 case $1 in
 	ensure) cmd_ensure ;;
+	timeblock) cmd_timeblock "$2" "$3" ;;
 	list) cmd_list ;;
 	name) cmd_name "$2" "$3" ;;
 	block) cmd_block "$2" "$3" ;;
 	apply) cmd_apply ;;
-	*) echo "usage: mg1300-clients list|name MAC [NAME]|block MAC 0|1|ensure|apply" >&2; exit 2 ;;
+	*) echo "usage: mg1300-clients list|name MAC [NAME]|block MAC 0|1|timeblock MAC 0|1|ensure|apply" >&2; exit 2 ;;
 esac

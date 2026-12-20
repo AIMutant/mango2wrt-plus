@@ -31,6 +31,8 @@ return baseclass.extend({
 	serverOff: call('server_off'),
 	serverAdd: call('server_add', ['name', 'scope']),
 	serverRemove: call('server_remove', ['id']),
+	wifi: call('wifi'),
+	wifiBssid: call('wifi_bssid', ['mode']),
 	diagnose: call('diagnose'),
 
 	/* the answer, or null after showing its error */

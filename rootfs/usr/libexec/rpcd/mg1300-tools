@@ -31,6 +31,8 @@ list)
 	"server_off": {},
 	"server_add": { "name": "x", "scope": "x" },
 	"server_remove": { "id": "x" },
+	"wifi": {},
+	"wifi_bssid": { "mode": "x" },
 	"diagnose": {}
 }
 JSON
@@ -64,6 +66,8 @@ call)
 	server_off) "$BIN/mg1300-wgserver" off ;;
 	server_add) "$BIN/mg1300-wgserver" add "$(arg name)" "$(arg scope)" ;;
 	server_remove) "$BIN/mg1300-wgserver" remove "$(arg id)" ;;
+	wifi) "$BIN/mg1300-wifi" status ;;
+	wifi_bssid) "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
 	diagnose) "$BIN/mg1300-diagnose" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac

@@ -9,7 +9,7 @@
 [![Release](https://img.shields.io/github/v/release/AIMutant/mango2wrt-plus?display_name=tag&sort=semver)](https://github.com/AIMutant/mango2wrt-plus/releases)
 [![Build](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/build.yml)
 [![Tests](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/test.yml/badge.svg)](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/test.yml)
-[![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12.6-00b5e2)](https://openwrt.org/)
+[![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12.7-00b5e2)](https://openwrt.org/)
 [![License](https://img.shields.io/badge/license-GPL--2.0-blue)](LICENSE)
 [![Issues](https://img.shields.io/github/issues/AIMutant/mango2wrt-plus)](../../issues)
 
@@ -34,7 +34,7 @@
 
 ## What is this?
 
-The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. **mango2wrt-plus** turns it into a travel router. It builds on **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**, plain OpenWrt for the Mango 2: the source tree of a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.6 release notes](https://openwrt.org/releases/25.12/notes-25.12.6)), with the device support and nothing else. This repository adds the travel-router functions and their tests on top and builds the image with GitHub Actions.
+The [GL.iNet GL-MG1300 (Mango 2)](https://www.gl-inet.com/products/gl-mg1300/) has no image in upstream OpenWrt, and GL.iNet's own firmware stays on OpenWrt 22.03.4. **mango2wrt-plus** turns it into a travel router. It builds on **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**, plain OpenWrt for the Mango 2: the source tree of a **pinned OpenWrt release**, currently [OpenWrt 25.12](https://openwrt.org/releases/25.12/start) ([25.12.7 release notes](https://openwrt.org/releases/25.12/notes-25.12.7)), with the device support and nothing else. This repository adds the travel-router functions and their tests on top and builds the image with GitHub Actions.
 
 | | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | mango2wrt-plus (this repository) |
 |---|---|---|
@@ -126,7 +126,7 @@ The complete index is in [`docs/README.md`](docs/README.md).
 
 Tested on a real GL-MG1300 (images rc1 to rc4, flashed from GL's firmware and updated):
 
-- [x] Image builds against OpenWrt 25.12.6 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
+- [x] Image builds against OpenWrt 25.12.7 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
 - [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, `mg1300-selftest` passes
 - [x] Slide switch, reset button, blue and white LEDs, U-Boot web recovery page ([#6](../../issues/6)); the switch turns a real WireGuard tunnel on and off ([#7](../../issues/7))
 - [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS; Wi-Fi uplink with Travelmate, switching between saved networks

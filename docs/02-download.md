@@ -4,13 +4,13 @@ Images are built by GitHub Actions from this repository. The repository is publi
 
 ## From a release (recommended)
 
-Releases exist for tagged builds (`v25.12.6-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
+Releases exist for tagged builds (`v25.12.7-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
 
 - Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-<tag>.bin` (the tag of the release in the name, for example `...-sysupgrade-v25.12.6-mg1300.2-rc20.bin`; releases up to rc19 have only the name without it; the same image without the tag is there for the online upgrade), `sha256sums` and `sha256sums.sig`.
 - GitHub CLI:
 
   ```sh
-  $ gh release download v25.12.6-mg1300.2 -R AIMutant/mango2wrt-plus -p '*sysupgrade-v*.bin' -p sha256sums -p sha256sums.sig
+  $ gh release download v25.12.7-mg1300.1 -R AIMutant/mango2wrt-plus -p '*sysupgrade-v*.bin' -p sha256sums -p sha256sums.sig
   ```
 
   Replace the tag with the one you want; `gh release list -R AIMutant/mango2wrt-plus` shows them all.
@@ -58,7 +58,7 @@ Then the `sha256sum -c` above. Both must pass. Compare the key line with the one
 For [way A](03-flash.md#two-ways-to-install) (plain OpenWrt for the Mango 2, then the installer) download the image of **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases)** instead. The file has the same name, `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`; take it with `sha256sums` and `sha256sums.sig` of the same release:
 
 ```sh
-$ gh release download v25.12.6-mango2.1 -R AIMutant/openwrt-mango2 -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
+$ gh release download v25.12.7-mango2.1 -R AIMutant/openwrt-mango2 -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
 ```
 
 Check it as above, with the key of openwrt-mango2 ([`mango2.pub`](https://github.com/AIMutant/openwrt-mango2/blob/main/package/mango2/mango2-release/files/etc/gl-upgrade.d/mango2.pub)) instead of `mg1300.pub`:

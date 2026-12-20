@@ -8,6 +8,7 @@
 #   mg1300-schedule sync      what should be off now? run by cron at the times, and once the clock is set
 #   mg1300-schedule boot      before the network starts: everything on again
 #   mg1300-schedule reboot    restart, unless the router just did
+#   mg1300-schedule turn wifi|guest|leds off|on   now (the slide switch, #203): the same marks as the times
 #
 # The days are the ones on which it goes off; on again at the next "on" time, also if that is the
 # next morning. Between the times nothing is touched: what you switch on by hand stays on.
@@ -174,5 +175,7 @@ case $1 in
 	sync) cmd_sync ;;
 	boot) cmd_boot ;;
 	reboot) cmd_reboot ;;
+	turn)
+		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;
 	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|sync|boot|reboot" >&2; exit 2 ;;
 esac

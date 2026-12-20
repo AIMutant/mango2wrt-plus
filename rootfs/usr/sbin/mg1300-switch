@@ -13,8 +13,8 @@
 # plus trm_stdvpniface or an uplink with vpn=1 and vpniface); then Travelmate's
 # settings apply. Option mg1300.switch.travelmate_when_off=0 turns that off.
 #
-# With another function (mg1300.switch.action guest, uplink or leds: the guest Wi-Fi, the Wi-Fi
-# uplink or the LEDs on and off, #161) the switch leaves the tunnel alone. The VPN is then turned on
+# With another function (mg1300.switch.action guest, wifi, uplink or leds: the guest Wi-Fi, the own
+# Wi-Fi (#203), the Wi-Fi uplink or the LEDs on and off, #161) the switch leaves the tunnel alone. The VPN is then turned on
 # and off on the pages or with "override", and mg1300.switch.vpn (on or off) keeps that over a
 # restart, so that a restart never drops the protection. The same for "none" chosen while the VPN
 # is on; with "none" and no such setting this script does not touch the tunnel at all.
@@ -44,6 +44,7 @@ DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}   # #104
 SPLIT=${MG1300_SPLIT_BIN:-/usr/sbin/mg1300-split}   # #166
 CLIENTS=${MG1300_CLIENTS_BIN:-/usr/sbin/mg1300-clients}   # #160
 GUEST=${MG1300_GUEST_BIN:-/usr/sbin/mg1300-guest}   # #162
+SCHEDULE=${MG1300_SCHEDULE_BIN:-/usr/sbin/mg1300-schedule}   # #203: the own Wi-Fi, as the schedule does it
 UPLINK=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
 LED_INITD=${MG1300_LED_INITD:-/etc/init.d/led}
 LEDS_BIN=${MG1300_LEDS_BIN:-/usr/sbin/mg1300-leds}   # #172
@@ -63,6 +64,7 @@ managed() { by_switch || case $(cfg vpn "") in on|off) ;; *) return 1 ;; esac; }
 run_function() { # function on|off
 	case $1 in
 		guest) "$GUEST" "$2" ;;
+		wifi) "$SCHEDULE" turn wifi "$2" ;;
 		uplink) "$UPLINK" power "$([ "$2" = on ] && echo 1 || echo 0)" ;;
 		leds)
 			if [ -x "$LEDS_BIN" ]; then "$LEDS_BIN" "$2"

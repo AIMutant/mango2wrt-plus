@@ -116,7 +116,7 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 |---|---|---|
 | 1 | **Now**: slide switch, tunnel, server, handshake, traffic, kill switch, last message | `mg1300-switch status`; the slide switch is GPIO 16 (`BTN_0`), read at boot from debugfs |
 | 2 | **Hotel login (5 min)**, **Turn off**, **VPN setup** | `mg1300-killswitch open 5`, `mg1300-switch override` |
-| 3 | **Function** of the switch: tunnel, guest Wi-Fi, Wi-Fi uplink, LEDs or nothing; with another function the VPN is turned on and off with the buttons and stays that way over a restart | `action` (`wireguard`, `guest`, `uplink`, `leds`, `none`), `vpn` |
+| 3 | **Function** of the switch: tunnel, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink, LEDs or nothing; with another function the VPN is turned on and off with the buttons and stays that way over a restart | `action` (`wireguard`, `guest`, `wifi`, `uplink`, `leds`, `none`), `vpn` |
 | 4 | **Tunnel interface** | `interface` (default `wg0`) |
 | 5 | **Reverse direction** | `invert` |
 | 6 | **Kill switch**: while the switch is on, devices reach the internet only through the tunnel, also while it starts or after it failed | `killswitch`; `mg1300-killswitch`, an nftables table `inet mg1300_killswitch` |

@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/images/banner.svg" alt="Mango2 Wrt+: OpenWrt to go. Travel router firmware for the GL.iNet GL-MG1300 (Mango 2)" width="720">
+<img src="docs/images/banner.svg" alt="Mango2 Wrt+: travel add-on for OpenWrt-based travel routers, and a ready image for the GL.iNet GL-MG1300 (Mango 2)" width="720">
 
 # mango2wrt-plus
 
-### Mango2 Wrt+, OpenWrt to go: current OpenWrt for the GL.iNet Mango 2 travel router, with travel-router functions on top
+### Mango2 Wrt+: the travel add-on for OpenWrt-based travel routers, and a ready image with current OpenWrt for the GL.iNet Mango 2
 
 [![Release](https://img.shields.io/github/v/release/AIMutant/mango2wrt-plus?display_name=tag&sort=semver)](https://github.com/AIMutant/mango2wrt-plus/releases)
 [![Build](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/build.yml)

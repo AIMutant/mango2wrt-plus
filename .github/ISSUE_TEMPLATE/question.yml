@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Release
-      placeholder: v25.12.6-mg1300.2
+      placeholder: v25.12.7-mg1300.1
   - type: textarea
     id: question
     attributes:

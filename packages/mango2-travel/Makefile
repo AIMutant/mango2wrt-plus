@@ -23,6 +23,7 @@ endef
 
 define Package/mango2-travel/conffiles
 /etc/config/mg1300
+/etc/sysctl.d/21-mg1300-nlbwmon.conf
 endef
 
 define Build/Compile

@@ -53,14 +53,14 @@ if os.path.exists(p):
 	img = open(p, 'rb').read(); img = b'\xff' * 4096 + img[4096:]
 	runs = [r for r in s.metadata_runs(img) if r]
 	run = max(runs, key=lambda r: sum(len(x) for _, _, x in r))
-	q = run[0][0]
+	q = next(b[0] for b in run if b[1] != len(b[2]))  # the first packed block: the real start
 	fake = struct.pack('<H', 0x8000 | 100) + os.urandom(100)
 	img = img[:q - len(fake)] + fake + img[q:]
 	runs = [r for r in s.metadata_runs(img) if r]
 	run = max(runs, key=lambda r: sum(len(x) for _, _, x in r))
 	try:
 		bs, n, paths = s.tree(run)
-		say(run[0][1] == 100 and n == len(paths) + 1, 'a chance raw header in front of the tables is dropped again')
+		say(run[0][0] < q and n == len(paths) + 1, 'a chance raw header in front of the tables is dropped again')
 	except SystemExit as e:
 		say(False, 'a chance raw header in front of the tables is dropped again (' + str(e) + ')')
 sys.exit(1 if bad else 0)

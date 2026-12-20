@@ -384,10 +384,12 @@ DN set duckdns.org home.example.net "" </dev/null >/dev/null; eq "$(get ddns.mg1
 has "$(DN set dynv6.com home.example.net "" </dev/null)" error "another provider: not the token of the old one"
 printf " 095900  info : Update successful - IP '203.0.113.8' send\n" > "$T/ddns/log/mg1300.log"
 eq "$(DN status | J "d['address']")" 203.0.113.8 "the address last sent, while the name does not resolve yet"
-echo 203.0.113.9 > "$T/ddns/run/mg1300.ip"; echo $(($(cut -d. -f1 /proc/uptime) - 60)) > "$T/ddns/run/mg1300.update"
+# the uptime of the update: 1 s after the start (a fresh CI runner has been up less than a minute)
+echo 203.0.113.9 > "$T/ddns/run/mg1300.ip"; echo 1 > "$T/ddns/run/mg1300.update"
 echo ' 10:00:00 ERROR : wrong token to ken"x' >> "$T/ddns/log/mg1300.log"
 st=$(DN status); eq "$(printf '%s\n' "$st" | J "d['address']")" 203.0.113.9 "the address of the name in the DNS"
-printf '%s\n' "$st" | J "d['updated_age']" | grep -Eqx '6[0-9]' && ok "and when" || fail "age of the update"
+a=$(printf '%s\n' "$st" | J "d['updated_age']"); u=$(cut -d. -f1 /proc/uptime)
+[ "$a" -ge $((u - 3)) ] 2>/dev/null && [ "$a" -le "$u" ] && ok "and when (by the uptime)" || fail "age of the update ($a, uptime $u)"
 eq "$(printf '%s\n' "$st" | J "d['error']")" 'ERROR : wrong token ***' "the last error, the password masked"
 printf " 100100  info : Update successful - IP '203.0.113.9' send\n" >> "$T/ddns/log/mg1300.log"
 eq "$(DN status | J "d['error']")" "" "an error before the last success is not shown"

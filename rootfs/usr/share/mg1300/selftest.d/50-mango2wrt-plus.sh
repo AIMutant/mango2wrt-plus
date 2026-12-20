@@ -11,6 +11,16 @@ else
 	warn "apk not found, package checks skipped"
 fi
 
+# memory of the GL-MG1300 (mango2-plus, #198, #200): the smaller kernel reserve and zram swap
+if [ -f /etc/sysctl.d/20-mg1300-memory.conf ]; then
+	mf=$(cat /proc/sys/vm/min_free_kbytes 2>/dev/null)
+	want=$(sed -n 's/^vm.min_free_kbytes *= *\([0-9]*\).*/\1/p' /etc/sysctl.d/20-mg1300-memory.conf)
+	if [ "$mf" = "$want" ]; then ok "kernel memory reserve $mf kB"; else warn "vm.min_free_kbytes is $mf, not $want as set in /etc/sysctl.d/20-mg1300-memory.conf (reboot?)"; fi
+	if grep -q '^/dev/zram' /proc/swaps 2>/dev/null; then ok "zram swap active"
+	elif ! ls /etc/rc.d/S*zram >/dev/null 2>&1; then ok "zram swap switched off (/etc/init.d/zram enable)"
+	else warn "no zram swap: /etc/init.d/zram start"; fi
+fi
+
 # slide switch service and upgrade keep list
 if pgrep -f 'mg1300-switch watch' >/dev/null 2>&1; then ok "mg1300-switch is running"; else warn "mg1300-switch is not running"; fi
 if [ -f /lib/upgrade/keep.d/mg1300 ]; then ok "upgrade keep list present"; else warn "no /lib/upgrade/keep.d/mg1300"; fi

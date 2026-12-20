@@ -37,8 +37,17 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 | White LED shows the state of the tunnel | on | **System ➔ LED Configuration** | [Slide switch](08-slide-switch.md) |
 | Control Room theme instead of Bootstrap | on | **System ➔ System ➔ Language and Style** | [16. Control Room](16-control-room-theme.md) |
 | Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](17-more-functions.md#ad-blocking) |
+| Kernel memory reserve `vm.min_free_kbytes` 4 MB instead of 16 MB, GL's value for this board: about 28 MB more available memory (25 ➔ 53 MB measured, [#198](../../../issues/198)); only `mango2-plus` | on | set `16384` in `/etc/sysctl.d/20-mg1300-memory.conf` and reboot (kept over upgrades) | [#198](../../../issues/198) |
+| zram swap: compressed swap in RAM, half the RAM in size, `lzo-rle`; takes the pressure when memory gets short (measured: 43 MB in `/tmp`, no process killed, [#200](../../../issues/200)); only `mango2-plus` | on | `/etc/init.d/zram stop; /etc/init.d/zram disable` (stays off over upgrades); size with `uci set system.@system[0].zram_size_mb=32` | [#200](../../../issues/200) |
 | Update check every 6 hours (cron) | off until the online upgrade is switched on | **System ➔ Updates** | [10. Online upgrade](10-online-upgrade.md) |
 | More files kept over an update: `/root`, `/etc/wireguard`, `/etc/travelmate`, `/etc/crontabs` and more | on | `rootfs/lib/upgrade/keep.d/mg1300` | [Files that survive updates](06-tweaks.md#files-and-sessions-that-survive-updates) |
+
+Left as in OpenWrt on purpose, after measuring on a Mango 2 with a Wi-Fi uplink (about 100 Mbit/s):
+
+| Setting | Why not changed | By hand |
+|---|---|---|
+| Packet steering (`network.globals.packet_steering=1`) | the best of the variants measured, GL's fixed split of the CPUs for WireGuard is no better ([#204](../../../issues/204)) | **Network ➔ Interfaces ➔ Global network options** |
+| Flow offloading, software and hardware: off | software offloading made downloads over the Wi-Fi uplink erratic; hardware offloading only works between Ethernet ports on this board; offloaded flows skip the rules of the kill switch, the VPN exceptions and the device counters ([#205](../../../issues/205)) | **Network ➔ Firewall ➔ Routing/NAT Offloading**, not with the kill switch |
 
 ## Packages
 

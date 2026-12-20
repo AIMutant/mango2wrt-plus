@@ -60,7 +60,7 @@ R=$(root glinet,gl-mg1300 25.12.6 1)
 INSTALLED="dnsmasq mango2-release" go "$R" "" -y; rc=$?
 [ $rc = 0 ] && ok "-y runs" || { fail "-y runs ($rc)"; cat "$T/out"; }
 grep -q "^apk del mango2-release$" "$T/log" && ok "mango2-release removed before mango2-plus" || fail "mango2-release removed"
-grep -q "^apk add mango2-plus kmod-usb-net-rndis.* kmod-usb-storage .*screen iperf3 htop nano$" "$T/log" && ok "everything with the extras of the image" || fail "packages: $(grep 'apk add' "$T/log")"
+grep -q "^apk add mango2-plus kmod-nft-bridge kmod-usb-net-rndis.* kmod-usb-storage .*screen iperf3 htop nano$" "$T/log" && ok "everything with the extras of the image" || fail "packages: $(grep 'apk add' "$T/log")"
 grep -q "^apk del dnsmasq$" "$T/log" && grep -q "^apk add dnsmasq-full$" "$T/log" && ok "dnsmasq swapped" || fail "dnsmasq swap"
 [ "$(cat "$R/tmp/resolv.conf")" = "nameserver 192.0.2.53" ] && ok "name lookups to the uplink while dnsmasq is swapped" || fail "resolv.conf during the swap"
 [ "$(cat "$R/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb" ] && ok "feed of the releases" || fail "feed list"
@@ -119,7 +119,7 @@ INSTALLED="dnsmasq" go "$R" "" -y -n
 # another travel router: everything but mango2-plus (online upgrade of the Mango 2 images)
 R=$(root glinet,gl-mt3000 25.12.6 0)
 INSTALLED="dnsmasq" go "$R" "" -y
-grep -q "^apk add luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer .*kmod-usb-net-rndis" "$T/log" && ! grep -q "mango2-plus\|mango2-release" "$T/log" && ok "other router: everything but the online upgrade" || fail "other router: $(grep 'apk add' "$T/log")"
+grep -q "^apk add luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer .*kmod-nft-bridge kmod-usb-net-rndis" "$T/log" && ! grep -q "mango2-plus\|mango2-release" "$T/log" && ok "other router: everything but the online upgrade" || fail "other router: $(grep 'apk add' "$T/log")"
 grep -q "slide switch (BTN_0 on GL.iNet routers)" "$T/out" && ok "other GL.iNet router: note on the slide switch" || fail "GL.iNet switch note"
 ! grep -q "online upgrade stays with openwrt-mango2" "$T/out" && ok "other router: no note on openwrt-mango2" || fail "openwrt-mango2 note on another router"
 R=$(root example,router 25.12.6 0)

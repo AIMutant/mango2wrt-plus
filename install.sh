@@ -129,6 +129,8 @@ else
 	ask "  Control Room theme?" y && add luci-theme-controlroom
 	ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-mango2-sniffer
 fi
+# the traffic per device of the Devices page (#201) needs the bridge family of nftables
+case "$PKGS" in *mango2-plus*|*luci-app-mango2*) add kmod-nft-bridge ;; esac
 ask "USB tethering (Android, iPhone)?" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
 ask "USB storage (stick, SSD: ext4, FAT, exFAT)?" y && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
 ask "Tools (screen, iperf3, htop, nano)?" y && add screen iperf3 htop nano

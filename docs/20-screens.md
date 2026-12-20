@@ -70,6 +70,8 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 5 | **Seen before**: devices with a name or a block that are not connected now | the `client` sections |
 | 6 | **Blocked: allow again** | `mg1300-clients block MAC 0` |
 
+The column **Down / up** shows each device's traffic through the router since it or its firewall started: `rx` and `tx` of `mg1300-clients list`, counted by MAC address in the bridge table `mg1300_traffic` ([#201](../../../issues/201)).
+
 Everything goes by the MAC address: a phone with a new random address per network is a new device. Details: [17. Devices](17-more-functions.md#devices).
 
 ## Guest Wi-Fi

@@ -16,7 +16,14 @@ hasnt() { case $1 in *"$2"*) fail "$3 ('$2' in '$1')" ;; *) ok "$3" ;; esac; }
 mkdir -p "$T/bin" "$T/state" "$T/if" "$T/sys/ap0" "$T/sys/br-lan/brif/ap0" "$T/sys/br-lan/brif/lan"
 cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
 cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
-printf '#!/bin/sh\n[ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"\n' > "$T/bin/ifstatus"
+# an uptime grows with the clock from when its file was written, as on the router: a slow test
+# run must not make one connection look like a new one
+cat > "$T/bin/ifstatus" <<'SH'
+#!/bin/sh
+f=$IFDIR/$1
+[ -f "$f" ] || exit 0
+awk -v a=$(($(date +%s) - $(date -r "$f" +%s))) '{ if (match($0, /"uptime":[0-9]+/)) $0 = substr($0, 1, RSTART - 1) "\"uptime\":" (substr($0, RSTART + 9, RLENGTH - 9) + a) substr($0, RSTART + RLENGTH); print }' "$f"
+SH
 printf '#!/bin/sh\necho "log $*" >> "$UCI_LOG"\n' > "$T/bin/logger"
 printf '#!/bin/sh\n:\n' > "$T/bin/ping"
 printf '#!/bin/sh\necho "${0##*/} $*" >> "$UCI_LOG"\n' > "$T/bin/svc"
@@ -25,9 +32,10 @@ for c in ifup wifi netinit fwinit dnsinit led cron trm reboot; do cp "$T/bin/svc
 cat > "$T/bin/nft" <<'SH'
 #!/bin/sh
 case "$1 $2 $3" in
-	"list table inet") cat "$NFTDIR/$4" 2>/dev/null ;;
-	"delete table inet") rm "$NFTDIR/$4" 2>/dev/null ;;
-	"-f - ") cat > "$NFTDIR/new"; t=$(sed -n 's/^table inet \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
+	"list table inet"|"list table bridge") cat "$NFTDIR/$4" 2>/dev/null ;;
+	"delete table inet"|"delete table bridge") rm "$NFTDIR/$4" 2>/dev/null ;;
+	"list set bridge") [ -f "$NFTDIR/$4" ] && cat "$NFTDIR/set_$5" 2>/dev/null ;;
+	"-f - ") [ -f "$NFTDIR/fail" ] && exit 1; cat > "$NFTDIR/new"; t=$(sed -n 's/^table [a-z]* \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
 	*) exit 1 ;;
 esac
 SH
@@ -284,6 +292,23 @@ C block 02:00:00:00:00:04 0 >/dev/null
 [ -f "$T/nft/mg1300_clients" ] && fail "nobody blocked: no table" || ok "nobody blocked: no table"
 C name 02:00:00:00:00:04 "" >/dev/null; eq "$(uci show mg1300 | grep -c =client)" 0 "nothing left to remember: section removed"
 has "$(C block 'x; reboot' 1)" error "not a MAC address"
+# traffic per device (#201)
+export MG1300_TRAFFIC_SINCE=$T/traffic-since
+rm -f "$T/nft/mg1300_traffic"; C ensure
+has "$(cat "$T/nft/mg1300_traffic" 2>/dev/null)" "update @up { ether saddr timeout 1d }" "traffic table loaded by ensure"
+has "$(cat "$T/nft/mg1300_traffic")" "update @down { ether daddr timeout 1d }" "both directions"
+printf 'table bridge mg1300_traffic {\n\tset up {\n\t\ttype ether_addr\n\t\telements = { 02:00:00:00:00:01 timeout 1d expires 23h59m counter packets 10 bytes 2048,\n\t\t\t     02:00:00:00:00:02 timeout 1d expires 23h counter packets 1 bytes 64 }\n\t}\n}\n' > "$T/nft/set_up"
+printf 'table bridge mg1300_traffic {\n\tset down {\n\t\telements = { 02:00:00:00:00:01 timeout 1d expires 23h59m counter packets 99 bytes 1048576 }\n\t}\n}\n' > "$T/nft/set_down"
+l=$(C list)
+eq "$(printf '%s\n' "$l" | J "[(c['rx'],c['tx']) for c in d['clients'] if c['mac'][-1]=='1'][0]")" "(1048576, 2048)" "traffic: down and up of a device"
+eq "$(printf '%s\n' "$l" | J "[(c['rx'],c['tx']) for c in d['clients'] if c['mac'][-1]=='2'][0]")" "(0, 64)" "a device with traffic one way only"
+eq "$(printf '%s\n' "$l" | J "[c['rx'] for c in d['clients'] if c['mac'][-1]=='4'][0]")" 0 "no traffic: 0"
+t=$(printf '%s\n' "$l" | J "d['traffic_since']"); [ "$t" -ge 0 ] 2>/dev/null && [ "$t" -lt 60 ] && ok "counted since the table was loaded ($t s)" || fail "traffic_since ($t)"
+rm -f "$T/nft/mg1300_traffic" "$T/nft/set_up" "$T/nft/set_down"; touch "$T/nft/fail"; rm -f "$T/traffic-since"; C ensure
+eq "$(cat "$T/traffic-since")" failed "no bridge support: noted"
+: > "$T/nft/log"; C ensure; eq "$(grep -c mg1300_traffic "$T/nft/log")" 0 "and not tried again every few seconds"
+eq "$(C list | J "d['traffic_since']")" None "the page knows there are no counters"
+rm -f "$T/nft/fail" "$T/traffic-since"
 
 # ---- schedule (#164) ----
 P() { sh "$S/mg1300-schedule" "$@"; }

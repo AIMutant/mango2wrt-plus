@@ -15,6 +15,10 @@ mwan3
 luci-app-mwan3
 iptables-nft
 
+# Traffic per device on Travel ➔ Devices (#201): a bridge table counts by MAC address. Not a
+# dependency of mango2-travel (the SDK would build the kernel for it); install.sh adds it.
+kmod-nft-bridge
+
 # WireGuard (the LuCI protocol package pulls in wireguard-tools and the kernel module)
 wireguard-tools
 luci-proto-wireguard

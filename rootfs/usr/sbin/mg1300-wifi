@@ -1,0 +1,92 @@
+#!/bin/sh
+# The own Wi-Fi's address (BSSID), #202. A travel router with the factory address can be
+# recognised by anyone who logs Wi-Fi networks, from hotel to hotel. With "on" each access point
+# of the own and the guest Wi-Fi gets a random, locally administered address, made once and kept
+# over restarts; "new" makes new ones, "off" goes back to the factory addresses. Addresses set by
+# hand are left alone. The Wi-Fi uplink has its own setting (mg1300-uplink mac, #158).
+#
+#   mg1300-wifi status          JSON: random_bssid, access points with their address kind
+#   mg1300-wifi bssid on|off|new
+#   mg1300-wifi apply           addresses for access points that have none yet (mg1300-guest); no reload
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+
+WIFI=${MG1300_WIFI:-wifi}
+
+aps() { aps_of lan; aps_of guest; }
+on() { [ "$(get mg1300.wifi.random_bssid)" = 1 ]; }
+ours() { [ "$(get "wireless.$1.mg1300_random")" = 1 ]; }
+
+# a locally administered address of a single device: second digit 2, 6, a or e
+random_mac() {
+	local m b
+	m=$(head -c 6 /dev/urandom | hexdump -v -e '1/1 "%02x "')
+	b=$((0x${m%% *} & 252 | 2))
+	printf '%02x %s' "$b" "${m#* }" | sed 's/ *$//; s/ /:/g'
+}
+
+give() { # section: a new random address
+	uci set "wireless.$1.macaddr=$(random_mac)"
+	uci set "wireless.$1.mg1300_random=1"
+}
+
+cmd_status() {
+	local s first=1 kind
+	printf '{"random_bssid":%s,"aps":[' "$(on && echo true || echo false)"
+	for s in $(aps); do
+		if ours "$s"; then kind=random; elif [ -n "$(get "wireless.$s.macaddr")" ]; then kind=manual; else kind=factory; fi
+		[ $first = 1 ] || printf ','; first=0
+		printf '{"section":%s,"ssid":%s,"network":%s,"address":%s}' "$(js "$s")" "$(js "$(get "wireless.$s.ssid")")" \
+			"$(js "$(get "wireless.$s.network")")" "$(js "$kind")"
+	done
+	printf ']}\n'
+}
+
+# addresses for access points without one; 1: something changed
+fill() {
+	local s changed=1
+	for s in $(aps); do
+		[ -z "$(get "wireless.$s.macaddr")" ] || continue
+		give "$s"; changed=0
+	done
+	return $changed
+}
+
+cmd_bssid() {
+	local s
+	case $1 in
+		on)
+			uci -q get mg1300.wifi >/dev/null || uci set mg1300.wifi=wifi
+			uci set mg1300.wifi.random_bssid=1
+			fill ;;
+		new)
+			on || die "random addresses are off"
+			for s in $(aps); do ours "$s" && give "$s"; done
+			fill ;;
+		off)
+			uci -q get mg1300.wifi >/dev/null && uci set mg1300.wifi.random_bssid=0
+			for s in $(aps); do
+				ours "$s" || continue
+				uci -q delete "wireless.$s.macaddr"; uci -q delete "wireless.$s.mg1300_random"
+			done ;;
+		*) die "on, off or new" ;;
+	esac
+	uci commit mg1300; uci commit wireless
+	# the Wi-Fi restarts: the page's own connection may drop for a moment. A full "wifi", as
+	# "wifi reload" keeps the old address of a running access point (seen on the MT7615)
+	later "$WIFI"
+	done_ok
+}
+
+cmd_apply() {
+	on || return 0
+	fill && uci commit wireless
+	return 0
+}
+
+case $1 in
+	status) cmd_status ;;
+	bssid) cmd_bssid "$2" ;;
+	apply) cmd_apply ;;
+	*) echo "usage: mg1300-wifi status|bssid on|off|new|apply" >&2; exit 2 ;;
+esac

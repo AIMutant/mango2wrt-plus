@@ -31,6 +31,7 @@ usr/sbin/mg1300-diagnose
 usr/sbin/mg1300-dns
 usr/sbin/mg1300-failover
 usr/sbin/mg1300-guest
+usr/sbin/mg1300-wifi
 usr/sbin/mg1300-killswitch
 usr/sbin/mg1300-lan
 usr/sbin/mg1300-leds

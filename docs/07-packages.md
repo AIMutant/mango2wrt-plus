@@ -61,6 +61,10 @@ config share
 
 By default it binds only to the interface of `lan` (`interfaces = br-lan`, `bind interfaces only = yes`): devices on the guest Wi-Fi and in the network the router connects to do not reach it (tested: a connection to port 445 from the uplink is refused). Keep it that way on the road, and prefer `read_only` and a user (`ksmbd.adduser`) over `guest_ok`. The USB storage drivers are in the image; ext4, FAT and exFAT work as they are, NTFS needs `apk add kmod-fs-ntfs3`. To remove it: `apk del luci-app-ksmbd ksmbd-server`.
 
+## Not built in: OpenVPN
+
+The VPN of this image is WireGuard; an OpenVPN client is not integrated and not planned ([#207](../../../issues/207)). Measured on a Mango 2 with OpenWrt 25.12: `apk add openvpn-openssl` (2.7, with the kernel's `ovpn` module for the data channel, DCO) takes about 0.5 MB of flash and about 6 MB of RAM per connection, and moves about half of what WireGuard does (35 against 70 Mbit/s, measured the same way on the router). It can be set up by hand (`/etc/config/openvpn`, an `.ovpn` file), but then the slide switch, the kill switch, the hotel login and the DNS handling of [8. Slide switch](08-slide-switch.md) do not apply to it. `luci-app-openvpn` pulls in the Lua runtime of LuCI (about 1 MB). If your provider offers WireGuard, use that.
+
 ## Optional: capture and analysis set
 
 `configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools`, `nlbwmon` and nothing more for USB storage (its drivers are in the default image). They are not in the default image. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.

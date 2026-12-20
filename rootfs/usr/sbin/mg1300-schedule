@@ -1,10 +1,13 @@
 #!/bin/sh
 # Schedule (#164): switches the own Wi-Fi, the guest Wi-Fi and the LEDs off and on again, and
-# restarts the router, at fixed times.
+# restarts the router, at fixed times; and the internet of single devices (#208).
 #
 #   mg1300-schedule status                                   JSON
 #   mg1300-schedule set wifi|guest|leds 0|1 OFF ON DAYS      23:00 06:30 "1 2 3 4 5" (0 = Sunday)
 #   mg1300-schedule set reboot 0|1 AT - DAYS
+#   mg1300-schedule set dev_MAC 0|1 OFF ON DAYS             a device's internet (MAC without colons)
+#   mg1300-schedule set dev_MAC delete                       its times removed
+#   mg1300-schedule device MAC 0|1|delete OFF ON DAYS        the same with a MAC (the Devices page)
 #   mg1300-schedule sync      what should be off now? run by cron at the times, and once the clock is set
 #   mg1300-schedule boot      before the network starts: everything on again
 #   mg1300-schedule reboot    restart, unless the router just did
@@ -26,6 +29,12 @@ REBOOT=${MG1300_REBOOT:-reboot}
 TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}
 MARK='# mg1300-schedule'
 LOCK=${MG1300_SCHED_LOCK:-/var/lock/mg1300-schedule.lock}
+CLIENTS=${MG1300_CLIENTS_BIN:-/usr/sbin/mg1300-clients}   # #208: no internet for a device
+
+# what can be switched: the fixed ones and a section per device
+devs() { uci -q show mg1300 | sed -n 's/^mg1300\.sched_\(dev_[0-9a-f]\{12\}\)=schedule$/\1/p'; }
+whats() { echo wifi guest leds; devs; }
+dev_mac() { printf '%s' "${1#dev_}" | sed 's/../&:/g; s/:$//'; }
 
 log() { logger -t mg1300-schedule "$*" 2>/dev/null; }
 opt() { get "mg1300.sched_$1.$2"; }
@@ -71,7 +80,11 @@ turn() { # what off|on
 		leds)
 			if [ -x "$LEDS_BIN" ]; then "$LEDS_BIN" "$2"
 			elif [ "$2" = off ]; then "$LEDS" turnoff; else "$LEDS" turnon; fi ;;
+		dev_*) "$CLIENTS" timeblock "$(dev_mac "$1")" "$([ "$2" = off ] && echo 1 || echo 0)" ;;
 	esac >/dev/null 2>&1
+	# a device's block that did not load is not remembered: the next sync tries again
+	case $1 in dev_*) return ;; esac
+	return 0
 	log "$1 $2"
 }
 
@@ -84,10 +97,10 @@ cmd_sync() {
 	# without a clock nobody knows; on again is always right (boot)
 	[ -f "$TIME_VALID" ] || return 0
 	exec 8>"$LOCK"; flock 8
-	for w in wifi guest leds; do
+	for w in $(whats); do
 		want=$(state "$w")
 		[ "$want" = "$(last "$w")" ] && continue
-		turn "$w" "$want"
+		turn "$w" "$want" || continue
 		remember "$w" "$want"
 	done
 	return 0
@@ -110,9 +123,9 @@ write_cron() {
 	mkdir -p "${CRONTAB%/*}"
 	{
 		[ -f "$CRONTAB" ] && grep -vF "$MARK" "$CRONTAB"
-		for w in wifi guest leds; do
-			[ "$(opt $w enabled)" = 1 ] || continue
-			for t in "$(opt $w off)" "$(opt $w on)"; do
+		for w in $(whats); do
+			[ "$(opt "$w" enabled)" = 1 ] || continue
+			for t in "$(opt "$w" off)" "$(opt "$w" on)"; do
 				is_time "$t" && echo "${t#*:} ${t%:*} * * * /usr/sbin/mg1300-schedule sync $MARK"
 			done
 		done | sort -u
@@ -128,7 +141,18 @@ write_cron() {
 
 cmd_set() { # what enabled off on days
 	local s=mg1300.sched_$1 d n=""
-	case $1 in wifi|guest|leds|reboot) ;; *) die "unknown schedule" ;; esac
+	case $1 in
+		wifi|guest|leds|reboot) ;;
+		dev_*)
+			printf '%s' "${1#dev_}" | grep -qx '[0-9a-f]\{12\}' || die "a device: dev_ and its MAC address without colons"
+			# with the lock of sync: two writers of the device list at once would lose one
+			exec 8>"$LOCK"; flock 8
+			if [ "$2" = delete ]; then
+				[ "$(last "$1")" = off ] && turn "$1" on
+				rm -f "$RUN/$1"; uci -q delete "$s"; uci commit mg1300; write_cron; done_ok; return
+			fi ;;
+		*) die "unknown schedule" ;;
+	esac
 	is_flag "$2"
 	for d in $5; do case $d in [0-6]) case " $n " in *" $d "*) ;; *) n="$n${n:+ }$d" ;; esac ;; *) die "days: 0 to 6" ;; esac; done
 	if [ "$2" = 1 ]; then
@@ -138,27 +162,47 @@ cmd_set() { # what enabled off on days
 		[ "$3" != "$4" ] || die "off and on at the same time"
 	fi
 	uci set "$s=schedule"; uci set "$s.enabled=$2"
+	case $1 in dev_*) uci set "$s.mac=$(dev_mac "$1")" ;; esac
 	is_time "$3" && uci set "$s.off=$3"
 	[ "$1" = reboot ] || { is_time "$4" && uci set "$s.on=$4"; }
 	[ -n "$n" ] && uci set "$s.days=$n"
 	uci commit mg1300
 	write_cron
-	if [ "$1" != reboot ]; then
-		# off right now by the old times: back on. Never off at once by saving: the next time counts
-		[ "$(last "$1")" = off ] && [ "$(state "$1")" = on ] && later turn "$1" on
-		remember "$1" "$(state "$1")"
-	fi
+	case $1 in
+		reboot) ;;
+		dev_*)
+			# a device follows its times at once (with the clock set): saving inside the time blocks it.
+			# Without a clock nothing is blocked, and that is what is remembered: sync does the rest
+			if [ ! -f "$TIME_VALID" ]; then
+				[ "$(last "$1")" = off ] && turn "$1" on
+				remember "$1" on
+			elif [ "$(state "$1")" != "$(last "$1")" ]; then
+				turn "$1" "$(state "$1")" && remember "$1" "$(state "$1")"
+			fi ;;
+		*)
+			# off right now by the old times: back on. Never off at once by saving: the next time counts
+			[ "$(last "$1")" = off ] && [ "$(state "$1")" = on ] && later turn "$1" on
+			remember "$1" "$(state "$1")" ;;
+	esac
 	done_ok
 }
 
 cmd_status() {
-	local w
+	local w first
 	printf '{"clock":%s,"now":%s' "$([ -f "$TIME_VALID" ] && echo true || echo false)" "$(js "$(date '+%a %H:%M')")"
 	for w in wifi guest leds reboot; do
 		printf ',"%s":{"enabled":%s,"off":%s,"on":%s,"days":%s}' "$w" "$(tf "$(opt $w enabled)")" \
 			"$(js "$(opt $w off)")" "$(js "$(opt $w on)")" "$(js "$(opt $w days)")"
 	done
-	echo '}'
+	# the devices' times (#208), by MAC address; off: no internet right now
+	printf ',"devices":{'
+	first=1
+	for w in $(devs); do
+		[ $first = 1 ] || printf ','; first=0
+		printf '%s:{"enabled":%s,"off":%s,"on":%s,"days":%s,"blocked_now":%s}' "$(js "$(dev_mac "$w")")" "$(tf "$(opt "$w" enabled)")" \
+			"$(js "$(opt "$w" off)")" "$(js "$(opt "$w" on)")" "$(js "$(opt "$w" days)")" "$([ "$(last "$w")" = off ] && echo true || echo false)"
+	done
+	printf '}}\n'
 }
 
 cmd_reboot() {
@@ -175,7 +219,10 @@ case $1 in
 	sync) cmd_sync ;;
 	boot) cmd_boot ;;
 	reboot) cmd_reboot ;;
+	device)
+		is_mac "$2" || die "not a MAC address"
+		cmd_set "dev_$(lower "$2" | tr -d :)" "$3" "$4" "$5" "$6" ;;
 	turn)
 		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) exec 8>"$LOCK"; flock 8; turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;
-	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|sync|boot|reboot" >&2; exit 2 ;;
+	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|set dev_MAC delete|sync|boot|reboot" >&2; exit 2 ;;
 esac

@@ -16,7 +16,14 @@ hasnt() { case $1 in *"$2"*) fail "$3 ('$2' in '$1')" ;; *) ok "$3" ;; esac; }
 mkdir -p "$T/bin" "$T/state" "$T/if" "$T/sys/ap0" "$T/sys/br-lan/brif/ap0" "$T/sys/br-lan/brif/lan"
 cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
 cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
-printf '#!/bin/sh\n[ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"\n' > "$T/bin/ifstatus"
+# an uptime grows with the clock from when its file was written, as on the router: a slow test
+# run must not make one connection look like a new one
+cat > "$T/bin/ifstatus" <<'SH'
+#!/bin/sh
+f=$IFDIR/$1
+[ -f "$f" ] || exit 0
+awk -v a=$(($(date +%s) - $(date -r "$f" +%s))) '{ if (match($0, /"uptime":[0-9]+/)) $0 = substr($0, 1, RSTART - 1) "\"uptime\":" (substr($0, RSTART + 9, RLENGTH - 9) + a) substr($0, RSTART + RLENGTH); print }' "$f"
+SH
 printf '#!/bin/sh\necho "log $*" >> "$UCI_LOG"\n' > "$T/bin/logger"
 printf '#!/bin/sh\n:\n' > "$T/bin/ping"
 printf '#!/bin/sh\necho "${0##*/} $*" >> "$UCI_LOG"\n' > "$T/bin/svc"
@@ -27,7 +34,7 @@ cat > "$T/bin/nft" <<'SH'
 case "$1 $2 $3" in
 	"list table inet") cat "$NFTDIR/$4" 2>/dev/null ;;
 	"delete table inet") rm "$NFTDIR/$4" 2>/dev/null ;;
-	"-f - ") cat > "$NFTDIR/new"; t=$(sed -n 's/^table inet \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
+	"-f - ") [ -f "$NFTDIR/fail" ] && exit 1; cat > "$NFTDIR/new"; t=$(sed -n 's/^table inet \([a-z0-9_]*\) {.*/\1/p' "$NFTDIR/new"); mv "$NFTDIR/new" "$NFTDIR/$t"; echo "load $t" >> "$NFTDIR/log" ;;
 	*) exit 1 ;;
 esac
 SH
@@ -68,7 +75,7 @@ export MG1300_TRM_INITD=trm MG1300_REBOOT=reboot MG1300_CRONTAB=$T/crontab MG130
 export MG1300_SCHED_LOCK=$T/sched.lock MG1300_CONNECT_LOCK=$T/connect.lock MG1300_TIME_VALID=$T/time-valid
 export MG1300_KILLSWITCH=$S/mg1300-killswitch MG1300_FAILOVER_BIN=$S/mg1300-failover MG1300_SPLIT_BIN=$S/mg1300-split
 export MG1300_UPLINK_BIN=$S/mg1300-uplink MG1300_GUEST_BIN=$S/mg1300-guest MG1300_LAN_BIN=$S/mg1300-lan
-export MG1300_SCHEDULE_BIN=$S/mg1300-schedule MG1300_WIFI_BIN=$S/mg1300-wifi MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
+export MG1300_TIMEBLOCK=$T/timeblock MG1300_SCHEDULE_BIN=$S/mg1300-schedule MG1300_WIFI_BIN=$S/mg1300-wifi MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
 export MG1300_UCI_SAVEDIR=$T/none MG1300_TRM_RUNTIME=$T/trm.json MG1300_GPIO_DEBUGFS=$T/gpio MG1300_DNSMASQ_HUP="echo hup >> $T/log"
 export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/resolv MG1300_SERVERS_OUT=$T/servers
 get() { uci -q get "$1"; }
@@ -319,6 +326,35 @@ NOW="1 08 30" P set leds 0 08:00 09:00 1 >/dev/null; settle; has "$(cat "$T/log"
 sed 's/cut -d. -f1 \/proc\/uptime/echo 600/' "$MG1300_LIB" > "$T/lib-young"; sed 's/cut -d. -f1 \/proc\/uptime/echo 7200/' "$MG1300_LIB" > "$T/lib-old"
 : > "$T/log"; MG1300_LIB=$T/lib-young P reboot; hasnt "$(cat "$T/log")" "reboot " "no restart loop: skipped within the first hour"
 MG1300_LIB=$T/lib-old P reboot; has "$(cat "$T/log")" "reboot " "restart"
+# internet times of a device (#208)
+has "$(P set dev_02000000004 1 22:00 07:00 1)" error "a device needs its whole MAC address"
+NOW="1 12 00" P set dev_020000000004 1 22:00 07:00 "1 2" >/dev/null
+eq "$(get mg1300.sched_dev_020000000004.mac)" 02:00:00:00:00:04 "the device's MAC is kept"
+has "$(cat "$T/crontab")" "00 22 * * * /usr/sbin/mg1300-schedule sync" "cron: the device's time"
+[ -f "$T/nft/mg1300_clients" ] && fail "saved outside its time: not blocked" || ok "saved outside its time: not blocked"
+NOW="1 22 00" P sync; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:04" "blocked at its time"
+eq "$(P status | J "d['devices']['02:00:00:00:00:04']['blocked_now']")" True "status: blocked now"
+rm "$T/nft/mg1300_clients"; sh "$S/mg1300-clients" ensure; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:04" "firewall restarted: blocked again"
+NOW="2 06 59" P sync; [ -f "$T/nft/mg1300_clients" ] && ok "still blocked after midnight" || fail "still blocked after midnight"
+NOW="2 07 00" P sync; [ -f "$T/nft/mg1300_clients" ] && fail "on again in the morning" || ok "on again in the morning"
+sh "$S/mg1300-clients" block 02:00:00:00:00:04 1 >/dev/null; NOW="2 22 00" P sync; NOW="3 07 00" P sync
+has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:04" "blocked by hand: the times do not lift that"
+sh "$S/mg1300-clients" block 02:00:00:00:00:04 0 >/dev/null
+NOW="3 23 00" P set dev_020000000004 1 22:00 07:00 "1 2 3" >/dev/null
+has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:04" "saved inside its time: blocked at once"
+NOW="3 23 10" P set dev_020000000004 0 22:00 07:00 "1 2 3" >/dev/null
+[ -f "$T/nft/mg1300_clients" ] && fail "times off: internet again at once" || ok "times off: internet again at once"
+NOW="3 23 20" P set dev_020000000004 1 22:00 07:00 "3" >/dev/null; P set dev_020000000004 delete >/dev/null
+eq "$(get mg1300.sched_dev_020000000004)$( [ -f "$T/nft/mg1300_clients" ] && echo blocked)" "" "removed: no section, internet again"
+P boot; eq "$(cat "$MG1300_TIMEBLOCK" 2>/dev/null)" "" "restart: nobody blocked by times until the clock is set"
+rm "$T/time-valid"; NOW="1 23 00" P device 02:00:00:00:00:05 1 22:00 07:00 1 >/dev/null
+[ -f "$T/nft/mg1300_clients" ] && fail "saved without a clock: not blocked" || ok "saved without a clock: not blocked"
+touch "$T/time-valid"; NOW="1 23 00" P sync; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:05" "the clock set: blocked by the next sync"
+has "$(P device 02:00:00:00:00 1 22:00 07:00 1)" error "device: a whole MAC address"
+NOW="2 07 00" P sync; touch "$T/nft/fail"; NOW="1 22 00" P sync
+eq "$(cat "$T/sched/dev_020000000005" 2>/dev/null)" on "rules did not load: not remembered as blocked"
+rm -f "$T/nft/fail"; NOW="1 22 10" P sync; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:05" "and tried again by the next sync"
+P device 02:00:00:00:00:05 delete >/dev/null; eq "$(get mg1300.sched_dev_020000000005)" "" "device … delete"
 
 # ---- address range and WAN socket (#165, #169) ----
 L() { sh "$S/mg1300-lan" "$@"; }

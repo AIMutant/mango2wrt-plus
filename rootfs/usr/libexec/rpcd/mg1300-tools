@@ -23,6 +23,7 @@ list)
 	"leds_names": { "one": "x", "two": "x" },
 	"schedule": {},
 	"schedule_set": { "what": "x", "enabled": 1, "off": "x", "on": "x", "days": "x" },
+	"device_times": { "mac": "x", "enabled": "x", "off": "x", "on": "x", "days": "x" },
 	"lan": {},
 	"lan_address": { "address": "x", "network": "x" },
 	"lan_wanport": { "role": "x" },
@@ -60,6 +61,7 @@ call)
 	leds_names) "$BIN/mg1300-leds" names "$(arg one)" "$(arg two)" ;;
 	schedule) "$BIN/mg1300-schedule" status ;;
 	schedule_set) "$BIN/mg1300-schedule" set "$(arg what)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
+	device_times) "$BIN/mg1300-schedule" device "$(arg mac)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
 	lan) "$BIN/mg1300-lan" status ;;
 	lan_address) "$BIN/mg1300-lan" address "$(arg address)" "$(arg network)" ;;
 	lan_wanport) "$BIN/mg1300-lan" wanport "$(arg role)" ;;

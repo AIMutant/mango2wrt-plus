@@ -11,6 +11,7 @@ What came with rc16. Everything on this page is **off until you switch it on**, 
 - **Name:** one of your own.
 - **Block internet:** the device still reaches the router and the other devices, but not the internet.
 - **Past the VPN:** see [VPN exceptions](#vpn-exceptions).
+- **Times** ([#208](../../../issues/208)): no internet for this device at fixed times, e.g. a child's tablet from 21:00 until 07:00 on school days. The days are the ones on which it starts; the end can be the next morning. The device still reaches the router and the other devices. Unlike the [schedule](#schedule) it takes effect at once when you save inside the time, and *Block internet* by hand stays as it is. After a restart the device has internet until the router's clock is set. A device with times stays on the page while it is away. Shell: `mg1300-schedule device MAC 1 21:00 07:00 "0 1 2 3 4"`, `mg1300-schedule device MAC delete`.
 
 All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally always the same for this router; a device that makes up a new one is a new device. Shell: `mg1300-clients`.
 
@@ -38,7 +39,7 @@ All on **Travel ➔ More functions**; every point of the page with a picture: [2
 
 > **Where:** **Travel ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
 
-Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the router ([#164](../../../issues/164)). The days are the ones on which it goes off; it is on again at the next "on" time, also if that is the next morning.
+Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the router ([#164](../../../issues/164)); times for single devices are on [Devices](#devices). The days are the ones on which it goes off; it is on again at the next "on" time, also if that is the next morning.
 
 - Between the times nothing is touched: a Wi-Fi you switch on by hand at night stays on.
 - The Wi-Fi never stays off for good. After a restart it is on until the clock is set, and then goes off again if the schedule says so. The LAN socket always works.

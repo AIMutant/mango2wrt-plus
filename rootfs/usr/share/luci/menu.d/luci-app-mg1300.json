@@ -33,8 +33,8 @@
 		}
 	},
 	"admin/travel/vpn": {
-		"title": "VPN setup",
-		"order": 20,
+		"title": "VPN",
+		"order": 60,
 		"action": {
 			"type": "view",
 			"path": "mg1300/vpn"
@@ -46,15 +46,13 @@
 		}
 	},
 	"admin/travel/vpn-switch": {
-		"title": "VPN switch",
-		"order": 30,
 		"action": {
-			"type": "view",
-			"path": "mg1300/switch"
+			"type": "alias",
+			"path": "admin/travel/vpn"
 		},
 		"depends": {
 			"acl": [
-				"luci-app-mg1300-switch"
+				"luci-app-mg1300-vpn"
 			]
 		}
 	},
@@ -86,7 +84,7 @@
 	},
 	"admin/travel/more": {
 		"title": "More functions",
-		"order": 60,
+		"order": 85,
 		"action": {
 			"type": "view",
 			"path": "mg1300/extras"
@@ -99,7 +97,7 @@
 	},
 	"admin/travel/diagnose": {
 		"title": "Diagnose",
-		"order": 70,
+		"order": 15,
 		"action": {
 			"type": "view",
 			"path": "mg1300/diagnose"
@@ -111,8 +109,8 @@
 		}
 	},
 	"admin/travel/setup": {
-		"title": "Setup assistant",
-		"order": 90,
+		"title": "Basics",
+		"order": 80,
 		"action": {
 			"type": "view",
 			"path": "mg1300/setup"
@@ -161,11 +159,11 @@
 	"admin/system/mg1300-switch": {
 		"action": {
 			"type": "alias",
-			"path": "admin/travel/vpn-switch"
+			"path": "admin/travel/vpn"
 		},
 		"depends": {
 			"acl": [
-				"luci-app-mg1300-switch"
+				"luci-app-mg1300-vpn"
 			]
 		}
 	},

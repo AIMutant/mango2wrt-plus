@@ -89,10 +89,11 @@ for path, node in menu.items():
         assert "title" not in node, path + ": an old address stays out of the menu"
         assert a["path"] in menu and menu[a["path"]]["action"]["type"] == "view", path + " leads nowhere"
         assert node["depends"] == menu[a["path"]]["depends"], path + ": same rights as the page"
-assert len(views) == 10, sorted(views)
+assert len(views) == 9, sorted(views)
+assert menu["admin/travel/vpn-switch"]["action"] == {"type": "alias", "path": "admin/travel/vpn"}, "the old VPN switch page opens the VPN page"
 assert menu["admin/travel/updates"]["action"] == {"type": "alias", "path": "admin/system/gl-upgrade"}
 PY
-grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-mg1300-easy.js" && ok "easy menu: VPN setup is not active on VPN switch (whole path segments)" || fail "easy menu: active by whole path segments"
+grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-mg1300-easy.js" && ok "easy menu: active by whole path segments" || fail "easy menu: active by whole path segments"
 for f in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js "$R"/menu-mg1300-easy.js; do
 	grep -qE "admin/(network|system|status|services)/mg1300-" "$f" && fail "${f##*/}: links the old address" || ok "${f##*/}: links the Travel addresses"
 done
@@ -100,6 +101,8 @@ done
 # ubus objects used by the pages are granted in an ACL
 for v in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js; do
 	for o in $(sed -n "s/.*object: *'\([a-z0-9.-]*\)'.*/\1/p" "$v" | sort -u); do
+		# session (access, login) is granted by luci-base to every login
+		[ "$o" = session ] && continue
 		grep -q "\"$o\"" "$ROOT"/rootfs/usr/share/rpcd/acl.d/*.json && ok "${v##*/}: ubus $o granted" || fail "${v##*/}: ubus $o granted"
 	done
 done

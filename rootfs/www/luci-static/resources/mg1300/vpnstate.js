@@ -5,7 +5,7 @@
 'require mg1300.toggle as toggle';
 
 /*
- * State of the VPN, the same on the start page, VPN setup, VPN switch and the dashboard
+ * State of the VPN, the same on the start page, the VPN page and the dashboard
  * (#146, #149), with the buttons for the hotel login (#67) and for turning the tunnel on and
  * off without the slide switch (#127).
  */

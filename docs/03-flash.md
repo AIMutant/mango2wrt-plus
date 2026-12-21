@@ -31,7 +31,7 @@ $ ssh root@192.168.8.1
 |---|---|
 | Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
 | Password | `mango2setup` (WPA2) |
-| Then | `http://192.168.8.1` ➔ **Travel ➔ Setup assistant**: admin password, Wi-Fi name and a Wi-Fi password of your own |
+| Then | `http://192.168.8.1` ➔ **Travel ➔ Basics**: admin password, Wi-Fi name and a Wi-Fi password of your own |
 
 > [!WARNING]
 > The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.
@@ -78,7 +78,7 @@ What happens at the install: the first-boot scripts of the packages run once and
 
 The functions are shell scripts, LuCI pages and settings, not tied to the Mango 2: the installer runs on any router with OpenWrt 25.12 (and `apk`), for example a GL.iNet Beryl AX or Slate, and offers the same as on the Mango 2 except the online upgrade, which flashes images of the Mango 2 (`mango2-plus`). That router keeps its own way of updates (OpenWrt's images for it, `apk upgrade` for these packages). Differences:
 
-- **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **Travel ➔ VPN switch** if your router has a switch.
+- **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **Travel ➔ VPN ➔ Slide switch** if your router has a switch.
 - **LEDs:** the [LEDs by state](17-more-functions.md#leds) start switched off: choose which LEDs are 1 and 2 under **Travel ➔ More functions ➔ LEDs** and switch them on.
 - **Kernel modules** (USB tethering, USB storage, WireGuard) come from OpenWrt's feed and fit OpenWrt's images (and openwrt-mango2, whose kernel is OpenWrt's); on a self-built image with a kernel of its own, use its own feed.
 - **Mango 2 only:** `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` (openwrt-mango2) and the online upgrade.

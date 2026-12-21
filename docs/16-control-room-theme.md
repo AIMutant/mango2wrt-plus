@@ -46,7 +46,7 @@ What it looks like:
 
 ## Easy view and advanced view
 
-The theme starts in the **easy view**, a short menu: **Travel**, a dropdown with the pages that matter on the road (Start, Wi-Fi uplink, Devices, Guest Wi-Fi, VPN setup, VPN switch, Setup, More functions, Diagnose, Updates), **Dashboard** (LuCI's dashboard with the cards of this image) and **Advanced view**, which shows the full LuCI menu; there **Easy view** in the top bar goes back. After the login the router opens *Travel ➔ Start*. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72), [#183](../../../issues/183)). Other themes always show the full menu.
+The theme starts in the **easy view**, a short menu: **Travel**, a dropdown with the pages that matter on the road in groups ([#232](../../../issues/232)): Start · *Internet*: Wi-Fi uplink, Diagnose · *My network*: Devices, Guest Wi-Fi · *VPN*: VPN · *System*: Basics, More functions, Updates, Capture, **Dashboard** (LuCI's dashboard with the cards of this image) and **Advanced view**, which shows the full LuCI menu; there **Easy view** in the top bar goes back. After the login the router opens *Travel ➔ Start*. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72), [#183](../../../issues/183)). Other themes always show the full menu.
 
 ### The menu Travel
 
@@ -54,17 +54,18 @@ In both views, and with every other theme, all pages of mango2wrt-plus are in **
 
 | Travel ➔ | What | Package |
 |---|---|---|
-| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router | `luci-app-mango2` |
-| Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
-| VPN setup | the WireGuard configuration | `luci-app-mango2` |
-| VPN switch | state, slide switch, kill switch, hotel login | `luci-app-mango2` |
-| Devices | who is connected, names, block internet | `luci-app-mango2` |
-| Guest Wi-Fi | guest network with QR code | `luci-app-mango2` |
-| More functions | schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-mango2` |
-| Diagnose | where the internet hangs | `luci-app-mango2` |
-| Capture | packet capture | `luci-app-mango2-sniffer` |
-| Setup assistant | password, Wi-Fi, time zone | `luci-app-mango2` |
-| Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
+| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router, diagnose | `luci-app-mango2` |
+| *Internet:* Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
+| *Internet:* Diagnose | where the internet hangs | `luci-app-mango2` |
+| *My network:* Devices | who is connected, names, internet on and off | `luci-app-mango2` |
+| *My network:* Guest Wi-Fi | guest network with QR code | `luci-app-mango2` |
+| *VPN:* VPN | three parts: *Status* (switch, hotel login), *Configuration* (the WireGuard configuration), *Slide switch* (function, kill switch; interface and waiting times under *Expert*) | `luci-app-mango2` |
+| *System:* Basics | password, Wi-Fi, time zone (the setup assistant) | `luci-app-mango2` |
+| *System:* More functions | schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-mango2` |
+| *System:* Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
+| *System:* Capture | packet capture | `luci-app-mango2-sniffer` |
+
+The group heads are drawn by this theme from the list in `menu-mg1300-easy.js`; the paths do not change, and other themes show the same pages as a plain list in this order (the `order` of `menu.d`). The old address of *VPN switch* (`admin/travel/vpn-switch`) opens *VPN ➔ Slide switch*. On a phone (narrower than 600 px) the top bar of the easy view is one button **Menu** that opens the whole menu as a list ([#233](../../../issues/233)); the advanced view keeps LuCI's menu.
 
 LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ Travelmate**, **Network ➔ MultiWAN Manager** and so on). The pages used to be spread over Status, System, Network and Services; their old addresses (`admin/network/mg1300-uplink` and so on) still work and lead to the new place, so bookmarks keep working. Installed alone, only the pages that are there show up in it.
 
@@ -83,7 +84,7 @@ The title of a tile leads to the page behind it ([#147](../../../issues/147)):
 | Tile | Shows | Leads to |
 |---|---|---|
 | Internet | the way out, address, gateway, DNS, for Wi-Fi the signal and band, since when, and which other uplinks are ready | Wi-Fi uplink, or the interfaces for cable and USB |
-| VPN | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head | VPN setup; *Kill switch* leads to VPN switch |
+| VPN | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head | VPN; *Kill switch* leads to VPN ➔ Slide switch |
 | My Wi-Fi | name, security, channels, QR code | Setup |
 | Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
 | Router | version, *Update available*, last update check, time since the start | Updates |
@@ -130,7 +131,7 @@ The first page after the login. It has big tiles for the internet (which way, or
 
 | Desktop | On a phone |
 |---|---|
-| ![Start page](images/screens/start.png) | ![Start page on a phone](images/screens/start-phone.png) |
+| ![Start page](images/screens/start.png) | ![Start page on a phone](images/screens/start-phone.png) ![The menu on a phone](images/screens/menu-phone.png) |
 
 In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. The grey tiles need image rc7 or later ([#97](../../../issues/97)). Mono works in dark and light mode, like the other variants.
 
@@ -144,17 +145,17 @@ Saved networks in the order they are tried, networks in range, connect with one 
 
 ![Wi-Fi uplink page](images/screens/uplink.png)
 
-### VPN setup
+### VPN
 
-Paste the WireGuard configuration of your VPN provider or pick the `.conf` file, check it, save it ([details](08-slide-switch.md#vpn-setup)).
+Status with the switch *VPN on*; under *Configuration* paste the WireGuard configuration of your VPN provider or pick the `.conf` file, check it, save it ([details](08-slide-switch.md#vpn-setup)); under *Slide switch* what the switch on the side does.
 
-![VPN setup page, dark](images/screens/vpn.png)
+![VPN page, dark](images/screens/vpn.png)
 
-### Setup assistant
+### Basics
 
 After a fresh flash: admin password, Wi-Fi name and password, country and time zone on one page ([details](06-tweaks.md#first-things-after-the-flash)).
 
-![Setup assistant, dark](images/screens/setup.png)
+![Basics (setup assistant), dark](images/screens/setup.png)
 
 ## For your own pages
 

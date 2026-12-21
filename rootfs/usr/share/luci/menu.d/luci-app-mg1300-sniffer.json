@@ -7,7 +7,7 @@
 	},
 	"admin/travel/capture": {
 		"title": "Capture",
-		"order": 80,
+		"order": 97,
 		"action": {
 			"type": "view",
 			"path": "mg1300/sniffer"

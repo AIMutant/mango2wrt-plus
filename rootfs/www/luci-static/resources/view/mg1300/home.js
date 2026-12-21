@@ -275,7 +275,7 @@ return view.extend({
 				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url(page) }, [_('Set up VPN')])], page);
 		const actions = vs.buttons(v, () => this.refreshVpn());
 		const open = ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : '';
-		const kill = E('div', {}, [E('a', { 'href': L.url('admin/travel/vpn-switch') }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
+		const kill = E('div', {}, [E('a', { 'href': L.url('admin/travel/vpn') + '#switch' }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
 		const sub = [];
 		if (s.state === 'silent')
 			sub.push(_('The tunnel is on, but the server has not answered yet. Check the internet above and the configuration.'));
@@ -285,7 +285,7 @@ return view.extend({
 		} else if (s.state === 'starting')
 			sub.push(ks.state === 'blocking' ? _('Your devices wait for the tunnel and have no internet until then.') : _('Waiting for the internet.'));
 		else if (v.action !== 'wireguard')
-			sub.push(_('Turn it on here: the slide switch has another function or none (see VPN switch).'));
+			sub.push(_('Turn it on here: the slide switch has another function or none (see VPN ➔ Slide switch).'));
 		else if (v.override)
 			sub.push(_('Your devices go out without the VPN.'));
 		else

@@ -32,7 +32,7 @@
 		}
 	},
 	"luci-app-mg1300-switch": {
-		"description": "Travel > VPN switch and the dashboard card VPN (#69, #67)",
+		"description": "Travel > VPN, part Slide switch, and the dashboard card VPN (#69, #67, #232)",
 		"read": {
 			"ubus": {
 				"mg1300": [
@@ -128,7 +128,7 @@
 		}
 	},
 	"luci-app-mg1300-vpn": {
-		"description": "VPN setup: import a WireGuard configuration (#78)",
+		"description": "Travel > VPN, part Configuration: import a WireGuard configuration (#78, #232)",
 		"read": {
 			"ubus": {
 				"mg1300-vpn": [

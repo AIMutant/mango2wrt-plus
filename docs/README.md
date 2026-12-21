@@ -1,53 +1,62 @@
-# Documentation
+# Mango2 Wrt+ documentation
 
-How to move a GL.iNet GL-MG1300 (Mango 2) from GL's firmware to this OpenWrt image and keep it running.
+Mango2 Wrt+ gives a router on OpenWrt the interface and the functions of a travel router: a start page, a Wi-Fi uplink for hotel networks, WireGuard on the slide switch with a kill switch, guest Wi-Fi, failover and more. For the GL.iNet GL-MG1300 (Mango 2) it comes as a complete image; on other routers with OpenWrt 25.12 the packages install on their own.
 
-What this image changes compared to plain OpenWrt, with the defaults and how to undo each change: **[0. Changes to OpenWrt](00-changes-from-openwrt.md)**.
+**New here?** Read [Changes to OpenWrt](00-changes-from-openwrt.md) for what this image does differently, then follow *Get started* from step 1.
 
-### Install
+## Get started
 
-| Page | Content |
+From GL's firmware to a working travel router.
+
+| Step | Page | What it covers |
+|---|---|---|
+| 1 | [Back up the old firmware](01-backup.md) | MTD dump; the `factory` partition with the Wi-Fi calibration cannot be recreated |
+| 2 | [Get the new firmware](02-download.md) | the complete image or openwrt-mango2; checksum and signature |
+| 3 | [Flash it](03-flash.md) | from GL's firmware or U-Boot, the first Wi-Fi without a cable, the installer, updates, going back |
+| 4 | [Test it](04-test.md) | `mg1300-selftest`, `mg1300-hwtest` |
+| 5 | [First steps and tweaks](06-tweaks.md) | admin password and Wi-Fi after the flash; every function with where it is, its default and its page |
+
+Stuck? [FAQ and troubleshooting](05-faq.md).
+
+## Use it
+
+| Page | What it covers |
 |---|---|
-| [1. Back up the old firmware](01-backup.md) | MTD dump, keep the `factory` partition |
-| [2. Get the new firmware](02-download.md) | the complete image or openwrt-mango2, checksum and signature |
-| [3. Flash it](03-flash.md) | from GL's firmware or U-Boot, the first Wi-Fi without a cable, the installer, updates, going back |
-| [4. Test it](04-test.md) | `mg1300-selftest`, `mg1300-hwtest` |
-| [5. FAQ and troubleshooting](05-faq.md) | |
+| [Every page explained](20-screens.md) | every page as a picture with numbers: what each point does and what is behind it |
+| [Internet](19-internet.md) | Wi-Fi uplink with Travelmate, login pages, settings per network, USB tethering, failover |
+| [VPN, slide switch and kill switch](08-slide-switch.md) | VPN setup, the switch and its functions, DNS with the VPN, the hotel login |
+| [Devices, guest Wi-Fi and more](17-more-functions.md) | devices, guest Wi-Fi, router settings, schedule, LEDs, VPN exceptions, WireGuard server, address range, diagnose, encrypted DNS, ad blocking |
+| [Control Room theme](16-control-room-theme.md) | start page, easy and advanced view, Save & Apply, dashboard cards, variants, phones |
+| [Online upgrade](10-online-upgrade.md) | `gl-upgrade`, signed releases, the update hint |
 
-### Use
+## Go further
 
-| Page | Content |
+| Page | What it covers |
 |---|---|
-| [6. Tweaks: what this image adds](06-tweaks.md) | every function with where it is, its default and its page; first things after the flash |
-| [19. Internet](19-internet.md) | Wi-Fi uplink with Travelmate, login pages, settings per network, USB tethering, failover |
-| [8. Slide switch, VPN and kill switch](08-slide-switch.md) | VPN setup, the switch and its functions, DNS with the VPN, kill switch, hotel login |
-| [17. Devices, guest Wi-Fi, schedule and more](17-more-functions.md) | devices, guest Wi-Fi, schedule, LEDs, VPN exceptions, WireGuard server, address range, diagnose, encrypted DNS, ad blocking |
-| [20. Every page explained](20-screens.md) | every page as a picture with numbers: what each point does and which command or setting is behind it |
-| [16. Control Room theme](16-control-room-theme.md) | start page, easy and advanced view, dashboard cards, variants |
-| [10. Online upgrade](10-online-upgrade.md) | `gl-upgrade`, signed releases, the update hint |
-| [9. TX power](09-tx-power.md) | the opt-in 25 dBm setting |
-| [15. USB LTE/4G modem](15-lte-modem.md) | drivers, ModemManager, LuCI, known pitfalls |
+| [Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` and `mg1300-config-import` |
+| [Capture](14-sniffing.md) | the capture page, `tcpdump`, monitor mode, what survives updates |
+| [TX power](09-tx-power.md) | the opt-in 25 dBm setting |
+| [USB LTE/4G modem](15-lte-modem.md) | drivers, ModemManager, LuCI, known pitfalls |
 
-### Migrate and capture
+## Reference
 
-| Page | Content |
+| Page | What it covers |
 |---|---|
-| [13. Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` / `mg1300-config-import` |
-| [14. Capture hotspot: sniffing](14-sniffing.md) | the capture page, tcpdump, monitor mode, what survives updates |
+| [Changes to OpenWrt](00-changes-from-openwrt.md) | every change with its default and how to undo it |
+| [Packages](07-packages.md) | what is built in, the apk packages and their feed, `apk upgrade`, kernel modules, USB tethering |
+| [The packages in detail](18-packages-in-detail.md) | every apk package: contents, pages, commands, settings, install and removal |
+| [Hardware and repository layout](11-hardware-and-layout.md) | board facts, related devices, where things are in this repository |
+| [Building, CI, tests](12-building-ci-tests.md) | the build, the tests, the screenshots, staying in sync with OpenWrt |
+| [GL.iNet's firmware](21-stock-firmware-analysis.md) | boot loader, flash layout and what GL's firmware contains, looked at from the dumps |
+| [Changelog](../CHANGELOG.md) | what changed in each release, and what is verified on hardware |
 
-### Develop and reference
+## Conventions
 
-| Page | Content |
-|---|---|
-| [0. Changes to OpenWrt](00-changes-from-openwrt.md) | every change with its default and how to undo it |
-| [7. Packages](07-packages.md) | what is built in, the apk packages and their feed, `apk upgrade`, kernel modules, USB tethering details |
-| [18. The packages in detail](18-packages-in-detail.md) | every apk package: what it contains, its pages, commands, settings, install and removal |
-| [11. Hardware, related devices, repository layout](11-hardware-and-layout.md) | board facts, links to the OpenWrt Table of Hardware |
-| [12. Building, CI, tests, staying in sync](12-building-ci-tests.md) | for contributors |
-| [21. GL.iNet's firmware, looked at from the dumps](21-stock-firmware-analysis.md) | boot loader, flash layout, what GL's firmware contains, ideas for this image |
+- Commands starting with `$` run on your computer, commands starting with `#` on the router (SSH as `root`).
+- The router answers on `192.168.8.1`, as on GL's firmware; with openwrt-mango2 alone it is OpenWrt's `192.168.1.1`.
+- Menu paths are written **Travel ➔ My Wi-Fi**: the menu *Travel* of the easy view, then the page.
+- **Not verified on hardware** marks what follows documentation or analysis but has not been tried on a Mango 2 yet. If you try it, please report the result in the matching [issue](../../../issues).
 
-Conventions: commands starting with `$` run on your computer, commands starting with `#` run on the router (SSH as `root`). The router's address is `192.168.8.1`, as on GL's firmware; with openwrt-mango2 alone it is OpenWrt's `192.168.1.1`.
-
-Several things below are marked **not verified on hardware**. They follow documentation or analysis, nobody has tried them on a Mango 2 yet. When you try one, please report the result in the matching [issue](../../../issues).
+The numbers of the pages (`00` to `21`) stay as they are, so links from issues and elsewhere keep working.
 
 Credits for the device support go to Kovasky Buezo, see the [README](../README.md#credits).

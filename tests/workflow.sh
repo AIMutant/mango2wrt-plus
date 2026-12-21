@@ -151,7 +151,7 @@ rm -f "$TL"
 grep -q 'name: Check for a newer OpenWrt release' "$WF" && grep -q 'allow_older_openwrt' "$WF" && ok "workflow: release stops when OpenWrt is newer, unless allowed" || fail "workflow: upstream check step"
 grep -q 'cron:' "$ROOT/.github/workflows/upstream.yml" && grep -q 'issues: write' "$ROOT/.github/workflows/upstream.yml" && ok "daily check opens an issue" || fail "daily check"
 # no scheduled workflow creates a tag or starts a release by itself (#137)
-for f in "$ROOT"/.github/workflows/*.yml "$ROOT"/.gitea/workflows/*.yml; do
+for f in "$ROOT"/.github/workflows/*.yml; do
 	grep -q 'cron:' "$f" || continue
 	grep -qE 'refs/tags|workflow run build|git tag|git push' "$f" && fail "scheduled ${f##*/} tags or builds a release" || ok "scheduled ${f##*/} tags and builds nothing"
 done

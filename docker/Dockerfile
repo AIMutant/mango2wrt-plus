@@ -5,8 +5,6 @@
 #   docker build -t openwrt-builder docker/
 #   docker run --rm -it -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
 #
-# CI uses the same image as its job container; nodejs is only there for the
-# JavaScript actions (checkout, upload-artifact) that run inside it.
 
 FROM debian:trixie
 

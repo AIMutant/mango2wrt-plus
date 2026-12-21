@@ -4,6 +4,7 @@ etc/apk/repositories.d/mango2-plus.list
 etc/apk/keys/mango2wrt-plus.pem
 # the online upgrade of the GL-MG1300 images: daily check, status card
 etc/uci-defaults/48-mg1300-update-check
+etc/uci-defaults/49-mg1300-image-source
 usr/libexec/mg1300-update-check
 www/luci-static/resources/view/status/include/15_firmware.js
 # the first Wi-Fi after a fresh flash (Mango2-XXXX, 15 minutes)

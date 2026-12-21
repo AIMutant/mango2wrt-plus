@@ -65,7 +65,7 @@ How it works: the build of openwrt-mango2 signs `sha256sums` with `usign` (`sha2
 
 The key is openwrt-mango2's: [`mango2.pub`](../rootfs/etc/gl-upgrade.d/mango2.pub), the same file as in its `mango2-release` package. `mango2-plus` brings it to `/etc/gl-upgrade.d/`, so every TravelWrt image checks the signature and refuses a release without a valid one. A router without a key (a self-built image without a `*.pub` there) only warns and checks the checksum.
 
-The private key, the secret `USIGN_SECRET_KEY` and how to change the key are a matter of openwrt-mango2, whose workflow signs. Up to `v25.12.7-mg1300.1-rc5` this repository built and signed its own images, with the key `mg1300.pub`. On such a router, `apk upgrade` brings the new key and the new source; its version (`…-mg1300.1-rcN`) then counts as newer than the images of openwrt-mango2 (`…-mango2.N`), so ask for the first one by its name once: `gl-upgrade flash --tag v25.12.7-mango2.2` (see *Breaking changes* in the [changelog](../CHANGELOG.md)).
+The private key, the secret `USIGN_SECRET_KEY` and how to change the key are a matter of openwrt-mango2, whose workflow signs. Up to `v25.12.7-mg1300.1-rc5` this repository built and signed its own images, with the key `mg1300.pub`. On such a router, `apk upgrade` brings the new key and the new source, also into a `gl-upgrade.conf` changed by hand, and turns its image version `…-mg1300.1-rcN` into `…-mango2.0-rcN`, older than every image of openwrt-mango2, so the next one is offered (see *Breaking changes* in the [changelog](../CHANGELOG.md)).
 
 ## Which releases are accepted
 

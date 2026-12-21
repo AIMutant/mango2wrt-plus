@@ -52,7 +52,7 @@ What that means for builds and downloads:
 - **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
 - **Only the owner can push.** `main` is protected (pull request and the `test` check required, no force push), release tags `v*` cannot be moved or deleted, and workflows from outside contributors need approval before they run.
 
-The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
+The builder image (`docker/Dockerfile`) runs `build.sh` on a computer without the SDK's prerequisites, for example on macOS (see [Building](#building)). The Gitea workflow of the original project is gone: it built an image, which is made by openwrt-mango2 now.
 
 ## Tests
 

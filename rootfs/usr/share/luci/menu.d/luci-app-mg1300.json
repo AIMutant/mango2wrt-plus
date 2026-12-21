@@ -243,5 +243,18 @@
 				"luci-app-mg1300-setup"
 			]
 		}
+	},
+	"admin/travel/network": {
+		"title": "Network map",
+		"order": 32,
+		"action": {
+			"type": "view",
+			"path": "mg1300/network"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-network"
+			]
+		}
 	}
 }

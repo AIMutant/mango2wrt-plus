@@ -223,7 +223,10 @@ return view.extend({
 					tools.info(_('Saved. Open pages may need to be loaded again.'));
 					return this.redraw('exceptions', tools.exceptions, this.exceptions);
 				})))]),
-			E('p', {}, [_('Whole devices: %d.').format((x.devices || []).length), ' ', E('a', { 'href': L.url('admin/travel/devices') }, [_('Choose them under Devices')])])
+			E('p', {}, [_('Whole devices: %d.').format((x.devices || []).length), ' ', E('a', { 'href': L.url('admin/travel/devices') }, [_('Choose them under Devices')])]),
+			toggle.row(x.uplink_net === 'direct', _('Reach the uplink\'s network directly'), want =>
+				tools.check(tools.exceptionUplink(want ? 'direct' : 'vpn')).then(res => res && this.redraw('exceptions', tools.exceptions, this.exceptions).then(() => res))),
+			E('p', { 'class': 'cbi-value-description' }, [_('Off (default): while the VPN is on, devices reach the network the router itself is in (the hotel network, or your home network when the VPN goes home) through the VPN, like everything else. On: directly, past the VPN and the kill switch, for a printer or a TV in that network.')])
 		]);
 	},
 

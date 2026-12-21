@@ -7,7 +7,7 @@ Each page of the image as a picture with numbers, and below it what every number
 
 **How the pages talk to the router:** every page calls a small rpcd plugin (`/usr/libexec/rpcd/mg1300`, `mg1300-tools`, `mg1300-uplink`, `mg1300-vpn`, `mg1300-setup`, `mg1300-sniffer`), and the plugin calls one of the `mg1300-*` commands in `/usr/sbin`. The same commands work on the shell, so everything a page can do can also be done over SSH. An ACL allows exactly these calls; a LuCI user without the right of a page does not see it. Settings of the image are in `/etc/config/mg1300`, the rest in OpenWrt's own files (`wireless`, `network`, `firewall`, `travelmate`, `dhcp`), and survive updates.
 
-Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [My Wi-Fi](#my-wi-fi) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [VPN](#vpn) · [VPN: Configuration](#vpn-configuration) · [VPN: Slide switch](#vpn-slide-switch) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
+Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [My Wi-Fi](#my-wi-fi) · [Network map](#network-map) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [VPN](#vpn) · [VPN: Configuration](#vpn-configuration) · [VPN: Slide switch](#vpn-slide-switch) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
 
 ## The menu
 
@@ -74,6 +74,28 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones | `mg1300-wifi random on\|off\|new` |
 
 After a flash, while the router has no admin password, the page asks for it first, above the Wi-Fi: both are set in one step, the admin password at once (`mg1300-setup wifi` refuses a Wi-Fi without one). While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button to this page. Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
+
+## Network map
+
+![Network map with numbers](images/screens/network-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Devices**: how many are connected, a link to [Devices](#devices) | `mg1300-clients list` |
+| 2 | **This router**: its own networks, LAN and guest | `network.lan`, `network.guest` |
+| 3 | **Uplink** in use: kind, for Wi-Fi the network's name and signal; address, gateway, DNS; the state of the other uplinks | `mg1300-failover best`, `ifstatus`, `iw dev … link` |
+| 4 | **VPN**: state, last handshake, tunnel address, server, DNS and internal domains, kill switch, and whether the uplink's own network goes through the VPN | `ifstatus wg0`, `wg show wg0 latest-handshakes`, `mg1300-killswitch status`, `mg1300-split status` |
+| 5 | **Internet**: the end of the chain | – |
+| 6 | **Public address** through the VPN or of the uplink, only on the buttons; the page names the service it asks | `mg1300-path publicip vpn/direct`: `curl --interface` to `mg1300.defaults.ipcheck_url` (default `https://api.ipify.org`, HTTPS only) |
+| 7 | **Devices and their way out**: through the VPN, directly (exception), blocked, directly while the VPN is off | `mg1300-clients list`, `mg1300-split status`, the kill switch's state |
+| 8 | **Trace route**: target (address or name) and way, through the VPN or directly over the uplink | `mg1300-path trace TARGET vpn/direct`: BusyBox `traceroute -n -m 12 -q 1 -w 1 -i DEVICE` |
+| 9 | **The hops**, each named from what the router knows: VPN server, gateway or network of the uplink, network behind the VPN, private network, provider, target | the page compares each address with the uplink's network and gateway |
+
+Everything above the trace route is read from the router and updated every 10 seconds; only 6 and 8 send packets out. All of it comes from `mg1300-path status` in one call. On a phone the chain is one column:
+
+<img src="images/screens/network-phone.png" alt="Network map on a phone" width="260">
+
+Details: [17. Network map](17-more-functions.md#network-map).
 
 ## Devices
 
@@ -178,7 +200,7 @@ Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
 | 8 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run every 3 s by `mg1300-switch` |
 | 9 | **Switch** of the card: **LEDs by state**; off at once, on opens the settings with *Save and turn on*; the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
 | 10 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
-| 11 | **Whole devices** past the VPN: chosen on [Devices](#devices) | `mg1300-split device MAC 1` |
+| 11 | **Whole devices** past the VPN: chosen on [Devices](#devices); below it **Reach the uplink's network directly** (switch, off by default): the network the router is in goes past the VPN instead of through it | `mg1300-split device MAC 1`; `mg1300-split uplink direct/vpn` ([the network of the uplink](17-more-functions.md#the-network-of-the-uplink)) |
 | 12 | **WireGuard server** with its switch (off at once, asks while devices are set up; on opens address and port with *Save and turn on*): reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
 | 13 | **Dynamic DNS** with its switch (off at once; on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
 | 14 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. **Save** stages it, **Save & Apply** applies it after a question, without rollback (the page at the old address could never confirm it; [#235](../../../issues/235)) | `mg1300-lan address ADDRESS`: from LuCI into the session's changes (`/var/run/rpcd/uci-SESSION`), from the shell at once; after the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`) restarts DHCP and the Wi-Fi |

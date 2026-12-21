@@ -25,7 +25,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 | [Every page explained](20-screens.md) | every page as a picture with numbers: what each point does and what is behind it |
 | [Internet](19-internet.md) | Wi-Fi uplink with Travelmate, login pages, settings per network, USB tethering, failover |
 | [VPN, slide switch and kill switch](08-slide-switch.md) | VPN setup, the switch and its functions, DNS with the VPN, the hotel login |
-| [Devices, guest Wi-Fi and more](17-more-functions.md) | devices, guest Wi-Fi, router settings, schedule, LEDs, VPN exceptions, WireGuard server, address range, diagnose, encrypted DNS, ad blocking |
+| [Devices, guest Wi-Fi and more](17-more-functions.md) | devices, network map and trace route, guest Wi-Fi, router settings, schedule, LEDs, VPN exceptions, WireGuard server, address range, diagnose, encrypted DNS, ad blocking |
 | [Control Room theme](16-control-room-theme.md) | start page, easy and advanced view, Save & Apply, dashboard cards, variants, phones |
 | [Online upgrade](10-online-upgrade.md) | `gl-upgrade`, signed releases, the update hint |
 

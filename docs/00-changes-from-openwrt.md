@@ -81,6 +81,7 @@ All of them are in one dropdown, **Travel**, the first entry of the menu: in the
 | My Wi-Fi | name, password, WPA3, country, random address; admin password and time zone under More functions | [First things](06-tweaks.md#first-things-after-the-flash) |
 | Wi-Fi uplink | scan, tap, password; order of the saved networks; per network MAC address, access point and login | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](17-more-functions.md#per-wi-fi-network-more) |
 | VPN (Status, Configuration, Slide switch) | switch and hotel login; paste the WireGuard configuration; kill switch, function of the slide switch | [8. Slide switch](08-slide-switch.md) |
+| Network map | the way of the traffic: uplink, VPN, each device; trace route and public address on a button | [17. Network map](17-more-functions.md#network-map) |
 | Devices, Guest Wi-Fi, More functions, Diagnose | – | [17. More functions](17-more-functions.md) |
 | Updates | release check, download, flash | [10. Online upgrade](10-online-upgrade.md) |
 | Capture | `tcpdump` from the browser | [14. Sniffing](14-sniffing.md) |
@@ -88,7 +89,7 @@ All of them are in one dropdown, **Travel**, the first entry of the menu: in the
 
 ## Shell tools
 
-`mg1300-selftest`, `mg1300-hwtest` and `mg1300-usb-power` come from openwrt-mango2; this image adds its checks to the self-test ([4. Test](04-test.md)). Its own: `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-diagnose`, and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
+`mg1300-selftest`, `mg1300-hwtest` and `mg1300-usb-power` come from openwrt-mango2; this image adds its checks to the self-test ([4. Test](04-test.md)). Its own: `mg1300-config-export` and `-import` ([13. Move your settings](13-config-migration.md)), `mg1300-diagnose`, `mg1300-path` (network map, trace route), and one command per service above (`mg1300-switch status`, `mg1300-killswitch status`, …). All in `/usr/sbin`.
 
 ## Back to plain OpenWrt
 

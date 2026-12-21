@@ -15,6 +15,7 @@ const TRAVEL = [
 	['admin/travel/uplink', _('Wi-Fi uplink')],
 	['admin/travel/diagnose', _('Diagnose')],
 	_('My network'),
+	['admin/travel/network', _('Network map')],
 	['admin/travel/wifi', _('My Wi-Fi')],
 	['admin/travel/guest-wifi', _('Guest Wi-Fi')],
 	['admin/travel/devices', _('Devices')],

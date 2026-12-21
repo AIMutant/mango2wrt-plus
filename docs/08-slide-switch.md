@@ -80,6 +80,8 @@ While the switch is on, `mg1300-killswitch` blocks the clients' direct way to th
 - after it failed
 - while it restarts
 
+The network the router itself is in (the hotel's, or your home network when you test at home) is reached through the tunnel too while the VPN is wanted, not directly: [the network of the uplink](17-more-functions.md#the-network-of-the-uplink). During the hotel login it is reached directly.
+
 The router itself keeps everything it needs to bring the tunnel up: DHCP, DNS, NTP, WireGuard, the failover's pings and Travelmate's checks. The rule lives in a table of its own (`inet mg1300_killswitch`), so a firewall reload leaves it alone. Switch off: the rule goes, clients go out directly. Without a VPN set up (no WireGuard interface `wg0`) the kill switch never blocks, whatever the switch position: there is no tunnel to wait for ([#84](../../../issues/84)). Saving or deleting the VPN on **Travel ➔ VPN ➔ Configuration** applies the kill switch again right away.
 
 A hotel or airport login page needs a direct connection. Open the kill switch for a few minutes, log in on a device, and the tunnel starts once the uplink works:

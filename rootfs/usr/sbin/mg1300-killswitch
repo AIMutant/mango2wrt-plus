@@ -21,7 +21,9 @@
 # may go out directly.
 #
 # Exceptions of the VPN (#166): packets with the mark of mg1300-split may leave directly. Only
-# that script's table sets the mark, for the devices and domains on its list.
+# that script's table sets the mark, for the devices and domains on its list. With
+# mg1300.switch.uplink_net=direct the network of the uplink itself may be reached directly too
+# (mg1300-split nets); by default it goes through the tunnel (mg1300-split).
 #
 # Settings: mg1300.switch.killswitch (1, 0 = off), mg1300.switch.action, .vpn and .interface.
 
@@ -33,6 +35,7 @@ APPLIED=$STATE_DIR/killswitch.nft
 NFT=${MG1300_NFT:-nft}
 DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}
 UPLINK=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
+SPLIT=${MG1300_SPLIT_BIN:-/usr/sbin/mg1300-split}
 TRM_RUNTIME=${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
 AUTO=$STATE_DIR/auto-login   # "opened|done START": what was done for the connection that began at START
 
@@ -115,8 +118,12 @@ lan_devs() {
 nftlist() { echo "$@" | awk '{ for (i = 1; i <= NF; i++) printf "%s\"%s\"", (i > 1 ? ", " : ""), $i }'; }
 
 ruleset() {
-	local lan tun pass=""
+	local lan tun pass="" nets direct=""
 	[ -f "$STATE_DIR/split.nft" ] && pass="meta mark & 0x10000 == 0x10000 accept"
+	if [ "$(cfg uplink_net vpn)" = direct ] && [ -x "$SPLIT" ]; then
+		nets=$("$SPLIT" nets 2>/dev/null | tr '\n' ' ' | sed 's/ *$//; s/ /, /g')
+		[ -z "$nets" ] || direct="ip daddr { $nets } accept"
+	fi
 	lan=$(lan_devs); [ -n "$lan" ] || lan=br-lan
 	tun=$(dev_of "$(cfg interface wg0)" "$(cfg interface wg0)")
 	cat <<NFT
@@ -126,6 +133,7 @@ table inet $TABLE {
 	chain forward {
 		type filter hook forward priority filter - 10; policy accept;
 		$pass
+		$direct
 		iifname { $(nftlist $lan) } oifname != { $(nftlist "$tun" $lan) } counter reject with icmpx type admin-prohibited
 	}
 }

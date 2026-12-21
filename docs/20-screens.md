@@ -95,7 +95,7 @@ Guests reach the internet but neither your devices, nor the router's pages, nor 
 
 ![VPN, part Status, with numbers](images/screens/vpn-marked.png)
 
-One page in three parts ([#232](../../../issues/232)); the old address `admin/travel/vpn-switch` opens the part *Slide switch*, and while no VPN is set up the page opens *Configuration*. The address keeps the part (`#status`, `#config`, `#switch`).
+One page in three parts ([#232](../../../issues/232)); the old address `admin/travel/vpn-switch` opens the part *Slide switch*, and while no VPN is set up the page opens *Configuration*. The address keeps the part (`#status`, `#config`, `#switch`), also over the reload after *Save & Apply*. The page needs the rights of the VPN (`luci-app-mg1300-vpn`); *Slide switch* shows with those of the switch (`luci-app-mg1300-switch`).
 
 | # | What | Behind it |
 |---|---|---|

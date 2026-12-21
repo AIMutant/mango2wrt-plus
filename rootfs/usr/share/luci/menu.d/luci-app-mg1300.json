@@ -41,8 +41,7 @@
 		},
 		"depends": {
 			"acl": [
-				"luci-app-mg1300-vpn",
-				"luci-app-mg1300-switch"
+				"luci-app-mg1300-vpn"
 			]
 		}
 	},
@@ -53,8 +52,7 @@
 		},
 		"depends": {
 			"acl": [
-				"luci-app-mg1300-vpn",
-				"luci-app-mg1300-switch"
+				"luci-app-mg1300-vpn"
 			]
 		}
 	},
@@ -154,8 +152,7 @@
 		},
 		"depends": {
 			"acl": [
-				"luci-app-mg1300-vpn",
-				"luci-app-mg1300-switch"
+				"luci-app-mg1300-vpn"
 			]
 		}
 	},
@@ -166,8 +163,7 @@
 		},
 		"depends": {
 			"acl": [
-				"luci-app-mg1300-vpn",
-				"luci-app-mg1300-switch"
+				"luci-app-mg1300-vpn"
 			]
 		}
 	},

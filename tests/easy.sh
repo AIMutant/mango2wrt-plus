@@ -101,6 +101,8 @@ done
 # ubus objects used by the pages are granted in an ACL
 for v in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js; do
 	for o in $(sed -n "s/.*object: *'\([a-z0-9.-]*\)'.*/\1/p" "$v" | sort -u); do
+		# session (access, login) is granted by luci-base to every login
+		[ "$o" = session ] && continue
 		grep -q "\"$o\"" "$ROOT"/rootfs/usr/share/rpcd/acl.d/*.json && ok "${v##*/}: ubus $o granted" || fail "${v##*/}: ubus $o granted"
 	done
 done

@@ -33,6 +33,8 @@ function table(rows) {
 		E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td left', 'style': 'width:33%' }, [r[0]]), E('td', { 'class': 'td left' }, [r[1]])])));
 }
 
+const callAccess = rpc.declare({ object: 'session', method: 'access', params: ['scope', 'object', 'function'], expect: { 'access': false } });
+
 const PARTS = [['status', _('Status')], ['config', _('Configuration')], ['switch', _('Slide switch')]];
 
 return view.extend({
@@ -41,7 +43,10 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([L.resolveDefault(callStatus(), {}), vs.load(), network.getNetworks(), uci.load('mg1300')]);
+		/* the part Slide switch needs its own rights (luci-app-mg1300-switch); the page itself only those of the VPN */
+		return Promise.all([L.resolveDefault(callStatus(), {}), vs.load(), network.getNetworks(),
+			L.resolveDefault(callAccess('access-group', 'luci-app-mg1300-switch', 'write'), false)
+				.then(ok => ok ? L.resolveDefault(uci.load('mg1300'), null).then(() => true) : false)]);
 	},
 
 	/* what is set up: the part Configuration */
@@ -85,15 +90,22 @@ return view.extend({
 			}
 		});
 		if (history.replaceState) history.replaceState(null, '', '#' + id);
+		/* LuCI's Save & Apply reloads the page without the #part: the part stays open */
+		try { window.sessionStorage.setItem('mg1300-vpn-part', id); } catch (e) {}
 	},
 
 	/* the part to open: from the address, the old page VPN switch, or Configuration while nothing is set up */
-	firstPart(st) {
+	firstPart(st, parts) {
+		const known = p => parts.some(([q]) => q === p);
 		const h = (location.hash || '').slice(1);
-		if (PARTS.some(([p]) => p === h)) return h;
-		/* the address as typed: an alias keeps it in the browser */
-		if (/\/vpn-switch\/?$/.test(location.pathname) || (L.env.requestpath || []).join('/').indexOf('vpn-switch') >= 0) return 'switch';
-		return st.configured ? 'status' : 'config';
+		if (known(h)) return h;
+		/* the old addresses of VPN switch, as typed: an alias keeps them in the browser */
+		const old = /\/(vpn-switch|mg1300-switch)\/?$/;
+		if (known('switch') && (old.test(location.pathname) || old.test('/' + (L.env.requestpath || []).join('/')))) return 'switch';
+		if (!st.configured) return 'config';
+		let last = null;
+		try { last = window.sessionStorage.getItem('mg1300-vpn-part'); } catch (e) {}
+		return known(last) ? last : 'status';
 	},
 
 	refreshState() {
@@ -158,7 +170,8 @@ return view.extend({
 		]);
 	},
 
-	render([st, v, nets]) {
+	render([st, v, nets, switchOk]) {
+		const parts = PARTS.filter(([p]) => p !== 'switch' || switchOk);
 		const text = E('textarea', {
 			'class': 'cbi-input-textarea', 'rows': 14, 'style': 'width:100%;font-family:monospace',
 			'spellcheck': 'false', 'autocomplete': 'off',
@@ -228,10 +241,10 @@ return view.extend({
 		};
 
 		poll.add(() => this.refreshState(), 5);
-		const tabs = E('ul', { 'class': 'cbi-tabmenu', 'role': 'tablist' }, PARTS.map(([id, label]) =>
+		const tabs = E('ul', { 'class': 'cbi-tabmenu', 'role': 'tablist' }, parts.map(([id, label]) =>
 			E('li', { 'id': 'mg1300-vpn-' + id + '-tab', 'class': 'cbi-tab-disabled' }, [
 				E('a', { 'href': '#' + id, 'role': 'tab', 'click': ev => { ev.preventDefault(); this.show(id); } }, [label])])));
-		return vswitch.render(nets, () => this.show('config')).then(switchNode => {
+		return (switchOk ? vswitch.render(nets, () => this.show('config')) : Promise.resolve(null)).then(switchNode => {
 			const page = E('div', {}, [
 				E('h2', {}, [_('VPN')]),
 				E('p', { 'class': 'cbi-map-descr' }, [
@@ -267,15 +280,15 @@ return view.extend({
 						])
 					]),
 				]),
-				E('div', { 'id': 'mg1300-vpn-switch-part', 'role': 'tabpanel' }, [
+				switchNode ? E('div', { 'id': 'mg1300-vpn-switch-part', 'role': 'tabpanel' }, [
 					E('p', { 'class': 'cbi-section-descr' }, [_('The slide switch on the side of the router turns the tunnel on and off. Other functions can be chosen here. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.')]),
 					switchNode
-				]),
+				]) : '',
 				links.more(['admin/network/network', 'admin/network/firewall', 'admin/network/dhcp', 'admin/system/leds', 'admin/network/mwan3'])
 			]);
-			const first = this.firstPart(st);
+			const first = this.firstPart(st, parts);
 			window.setTimeout(() => this.show(first), 0);
-			PARTS.forEach(([p]) => { page.querySelector('#mg1300-vpn-' + p + '-part').hidden = p !== first; });
+			parts.forEach(([p]) => { page.querySelector('#mg1300-vpn-' + p + '-part').hidden = p !== first; });
 			return page;
 		});
 	}

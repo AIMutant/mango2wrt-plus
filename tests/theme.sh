@@ -89,7 +89,8 @@ grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openw
 ! grep -q "mango2wrt-plus {{\|mg1300-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
 grep -q "entityencode(m2url, true)" "$F" && ok "footer escapes the link" || fail "footer escapes the link"
 H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
-grep -q "newer(upg.remote_version, version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"
+grep -q "newer(upg.remote_version, relKey(version) ? version : upg.local_version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"
+if command -v node >/dev/null 2>&1; then
 node -e '
 const src = require("fs").readFileSync(process.argv[1], "utf8");
 const a = src.indexOf("function relKey"), b = src.indexOf("return view.extend");
@@ -97,6 +98,9 @@ const { newer } = new Function(src.slice(a, b) + "; return { newer };")();
 const t = [["v25.12.7-mg1300.1", "v25.12.7-mg1300.1-rc2", true], ["v25.12.7-mg1300.1-rc2", "v25.12.7-mg1300.1-rc2", false],
 	["v25.12.7-mg1300.1-rc1", "v25.12.7-mg1300.1-rc2", false], ["v25.12.8-mg1300.1-rc1", "v25.12.7-mg1300.2", true], ["v25.12.7-mg1300.1", "", true]];
 process.exit(t.every(([a, b, w]) => newer(a, b) === w) ? 0 : 1);' "$H" && ok "router tile: release order (final after its rcs)" || fail "router tile: release order"
+else
+	echo "skip router tile: release order (no node)"
+fi
 head -1 "$F" | grep -q '^{%' && ok "footer import at the top level (ucode allows it only there)" || fail "footer import at the top level"
 grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_version" || fail "build writes /etc/mg1300_version"
 # light mode: dropdowns on the panel colour, arrows in the text colour (#90)

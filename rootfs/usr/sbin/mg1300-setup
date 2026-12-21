@@ -34,7 +34,7 @@ staged() { stage_dir >/dev/null; }
 ucs() {
 	local d
 	if d=$(stage_dir); then
-		[ -d "$d" ] || mkdir -p -m 700 "$d" || die "could not save the change"
+		[ -d "$d" ] || { mkdir -p "$d" && chmod 700 "$d"; } || die "could not save the change"
 		uci -q -P "$d" "$@"
 	else
 		uci -q "$@"

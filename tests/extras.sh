@@ -411,7 +411,8 @@ eq "$(LS wanport lan | J "d.get('staged')")" True "WAN socket from LuCI: staged 
 eq "$(get network.br.ports)|$(uci -q -P "$SD" get network.br.ports)" "lan|lan wan" "live unchanged, staged in the bridge"
 eq "$(LS wanport lan | J "d.get('staged')")" True "asked again while staged: still to be applied"
 for bad in ../../../tmp/x 0123 "$SID/x" ABCDEF0123456789abcdef0123456789; do
-	( MG1300_STAGE=$bad; . "$MG1300_LIB"; stage_dir >/dev/null ) && fail "session id used as a path: $bad" || ok "session id refused: $bad"
+	# shellcheck disable=SC2016 # expanded by the inner shell
+	MG1300_STAGE=$bad sh -c '. "$MG1300_LIB"; stage_dir >/dev/null' && fail "session id used as a path: $bad" || ok "session id refused: $bad"
 done
 # LuCI's apply: rpcd commits the session, procd calls /etc/init.d/mg1300-apply reload
 cp "$SD/.db" "$UCI_DB"; rm -rf "$SD"; : > "$T/log"

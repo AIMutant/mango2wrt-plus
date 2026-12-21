@@ -1,9 +1,9 @@
 #!/bin/sh
-# Installs the packages of mango2wrt-plus on a router with OpenWrt 25.12: on a GL-MG1300 (Mango 2)
+# Installs the packages of TravelWrt on a router with OpenWrt 25.12: on a GL-MG1300 (Mango 2)
 # with openwrt-mango2, or on another travel router. Asks what to install, then adds this
 # repository's package feed and its key, and installs with apk. Run it on the router, with an uplink:
 #
-#   wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh
+#   wget -O /tmp/install.sh https://aimutant.github.io/travelwrt/install.sh && sh /tmp/install.sh
 #
 # (Download first, then run: the questions are read from the terminal.)
 # Options:
@@ -20,7 +20,7 @@
 
 set -u
 
-FEED_BASE=${MANGO2_FEED_BASE:-https://aimutant.github.io/mango2wrt-plus}
+FEED_BASE=${MANGO2_FEED_BASE:-https://aimutant.github.io/travelwrt}
 R=${MANGO2_ROOT:-}            # tests: a root folder instead of /
 KEY_NAME=mango2wrt-plus.pem
 KEY='-----BEGIN PUBLIC KEY-----
@@ -78,7 +78,7 @@ case $board in glinet,gl-mg1300) mg1300=1 ;; esac
 mango2=0
 [ -f "$R/etc/apk/repositories.d/mango2.list" ] && mango2=1
 
-say "mango2wrt-plus installer"
+say "TravelWrt installer"
 say "  OpenWrt $release, board ${board:-unknown}$([ "$mango2" = 1 ] && echo ', openwrt-mango2')"
 if [ "$mg1300" != 1 ]; then
 	say "  Not a GL-MG1300: everything but the online upgrade of the Mango 2 images is offered."
@@ -116,9 +116,9 @@ ALL=0 SWAP_DNS=0 LAN8=0
 # what mango2-plus brings besides the online upgrade of the GL-MG1300 (packages/mango2-plus/Makefile)
 GENERIC_ALL="luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer luci-app-travelmate luci-app-mwan3 luci-proto-wireguard luci-mod-dashboard luci-theme-footstrap https-dns-proxy luci-app-https-dns-proxy adblock-fast luci-app-adblock-fast"
 if [ "$mg1300" = 1 ]; then
-	q="Install everything of mango2wrt-plus (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from mango2wrt-plus)?"
+	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from TravelWrt)?"
 else
-	q="Install everything of mango2wrt-plus (start page, VPN switch, Travelmate, failover, theme, capture)?"
+	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture)?"
 fi
 if ask "$q" y; then
 	ALL=1
@@ -151,7 +151,7 @@ say "Packages: ${PKGS:-none}"
 if [ "$mg1300" = 1 ] && [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then
 	say "Note: the online upgrade stays with openwrt-mango2. Its images do not contain these packages:"
 	say "      after a new image run this script again (or choose everything: then the images of"
-	say "      mango2wrt-plus are offered, which have them built in)."
+	say "      TravelWrt are offered, which have them built in)."
 fi
 say ""
 ask "Go ahead?" y || { say "Nothing done."; exit 0; }

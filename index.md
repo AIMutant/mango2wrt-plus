@@ -1,4 +1,4 @@
-# mango2wrt-plus package feed
+# TravelWrt package feed
 
 Key: [mango2wrt-plus.pem](mango2wrt-plus.pem)
 

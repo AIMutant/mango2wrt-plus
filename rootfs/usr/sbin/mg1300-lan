@@ -93,6 +93,9 @@ cmd_follow() {
 	return 0
 }
 
+# as asked already: in the session that can mean staged and not applied yet; then the page applies it
+already() { staged && [ -n "$(ucs changes network)$(ucs changes mg1300)" ] && echo '{"ok":true,"staged":true}' || done_ok; }
+
 cmd_wanport() {
 	local b d
 	case $1 in lan|wan) ;; *) die "lan or wan" ;; esac
@@ -100,12 +103,12 @@ cmd_wanport() {
 	[ -n "$b" ] || die "no bridge br-lan"
 	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "the WAN interface does not use the socket directly (own VLAN or bridge); not changed" ;; esac
 	if [ "$1" = lan ]; then
-		wan_is_lan && { done_ok; return; }
+		wan_is_lan && { already; return; }
 		ucs set mg1300.wanport=wanport; ucs set "mg1300.wanport.device=$d"
 		ucs add_list "network.$b.ports=$d"
 		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs set "network.$d.disabled=1"; done
 	else
-		wan_is_lan || { done_ok; return; }
+		wan_is_lan || { already; return; }
 		ucs del_list "network.$b.ports=$d"
 		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs delete "network.$d.disabled"; done
 		ucs delete mg1300.wanport

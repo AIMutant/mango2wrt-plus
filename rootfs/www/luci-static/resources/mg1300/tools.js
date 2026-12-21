@@ -2,6 +2,7 @@
 'require baseclass';
 'require rpc';
 'require ui';
+'require uci';
 'require mg1300.toggle as toggle';
 
 /* Calls of the pages Devices, Guest Wi-Fi, More functions and Diagnose (ubus object
@@ -54,7 +55,17 @@ return baseclass.extend({
 	/* Save, then Save & Apply (#235): what the router staged in this session shows in LuCI's
 	   "Unsaved changes"; apply is LuCI's with rollback (back by itself after 90 s without the browser) */
 	saved() { return Promise.resolve(ui.changes.init()); },
-	saveApply() { return this.saved().then(() => ui.changes.apply(true)); },
+	/* LuCI applies every change of the session at once: changes of other configurations than this
+	   page's (own) are named first, and nothing is applied without a yes. checked false: no rollback,
+	   for the router's own address, which the page at the old address can never confirm */
+	saveApply(own, checked) {
+		return L.resolveDefault(uci.changes(), {}).then(ch => {
+			const other = Object.keys(ch || {}).filter(c => (ch[c] || []).length && (own || []).indexOf(c) < 0);
+			if (other.length && !confirm(_('Other changes wait to be applied too (%s). Apply them together with this one?').format(other.join(', '))))
+				return null;
+			return this.saved().then(() => ui.changes.apply(checked !== false)).then(() => true);
+		});
+	},
 
 	field(label, el, help) {
 		return E('div', { 'class': 'cbi-value' }, [

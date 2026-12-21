@@ -409,6 +409,7 @@ eq "$(LS status | J "(d['pending'], d['address'])")" "(True, '192.168.38.1/24')"
 eq "$(L status | J "(d['pending'], d['address'])")" "(False, '192.168.28.1/24')" "status from the shell: the live one"
 eq "$(LS wanport lan | J "d.get('staged')")" True "WAN socket from LuCI: staged too"
 eq "$(get network.br.ports)|$(uci -q -P "$SD" get network.br.ports)" "lan|lan wan" "live unchanged, staged in the bridge"
+eq "$(LS wanport lan | J "d.get('staged')")" True "asked again while staged: still to be applied"
 for bad in ../../../tmp/x 0123 "$SID/x" ABCDEF0123456789abcdef0123456789; do
 	( MG1300_STAGE=$bad; . "$MG1300_LIB"; stage_dir >/dev/null ) && fail "session id used as a path: $bad" || ok "session id refused: $bad"
 done

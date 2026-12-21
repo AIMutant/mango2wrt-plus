@@ -3,6 +3,7 @@
 'require rpc';
 'require ui';
 'require mg1300.links as links';
+'require mg1300.tools as tools';
 
 /* Travel ➔ Basics (#70, the setup assistant; named Basics in #232): admin password, Wi-Fi, country and time zone in one step */
 
@@ -91,7 +92,7 @@ return view.extend({
 				   apply with rollback (#235): over Wi-Fi, connect again within the time, or they come back */
 				if (res.staged) {
 					ui.addNotification(null, E('p', {}, [_('The Wi-Fi restarts now. If you are connected over Wi-Fi, connect again to "%s" with the new password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
-					return Promise.resolve(ui.changes.init()).then(() => ui.changes.apply(true));
+					return tools.saveApply(['wireless', 'system']);
 				}
 				/* the online upgrade exists on the GL-MG1300 only (mango2-plus); elsewhere no link to it */
 				return L.resolveDefault(ui.menu.load(), {}).then(tree => {

@@ -172,6 +172,6 @@ eq "$(head -n 1 "$T/pw")" "rpc pass 2" "the admin password at once (not a uci se
 cmp -s "$UCI_DB" "$T/before" && ok "Wi-Fi, country, time zone not live before the apply" || fail "Wi-Fi, country, time zone not live before the apply"
 eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_2g.ssid) $(uci -q -P "$T/rpcd/uci-$SID" get wireless.radio_2g.country)" "Staged CH" "in the session's changes"
 eq "$(grep -c 'commit\|wifi\|system' "$UCI_LOG")" 0 "nothing committed, no Wi-Fi reload before the apply"
-eq "$(echo '{"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call state | python3 -c "import json,sys; print(json.load(sys.stdin)['ssid'])")" Staged "state from LuCI: what is staged"
+eq "$(echo '{"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call state | python3 -c "import json,sys; print(json.load(sys.stdin)['ssid'])")" Rpc "state from LuCI: the live Wi-Fi, so Finish setup stays until the apply"
 
 exit $FAIL

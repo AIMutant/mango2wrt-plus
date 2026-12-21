@@ -277,10 +277,12 @@ return view.extend({
 			}
 			if (!apply)
 				return tools.saved().then(() => tools.info(_('Saved, not applied yet: Save & Apply here or under Unsaved changes at the top.')));
+			/* the router's own address: without rollback, the page at the old address could never
+			   confirm it and it would always come back; the guest network: with rollback */
 			if (net === 'lan')
-				ui.addNotification(null, E('p', {}, [_('After the apply the router is at %s: connect your device to it again and open it. Apply unchecked, or LuCI takes the change back after %d seconds because this page cannot reach the old address.').format(res.address, L.env.apply_rollback || 90), ' ',
+				ui.addNotification(null, E('p', {}, [_('After the apply the router is at %s: connect your device to it again and open it.').format(res.address), ' ',
 					E('a', { 'href': 'http://' + res.address + '/' }, ['http://' + res.address + '/'])]), 'info');
-			return tools.saveApply();
+			return tools.saveApply(['network'], net !== 'lan');
 		});
 		return this.section('lan', _('Address range and WAN socket'),
 			_('The router\'s own network. If the network it connects to uses the same range, nothing works: choose another one then.'), [
@@ -295,11 +297,13 @@ return view.extend({
 				}))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
 			/* a switch that acts at once (#228); turning it on asks first */
 			tools.field(_('WAN socket'), toggle.row(l.wanport === 'lan', _('Use as a second LAN socket'), want => {
+				/* a waiting address change would go live with it, without its own question */
+				if (l.pending) { tools.info(_('A change of the address range waits to be applied: Save & Apply it, or drop it under Unsaved changes, first.')); return false; }
 				if (want && !confirm((l.wan_up ? _('The cable in the WAN socket is in use right now; the router loses that internet connection.') + ' ' : '')
 					+ _('Plug only your own devices into it from now on. With a hotel\'s or another router\'s cable in it, the two networks would be joined: no protection, and devices get wrong addresses. Continue?'))) return false;
 				/* acts at once, with LuCI's rollback (#235): a socket that cuts this browser off comes back by itself */
 				return tools.check(tools.lanWanport(want ? 'lan' : 'wan')).then(res => {
-					if (res && res.staged) return tools.saveApply().then(() => res);
+					if (res && res.staged) return tools.saveApply(['network', 'mg1300']).then(ok => ok && res);
 					if (res) this.redraw('lan', tools.lan, this.lan);
 					return res;
 				});

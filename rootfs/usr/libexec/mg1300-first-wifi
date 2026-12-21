@@ -1,5 +1,5 @@
 #!/bin/sh
-# First Wi-Fi of the complete image: after a fresh flash the router can be set up without a cable.
+# First Wi-Fi of the TravelWrt image: after a fresh flash the router can be set up without a cable.
 #
 #   mg1300-first-wifi setup    first boot (uci-defaults): Mango2-XXXX on 2.4 GHz, WPA2, password
 #                              mango2setup; only while root has no password and no Wi-Fi is set up

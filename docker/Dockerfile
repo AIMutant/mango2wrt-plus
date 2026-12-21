@@ -1,4 +1,4 @@
-# Build environment for build.sh (the OpenWrt SDK and ImageBuilder of openwrt-mango2).
+# Build environment for build.sh (the packages, with OpenWrt's SDK).
 # Run the build inside a named volume, the macOS filesystem is not
 # case-sensitive and the OpenWrt build system refuses to run on it.
 #
@@ -20,7 +20,7 @@ RUN useradd -m builder && mkdir /build && chown builder /build
 USER builder
 WORKDIR /build
 
-# The work folder lives in the volume, on a case-sensitive filesystem; the downloaded SDK and
-# ImageBuilder stay there between runs. Image and feed: /build/work/out
+# The work folder lives in the volume, on a case-sensitive filesystem; the downloaded SDK stays
+# there between runs. The feed: /build/work/out/feed
 ENV WORK=/build/work
 CMD ["sh", "/src/build.sh"]

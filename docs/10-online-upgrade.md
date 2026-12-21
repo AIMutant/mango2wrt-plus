@@ -1,10 +1,10 @@
 # In-Firmware OTA Upgrades (`gl-upgrade`)
 
-> **Switched off by default.** `gl-upgrade` and the LuCI **Updates** page read the GitHub releases of this repository (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, switch it on: in LuCI under **System ➔ Updates** with the button **Switch on online upgrade** (and **Switch off online upgrade** to undo it), or on the router with `gl-upgrade enable` and `gl-upgrade disable`. The choice is stored in `/etc/gl-upgrade.local`, which is kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
+> **Switched off by default.** `gl-upgrade` and the LuCI **Updates** page read the GitHub releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases), which carry the TravelWrt image (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, switch it on: in LuCI under **System ➔ Updates** with the button **Switch on online upgrade** (and **Switch off online upgrade** to undo it), or on the router with `gl-upgrade enable` and `gl-upgrade disable`. The choice is stored in `/etc/gl-upgrade.local`, which is kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
 
-The online upgrade flashes a **new image**. New versions of this image's functions also arrive without one, with `apk update && apk upgrade` from the package feed of this repository ([two kinds of update](03-flash.md#two-kinds-of-update)).
+The online upgrade flashes a **new image**. New versions of this image's functions also arrive without one, with `apk update && apk upgrade` from the package feed of TravelWrt ([two kinds of update](03-flash.md#two-kinds-of-update)).
 
-Images built by this repository include `/usr/sbin/gl-upgrade` (configured via `/etc/gl-upgrade.conf`) for upgrades directly from release assets:
+The TravelWrt image (`mango2-travelwrt.bin`, made by openwrt-mango2) includes `/usr/sbin/gl-upgrade`; `mango2-plus` sets it to take `mango2-travelwrt.bin`, plain openwrt-mango2 takes `mango2-openwrt.bin`. Commands:
 
 ```sh
 # Check current version and compare against the latest release
@@ -39,7 +39,7 @@ Firmware images include a native LuCI web application for browser-based OTA upda
   - **[ Check for updates ]**: Queries the releases API from `RELEASES_API_URL` via RPCD (`/usr/libexec/rpcd/gl-upgrade`); works only for a public repository, see above.
   - **[ Upgrade firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
   - Links to the release notes, the files of the release and `sha256sums`, and to **Backup / Flash Firmware** for a backup or for flashing by hand ([#128](../../../issues/128)).
-- **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on this image, you can also upload `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin` manually under **Flash new firmware image** with "Keep settings" checked.
+- **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on this image, you can also upload `mango2-travelwrt.bin` manually under **Flash new firmware image** with "Keep settings" checked.
 
 ![Updates page](images/screens/updates.png)
 
@@ -53,7 +53,7 @@ The tile **Router** on the start page (**Travel ➔ Start**) shows the release o
 
 `sha256sums` alone only catches broken downloads: it comes from the same release as the image. With a signature, a changed release or a taken-over GitHub account cannot get an image onto the router ([#4](../../../issues/4)).
 
-How it works: the build signs `sha256sums` with `usign` (`sha256sums.sig`, attached to the release). `gl-upgrade` downloads the signature and checks it with every `*.pub` in `/etc/gl-upgrade.d/`.
+How it works: the build of openwrt-mango2 signs `sha256sums` with `usign` (`sha256sums.sig`, attached to the release; both images are in it). `gl-upgrade` downloads the signature and checks it with every `*.pub` in `/etc/gl-upgrade.d/`.
 
 | Image has a key in `/etc/gl-upgrade.d/` | Release has a valid `sha256sums.sig` | Result |
 |---|---|---|
@@ -61,25 +61,11 @@ How it works: the build signs `sha256sums` with `usign` (`sha256sums.sig`, attac
 | yes | yes | flashed after the checksum check |
 | yes | no or wrong key | refused, nothing is flashed |
 
-### Setting it up (owner, once)
+### The key
 
-1. Make a key pair on your own computer or an OpenWrt router (`usign` is in the image); never on a shared machine:
-   ```sh
-   usign -G -s mg1300.sec -p mg1300.pub -c "mg1300 release key"
-   ```
-2. Keep `mg1300.sec` offline as a backup (password manager, USB stick). Whoever has it can sign images for every router with the key.
-3. Repository ➔ Settings ➔ Secrets and variables ➔ Actions ➔ **New repository secret**: name `USIGN_SECRET_KEY`, value the whole content of `mg1300.sec`. Do not post it anywhere else.
-4. Commit only the public key: `rootfs/etc/gl-upgrade.d/mg1300.pub`.
-5. Tag a release. The build signs and checks the signature against the committed key; a tag build fails if the key is committed but the secret is missing.
+The key is openwrt-mango2's: [`mango2.pub`](../rootfs/etc/gl-upgrade.d/mango2.pub), the same file as in its `mango2-release` package. `mango2-plus` brings it to `/etc/gl-upgrade.d/`, so every TravelWrt image checks the signature and refuses a release without a valid one. A router without a key (a self-built image without a `*.pub` there) only warns and checks the checksum.
 
-Every image of this repository ships the key from its very first release on, so each router checks the signature and refuses a release without a valid one. A router without a key (a self-built image without `rootfs/etc/gl-upgrade.d/*.pub`) only warns and checks the checksum.
-
-### Changing the key
-
-1. Make a new pair, add the new `*.pub` next to the old one, set the secret to the new private key, release. Routers accept both keys.
-2. In a later release remove the old `*.pub`.
-
-If the private key is lost or leaked: remove its `*.pub`, add a new key, release, and tell users to install that release by hand (a router only trusts the keys it already has).
+The private key, the secret `USIGN_SECRET_KEY` and how to change the key are a matter of openwrt-mango2, whose workflow signs. Up to `v25.12.7-mg1300.1-rc5` this repository built and signed its own images, with the key `mg1300.pub`. On such a router, `apk upgrade` brings the new key and the new source; its version (`…-mg1300.1-rcN`) then counts as newer than the images of openwrt-mango2 (`…-mango2.N`), so ask for the first one by its name once: `gl-upgrade flash --tag v25.12.7-mango2.2` (see *Breaking changes* in the [changelog](../CHANGELOG.md)).
 
 ## Which releases are accepted
 

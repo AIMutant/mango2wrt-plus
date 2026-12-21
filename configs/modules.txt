@@ -1,6 +1,6 @@
 # Kernel modules that are NOT in the image but must be installable with apk (docs/15). One per line,
-# '#' starts a comment. build.sh stops if one is not in the ImageBuilder of the openwrt-mango2
-# release (it carries every kernel module built with that kernel). On the router they come from
+# '#' starts a comment. openwrt-mango2 (mango2/travelwrt.sh) stops if one is not in its ImageBuilder
+# (it carries every kernel module built with that kernel). On the router they come from
 # OpenWrt's kernel module feed, which fits the kernel of openwrt-mango2 (same hash).
 
 # USB LTE/4G modems (#33)

@@ -363,8 +363,9 @@ return view.extend({
 	/* "up to date" only after a check (#146). The check compares with the image; after "apk upgrade"
 	   the packages may be that release already: then there is nothing to announce (#234, was the footer's) */
 	updateState(upg, version) {
-		/* packages of a test build (no release tag): the check's own answer against the image counts */
-		if (upg && upg.update_available === true && newer(upg.remote_version, relKey(version) ? version : upg.local_version)) return { tone: 'warn', text: _('Update available') };
+		/* packages of a test build (no release tag), or images of openwrt-mango2 (vX.Y.Z-mango2.N, not
+		   the release of the packages): the check's own answer against the image counts */
+		if (upg && upg.update_available === true && newer(upg.remote_version, relKey(version) && relKey(upg.remote_version) ? version : upg.local_version)) return { tone: 'warn', text: _('Update available') };
 		if (upg && (upg.disabled || upg.online_upgrade === false)) return { tone: 'info', text: _('Update check is off') };
 		if (!upg || !upg.remote_version || upg.remote_version === 'unknown') return { tone: 'info', text: _('Not checked for updates') };
 		return { tone: 'ok', text: _('Up to date') };

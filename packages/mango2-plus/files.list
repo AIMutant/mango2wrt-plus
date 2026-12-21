@@ -1,5 +1,5 @@
 etc/gl-upgrade.conf
-etc/gl-upgrade.d/mg1300.pub
+etc/gl-upgrade.d/mango2.pub
 etc/apk/repositories.d/mango2-plus.list
 etc/apk/keys/mango2wrt-plus.pem
 # the online upgrade of the GL-MG1300 images: daily check, status card

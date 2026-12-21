@@ -218,13 +218,15 @@ if command -v node >/dev/null 2>&1; then
 		const u = new Function("_", helpers + "return function " + src.slice(a, b) + "}")(_);
 		/* the last one: the packages have that release already (apk upgrade, #234) */
 		console.log([{}, { disabled: true, remote_version: "unknown" }, { remote_version: "unknown" }, { remote_version: "v1", update_available: false }, { remote_version: "v2", update_available: true }].map(x => u(x).text)
-			.concat([u({ remote_version: "v25.12.7-mg1300.1-rc2", update_available: true }, "v25.12.7-mg1300.1-rc2").text]).join("|"));
+			.concat([u({ remote_version: "v25.12.7-mg1300.1-rc2", update_available: true }, "v25.12.7-mg1300.1-rc2").text,
+				/* an image of openwrt-mango2: its release is no release of the packages */
+				u({ remote_version: "v25.12.7-mango2.2", local_version: "v25.12.7-mango2.1", update_available: true }, "v25.12.7-mg1300.1-rc6").text]).join("|"));
 		const pt = new Function("baseclass", "rpc", "L", "E", "_", fs.readFileSync(process.argv[3], "utf8"))({ extend: o => o }, rpc, {}, null, _);
 		console.log([{ portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: false }, { portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: true },
 			{ portal: true, url: "javascript:alert(1)", direct: "", resolves: true }, { portal: false }, {}].map(x => String(pt.pick(x))).join("|"));
 	' "$R/mg1300/vpnstate.js" "$H" "$R/mg1300/portal.js")
 	[ "$(echo "$out" | sed -n 1p)" = "up/ok/Protected|silent/warn/No answer from the server|up/warn/Protected|up/info/Connected|starting/warn/Starting…|off/info/Off|none/info/Not set up|none/info/Not set up|up/ok/Protected|off/info/Off" ] && ok "VPN state: protected only with a handshake and all traffic" || fail "VPN state (got '$out')"
-	[ "$(echo "$out" | sed -n 2p)" = "Not checked for updates|Update check is off|Not checked for updates|Up to date|Update available|Up to date" ] && ok "start page: up to date only after a check" || fail "update state (got '$out')"
+	[ "$(echo "$out" | sed -n 2p)" = "Not checked for updates|Update check is off|Not checked for updates|Up to date|Update available|Up to date|Update available" ] && ok "start page: up to date only after a check; images of openwrt-mango2 announced" || fail "update state (got '$out')"
 	[ "$(echo "$out" | sed -n 3p)" = "https://login.example/|http://p.example/|null|null|null" ] && ok "login page: the direct address when the name does not resolve, only http(s)" || fail "login page address (got '$out')"
 else
 	echo "skip VPN and update state (no node)"

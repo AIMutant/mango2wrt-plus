@@ -1,4 +1,4 @@
-# work folder of build.sh (SDK, ImageBuilder, image and feed)
+# work folder of build.sh (SDK and feed)
 /work/
 # OpenWrt build tree of older versions of build.sh
 /openwrt/

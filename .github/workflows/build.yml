@@ -1,16 +1,14 @@
 name: Build
 
-# Builds the packages of TravelWrt and the GL-MG1300 image on GitHub-hosted runners, with the
-# SDK and the ImageBuilder of an openwrt-mango2 release (build.sh): minutes, no OpenWrt build.
+# Builds the packages of TravelWrt on GitHub-hosted runners with OpenWrt's SDK (build.sh): minutes,
+# no OpenWrt build. The images are made by openwrt-mango2 from these packages on the feed.
 # Builds run only when asked for (#94): a manual run without "release_tag" builds the branch it
-# runs on and keeps the images as a workflow artifact (a test build). Merges to main start no
+# runs on and keeps the packages as a workflow artifact (a test build). Merges to main start no
 # build of their own, so a release no longer waits behind one.
-# A tag like v25.12.7-mg1300.1 builds with the openwrt-mango2 release in MANGO2_RELEASE (on that
-# OpenWrt release) and
-# publishes a GitHub release with the images and their checksums.
-# A manual run with "release_tag" does the same without pushing a tag: it
-# checks the tag is new, builds main, publishes a draft, checks the assets
-# and publishes it, which creates the tag on the built commit.
+# A tag like v25.12.7-mg1300.1 builds with OpenWrt's SDK of v25.12.7, publishes a GitHub release
+# (its notes, no files) and then puts the packages on the feed.
+# A manual run with "release_tag" does the same without pushing a tag: it checks the tag is new,
+# builds main and publishes the release, which creates the tag on the built commit.
 on:
   push:
     tags:
@@ -44,7 +42,7 @@ permissions:
 
 jobs:
   build:
-    name: Build the image
+    name: Build the packages
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -124,8 +122,7 @@ jobs:
           fi
           if [ -n "$next" ]; then echo "::notice::OpenWrt $next is out, a new release series"; fi
 
-      # No OpenWrt build any more: the packages with the SDK, the image with the ImageBuilder of the
-      # openwrt-mango2 release in build.sh (a few minutes). The apk key signs the package feed.
+      # No OpenWrt build: the packages with OpenWrt's SDK (a few minutes). The apk key signs the feed.
       - name: Build
         env:
           OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
@@ -148,62 +145,18 @@ jobs:
           echo "build took $(( ($(date +%s) - start) / 60 )) min"
 
           mkdir -p out
-          cp "$RUNNER_TEMP"/work/out/image/*gl-mg1300* out/
-          # the image once more with the version in its name, the file to download and flash; the
-          # name without it stays, the online upgrade of every installed image looks for that one
-          v=${RELEASE_TAG:-test-$(git rev-parse --short=7 HEAD)}
-          for f in out/*squashfs-sysupgrade.bin; do cp "$f" "${f%.bin}-$v.bin"; done
-          # build information goes into the release, covered by sha256sums (#34)
-          if [ -n "$RELEASE_TAG" ]; then
-            ./scripts/release-assets.sh "$RELEASE_TAG" "$RUNNER_TEMP/work" out
-          fi
-          (cd out && sha256sum ./* > sha256sums)
+          cp "$RUNNER_TEMP"/work/out/feed/* out/
           ls -l out
 
-      # Signs sha256sums for gl-upgrade (#4) with the usign that build.sh built with the SDK.
-      # Without the secret nothing is signed; a tag build then fails if the image
-      # already ships a public key, because those routers would refuse the release.
-      - name: Sign the checksums
-        env:
-          USIGN_SECRET_KEY: ${{ secrets.USIGN_SECRET_KEY }}
-          RELEASE_TAG: ${{ steps.ref.outputs.tag }}
-        run: |
-          # bash runs with -e and pipefail: count with a glob, not with ls | wc
-          shopt -s nullglob
-          pubs=(rootfs/etc/gl-upgrade.d/*.pub)
-          keys=${#pubs[@]}
-          if [ -z "$USIGN_SECRET_KEY" ]; then
-            if [ "$keys" -gt 0 ] && [ -n "$RELEASE_TAG" ]; then
-              echo "::error::The image ships a signing key but USIGN_SECRET_KEY is not set"
-              exit 1
-            fi
-            echo "No USIGN_SECRET_KEY: release is not signed"
-            exit 0
-          fi
-          USIGN="$RUNNER_TEMP/work/sdk/staging_dir/host/bin/usign"
-          umask 077
-          key=$(mktemp)
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$USIGN_SECRET_KEY" > "$key"
-          "$USIGN" -S -m out/sha256sums -s "$key" -x out/sha256sums.sig
-          ok=0
-          for p in "${pubs[@]}"; do
-            "$USIGN" -V -q -m out/sha256sums -p "$p" -x out/sha256sums.sig && ok=1
-          done
-          if [ "$keys" -gt 0 ] && [ "$ok" -ne 1 ]; then
-            echo "::error::The signature does not match the key shipped in rootfs/etc/gl-upgrade.d"
-            exit 1
-          fi
-          ls -l out/sha256sums.sig
-
-      - name: Keep the images
+      - name: Keep the packages
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: openwrt-gl-mg1300
+          name: travelwrt-packages
           path: out/
 
-      # Draft first, check the assets, then publish. A release that is already
-      # published is never replaced; a left-over draft of an earlier failed run is.
+      # The release: its notes, no files (the packages are on the feed, images at openwrt-mango2).
+      # Draft first, then published. A release that is already published is never replaced; a
+      # left-over draft of an earlier failed run is.
       - name: Publish the release
         if: steps.ref.outputs.tag != ''
         env:
@@ -234,19 +187,11 @@ jobs:
           [[ "$TAG" == *-rc* ]] && PRERELEASE=true
           [ "$PRERELEASE" = true ] && flags+=(--prerelease)
           notes=$(mktemp)
-          sh scripts/release-notes.sh "$TAG" "$OPENWRT_REF" out >"$notes"
-          gh release create "$TAG" out/* "${flags[@]}" --draft \
+          sh scripts/release-notes.sh "$TAG" "$OPENWRT_REF" >"$notes"
+          gh release create "$TAG" "${flags[@]}" --draft \
             --title "$TAG" \
             --notes-file "$notes"
 
-          # every built file must be attached before the release goes public
-          want=$(cd out && ls | sort)
-          have=$(gh api "$api" --paginate --jq ".[] | select(.tag_name == \"$TAG\" and .draft) | .assets[].name" | sort)
-          if [ "$want" != "$have" ]; then
-            echo "::error::Release assets differ from the built files" >&2
-            printf 'built:\n%s\nattached:\n%s\n' "$want" "$have" >&2
-            exit 1
-          fi
           gh release edit "$TAG" --draft=false
 
       # The packages of this release on the feed (branch gh-pages, GitHub Pages), where routers

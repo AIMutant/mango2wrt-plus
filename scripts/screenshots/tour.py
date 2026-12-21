@@ -53,7 +53,7 @@ for i, (name, head, sub) in enumerate(PAGES):
 	d.rectangle((0, OH - BAR, OW, OH - BAR + 3), fill=ORANGE)
 	d.text((28, OH - BAR + 16), head, font=HEAD, fill=TEXT)
 	d.text((28, OH - BAR + 56), sub, font=SUB, fill=DIM)
-	tag = 'MANGO2 WRT+  %d/%d' % (i + 1, len(PAGES))
+	tag = 'TRAVELWRT  %d/%d' % (i + 1, len(PAGES))
 	tw = d.textlength(tag, font=TAG)
 	d.text((OW - 28 - tw, OH - BAR + 24), tag, font=TAG, fill=ORANGE)
 	frames.append(im.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE))

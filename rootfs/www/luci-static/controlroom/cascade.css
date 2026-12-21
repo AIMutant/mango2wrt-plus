@@ -305,7 +305,7 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 :root[data-cr="mono"] .mg1300-tile { border-left-color: var(--cr-text) !important; }
 :root[data-cr="mono"] .mg1300-tile.warn { border-left-style: dashed !important; }
 :root[data-cr="mono"] .mg1300-tile.bad { border-left-width: .8em !important; }
-:root[data-cr="mono"] .mg1300-tile.info { border-left-style: dotted !important; }
+:root[data-cr="mono"] .mg1300-tile.info, :root[data-cr="mono"] .mg1300-tile.neutral { border-left-style: dotted !important; }
 :root[data-cr="mono"] .mg1300-tile-icon { filter: grayscale(1); }
 /* square like every other panel of the theme (#107) */
 .mg1300-tile, .mg1300-qr { border-radius: 0 !important; }
@@ -423,3 +423,12 @@ input[type="checkbox"][role="switch"]:focus-visible { outline: 2px solid var(--c
 /* a card of More functions: the switch at the right of its head */
 .mg1300-card-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
 .mg1300-card-head > h3 { margin: 0; flex: 1 1 auto; }
+
+/* help texts (#233): one line, "more" opens the rest */
+details.mg1300-help > summary { cursor: pointer; list-style: none; }
+details.mg1300-help > summary::-webkit-details-marker { display: none; }
+details.mg1300-help .mg1300-more { color: var(--cr-primary); text-decoration: underline; margin-left: .3em; }
+details.mg1300-help[open] .mg1300-more { display: none; }
+/* the device whose panel is open (#233) */
+tr.mg1300-picked > td { background: color-mix(in srgb, var(--cr-primary) 12%, transparent) !important; }
+tr.mg1300-picked > td:first-child { box-shadow: inset 3px 0 0 var(--cr-primary); }

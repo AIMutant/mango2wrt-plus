@@ -463,7 +463,8 @@ return view.extend({
 					['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)])), apList(n)]),
 			E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
-			E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
+			/* words instead of lock emoji (#233); an open network in the warning colour */
+			E('td', { 'class': 'td', 'data-title': _('Security') }, [n.security === 'Open' ? E('span', { 'style': 'color:' + TONE_COLOR.warn }, [_('open')]) : n.security]),
 			E('td', { 'class': 'td mg1300-pick-go' }, [n.band === '5' && !st.band5 ? _('Allow 5 GHz and connect') + ' ›' : '›'])
 		])))) : (hidden ? '' : E('em', {}, [this.emptyText(all)])));
 	},

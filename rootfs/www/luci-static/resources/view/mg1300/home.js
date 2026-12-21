@@ -84,10 +84,38 @@ function countdown(left, total) {
 	return box;
 }
 
+/* monochrome icons in the colours of the theme instead of emoji, which look different on every
+   system (#233): 24x24 outlines, drawn with currentColor */
+const ICONS = {
+	internet: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M3 12h18', 'M12 3c3 3 3 15 0 18', 'M12 3c-3 3-3 15 0 18'],
+	vpn: ['M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z', 'M9 12l2 2l4-4'],
+	wifi: ['M2 9a15 15 0 0 1 20 0', 'M5.5 12.5a10 10 0 0 1 13 0', 'M9 16a5 5 0 0 1 6 0', 'M12 19.5h.01'],
+	devices: ['M4 6h16v10H4z', 'M2 19h20', 'M9 16v3', 'M15 16v3'],
+	router: ['M3 13h18v6H3z', 'M7 16h.01', 'M11 16h.01', 'M8 13l-2-6', 'M16 13l2-6'],
+	diagnose: ['M3 12h4l3-7l4 14l3-7h4']
+};
+function icon(name) {
+	const NS = 'http://www.w3.org/2000/svg';
+	const svg = document.createElementNS(NS, 'svg');
+	svg.setAttribute('viewBox', '0 0 24 24');
+	svg.setAttribute('aria-hidden', 'true');
+	svg.setAttribute('class', 'mg1300-tile-icon');
+	(ICONS[name] || []).forEach(d => {
+		const p = document.createElementNS(NS, 'path');
+		p.setAttribute('d', d);
+		svg.appendChild(p);
+	});
+	return svg;
+}
+
 /* head: a switch at the right of the tile's head (#228) */
-function tile(cls, icon, title, value, sub, actions, page, head) {
+function tile(cls, ico, title, value, sub, actions, page, head) {
+	/* a long value (address with port, two addresses) takes the whole width of the tile */
+	(sub || []).forEach(n => n && n.querySelectorAll && n.querySelectorAll('.mg1300-details tr').forEach(tr => {
+		if (tr.children[1] && tr.children[1].textContent.length > 15) tr.classList.add('wide');
+	}));
 	return E('div', { 'class': 'mg1300-tile ' + cls }, [
-		E('div', { 'class': 'mg1300-tile-head', 'style': 'display:flex;align-items:center;gap:.4em' }, [E('span', { 'class': 'mg1300-tile-icon', 'aria-hidden': 'true' }, [icon]),
+		E('div', { 'class': 'mg1300-tile-head', 'style': 'display:flex;align-items:center;gap:.4em' }, [ico,
 			page ? E('a', { 'href': L.url(page) }, [title, ' ›']) : E('span', {}, [title]),
 			head ? E('span', { 'style': 'margin-left:auto' }, [head]) : '']),
 		E('div', { 'class': 'mg1300-tile-value' }, [value]),
@@ -97,15 +125,15 @@ function tile(cls, icon, title, value, sub, actions, page, head) {
 }
 
 const STYLE = `
-.mg1300-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); gap: 1em; margin: 1em 0; }
+.mg1300-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 1em; margin: 1em 0; }
 .mg1300-tile { border: 1px solid rgba(128,128,128,.3); border-radius: .6em; padding: 1em 1.1em; background: rgba(128,128,128,.06); display: flex; flex-direction: column; gap: .5em; border-left-width: .4em; }
 .mg1300-tile.ok { border-left-color: #2e9d4f; }
 .mg1300-tile.warn { border-left-color: #d9922b; }
 .mg1300-tile.bad { border-left-color: #c8413b; }
-.mg1300-tile.info { border-left-color: #3b82c8; }
+.mg1300-tile.info, .mg1300-tile.neutral { border-left-color: rgba(128,128,128,.55); }
 .mg1300-tile-head { display: flex; align-items: center; gap: .5em; font-size: .95em; opacity: .8; text-transform: uppercase; letter-spacing: .04em; }
 .mg1300-tile-head a { color: inherit; padding: .3em 0; }
-.mg1300-tile-icon { font-size: 1.4em; }
+.mg1300-tile-icon { width: 1.35em; height: 1.35em; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mg1300-tile-value { font-size: 1.45em; font-weight: 600; line-height: 1.25; }
 .mg1300-tile-sub { font-size: .95em; opacity: .85; }
 .mg1300-tile-sub > div { margin: .15em 0; }
@@ -118,6 +146,18 @@ const STYLE = `
 .mg1300-details { border-collapse: collapse; margin-top: .3em; font-size: .9em; }
 .mg1300-details td { padding: .1em .8em .1em 0; vertical-align: top; word-break: normal; overflow-wrap: break-word; }
 .mg1300-details td:first-child { opacity: .7; white-space: nowrap; word-break: normal; }
+/* label above value (#233): a value never shares its line with a label that pushes it to wrap */
+.mg1300-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(9em, 1fr)); gap: .5em 1em; }
+.mg1300-details tbody { display: contents; }
+.mg1300-details tr { display: flex; flex-direction: column; min-width: 0; }
+.mg1300-details tr.wide { grid-column: 1 / -1; }
+.mg1300-details td { display: block; padding: 0; }
+.mg1300-details td:first-child { font-size: .8em; text-transform: uppercase; letter-spacing: .04em; }
+.mg1300-details td + td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg1300-qr-fold > summary { cursor: pointer; margin-bottom: .4em; }
+@media (min-width: 600px) { .mg1300-qr-fold > summary { display: none; } }
+/* on a phone Devices and Router are short rows: value and buttons (#233) */
+@media (max-width: 599px) { .mg1300-tile.compact .mg1300-tile-sub { display: none; } }
 .mg1300-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5em; margin-top: 1.5em; opacity: .85; }
 `;
 
@@ -186,7 +226,7 @@ return view.extend({
 		if (!rows.length) {
 			/* saved Wi-Fi networks, none connected: the uplink page says why (#124) */
 			const saved = (up.known || []).filter(k => k.enabled).length;
-			return tile('bad', '🌐', _('Internet'), _('No internet'), [
+			return tile('bad', icon('internet'), _('Internet'), _('No internet'), [
 				E('div', {}, [_('Plug in a cable, share the phone\'s internet over USB, or connect to a Wi-Fi.')]),
 				up.enabled && saved ? E('div', {}, [_('No saved Wi-Fi is connected: out of range or too weak. The Wi-Fi uplink page shows which, and why.')]) : ''
 			], [go], page);
@@ -194,7 +234,7 @@ return view.extend({
 		const wifi = rows.find(r => r.u.id === 'trm_wwan');
 		if (!working && portal && wifi) {
 			const m = trm.match(/net cp '([^']*)'/);
-			return tile('warn', '🌐', _('Internet'), _('Login needed'), [
+			return tile('warn', icon('internet'), _('Internet'), _('Login needed'), [
 				E('div', {}, [up.ssid ? _('The Wi-Fi "%s" wants a login (hotel, train, airport).').format(up.ssid) : _('This Wi-Fi wants a login (hotel, train, airport).')]),
 				E('div', {}, [_('Open the login page on your phone or laptop and log in. With the VPN switch on, tap "Hotel login" on the VPN tile first.')]),
 				m && m[1] ? E('div', {}, [_('Login page: %s').format(m[1])]) : '',
@@ -205,7 +245,7 @@ return view.extend({
 			], page);
 		}
 		if (!working)
-			return tile('warn', '🌐', _('Internet'), _('Connected, but no internet'), [
+			return tile('warn', icon('internet'), _('Internet'), _('Connected, but no internet'), [
 				E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')]),
 				E('div', {}, [E('a', { 'href': L.url('admin/travel/diagnose') }, [_('Find out where it hangs')])]),
 				netDetails(rows[0].net, rows[0] === wifi ? up.link : null)
@@ -213,7 +253,7 @@ return view.extend({
 		const viaWifi = working.u.id === 'trm_wwan';
 		const via = viaWifi && up.ssid ? _('Wi-Fi "%s"').format(up.ssid) : working.u.label;
 		const spare = rows.filter(r => r !== working && r.state === 'online').map(r => r.u.label);
-		return tile('ok', '🌐', _('Internet'), _('Online'), [
+		return tile('ok', icon('internet'), _('Internet'), _('Online'), [
 			E('div', {}, [_('via %s').format(via)]),
 			netDetails(working.net, viaWifi ? up.link : null),
 			spare.length ? E('div', {}, [_('Also ready: %s').format(spare.join(', '))]) : ''
@@ -224,9 +264,9 @@ return view.extend({
 		const page = 'admin/travel/vpn';
 		const s = vs.summary(v), ks = (v && v.killswitch) || {};
 		if (!v)
-			return tile('warn', '🛡', _('VPN'), _('Unknown'), [E('div', {}, [_('The router did not answer. Trying again.')])], [], page);
+			return tile('warn', icon('vpn'), _('VPN'), _('Unknown'), [E('div', {}, [_('The router did not answer. Trying again.')])], [], page);
 		if (s.state === 'none')
-			return tile('info', '🛡', _('VPN'), s.text, [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')])],
+			return tile('info', icon('vpn'), _('VPN'), s.text, [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')])],
 				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url(page) }, [_('Set up VPN')])], page);
 		const actions = vs.buttons(v, () => this.refreshVpn());
 		const open = ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : '';
@@ -255,7 +295,7 @@ return view.extend({
 			[_('Last handshake'), vs.age(v.handshake_age)],
 			[_('Received / sent'), vs.bytes(v.rx_bytes) + ' / ' + vs.bytes(v.tx_bytes)]
 		].filter(Boolean).map(r => E('tr', {}, [E('td', {}, [r[0]]), E('td', {}, [r[1]])]))) : '';
-		return tile(s.tone, '🛡', _('VPN'), s.state === 'starting' ? E('span', { 'class': 'cr-blink' }, [s.text]) : s.text,
+		return tile(s.tone, icon('vpn'), _('VPN'), s.state === 'starting' ? E('span', { 'class': 'cr-blink' }, [s.text]) : s.text,
 			sub.map(t => E('div', {}, [t])).concat([details, open, kill]), actions, page, vs.power(v, () => this.refreshVpn()));
 	},
 
@@ -263,7 +303,7 @@ return view.extend({
 		const aps = uci.sections('wireless', 'wifi-iface').filter(s => s.mode === 'ap' && s.network === 'lan' && s.disabled !== '1');
 		const setup = E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/setup') }, [_('Change')]);
 		if (!aps.length)
-			return tile('bad', '📶', _('My Wi-Fi'), _('Off'), [], [setup], 'admin/travel/setup');
+			return tile('bad', icon('wifi'), _('My Wi-Fi'), _('Off'), [], [setup], 'admin/travel/setup');
 		const names = aps.map(s => s.ssid).filter((x, i, a) => x && a.indexOf(x) === i);
 		const ap = aps.find(s => s.key) || aps[0];
 		const keyEl = E('span', { 'class': 'mg1300-key' }, ['••••••••']);
@@ -278,8 +318,10 @@ return view.extend({
 			E('div', {}, [_('%s GHz: channel %s').format(Number(w.getFrequency()) < 3 ? '2.4' : '5', w.getChannel())]));
 		const ENC = { 'none': _('open'), 'owe': 'OWE', 'psk': 'WPA', 'psk2': 'WPA2', 'psk-mixed': 'WPA/WPA2', 'sae': 'WPA3', 'sae-mixed': 'WPA2/WPA3' };
 		const enc = String(ap.encryption || 'none').split('+')[0];
-		return tile(ap.key ? 'ok' : 'warn', '📶', _('My Wi-Fi'), names.join(' / '), [
-			E('div', { 'class': 'mg1300-wifi' }, [qrBox, E('div', {}, [
+		return tile(ap.key ? 'ok' : 'warn', icon('wifi'), _('My Wi-Fi'), names.join(' / '), [
+			/* on a phone the code is folded: it is for another phone (#233) */
+			E('div', { 'class': 'mg1300-wifi' }, [E('details', { 'class': 'mg1300-qr-fold', 'open': window.matchMedia('(min-width: 600px)').matches ? '' : null }, [
+				E('summary', {}, [_('QR code for another phone')]), qrBox]), E('div', {}, [
 				E('div', {}, [_('Password: '), keyEl]),
 				E('div', {}, [_('Security: %s').format(ENC[enc] || enc)])
 			].concat(air, [
@@ -301,7 +343,7 @@ return view.extend({
 	/* only devices that are connected now (#160) */
 	devicesTile(clients) {
 		const list = (clients.clients || []).filter(c => c.connected);
-		return tile('info', '💻', _('Devices'), list.length === 1 ? _('1 device') : _('%d devices').format(list.length), [
+		return tile('neutral compact', icon('devices'), _('Devices'), list.length === 1 ? _('1 device') : _('%d devices').format(list.length), [
 			list.length ? E('table', { 'class': 'mg1300-details' }, list.slice(0, 6).map(l =>
 				E('tr', {}, [E('td', {}, [l.name || _('no name')]), E('td', {}, [l.ip || ''])]))) : '',
 			list.length > 6 ? E('div', {}, [_('and %d more').format(list.length - 6)]) : ''
@@ -334,13 +376,21 @@ return view.extend({
 		/* a newer release: Updates is the main thing of the tile (#231) */
 		if (st.tone === 'warn') update.classList.add('cbi-button-action');
 		const checked = Number(upg.checked_at) > 0 && Number(info.localtime) > 0 ? new Date(upg.checked_at * 1000).toLocaleString() : '';
-		return tile(st.tone, '⚙', _('Router'), st.text, [
+		return tile(st.tone + ' compact', icon('router'), _('Router'), st.text, [
 			version ? E('div', {}, [_('Version %s').format(version)]) : '',
 			image && version.replace(/^v/, '') !== image.replace(/^v/, '') ? E('div', { 'style': 'opacity:.75' }, [_('Image %s').format(image)]) : '',
 			st.tone === 'warn' && upg.remote_version ? E('div', {}, [_('New: %s').format(upg.remote_version)]) : '',
 			checked ? E('div', {}, [_('Last check: %s').format(checked)]) : '',
 			info.uptime ? E('div', {}, [_('Running for %s').format(span(info.uptime))]) : ''
 		], [update, reboot], page);
+	},
+
+	/* the sixth tile (#233): when something does not work, the way to find out why */
+	diagnoseTile() {
+		const page = 'admin/travel/diagnose';
+		return tile('neutral', icon('diagnose'), _('Diagnose'), _('Something not working?'), [
+			E('div', {}, [_('Checks the way to the internet step by step and says where it hangs. Changes nothing.')])
+		], [E('a', { 'class': 'btn cbi-button', 'href': L.url(page) }, [_('Check now')])], page);
 	},
 
 	/* replace a tile only when something on it changed, so that a click or the focus is not lost */
@@ -375,7 +425,8 @@ return view.extend({
 				this.put('mg1300-vpn-tile', this.vpnTile(vpn)),
 				this.wifiTile(radios),
 				this.put('mg1300-devices-tile', this.devicesTile(clients)),
-				this.put('mg1300-router-tile', this.routerTile(router))
+				this.put('mg1300-router-tile', this.routerTile(router)),
+				this.diagnoseTile()
 			]),
 			links.more(['admin/network/network', 'admin/network/mwan3', 'admin/network/wireless', 'admin/network/dhcp']),
 			E('div', { 'class': 'mg1300-foot' }, [

@@ -2,6 +2,7 @@
 'require baseclass';
 'require rpc';
 'require ui';
+'require mg1300.toggle as toggle';
 
 /* Calls of the pages Devices, Guest Wi-Fi, More functions and Diagnose (ubus object
    "mg1300-tools"), and what these pages share. */
@@ -53,7 +54,7 @@ return baseclass.extend({
 	field(label, el, help) {
 		return E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, [label]),
-			E('div', { 'class': 'cbi-value-field' }, [el, help ? E('div', { 'class': 'cbi-value-description' }, [help]) : ''])
+			E('div', { 'class': 'cbi-value-field' }, [el, help ? toggle.help(help) : ''])
 		]);
 	},
 

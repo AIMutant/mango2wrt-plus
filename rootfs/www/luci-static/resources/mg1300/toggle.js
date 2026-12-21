@@ -21,15 +21,31 @@ function input(on, label, fn) {
 	return el;
 }
 
+/* help under an option (#233): one line; a longer text shows its first sentence and "more" opens
+   the rest */
+function help(text) {
+	text = String(text || '');
+	const m = /^(.{20,140}?[.:;!?])\s+(\S[\s\S]*)$/.exec(text);
+	if (text.length <= 110 || !m)
+		return E('div', { 'class': 'cbi-value-description' }, [text]);
+	return E('details', { 'class': 'cbi-value-description mg1300-help' }, [
+		E('summary', {}, [m[1], ' ', E('span', { 'class': 'mg1300-more' }, [_('more')])]),
+		E('div', {}, [m[2]])
+	]);
+}
+
 /* the switch with its words beside it, the whole line clickable */
 function row(on, label, fn, help) {
 	return E('div', { 'class': 'mg1300-switch-row' }, [
 		E('label', {}, [input(on, label, fn), ' ', E('span', {}, [label])]),
-		help ? E('div', { 'class': 'cbi-value-description' }, [help]) : ''
+		help ? (typeof help === 'string' ? helpText(help) : help) : ''
 	]);
 }
 
+const helpText = help;
+
 return baseclass.extend({
 	input: input,
-	row: row
+	row: row,
+	help: help
 });

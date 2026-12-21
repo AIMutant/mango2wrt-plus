@@ -32,6 +32,7 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 | 9 | **More settings**: the LuCI pages with all options for what this page shows; every page of the easy view ends with such a line | links only (`mg1300/links.js`) |
 | 10 | **Advanced view (full menu)**: the same as 3 | |
 | 11 | **Footer** as in OpenWrt: LuCI, then the base *openwrt-mango2 v… (based on OpenWrt …)*, each linked to its release | `footer.ut` reads `/etc/apk/repositories.d/mango2.list` ([#234](../../../issues/234)) |
+| 12 | **Diagnose**: when something does not work, the way to the check | [Diagnose](#diagnose) |
 
 The tiles refresh on their own every few seconds. Details: [16. Start page](16-control-room-theme.md#start-page).
 
@@ -64,12 +65,12 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | # | What | Behind it |
 |---|---|---|
 | 1 | **Connected now**: Wi-Fi devices from the access points' station lists (with band and signal), wired ones when they answer; guests are marked | `mg1300-clients list` (`iwinfo assoclist`, ARP/neighbours, DHCP leases for names) |
-| 2 | **Name**: a name of your own | `mg1300-clients name MAC NAME`, a section `client` in `/etc/config/mg1300` |
-| 3 | **Block internet**: the device still reaches the router and the other devices, not the internet | `mg1300-clients block MAC 1`; an nftables table of its own that a firewall restart cannot drop (`mg1300-switch` checks it every few seconds) |
-| 4 | **Past the VPN**: this device goes out directly while the VPN is on | `mg1300-split device MAC 1`, [VPN exceptions](17-more-functions.md#vpn-exceptions) |
-| 5 | **Seen before**: devices with a name or a block that are not connected now | the `client` sections |
-| 6 | **Blocked: allow again** | `mg1300-clients block MAC 0` |
-| 7 | **Times**: no internet for this device at fixed times; the row shows them, red while they apply. A device with times stays listed while it is away | `mg1300-schedule device MAC 1 OFF ON DAYS` (rpcd `device_times`), a section `schedule` per device in `/etc/config/mg1300`; `mg1300-clients timeblock` puts it in the same nftables table as a block (in `/var/run`, not kept over a restart) |
+| 2 | **A row** is a button: it opens the panel of the device beside the list (below it on a phone); the row shows *no internet*, *past the VPN* and the internet times as labels | [#233](../../../issues/233) |
+| 3 | **Name**: a name of your own, empty for the one the device sends | `mg1300-clients name MAC NAME`, a section `client` in `/etc/config/mg1300` |
+| 4 | **Internet** (switch): off, the device still reaches the router and the other devices, not the internet | `mg1300-clients block MAC 1/0`; an nftables table of its own that a firewall restart cannot drop |
+| 5 | **Past the VPN** (switch, on asks first): this device goes out directly while the VPN is on | `mg1300-split device MAC 1/0`, [VPN exceptions](17-more-functions.md#vpn-exceptions) |
+| 6 | **Internet times** (switch; on opens the times, *Save and turn on*): no internet for this device at fixed times; the row shows them, red while they apply. A device with times stays listed while it is away | `mg1300-schedule device MAC 1 OFF ON DAYS` |
+| 7 | **Seen before**: devices with a name, a block or times that are not connected now | the `client` sections |
 
 The column **Down / up** shows each device's traffic through the router this month, since the last restart at most: `rx` and `tx` of `mg1300-clients list`, from `nlbw -c json -g mac` of OpenWrt's `nlbwmon` ([#201](../../../issues/201)).
 

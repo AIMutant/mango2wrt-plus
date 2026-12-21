@@ -86,7 +86,12 @@ The title of a tile leads to the page behind it ([#147](../../../issues/147)):
 | VPN | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head | VPN setup; *Kill switch* leads to VPN switch |
 | My Wi-Fi | name, security, channels, QR code | Setup |
 | Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
-| Router | version, last update check, time since the start | Updates |
+| Router | version, *Update available*, last update check, time since the start | Updates |
+| Diagnose | what to do when something does not work | Diagnose |
+
+The tiles stand in rows of up to three (at least 330 px each), one below the other on a phone; a label stands above its value. Icons are monochrome outlines in the theme's colours, not emoji. The left border shows the state only: green fine, orange attention, red fault, grey information. On a phone the QR code of *My Wi-Fi* is folded (it is for another phone), and *Devices* and *Router* show only their value and buttons ([#233](../../../issues/233)).
+
+Help under an option is one line; a longer one shows its first sentence and **more** opens the rest.
 
 The tiles refresh on their own and claim only what the router knows ([#146](../../../issues/146)): *Protected* only after the VPN server answered and when all IPv4 goes through the tunnel ([the states](08-slide-switch.md#in-luci)), *Up to date* only after a check. Every page of the easy view ends with *More settings*, links to the LuCI pages with all options ([#129](../../../issues/129)).
 

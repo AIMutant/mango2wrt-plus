@@ -371,3 +371,7 @@ header .mg1300-mode:hover { opacity: 1; }
 
 /* footer: image version, green while a newer release is available (#88) */
 footer a.mg1300-update { color: #2e9d4f !important; font-weight: bold; }
+
+/* ---- choices take the width of their longest entry (#230) ------------
+   Bootstrap gives every field of a form the same fixed width, which cut "Tunnel on/off (WireGuard)" */
+.cbi-value-field select, .cbi-value-field .cbi-dropdown { width: auto; min-width: 14em; max-width: 100%; }

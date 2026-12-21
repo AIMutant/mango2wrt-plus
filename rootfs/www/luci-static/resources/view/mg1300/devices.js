@@ -4,11 +4,13 @@
 'require poll';
 'require mg1300.tools as tools';
 'require mg1300.links as links';
+'require mg1300.vpnstate as vs';
 
 /* Travel ➔ Devices (#160): who is connected, names of one's own, internet on or off, past the
    VPN (#166), internet times per device (#208), and the traffic of each device (#201). */
 
-const bytes = n => n > 0 ? '%1024.1mB'.format(n) : '-';
+/* the same units as the VPN pages (MB, GB; #230) */
+const bytes = n => n > 0 ? vs.bytes(n) : '-';
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
 const dayNames = days => DAYS.filter(([n]) => String(days).split(' ').indexOf(String(n)) >= 0).map(d => d[1]).join(' ');

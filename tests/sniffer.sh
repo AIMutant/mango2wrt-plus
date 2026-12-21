@@ -39,7 +39,8 @@ o=$(S status);  has "$o" '"running":false' "idle status"
 for c in status ifaces list; do
 	S $c | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "$c answers valid JSON" || fail "$c answers valid JSON"
 done
-o=$(S ifaces);  has "$o" '"br-lan"' "interfaces listed"; hasnt "$o" '"lo"' "lo is hidden"; has "$o" '"iw":true' "iw detected"
+mkdir -p "$T/net/wlan0/phy80211" "$T/net/wlan1/phy80211"; echo phy1 > "$T/net/wlan0/phy80211/name"; echo phy0 > "$T/net/wlan1/phy80211/name"
+o=$(S ifaces);  has "$o" '"phys":["phy0","phy1"]' "radios listed, once each"; has "$o" '"br-lan"' "interfaces listed"; hasnt "$o" '"lo"' "lo is hidden"; has "$o" '"iw":true' "iw detected"
 
 # input checks
 o=$(S start nope);                        has "$o" 'unknown interface' "unknown interface"

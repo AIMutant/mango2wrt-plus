@@ -28,7 +28,7 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 | 5 | **VPN**: *Protected* only when the server answered and all IPv4 goes through the tunnel; server, last handshake, traffic, kill switch; **Hotel login (5 min)** opens the kill switch, **Turn off** does what the slide switch does | `mg1300-switch status` via the plugin `mg1300` (`vpn`); the buttons call `mg1300-killswitch open 5` and `mg1300-switch override off`. [8. In LuCI](08-slide-switch.md#in-luci) |
 | 6 | **My Wi-Fi**: name, QR code to join, password only on request; *Change* leads to the setup assistant | `/etc/config/wireless`; the QR code is made in the browser (`mg1300/qrcode.js`) |
 | 7 | **Devices**: who is connected now (not every DHCP lease); *Names, block* and *Traffic* | `mg1300-clients list`, [Devices](#devices) |
-| 8 | **Router**: version, last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
+| 8 | **Router**: version of the installed packages (and of the image when it differs, after `apk upgrade`), last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
 | 9 | **More settings**: the LuCI pages with all options for what this page shows; every page of the easy view ends with such a line | links only (`mg1300/links.js`) |
 | 10 | **Advanced view (full menu)**: the same as 3 | |
 | 11 | **Footer**: the base *openwrt-mango2 v…* with its OpenWrt release and *mango2wrt-plus v…*, each linked to its release; green when a newer one is out | `footer.ut` reads `/usr/share/mango2wrt-plus/*.version` and `/etc/apk/repositories.d/mango2.list`. [10. Update hint](10-online-upgrade.md#update-hint-in-the-footer) |
@@ -86,7 +86,7 @@ Everything goes by the MAC address: a phone with a new random address per networ
 | 3 | **Settings** | the first save creates the sections `guest…` in `wireless`, `network` (a free range, here `192.168.9.1/24`), `dhcp` and the firewall zone `guest` |
 | 4 | **Suggest one**: a random password, made in the browser | the page only |
 | 5 | **WPA3**: WPA2 and WPA3 side by side (`sae-mixed`) | `mg1300-guest set SSID 1` |
-| 6 | **Save and turn on** | `mg1300-guest set SSID WPA3` with the password on stdin, then `mg1300-guest on` |
+| 6 | **Save and turn on** (**Save** while it is on) | `mg1300-guest set SSID WPA3` with the password on stdin, then `mg1300-guest on` |
 
 Guests reach the internet but neither your devices, nor the router's pages, nor each other (zone `guest`, client isolation); with the VPN on they go through it, and the kill switch holds for them. A network `guest` made by hand or by another tool is left alone. Details: [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi).
 
@@ -195,7 +195,7 @@ From the package `luci-app-mango2-sniffer`, command `mg1300-sniffer`. Only for y
 | 4 | **Interface**: `br-lan` for what your devices send, `mon0` for Wi-Fi frames | `mg1300-sniffer ifaces` |
 | 5 | **Filter** in tcpdump syntax | passed to `tcpdump` as separate words, never through a shell |
 | 6 | **Wi-Fi networks around you**: scan on both radios, tick the ones you may test | `mg1300-sniffer scan` |
-| 7 | **Wi-Fi monitor interface**: `mon0` on a radio (`phy0`, `phy1` as `iw dev` shows them) | `mg1300-sniffer monitor-add PHY CHANNEL`, `monitor-del` |
+| 7 | **Wi-Fi monitor interface**: `mon0` on a radio, chosen from the radios of the router (`phy0`, `phy1`) | `mg1300-sniffer monitor-add PHY CHANNEL`, `monitor-del` |
 | 8 | **Recordings**: download and delete | `mg1300-sniffer list`, `delete` |
 
 Details: [14. Sniffing](14-sniffing.md).

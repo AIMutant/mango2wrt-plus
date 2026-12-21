@@ -7,7 +7,7 @@
  */
 
 const hostname = 'Mango2';
-const versions = { luci: '26.351.65177~4574ce5', mango2: 'v25.12.6-mango2.1', openwrt: '25.12.6 r33311-981c978eff', plus: 'v25.12.6-mg1300.2' };
+const versions = { luci: '26.351.65177~4574ce5', mango2: 'v25.12.7-mango2.1', openwrt: '25.12.7 r33553-be3d18fc70', plus: 'v25.12.7-mg1300.1' };
 
 /* ---- uci: config -> section -> options, in the order of the list ---- */
 const UCI = {};
@@ -47,7 +47,7 @@ sect('dhcp', 'lan', 'dhcp', { interface: 'lan', start: '100', limit: '150', leas
 const now = Math.floor(Date.UTC(2026, 11, 19, 10, 0, 0) / 1000);
 const board = { kernel: '6.12.112', hostname, system: 'MediaTek MT7621 ver:1 eco:3', model: 'GL.iNet GL-MG1300',
 	board_name: 'glinet,gl-mg1300', rootfs_type: 'squashfs',
-	release: { distribution: 'OpenWrt', version: '25.12.6', revision: 'r33311-981c978eff', target: 'ramips/mt7621', description: 'OpenWrt 25.12.6 r33311-981c978eff' } };
+	release: { distribution: 'OpenWrt', version: '25.12.7', revision: 'r33553-be3d18fc70', target: 'ramips/mt7621', description: 'OpenWrt 25.12.7 r33553-be3d18fc70' } };
 const info = { localtime: now, uptime: 3 * 3600 + 25 * 60, load: [12000, 9000, 7000],
 	memory: { total: 121593856, free: 36700160, shared: 2088960, buffered: 0, available: 29360128, cached: 30826496 },
 	root: { total: 98304, free: 72704, used: 25600, avail: 72704 }, tmp: { total: 60792, free: 58700, used: 2092, avail: 58700 } };
@@ -117,7 +117,7 @@ const CALLS = {
 	'mg1300-setup.state': () => ({ password_set: true, wifi_on: true, wifi_key: true, wpa3: true, complete: true, aps: 2,
 		ssid: 'Mango2-Travel', ssid5: 'Mango2-Travel', country: 'DE', zonename: 'Europe/Berlin' }),
 	'mg1300-sniffer.status': () => ({ running: false, pid: 0, iface: '', dir: '', filter: '', elapsed: 0, duration: 0, used_kb: 0, free_kb: 25576, dirs: ['/tmp/capture'], warning: '' }),
-	'mg1300-sniffer.ifaces': () => ({ ifaces: ['br-lan', '2g-ap0', '5g-ap0', '2g-sta0', 'wg0', 'wan'], iw: true }),
+	'mg1300-sniffer.ifaces': () => ({ ifaces: ['br-lan', '2g-ap0', '5g-ap0', '2g-sta0', 'wg0', 'wan'], phys: ['phy0', 'phy1'], iw: true }),
 	'mg1300-sniffer.files': () => ({ files: [] }),
 	'mg1300-sniffer.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
 	'mg1300-tools.clients': () => ({ connected: clients.length, clients: clients.map(c => ({ mac: c.mac, name: c.name, own_name: '', host: c.name,
@@ -126,8 +126,8 @@ const CALLS = {
 			{ mac: '02:00:00:00:00:14', name: 'e-reader', own_name: 'E-reader', host: '', ip: '192.168.8.104', connected: false, via: '', signal: null, network: '', blocked: true, rx: 0, tx: 0 }]), traffic_since: 9000 }),
 	'mg1300-tools.exceptions': () => ({ devices: [], domains: ['corp.example'], active: false }),
 	'mg1300-tools.guest': () => ({ configured: true, on: true, ssid: 'Mango2-Guest', key: 'guest-example-42', encryption: 'sae-mixed', network: '192.168.9.1/24', by_schedule: false }),
-	'mg1300-tools.leds': () => ({ enabled: true, one: 'white:system', two: 'blue:wlan', have_one: true, have_two: true, off: false, state: 'vpn',
-		looks: { vpn: 'two on', vpn_starting: 'two blink', online: 'one on', offline: 'one blink' }, all: ['white:system', 'blue:wlan', 'red:status', 'green:status', 'mt76-phy0'] }),
+	'mg1300-tools.leds': () => ({ enabled: true, one: 'blue:run', two: 'white:system', have_one: true, have_two: true, off: false, state: 'vpn',
+		looks: { vpn: 'one on', vpn_starting: 'one blink', online: 'two on', offline: 'two blink' }, all: ['blue:run', 'white:system', 'red:status', 'green:status', 'mt76-phy0'] }),
 	'mg1300-tools.schedule': () => ({ clock: true, now: 'Sat 11:00', wifi: { enabled: false, off: '', on: '', days: '' },
 		guest: { enabled: true, off: '23:00', on: '07:00', days: 'daily' }, leds: { enabled: true, off: '22:00', on: '07:00', days: 'daily' }, reboot: { enabled: false, off: '', on: '', days: '' },
 		devices: { '02:00:00:00:00:13': { enabled: true, off: '21:00', on: '07:00', days: '0 1 2 3 4', blocked_now: false } } }),
@@ -138,7 +138,7 @@ const CALLS = {
 	'mg1300-tools.usb': () => ({ usb2_only: false, superspeed_ports: 1, devices: [{ name: 'USB stick', speed: 5000 }] }),
 	'mg1300-tools.ddns': () => ({ installed: true, on: true, provider: 'dyn.example.com', name: 'myhome.example.net', user: '', password_set: true,
 		address: '203.0.113.20', updated_age: 240, running: true, error: '', certificates: true, providers: ['dyn.example.com', 'dyn.example.net', 'dyn.example.org'] }),
-	'mg1300-tools.diagnose': () => ({ result: 'ok', summary: 'Everything works.', report: 'mango2wrt-plus v25.12.6-mg1300.2\nuplink kind: Wi-Fi\nuptime: 205 min, free RAM: 28 MB',
+	'mg1300-tools.diagnose': () => ({ result: 'ok', summary: 'Everything works.', report: 'mango2wrt-plus v25.12.7-mg1300.1\nuplink kind: Wi-Fi\nuptime: 205 min, free RAM: 28 MB',
 		steps: [['uplink', 'ok', 'Connection', 'Connected over the Wi-Fi uplink, the other side answers.'], ['address', 'ok', 'Address range', 'No conflict with the uplink.'],
 			['dns', 'ok', 'DNS', "The uplink's DNS answers."], ['login', 'ok', 'Login page', 'No login page in the way.'], ['internet', 'ok', 'Internet', 'The router reaches the internet.'],
 			['clock', 'ok', 'Clock', 'Set.'], ['vpn', 'ok', 'VPN', 'Up, the server answered 42 seconds ago.'], ['names', 'ok', 'DNS of the devices', 'The router answers.']]
@@ -173,7 +173,8 @@ const CALLS = {
 	},
 	'uci.changes': () => ({ changes: {} }),
 	'uci.configs': () => ({ configs: Object.keys(UCI) }),
-	'file.read': () => ({ data: '' }),
+	/* the version file of this image's packages (router tile, #230); other files are empty */
+	'file.read': a => ({ data: /^\/usr\/share\/mango2wrt-plus\/[a-z0-9-]+\.version$/.test(String(a.path || '')) ? versions.plus + '\n' : '' }),
 	'file.stat': () => ({ type: 'file', size: 0 }),
 	'file.list': () => ({ entries: [] }),
 	'file.exec': () => ({ code: 0, stdout: '', stderr: '' })

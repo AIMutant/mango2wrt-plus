@@ -1,0 +1,106 @@
+# Changelog
+
+What changed in each release of Mango2 Wrt+, newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Downloads: [Releases](../../releases).
+
+## Verified on hardware
+
+On a real GL-MG1300 (from the first release candidates on, flashed from GL's firmware and updated):
+
+- [x] Image builds against OpenWrt 25.12.7 in GitHub Actions; every release is signed with `usign` and the signature is checked before flashing
+- [x] Boot: both radios up, Wi-Fi MACs from the factory data, USB power on, `mg1300-selftest` passes
+- [x] Slide switch, reset button, blue and white LEDs, U-Boot web recovery page ([#6](../../issues/6)); the switch turns a real WireGuard tunnel on and off ([#7](../../issues/7))
+- [x] Uplink on the WAN port: DHCP, DNS, NTP time, HTTPS; Wi-Fi uplink with Travelmate, switching between saved networks
+- [x] Wi-Fi throughput: the same as GL's firmware on 2.4 GHz (about 200 Mbit/s), clearly faster on 5 GHz (about 675 against 350 to 510 Mbit/s, [#9](../../issues/9))
+- [x] USB: an NVMe drive with 116 MB/s read and 66 MB/s write, no resets under load; power draw measured ([#8](../../issues/8))
+- [x] Full `wpad` for 802.11v, 25 dBm TX power as an opt-in patch, TX power levels checked with `iw`
+- [x] Online upgrade from GitHub, radios named `radio_2g`/`radio_5g`, failover daemon (mwan3) running (rc4)
+- [x] Scan of both bands at the first try (4 s), switching between saved uplinks, a 5 GHz uplink, VPN on and off without the slide switch (rc12 with the fixes of rc13)
+- [x] Login page of a real captive portal opens behind the router (rc12, [#85](../../issues/85)); DNS after a reboot and with the tunnel up and down ([#136](../../issues/136))
+- [x] Config migration, capture page, themes, start page, VPN setup, kill switch: logic covered by tests with stand-ins
+- [x] Online upgrade with *Keep Settings* from v25.12.6-mg1300.2-rc23 to v25.12.7-mg1300.1-rc1: settings kept, LuCI pages right without clearing the browser cache ([#173](../../issues/173)), `mg1300-selftest` without a warning
+- [x] `apk upgrade` from rc2 to rc3 on the router: all six packages updated in place, settings kept, `mg1300-selftest` without a warning
+- [x] Memory: about 50 MB available with zram swap ([#198](../../issues/198), [#200](../../issues/200)); traffic per device within 2 % of what was sent ([#201](../../issues/201)); LEDs by state with real state detection ([#172](../../issues/172))
+
+Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
+
+## Unreleased
+
+- **Menu:** *Basics* is gone. Wi-Fi name, password, WPA3 and country are on **Travel ➔ My network ➔ My Wi-Fi**, with the random address of the Wi-Fi; the admin password and the time zone are the card **Router** on *More functions*. The old address opens *My Wi-Fi*.
+- **Switches** have one width everywhere and stand in one column; on a phone, tables become cards without a dark gap.
+
+## v25.12.7-mg1300.1-rc3
+
+A new look and safer changes.
+
+- **Switches** for everything that is on or off ([#228](../../issues/228)); one main button per card ([#231](../../issues/231)); disabled buttons look disabled ([#230](../../issues/230)).
+- **Start page** in a grid with icons; a **device panel** with all details; a view for phones with a menu button; short help on every page ([#233](../../issues/233)).
+- **One VPN page** with the tabs Status, Configuration and Slide switch; the *Travel* menu in groups ([#232](../../issues/232)).
+- **Save, then Save & Apply** with LuCI's rollback for the address range, the WAN socket and the Wi-Fi settings ([#235](../../issues/235)).
+- Footer as in OpenWrt, update hint on the router tile ([#234](../../issues/234)); a note that *switch to a better network* scans every minute ([#238](../../issues/238)).
+
+## v25.12.7-mg1300.1-rc2
+
+- **LEDs by state:** a steady "VPN starting" when the server stops answering ([#225](../../issues/225)).
+- Docs consistent with the repository split and OpenWrt 25.12.7; why OpenVPN is not built in; a new banner.
+
+## v25.12.7-mg1300.1-rc1 and earlier
+
+### New since rc16 (rc17 to rc23 and v25.12.7-mg1300.1-rc1)
+
+- **Base:** OpenWrt 25.12.7 ([#219](../../issues/219)); built on the releases of openwrt-mango2, with this image's functions as apk packages on a feed of their own (`apk upgrade`)
+- **Menu:** all pages in one dropdown *Travel*, Start first; easy view Travel, Dashboard, Advanced view ([#183](../../issues/183))
+- **Devices:** internet times per device ([#208](../../issues/208)), traffic per device ([#201](../../issues/201))
+- **Wi-Fi:** interfaces named after their band (`2g-ap0`, `2g-sta0`, [#193](../../issues/193)), random address (BSSID) of the own Wi-Fi ([#202](../../issues/202)), the slide switch can turn the own Wi-Fi on and off ([#203](../../issues/203))
+- **More:** dynamic DNS for the WireGuard server ([#206](../../issues/206)), USB port at USB 2.0 against noise on 2.4 GHz, more free memory with zram ([#198](../../issues/198), [#200](../../issues/200)), `usbmuxd` only while an Apple device is plugged in
+- **Docs:** every change to OpenWrt ([0](docs/00-changes-from-openwrt.md)), every page explained ([20](docs/20-screens.md)), Tailscale, ksmbd, why OpenVPN is not built in ([7](docs/07-packages.md)), GL.iNet's firmware ([21](docs/21-stock-firmware-analysis.md))
+
+### New in rc16 ([all of it](docs/17-more-functions.md), off until you switch it on)
+
+- Devices page: who is really connected, own names, block the internet ([#160](../../issues/160))
+- guest Wi-Fi with QR code ([#162](../../issues/162)), schedule for Wi-Fi, LEDs and restart ([#164](../../issues/164)), LEDs by state ([#172](../../issues/172))
+- VPN exceptions by device or domain ([#166](../../issues/166)), WireGuard server with QR code ([#168](../../issues/168))
+- per Wi-Fi network: MAC address ([#158](../../issues/158)), one access point ([#163](../../issues/163)), simple login pages confirmed by the router ([#167](../../issues/167))
+- the slide switch can also control the guest Wi-Fi, the own Wi-Fi ([#203](../../issues/203)), the Wi-Fi uplink or the LEDs ([#161](../../issues/161)); the kill switch can open by itself at a login page ([#159](../../issues/159))
+- WAN socket as a second LAN socket ([#165](../../issues/165)), warning about an address conflict with the uplink ([#169](../../issues/169)), diagnose page ([#170](../../issues/170))
+- fixed: while the VPN is wanted but not up, the devices' DNS questions no longer reach the uplink ([#132](../../issues/132))
+
+### New in rc15
+
+- **Wi-Fi uplink:** a switch hides the networks that need a password in the scan list ([#156](../../issues/156)).
+
+### Found in testing on the road and fixed in rc14
+
+- **Wi-Fi scan:** one network in range with an umlaut, an emoji or a quote in its name left the whole list empty ([#154](../../issues/154)).
+
+### Found in testing on hardware and fixed in rc13
+
+- **Wi-Fi uplink:** every saved network has a **Connect** button; moving, switching off or forgetting a network now takes effect while another one is connected ([#151](../../issues/151)). Hidden networks ask for the BSSID, without it Travelmate never found them.
+- **Hotel login with the tunnel up:** names are asked only at the network's own DNS, no longer at the tunnel's, which may not answer before the login ([#153](../../issues/153)).
+
+### New in rc12
+
+- **Start page:** every tile leads to the page behind it, with more details, and claims only what the router knows ([#146](../../issues/146), [#147](../../issues/147)).
+- **VPN:** on and off without the slide switch ([#127](../../issues/127)); the same live state on all VPN pages ([#149](../../issues/149)).
+- **Wi-Fi uplink:** details of the connection ([#131](../../issues/131)), the scan shows both bands on the first try ([#144](../../issues/144)), 5 GHz networks are always listed, and the login page opens also when its name does not resolve ([#148](../../issues/148)).
+- **Updates:** links to the release notes, the backup and flashing by hand ([#128](../../issues/128)); links to the advanced pages everywhere ([#129](../../issues/129)).
+
+### Found in testing on a train and fixed in rc11 ([#140](../../issues/140))
+
+- **Slide switch:** off now also stops a tunnel that is still being set up (VPN server name not resolvable without an uplink); before, it kept retrying.
+- **Wi-Fi uplink:** a radio that could not scan is named instead of its band silently missing; an empty list names the networks it hides because they are only on 5 GHz.
+
+### Found in code reviews and fixed in rc10 ([#136](../../issues/136), [#137](../../issues/137))
+
+- **Security:** Wi-Fi names, USB file names and release names were inserted into pages as HTML; they are now always text.
+- **DNS:** the router's own lookups follow the tunnel's DNS too; the hotel login and the VPN server's name use the uplink's DNS; internal domains are only asked while the tunnel is up; another local resolver survives the upgrade.
+- **Kill switch, setup assistant, start page, capture, GL import:** no gap during a VPN import, Wi-Fi security and time zones kept, the hotel login countdown ticks, no capture into the flash, no merged tunnels or lost leases.
+
+### Found in testing on hardware and fixed since rc6
+
+- **Captive portals:** login pages did not open, because encrypted DNS blocked every lookup before the login, and Travelmate kept reconnecting ([#85](../../issues/85)).
+- **Kill switch and VPN setup:** the kill switch blocked without a VPN set up ([#84](../../issues/84)); fixes from a code review of the VPN setup ([#83](../../issues/83)).
+- **Online upgrade:** it found no release once the release list grew over 128 KB ([#109](../../issues/109)).
+- **Status with the tunnel up:** Travelmate's check failed, and the start page said "no internet" ([#111](../../issues/111)).
+- **VPN DNS:** only the tunnel's DNS while it is up ([#104](../../issues/104)); internal domains of a home or office VPN resolve ([#116](../../issues/116)).
+- **Theme:** readable menus and buttons ([#90](../../issues/90), [#113](../../issues/113)).
+- **Wi-Fi uplink:** the page says why a saved network does not connect (weak signal, other band), the weakest signal is adjustable, and look-alike network names are marked ([#124](../../issues/124)).

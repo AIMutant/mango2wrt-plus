@@ -113,14 +113,14 @@ has "$(SP uplink sideways)" '"error"' "refused: another value"
 
 # without the kill switch: only while the tunnel answers (a login page in that network before it does)
 uci set mg1300.switch.killswitch=0
-HS_AGO= SP apply
+HS_AGO='' SP apply
 eq "$(grep -c '^801:' "$T/rules" 2>/dev/null || true)" 0 "no kill switch, tunnel never answered: directly"
 HS_AGO=600 SP apply
 eq "$(grep -c '^801:' "$T/rules" 2>/dev/null || true)" 0 "no kill switch, last handshake 10 min ago: directly"
 HS_AGO=30 SP apply
 eq "$(grep -c '^801:' "$T/rules")" 2 "no kill switch, tunnel answers: through the VPN"
 uci set mg1300.switch.killswitch=1
-HS_AGO= SP apply
+HS_AGO='' SP apply
 eq "$(grep -c '^801:' "$T/rules")" 2 "kill switch on: through the VPN also before the tunnel answers"
 
 # an uplink network that covers an own network: left out, no rule, no pass in the kill switch

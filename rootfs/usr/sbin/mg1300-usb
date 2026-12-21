@@ -76,6 +76,7 @@ cmd_speed() {
 # at boot (before fstab mounts the disks) and when a USB 3 hub appears (hotplug)
 cmd_apply() {
 	[ "$(get mg1300.usb.usb2_only)" = 1 ] || return 0
+	[ "$(uci -q get mg1300.hw.usb3)" != 0 ] || return 0 # no USB 3 port in use (mg1300-hw)
 	if ss_mounted; then log "USB 2.0 only skipped: a USB 3 disk is mounted already (extroot?)"; return 0; fi
 	set_ports 1 >/dev/null
 }

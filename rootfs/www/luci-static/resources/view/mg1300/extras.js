@@ -26,7 +26,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), callSetupState(), tools.usb(), tools.ddns(), callTimezones()].map(p => L.resolveDefault(p, {})));
+		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), callSetupState(), tools.usb(), tools.ddns(), callTimezones(), tools.hw()].map(p => L.resolveDefault(p, {})));
 	},
 
 	/* a card; sw: its switch at the right of the head (#228) */
@@ -83,7 +83,33 @@ return view.extend({
 
 	/* ---- address of the own Wi-Fi (#202) ---- */
 	/* ---- the router: admin password and time zone, at once (nothing here can lock you out) ---- */
-	router(st, zones) {
+	/* the parts the travel functions use, found once after the install (mg1300-hw); each can be
+	   switched by hand when the finding is wrong. A part not found: ask for support. */
+	parts(hw) {
+		if (!hw || !hw.found) return '';
+		const PARTS = [['switch', _('Slide switch'), _('turns the VPN or another function on and off')],
+			['leds', _('LEDs'), _('show the state of the router')],
+			['usb3', _('USB 3 port'), _('can be held at USB 2.0 against noise on 2.4 GHz')]];
+		const set = (p, want) => tools.check(tools.hwSet(p, want ? 1 : 0)).then(res => {
+			if (!res) return;
+			/* pages and cards change with it */
+			window.setTimeout(() => location.reload(), 300);
+			return res;
+		});
+		const missing = PARTS.filter(([p]) => !hw.found[p]).map(([, t]) => t);
+		return E('div', { 'id': 'mg1300-x-parts' }, [
+			E('h4', {}, [_('Parts of this router')]),
+			E('div', { 'class': 'cbi-section-descr' }, [_('Found after the install. Pages and cards show only what is switched on here.')])
+		].concat(PARTS.map(([p, title, what]) => E('div', {}, [
+			toggle.row(!!hw[p], title, want => set(p, want)),
+			E('div', { 'class': 'cbi-value-description', 'style': 'margin:-.2em 0 .5em' }, [what + ' · ' + (hw.found[p] ? _('found') : _('not found'))])
+		]))).concat(missing.length ? [E('p', { 'class': 'cbi-value-description' }, [
+			_('Not found: %s. If your router has one, switch it on here; if it then does not work, please ask for support:').format(missing.join(', ')) + ' ',
+			E('a', { 'href': 'https://github.com/AIMutant/mango2wrt-plus/issues/new?template=hardware_support.yml', 'target': '_blank', 'rel': 'noopener' }, [_('Hardware support request')])
+		])] : []));
+	},
+
+	router(st, zones, hw) {
 		const pw1 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
 		const pw2 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
 		/* zone names may hold a space or an underscore (Buenos Aires); one set that is not in the list
@@ -120,7 +146,8 @@ return view.extend({
 			first ? '' : tools.field(_('Admin password'), pw1, _('Leave empty to keep the current one. At least 6 characters.')),
 			first ? '' : tools.field(_('Repeat'), pw2),
 			tools.field(_('Time zone'), zone),
-			E('div', { 'style': 'margin:.6em 0' }, [button('cbi-button-action', _('Save'), ui.createHandlerFn(this, save))])
+			E('div', { 'style': 'margin:.6em 0' }, [button('cbi-button-action', _('Save'), ui.createHandlerFn(this, save))]),
+			this.parts(hw)
 		]);
 	},
 
@@ -179,7 +206,7 @@ return view.extend({
 		return this.section('schedule', _('Schedule'),
 			_('The days are the ones on which it goes off; on again at the next "on" time, also if that is the next morning. What you switch by hand in between stays. After a restart the Wi-Fi is on until the clock is set.')
 				+ (s.clock === false ? ' ' + _('The clock is not set yet, the schedule waits for it.') : (s.now ? ' ' + _('The router\'s clock: %s.').format(s.now) : '')), [
-			row('wifi', _('My Wi-Fi')), row('guest', _('Guest Wi-Fi')), row('leds', _('LEDs')), row('reboot', _('Restart the router')),
+			row('wifi', _('My Wi-Fi')), row('guest', _('Guest Wi-Fi')), this.hw.leds ? row('leds', _('LEDs')) : '', row('reboot', _('Restart the router')),
 			E('p', { 'class': 'cbi-value-description' }, [_('Switching a Wi-Fi off or on also interrupts the Wi-Fi uplink for a moment.')])
 		]);
 	},
@@ -342,10 +369,12 @@ return view.extend({
 		]);
 	},
 
-	render([s, x, w, l, d, st, u, n, z]) {
+	render([s, x, w, l, d, st, u, n, z, hw]) {
+		/* parts not in use (mg1300-hw): their cards stay hidden; an older backend without "hw": all shown */
+		this.hw = Object.assign({ switch: true, leds: true, usb3: true }, hw && hw.found ? hw : {});
 		return E('div', {}, [
 			E('h2', {}, [_('More functions')]),
-			this.router(st, z), this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.ddns(n), this.lan(l), this.usb(u),
+			this.router(st, z, hw), this.schedule(s), this.hw.leds ? this.leds(d) : '', this.exceptions(x), this.server(w), this.ddns(n), this.lan(l), this.hw.usb3 ? this.usb(u) : '',
 			links.more(['admin/network/network', 'admin/network/firewall', 'admin/system/leds', 'admin/system/startup'])
 		]);
 	}

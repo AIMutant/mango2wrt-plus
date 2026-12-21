@@ -25,7 +25,8 @@ WG=${MG1300_WG:-wg}
 STATES="vpn vpn_starting online offline"
 
 opt() { get "mg1300.leds.$1"; }
-enabled() { [ "$(opt enabled)" = 1 ]; }
+# off also while the router's LEDs are not used (mg1300-hw: none found, or switched off by hand)
+enabled() { [ "$(opt enabled)" = 1 ] && [ "$(uci -q get mg1300.hw.leds)" != 0 ]; }
 ledname() { opt "$1"; } # one | two -> sysfs name
 look_ok() {
 	case $1 in off) return 0 ;; esac
@@ -116,12 +117,16 @@ cmd_apply() {
 }
 
 cmd_off() {
+	# no LEDs in use (mg1300-hw): a schedule or the slide switch leaves OpenWrt's LEDs alone
+	[ "$(uci -q get mg1300.hw.leds)" != 0 ] || return 0
 	mkdir -p "$RUN"; : > "$RUN/off"
 	"$LED_INITD" turnoff >/dev/null 2>&1
 	done_ok
 }
 
 cmd_on() {
+	# no LEDs in use (mg1300-hw): a schedule or the slide switch leaves OpenWrt's LEDs alone
+	[ "$(uci -q get mg1300.hw.leds)" != 0 ] || return 0
 	rm -f "$RUN/off" "$RUN/shown"
 	"$LED_INITD" turnon >/dev/null 2>&1
 	cmd_apply

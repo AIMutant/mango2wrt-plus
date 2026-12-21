@@ -37,6 +37,9 @@
 			"ubus": {
 				"mg1300": [
 					"vpn"
+				],
+				"mg1300-tools": [
+					"hw"
 				]
 			},
 			"uci": [
@@ -121,7 +124,8 @@
 				],
 				"mg1300-tools": [
 					"clients",
-					"lan"
+					"lan",
+					"hw"
 				]
 			},
 			"file": {
@@ -158,6 +162,9 @@
 				],
 				"mg1300": [
 					"vpn"
+				],
+				"mg1300-tools": [
+					"hw"
 				]
 			}
 		},
@@ -228,7 +235,8 @@
 					"server",
 					"lan",
 					"usb",
-					"ddns"
+					"ddns",
+					"hw"
 				],
 				"mg1300-setup": [
 					"state"
@@ -262,7 +270,8 @@
 					"lan_wanport",
 					"usb_speed",
 					"ddns_set",
-					"ddns_off"
+					"ddns_off",
+					"hw_set"
 				],
 				"mg1300-setup": [
 					"system"

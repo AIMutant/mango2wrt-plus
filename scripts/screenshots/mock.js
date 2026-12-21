@@ -136,6 +136,7 @@ const CALLS = {
 	'mg1300-tools.wifi': () => ({ random_bssid: false, aps: [{ section: 'default_radio0', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a1' },
 		{ section: 'default_radio1', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a2' }] }),
 	'mg1300-tools.usb': () => ({ usb2_only: false, superspeed_ports: 1, devices: [{ name: 'USB stick', speed: 5000 }] }),
+	'mg1300-tools.hw': () => ({ switch: true, leds: true, usb3: true, found: { switch: true, leds: true, usb3: true } }),
 	'mg1300-tools.ddns': () => ({ installed: true, on: true, provider: 'dyn.example.com', name: 'myhome.example.net', user: '', password_set: true,
 		address: '203.0.113.20', updated_age: 240, running: true, error: '', certificates: true, providers: ['dyn.example.com', 'dyn.example.net', 'dyn.example.org'] }),
 	'mg1300-tools.diagnose': () => ({ result: 'ok', summary: 'Everything works.', report: 'mango2wrt-plus v25.12.7-mg1300.1\nuplink kind: Wi-Fi\nuptime: 205 min, free RAM: 28 MB',

@@ -10,11 +10,15 @@
 
 return baseclass.extend({
 	/* nets: network.getNetworks(); onSetup: opens the configuration part of the page */
-	render(nets, onSetup) {
+	/* noSwitch: no slide switch in use (mg1300-hw): its function and direction are left out, the
+	   kill switch and the rest stay (review of #251) */
+	render(nets, onSetup, noSwitch) {
 		const m = new form.Map('mg1300');
 
-		let s = m.section(form.NamedSection, 'switch', 'switch', _('What the switch does'));
-		let o = s.option(form.ListValue, 'action', _('Function'));
+		let s = m.section(form.NamedSection, 'switch', 'switch', noSwitch ? _('VPN') : _('What the switch does'));
+		let o;
+		if (!noSwitch) {
+		o = s.option(form.ListValue, 'action', _('Function'));
 		o.value('wireguard', _('Tunnel on/off (WireGuard)'));
 		o.value('guest', _('Guest Wi-Fi on/off'));
 		o.value('wifi', _('My Wi-Fi on/off'));
@@ -26,6 +30,7 @@ return baseclass.extend({
 
 		o = s.option(form.Flag, 'invert', _('Reverse direction'), _('Off where GL.iNet has on.'));
 		o.default = '0';
+		}
 
 		o = s.option(form.Flag, 'killswitch', _('Kill switch'),
 			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes with the button under Status.'));

@@ -39,6 +39,8 @@ list)
 	"wifi_bssid": { "mode": "x" },
 	"usb": {},
 	"usb_speed": { "speed": "x" },
+	"hw": {},
+	"hw_set": { "part": "x", "on": 1 },
 	"diagnose": {}
 }
 JSON
@@ -81,6 +83,9 @@ call)
 	wifi_bssid) "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
 	usb) "$BIN/mg1300-usb" status ;;
 	usb_speed) "$BIN/mg1300-usb" speed "$(arg speed)" ;;
+	# which parts the router has: slide switch, LEDs, USB 3 (found once, switchable by hand)
+	hw) "$BIN/mg1300-hw" status ;;
+	hw_set) case $(arg part) in switch|leds|usb3) "$BIN/mg1300-hw" set "$(arg part)" "$(arg on)" ;; *) echo '{"error":"part: switch, leds or usb3"}' ;; esac ;;
 	diagnose) "$BIN/mg1300-diagnose" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac

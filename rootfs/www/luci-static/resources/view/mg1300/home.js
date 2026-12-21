@@ -284,13 +284,17 @@ return view.extend({
 			if (s.quiet) sub.push(_('The server has not answered for a while: the tunnel is idle, or the server cannot be reached.'));
 		} else if (s.state === 'starting')
 			sub.push(ks.state === 'blocking' ? _('Your devices wait for the tunnel and have no internet until then.') : _('Waiting for the internet.'));
+		else if (v.has_switch === false)
+			sub.push(_('Turn it on here.'));
 		else if (v.action !== 'wireguard')
 			sub.push(_('Turn it on here: the slide switch has another function or none (see VPN ➔ Slide switch).'));
 		else if (v.override)
 			sub.push(_('Your devices go out without the VPN.'));
 		else
 			sub.push(_('Push the slide switch on the side of the router to turn it on.'));
-		if (v.override && v.position === v['switch'])
+		if (v.has_switch === false) {
+			if (v.override) sub.push(_('Turned %s here.').format(v.position === 'on' ? _('on') : _('off')));
+		} else if (v.override && v.position === v['switch'])
 			sub.push(_('Turned %s here, also for Travelmate. Moving the switch or a restart ends this.').format(v.position === 'on' ? _('on') : _('off')));
 		else if (v.override)
 			sub.push(_('Turned %s here; the slide switch says %s. Moving the switch or a restart ends this.').format(

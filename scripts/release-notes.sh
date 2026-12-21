@@ -7,7 +7,7 @@ set -eu
 [ $# -ge 3 ] || { echo "usage: $0 TAG OPENWRT_REF OUT_DIR [PREVIOUS_TAG]" >&2; exit 2; }
 TAG=$1; REF=$2; OUT=$3; PREV=${4:-}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-REPO_URL=${REPO_URL:-https://github.com/AIMutant/mango2wrt-plus}
+REPO_URL=${REPO_URL:-https://github.com/AIMutant/travelwrt}
 cd "$ROOT"
 if [ -z "$PREV" ]; then
 	PREV=$(git describe --tags --abbrev=0 --exclude "$TAG" HEAD 2>/dev/null || true)

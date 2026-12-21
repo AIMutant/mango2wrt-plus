@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds mango2wrt-plus in minutes, without building OpenWrt: the packages of packages/ with the SDK
+# Builds TravelWrt in minutes, without building OpenWrt: the packages of packages/ with the SDK
 # of an openwrt-mango2 release, and the image with the ImageBuilder of the same release.
 # Needs a Linux host with the prerequisites of the OpenWrt SDK (see .github/workflows/build.yml).
 #

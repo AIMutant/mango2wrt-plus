@@ -54,11 +54,11 @@ v() { printf '%s' "$1" | sed -En "$SED"; }
 [ "$(v v25.12.6-mg1300.3)" = 25.12.6.3 ] && ok "version of a release: 25.12.6.3" || fail "version of a release ($(v v25.12.6-mg1300.3))"
 [ "$(v v25.12.7-mg1300.1)" = 25.12.7.1 ] && ok "next OpenWrt release: 25.12.7.1, above 25.12.6.3" || fail "next OpenWrt release ($(v v25.12.7-mg1300.1))"
 [ -z "$(v main)" ] && grep -q '^  PKG_VERSION:=0$' "$ROOT/packages/plus.mk" && ok "test build: version 0" || fail "test build: version 0"
-[ "$(cat "$ROOT/rootfs/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb" ] && ok "feed of the packages" || fail "feed of the packages"
+[ "$(cat "$ROOT/rootfs/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/travelwrt/25.12/packages.adb" ] && ok "feed of the packages" || fail "feed of the packages"
 grep -q "findstring _rc,\$(PKG_VERSION)" "$ROOT/packages/mango2-plus/Makefile" && grep -q "s|/packages.adb|-rc/packages.adb|" "$ROOT/packages/mango2-plus/Makefile" && ! grep -q "findstring _rc.*,.*,.*,.*," "$ROOT/packages/mango2-plus/Makefile" \
 	&& ok "release candidates use the feed of release candidates" || fail "release candidates: own feed"
-o=$(echo "https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb" | sed 's|/packages.adb|-rc/packages.adb|')
-[ "$o" = "https://aimutant.github.io/mango2wrt-plus/25.12-rc/packages.adb" ] && ok "feed of release candidates: 25.12-rc" || fail "feed of release candidates ($o)"
+o=$(echo "https://aimutant.github.io/travelwrt/25.12/packages.adb" | sed 's|/packages.adb|-rc/packages.adb|')
+[ "$o" = "https://aimutant.github.io/travelwrt/25.12-rc/packages.adb" ] && ok "feed of release candidates: 25.12-rc" || fail "feed of release candidates ($o)"
 grep -q 'series=$series-rc' "$ROOT/.github/workflows/build.yml" && ok "workflow puts release candidates in <series>-rc" || fail "workflow: rc feed"
 grep -q 'BEGIN PUBLIC KEY' "$ROOT/rootfs/etc/apk/keys/mango2wrt-plus.pem" && ok "public key of the feed" || fail "public key of the feed"
 # no direct kernel module dependency: the SDK would go through the kernel package (5 min per package)

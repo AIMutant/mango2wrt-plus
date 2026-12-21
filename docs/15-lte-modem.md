@@ -4,7 +4,7 @@ A USB LTE modem works as an uplink, like phone tethering ([packages](07-packages
 
 ## What you need
 
-1. **Drivers for the modem**: `kmod-usb-net-qmi-wwan`, `kmod-usb-net-cdc-mbim`, `kmod-usb-wdm` and the USB serial drivers ([list](../configs/modules.txt)) come from OpenWrt's kernel module feed: the kernel of openwrt-mango2 is configured exactly as OpenWrt's, so its modules fit, and the router has that feed in `/etc/apk/repositories.d/distfeeds.list`. (Up to openwrt-mango2 `v25.12.6-mango2.1-rc2` and mango2wrt-plus rc17 the kernel was its own, and the modules came from the feed of openwrt-mango2.)
+1. **Drivers for the modem**: `kmod-usb-net-qmi-wwan`, `kmod-usb-net-cdc-mbim`, `kmod-usb-wdm` and the USB serial drivers ([list](../configs/modules.txt)) come from OpenWrt's kernel module feed: the kernel of openwrt-mango2 is configured exactly as OpenWrt's, so its modules fit, and the router has that feed in `/etc/apk/repositories.d/distfeeds.list`. (Up to openwrt-mango2 `v25.12.6-mango2.1-rc2` and TravelWrt rc17 the kernel was its own, and the modules came from the feed of openwrt-mango2.)
 2. **ModemManager** from the official feed: plain packages without a kernel dependency.
 
 ```sh

@@ -56,7 +56,7 @@ This image switches GPIO 12 on at boot and leaves it on; it does not switch it b
 
 The device support lives in **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**: the OpenWrt source tree of the release with the commits the Mango 2 needs (image definition, device tree, the board.json backport, the mt76 patches) and its packages `mango2-tools` (`mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power`), `gl-upgrade` with its LuCI page, `mango2-feed` and `mango2-release`. Every release of it carries the image, an **SDK**, an **ImageBuilder** and a package feed with every kernel module.
 
-This repository, **mango2wrt-plus**, holds only the travel-router functions, as apk packages:
+This repository, **TravelWrt**, holds only the travel-router functions, as apk packages:
 
 | Package | What |
 |---|---|

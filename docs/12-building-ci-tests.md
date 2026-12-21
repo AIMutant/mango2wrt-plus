@@ -90,7 +90,7 @@ This repository started as a copy of [Agrajag.cloud/openwrt-gl-mg1300](https://g
 The pages in `docs/` are the source. A GitHub wiki is a separate git repository (`<repo>.wiki.git`), so the wiki is a copy that is made on demand:
 
 ```sh
-git clone https://github.com/AIMutant/mango2wrt-plus.wiki.git /tmp/wiki   # after enabling the wiki and creating its first page in the web UI
+git clone https://github.com/AIMutant/travelwrt.wiki.git /tmp/wiki   # after enabling the wiki and creating its first page in the web UI
 python3 scripts/docs-to-wiki.py /tmp/wiki
 cd /tmp/wiki && git add -A && git commit -m "Sync from docs/" && git push
 ```

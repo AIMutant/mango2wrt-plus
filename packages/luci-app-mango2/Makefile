@@ -8,7 +8,7 @@ define Package/luci-app-mango2
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=Start page, easy view and pages of mango2wrt-plus
+  TITLE:=Start page, easy view and pages of TravelWrt
   DEPENDS:=+mango2-travel +luci-base +rpcd
   PKGARCH:=all
 endef

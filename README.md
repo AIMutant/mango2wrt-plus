@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="docs/images/banner.svg" alt="Mango2 Wrt+: a travel-router interface for OpenWrt, and a ready image for the GL.iNet GL-MG1300 (Mango 2)" width="720">
+<img src="docs/images/banner.svg" alt="TravelWrt: a travel-router interface for OpenWrt, and a ready image for the GL.iNet GL-MG1300 (Mango 2)" width="720">
 
-# Mango2 Wrt+
+# TravelWrt
 
 **The travel-router experience you know from GL.iNet, rebuilt from scratch on stock OpenWrt.**
 
 Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kill switch · guest Wi-Fi · failover: on current OpenWrt 25.12, with every line of it open source.
 
-[![Release](https://img.shields.io/github/v/release/AIMutant/mango2wrt-plus?display_name=tag&sort=semver&include_prereleases)](https://github.com/AIMutant/mango2wrt-plus/releases)
-[![Build](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/build.yml)
-[![Tests](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/test.yml/badge.svg)](https://github.com/AIMutant/mango2wrt-plus/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/AIMutant/travelwrt?display_name=tag&sort=semver&include_prereleases)](https://github.com/AIMutant/travelwrt/releases)
+[![Build](https://github.com/AIMutant/travelwrt/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/travelwrt/actions/workflows/build.yml)
+[![Tests](https://github.com/AIMutant/travelwrt/actions/workflows/test.yml/badge.svg)](https://github.com/AIMutant/travelwrt/actions/workflows/test.yml)
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12.7-00b5e2)](https://openwrt.org/)
 [![License](https://img.shields.io/badge/license-GPL--2.0-blue)](LICENSE)
 
@@ -35,7 +35,7 @@ Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kil
 
 Travel routers live in hotel rooms, trains and airport lounges: networks with login pages, weak signals, shared addresses and nobody you would trust with your traffic. GL.iNet's firmware handles this well, but it ships a closed web interface on OpenWrt 22.03, years behind upstream.
 
-**Mango2 Wrt+** brings that experience to current OpenWrt, written from scratch and without any code of GL.iNet:
+**TravelWrt** (formerly *mango2wrt-plus*) brings that experience to current OpenWrt, written from scratch and without any code of GL.iNet:
 
 - **A travel-router interface for LuCI.** A start page with big tiles, a short menu for the road, a Wi-Fi uplink page that scans, connects and explains, a VPN page that takes a pasted WireGuard configuration, and the full LuCI one click away.
 - **The functions behind it.** Travelmate for hotel Wi-Fi, a WireGuard slide switch with kill switch, failover between cable, phone and Wi-Fi, guest Wi-Fi, per-device controls, schedules and a diagnose page.
@@ -43,7 +43,7 @@ Travel routers live in hotel rooms, trains and airport lounges: networks with lo
 
 It started on the **GL.iNet GL-MG1300 (Mango 2)**, which has no image in upstream OpenWrt: for it there is a ready, signed image. The packages also install on other travel routers that run OpenWrt 25.12.
 
-| | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | **Mango2 Wrt+** (this repository) |
+| | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | **TravelWrt** (this repository) |
 |---|---|---|
 | What | plain OpenWrt for the Mango 2: device support and nothing else | the travel-router interface and its functions |
 | For | people who set up OpenWrt themselves | a travel router that works after the flash |
@@ -74,7 +74,7 @@ Pick the way that fits your router.
 The installer adds the package feed and asks what you want: everything, or only the theme, the start page or the capture page.
 
 ```sh
-wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh && sh /tmp/install.sh
+wget -O /tmp/install.sh https://aimutant.github.io/travelwrt/install.sh && sh /tmp/install.sh
 ```
 
 Details, and what works on which router: [Flash ➔ the installer](docs/03-flash.md#way-a-the-installer), [other travel routers](docs/03-flash.md#on-other-travel-routers).

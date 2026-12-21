@@ -1,6 +1,6 @@
-# Mango2 Wrt+ documentation
+# TravelWrt documentation
 
-Mango2 Wrt+ gives a router on OpenWrt the interface and the functions of a travel router: a start page, a Wi-Fi uplink for hotel networks, WireGuard on the slide switch with a kill switch, guest Wi-Fi, failover and more. For the GL.iNet GL-MG1300 (Mango 2) it comes as a complete image; on other routers with OpenWrt 25.12 the packages install on their own.
+TravelWrt gives a router on OpenWrt the interface and the functions of a travel router: a start page, a Wi-Fi uplink for hotel networks, WireGuard on the slide switch with a kill switch, guest Wi-Fi, failover and more. For the GL.iNet GL-MG1300 (Mango 2) it comes as a complete image; on other routers with OpenWrt 25.12 the packages install on their own.
 
 **New here?** Read [Changes to OpenWrt](00-changes-from-openwrt.md) for what this image does differently, then follow *Get started* from step 1.
 

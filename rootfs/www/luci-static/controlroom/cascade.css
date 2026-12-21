@@ -399,7 +399,9 @@ header .mg1300-mode:hover { opacity: 1; }
    Off: the line colour of the tiles; on: orange; busy: faint; mono: black and white. */
 input[type="checkbox"][role="switch"] {
 	-webkit-appearance: none !important; appearance: none !important;
-	position: relative; flex: 0 0 auto; display: inline-block; vertical-align: middle;
+	/* one size everywhere: a table's action cell gives its children flex 1 1 4em (Bootstrap) */
+	position: relative; flex: 0 0 auto !important; display: inline-block; vertical-align: middle;
+	min-width: 2.9em !important; max-width: 2.9em !important;
 	width: 2.9em !important; height: 1.6em !important; margin: 0 .1em !important; padding: 0 !important;
 	border: 2px solid var(--cr-line) !important; border-radius: 0 !important;
 	background: var(--cr-bg) !important; cursor: pointer;
@@ -455,4 +457,12 @@ header .dropdown-menu li.mg1300-menu-head:first-child { border-top: 0; }
 		display: block !important; position: static !important; float: none !important; width: auto;
 		box-shadow: none !important; border: 0 !important; margin: 0; padding: 0;
 	}
+}
+
+/* ---- tables as cards (narrow screens, Bootstrap's mobile.css) ---------- */
+@media only screen and (max-device-width: 854px) {
+	/* each cell fills its line: a short cell beside a tall one left a dark gap under it (#233) */
+	.table .tr > .td { align-self: stretch; }
+	/* the whole card is the button: no line of its own for the arrow */
+	.table .tr > .td.mg1300-pick-go { display: none; }
 }

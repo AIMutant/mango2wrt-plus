@@ -36,4 +36,9 @@ grep -q "settings(on, body)" "$X" && grep -q "'hidden': on ? null : ''" "$X" && 
 # the look: Control Room only, three variants, visible focus
 grep -q 'input\[type="checkbox"\]\[role="switch"\] {' "$CSS" && grep -q 'role="switch"\]:checked::after' "$CSS" && grep -q ':root\[data-cr="mono"\] input\[type="checkbox"\]\[role="switch"\]:checked' "$CSS" && grep -q 'role="switch"\]:focus-visible' "$CSS" && ok "theme draws the switch (on, off, mono, focus)" || fail "theme switch"
 
+# one size everywhere: Bootstrap's action cells give their children flex 1 1 4em
+grep -q "position: relative; flex: 0 0 auto !important;" "$CSS" && grep -q "min-width: 2.9em !important; max-width: 2.9em !important;" "$CSS" && ok "switch: the same width everywhere, also in a table's action cell" || fail "switch width"
+grep -q "k.active ? E('span', { 'class': 'btn cbi-button', 'aria-hidden': 'true', 'style': 'visibility:hidden' }" "$V/uplink.js" && ok "saved networks: the switches stand in one column" || fail "uplink switch column"
+grep -q ".table .tr > .td { align-self: stretch; }" "$CSS" && ok "tables as cards: no dark gap under a short cell" || fail "cards stretch"
+
 exit $FAIL

@@ -205,7 +205,9 @@ return view.extend({
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', { 'style': 'align-items:center' }, [
 				/* used or skipped, at once (#228) */
 				toggle.input(!!k.enabled, _('Use %s').format(k.ssid), want => this.act(callEnable(k.id, want ? 1 : 0)).then(() => true)),
-				k.active ? '' : E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.connectSaved(k)) },
+				/* the connected one keeps the place of Connect empty: the switches stand in one column */
+				k.active ? E('span', { 'class': 'btn cbi-button', 'aria-hidden': 'true', 'style': 'visibility:hidden' }, [_('Connect')])
+					: E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.connectSaved(k)) },
 					[k.band === '5g' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')]),
 				E('button', { 'class': 'btn cbi-button mg1300-rowmenu', 'style': 'flex:0 0 auto', 'title': _('More for %s').format(k.ssid), 'aria-label': _('More for %s').format(k.ssid),
 					'click': () => this.rowMenu(k, i, known.length) }, ['⋯'])

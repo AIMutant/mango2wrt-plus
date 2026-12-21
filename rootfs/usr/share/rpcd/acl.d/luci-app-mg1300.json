@@ -206,6 +206,27 @@
 			}
 		}
 	},
+	"luci-app-mg1300-network": {
+		"description": "Travel > Network map: the way of the traffic, trace route, public address",
+		"read": {
+			"ubus": {
+				"mg1300-tools": [
+					"path",
+					"clients",
+					"exceptions"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-tools": [
+					"path_trace",
+					"path_publicip",
+					"exception_uplink"
+				]
+			}
+		}
+	},
 	"luci-app-mg1300-guest": {
 		"description": "Travel > Guest Wi-Fi (#162)",
 		"read": {
@@ -271,7 +292,8 @@
 					"usb_speed",
 					"ddns_set",
 					"ddns_off",
-					"hw_set"
+					"hw_set",
+					"exception_uplink"
 				],
 				"mg1300-setup": [
 					"system"

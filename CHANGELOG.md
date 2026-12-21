@@ -23,6 +23,16 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
+## Unreleased
+
+### New
+
+- **Travel ➔ Network map**: the way of the traffic as a chain, devices ➔ router ➔ uplink (kind, network name, address, gateway, DNS) ➔ VPN (state, handshake, tunnel address, server, DNS, internal domains, kill switch) ➔ internet, and every connected device with its way out (through the VPN, exception, blocked). Only what the router knows anyway; on a phone one column. On buttons only: the public address through the VPN or of the uplink (asked at `https://api.ipify.org`, or `mg1300.defaults.ipcheck_url`) and a trace route through the VPN or directly, at most 12 hops, each hop named (VPN server, gateway of the uplink, network behind the VPN, …). Shell: `mg1300-path`. [17. Network map](docs/17-more-functions.md#network-map)
+
+### Changed
+
+- **The network the router is in goes through the VPN.** With the VPN on, a device that opened an address in the uplink's own network (the hotel's, or the home network while testing at home with the VPN to home) went there directly, past the VPN, because mwan3 leaves connected networks alone; with the kill switch on it did not get there at all. Now that network goes through the tunnel like everything else (routing table 211, rule priority 801), except while the kill switch is open for the hotel login. New switch **Reach the uplink's network directly** under **Travel ➔ More functions ➔ VPN exceptions** (off by default; `mg1300-split uplink direct`) for a printer or TV in that network: past the VPN, and the kill switch lets it through. [The network of the uplink](docs/17-more-functions.md#the-network-of-the-uplink)
+
 ## v25.12.7-mg1300.1-rc6
 
 The first release without images of its own: they come with openwrt-mango2 from `v25.12.7-mango2.1-rc2` on.

@@ -49,6 +49,7 @@ usr/sbin/mg1300-hw
 usr/sbin/mg1300-portal-login
 usr/sbin/mg1300-schedule
 usr/sbin/mg1300-setup
+usr/sbin/mg1300-path
 usr/sbin/mg1300-split
 usr/sbin/mg1300-switch
 usr/sbin/mg1300-uplink

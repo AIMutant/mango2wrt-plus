@@ -4,6 +4,9 @@
 #   mg1300-split status                    JSON: devices, domains, whether they apply right now
 #   mg1300-split device MAC 0|1            this device goes past the VPN
 #   mg1300-split domains [DOMAIN...]       these domains (and what is below them) do
+#   mg1300-split uplink vpn|direct         the network of the uplink itself: through the VPN (default)
+#                                          or directly, past it (a printer in the hotel network)
+#   mg1300-split nets                      that network now, one per line (the kill switch)
 #   mg1300-split apply                     rules and routes as wanted (mg1300-switch, hotplug)
 #
 # A table of its own marks the packets of exactly these devices, and those to the addresses
@@ -14,6 +17,14 @@
 # the VPN: the router's DNS follows the VPN and is silent while that is down.
 # IPv4 only: IPv6 of an exception is refused, so that the device takes IPv4 at once instead of
 # going through the tunnel. Without an uplink table 210 is empty, and the tunnel's route applies.
+#
+# The network of the uplink: mwan3 sends what goes to a network the router is in ("connected")
+# past its policies, so with the VPN on a device reached that network directly, or with the kill
+# switch not at all, even when it is the network behind the VPN (testing at home with the VPN to
+# home). While the VPN is wanted, a rule in front of mwan3's sends what the own networks send there
+# to table 211: only the tunnel. With the tunnel down that table is empty and the kill switch
+# decides as before; while it is open for a hotel login the login page there is reached directly.
+# "uplink direct" leaves that network past the VPN, and the kill switch lets it pass.
 #
 # The WireGuard server (mg1300-wgserver) marks its own packets the same way: its answers must
 # not go into the tunnel either.
@@ -31,6 +42,8 @@ TABLE=mg1300_split
 MARK=0x10000
 RT=210
 PRIO=800
+RT_UP=211
+PRIO_UP=801
 
 vpn_if() { get mg1300.switch.interface || echo wg0; }
 macs() { local m; for m in $(get mg1300.split.mac); do is_mac "$m" && echo "$m"; done; }
@@ -39,6 +52,49 @@ some() { [ -n "$(macs)$(domains)" ]; }
 # only while the VPN is wanted: without it everything goes out directly anyway
 wanted() { some && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] && [ "$(get "network.$(vpn_if).proto")" = wireguard ]; }
 server_on() { [ "$(get network.wgs0.proto)" = wireguard ] && [ "$(get network.wgs0.disabled)" != 1 ]; }
+
+# ---- the network of the uplink ----------------------------------------------------------------------
+uplink_mode() { [ "$(get mg1300.switch.uplink_net)" = direct ] && echo direct || echo vpn; }
+own_devs() { "$KILLSWITCH" lan 2>/dev/null | tr -d '",'; }
+# networks of the uplinks that are up (address/prefix -> network/prefix), without the own ones
+nets() {
+	uplink_nets | while read -r _ an; do
+		printf '%s\n' "$an" | awk -F'[./]' '{ n = $1 * 16777216 + $2 * 65536 + $3 * 256 + $4; p = $5; s = 2 ^ (32 - p); n = int(n / s) * s
+			printf "%d.%d.%d.%d/%d\n", int(n / 16777216), int(n / 65536) % 256, int(n / 256) % 256, n % 256, p }'
+	done | sort -u
+}
+hotel_open() {
+	local until
+	until=$(cat "$STATE_DIR/killswitch-open" 2>/dev/null)
+	case $until in ''|*[!0-9]*) return 1 ;; esac
+	[ "$until" -gt "$(uptime_s)" ]
+}
+uplink_wanted() {
+	[ "$(uplink_mode)" = vpn ] && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] \
+		&& [ "$(get "network.$(vpn_if).proto")" = wireguard ] && ! hotel_open
+}
+uplink_off() {
+	[ -f "$STATE_DIR/uplink.rules" ] || return 0
+	while ip -4 rule del priority $PRIO_UP 2>/dev/null; do :; done
+	ip -4 route flush table $RT_UP 2>/dev/null
+	rm -f "$STATE_DIR/uplink.rules"
+	logger -t mg1300-split "the network of the uplink: directly again" 2>/dev/null
+}
+uplink_on() {
+	local tun want d n
+	tun=$(jf "$(ifstatus "$(vpn_if)" 2>/dev/null)" '@.l3_device'); tun=${tun:-$(vpn_if)}
+	# the kernel drops the route when the tunnel goes down; put it back when it is there again
+	ip -4 route replace default dev "$tun" table $RT_UP 2>/dev/null
+	want=$(for n in $(nets); do for d in $(own_devs); do echo "$d $n"; done; done)
+	[ "$want" = "$(cat "$STATE_DIR/uplink.rules" 2>/dev/null)" ] \
+		&& [ "$(ip -4 rule show 2>/dev/null | grep -c "^$PRIO_UP:")" = "$(printf '%s' "$want" | grep -c .)" ] && return 0
+	while ip -4 rule del priority $PRIO_UP 2>/dev/null; do :; done
+	printf '%s\n' "$want" | while read -r d n; do
+		[ -n "$n" ] && ip -4 rule add priority $PRIO_UP iif "$d" to "$n" lookup $RT_UP
+	done
+	printf '%s\n' "$want" > "$STATE_DIR/uplink.rules"
+	logger -t mg1300-split "the network of the uplink ($(nets | tr "\n" " ")): through the VPN" 2>/dev/null
+}
 
 ruleset() {
 	local lan m="" i dns="" d nat="" pre=""
@@ -129,6 +185,7 @@ cmd_apply() {
 
 apply() {
 	local rs
+	if uplink_wanted; then uplink_on; else uplink_off; fi
 	if wanted || server_on; then routes_on
 	elif [ -f "$STATE_DIR/split.routes" ]; then routes_off; rm -f "$STATE_DIR/split.routes"; fi
 	if ! wanted; then rules_off; return 0; fi
@@ -195,16 +252,25 @@ cmd_domains() {
 }
 
 list() { local s="" i; for i in "$@"; do s="$s${s:+,}$(js "$i")"; done; printf '[%s]' "$s"; }
+cmd_uplink() {
+	case $1 in vpn|direct) ;; *) die "uplink: vpn or direct" ;; esac
+	uci set "mg1300.switch.uplink_net=$1"
+	changed
+}
+
 cmd_status() {
 	# shellcheck disable=SC2046 # MAC addresses and domains have no spaces
-	printf '{"devices":%s,"domains":%s,"active":%s}\n' "$(list $(macs))" "$(list $(domains))" \
-		"$([ -f "$APPLIED" ] && echo true || echo false)"
+	printf '{"devices":%s,"domains":%s,"active":%s,"uplink_net":%s,"uplink_nets":%s,"uplink_vpn":%s}\n' "$(list $(macs))" "$(list $(domains))" \
+		"$([ -f "$APPLIED" ] && echo true || echo false)" "$(js "$(uplink_mode)")" "$(list $(nets))" \
+		"$([ -f "$STATE_DIR/uplink.rules" ] && echo true || echo false)"
 }
 
 case $1 in
 	status) cmd_status ;;
 	device) cmd_device "$2" "$3" ;;
 	domains) shift; cmd_domains "$@" ;;
+	uplink) cmd_uplink "$2" ;;
+	nets) nets ;;
 	apply) cmd_apply ;;
-	*) echo "usage: mg1300-split status|device MAC 0|1|domains [DOMAIN...]|apply" >&2; exit 2 ;;
+	*) echo "usage: mg1300-split status|device MAC 0|1|domains [DOMAIN...]|uplink vpn|direct|nets|apply" >&2; exit 2 ;;
 esac

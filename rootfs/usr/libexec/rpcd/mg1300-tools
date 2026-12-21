@@ -15,6 +15,10 @@ list)
 	"exceptions": {},
 	"exception_device": { "mac": "x", "on": 1 },
 	"exception_domains": { "domains": "x" },
+	"exception_uplink": { "way": "x" },
+	"path": {},
+	"path_trace": { "target": "x", "way": "x" },
+	"path_publicip": { "way": "x" },
 	"guest": {},
 	"guest_set": { "ssid": "x", "key": "x", "wpa3": 1 },
 	"guest_power": { "on": 1 },
@@ -53,6 +57,10 @@ call)
 	client_block) "$BIN/mg1300-clients" block "$(arg mac)" "$(arg on)" ;;
 	exceptions) "$BIN/mg1300-split" status ;;
 	exception_device) "$BIN/mg1300-split" device "$(arg mac)" "$(arg on)" ;;
+	exception_uplink) "$BIN/mg1300-split" uplink "$(arg way)" ;;
+	path) "$BIN/mg1300-path" status ;;
+	path_trace) "$BIN/mg1300-path" trace "$(arg target)" "$(arg way)" ;;
+	path_publicip) "$BIN/mg1300-path" publicip "$(arg way)" ;;
 	exception_domains)
 		set -f
 		# shellcheck disable=SC2046 # one word per domain; no globbing

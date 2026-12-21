@@ -1,4 +1,4 @@
-# 17. Devices, guest Wi-Fi, schedule, VPN exceptions and more
+# 17. Devices, network map, guest Wi-Fi, schedule, VPN exceptions and more
 
 What came with rc16. Everything on this page is **off until you switch it on**, except the device list, the warning about an address conflict and the diagnose page. The functions are tested with stand-ins, in an OpenWrt container and, for the kill switch and the exceptions, with real traffic between containers; on the router itself they are **not verified on hardware** yet. Results please in [#80](../../../issues/80).
 
@@ -22,11 +22,28 @@ All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally a
 
 Every point of the page: [20. Devices](20-screens.md#devices).
 
+## Network map
+
+> **Where:** **Travel ➔ Network map** · **Default:** on (shows only); the trace route and the public address run only on their buttons · **Undo:** – · **Shell:** `mg1300-path`
+
+The way of your devices' traffic, as a chain from top to bottom: **devices** ➔ **this router** (its own networks, LAN and guest) ➔ the **uplink** in use (Wi-Fi, cable or phone; for a Wi-Fi uplink the network's name and signal; address, gateway and DNS of that network, and the state of the other uplinks) ➔ the **VPN** (state, last handshake, tunnel address, server, the VPN's DNS and internal domains, the kill switch, and whether the uplink's own network goes through the VPN) ➔ the **internet**. Below it every connected device with its way out: *through the VPN*, *directly (exception)*, *blocked* or *directly, VPN off*. The page reads only what the router knows anyway and asks nobody outside; it is updated every 10 seconds.
+
+Two things send packets out and therefore run only on their button:
+
+- **Public address** through the VPN or of the uplink: the address the internet sees. It is asked at an outside service over HTTPS, `https://api.ipify.org` unless `mg1300.defaults.ipcheck_url` names another (HTTPS only); that service sees the router's address once per press, nothing else. Shell: `mg1300-path publicip vpn` or `direct`.
+- **Trace route** to an address or name, *through the VPN* (bound to the tunnel) or *directly over the uplink* (bound to its device): at most 12 hops, one probe and 1 second each, so it is done within about 15 seconds. Each hop is named from what the router knows: *VPN server* (the first hop through the tunnel), *gateway of the uplink*, *network of the uplink*, *network behind the VPN* or *private network*, *provider, internet*, *target*. Many routers on the way do not answer such probes (`*`); that is normal. The target must be an address or a host name; nothing else reaches the command. Shell: `mg1300-path trace 1.1.1.1 vpn`.
+
+The trace route shows the way of the router's own packets; a device's packets take the same way, unless it is an exception. Names of networks and of the VPN server stay on the router: the page shows them to you, nothing sends them anywhere.
+
+![Network map](images/screens/network.png)
+
+Every point of the page: [20. Network map](20-screens.md#network-map).
+
 ## Guest Wi-Fi
 
 > **Where:** **Travel ➔ Guest Wi-Fi** · **Default:** off · **Undo:** its switch on the page · **Issue:** [#162](../../../issues/162)
 
-**Travel ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices, they can reach the network the router is connected to (the hotel's). Shell: `mg1300-guest`.
+**Travel ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Reach the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
 
 ![Guest Wi-Fi page](images/screens/guest.png)
 
@@ -98,6 +115,12 @@ Domains, and everything below them, or whole devices (**Devices ➔ Past the VPN
 - Names: a domain on the list is asked at the VPN's DNS server while the VPN is up, and at the uplink's while it is not. A device on the list always asks the uplink's DNS server, as it would without the VPN; names inside your own network and ad blocking do not work on it then.
 
 Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the packets, routing table 210, and `dnsmasq-full`, which puts the addresses of the domains into a set.
+
+#### The network of the uplink
+
+The network the router itself is in (the hotel's, a phone's, or your home network when you test at home) is a special case: mwan3 sends traffic to a network the router is directly connected to past its rules, so without more a device with the VPN on went there directly, and with the kill switch on it did not get there at all, even when that network is the one behind the VPN (at home, with the VPN to home). Since this release that network goes **through the VPN** like everything else while the VPN is wanted: a rule (`ip rule` priority 801, before mwan3's) sends what the router's own networks send there to routing table 211, which holds only the tunnel. With the tunnel down that table is empty and the kill switch decides as before. While the kill switch is open for the [hotel login](08-slide-switch.md#kill-switch-and-hotel-login) the rule is gone, so the login page in that network is reached directly. The rule follows the uplink: a new network, a new rule, within 3 seconds.
+
+**Reach the uplink's network directly** (switch under **VPN exceptions**, off by default): devices reach that network directly, past the VPN, and the kill switch lets exactly that network through, e.g. for a printer or a TV in a holiday flat. Shell: `mg1300-split uplink direct` (`vpn` for the default), `mg1300.switch.uplink_net`. IPv4 only; IPv6 to that network goes through the VPN or the kill switch as before. **Travel ➔ Network map** shows which applies.
 
 ### WireGuard server
 

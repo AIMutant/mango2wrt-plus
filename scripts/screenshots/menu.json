@@ -1234,6 +1234,32 @@
 							"satisfied": true,
 							"title": "More functions"
 						},
+						"network": {
+							"action": {
+								"path": "mg1300/network",
+								"type": "view"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-network"
+								]
+							},
+							"order": 32,
+							"satisfied": true,
+							"title": "Network map"
+						},
+						"setup": {
+							"action": {
+								"path": "admin/travel/wifi",
+								"type": "alias"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-setup"
+								]
+							},
+							"satisfied": true
+						},
 						"updates": {
 							"action": {
 								"path": "admin/system/gl-upgrade",
@@ -1301,18 +1327,6 @@
 							"order": 33,
 							"satisfied": true,
 							"title": "My Wi-Fi"
-						},
-						"setup": {
-							"action": {
-								"path": "admin/travel/wifi",
-								"type": "alias"
-							},
-							"depends": {
-								"acl": [
-									"luci-app-mg1300-setup"
-								]
-							},
-							"satisfied": true
 						}
 					},
 					"order": 0,

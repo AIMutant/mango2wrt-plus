@@ -9,6 +9,7 @@ usr/share/rpcd/acl.d/luci-mg1300-uplinks.json
 www/luci-static/resources/mg1300
 www/luci-static/resources/view/mg1300/devices.js
 www/luci-static/resources/view/mg1300/diagnose.js
+www/luci-static/resources/view/mg1300/network.js
 www/luci-static/resources/view/mg1300/extras.js
 www/luci-static/resources/view/mg1300/guest.js
 www/luci-static/resources/view/mg1300/home.js

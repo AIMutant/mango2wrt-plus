@@ -29,7 +29,7 @@ body = src[src.index("const TRAVEL = ["):src.index("];", src.index("const TRAVEL
 items = re.findall(r"^\t(?:\['([^']+)', _\('([^']+)'\)\]|_\('([^']+)'\)),?$", body, re.M)
 seq = [("head", h) if h else (p, t) for p, t, h in items]
 want = [("admin/travel/home", "Start"), ("head", "Internet"), ("admin/travel/uplink", "Wi-Fi uplink"), ("admin/travel/diagnose", "Diagnose"),
-	("head", "My network"), ("admin/travel/wifi", "My Wi-Fi"), ("admin/travel/guest-wifi", "Guest Wi-Fi"), ("admin/travel/devices", "Devices"),
+	("head", "My network"), ("admin/travel/network", "Network map"), ("admin/travel/wifi", "My Wi-Fi"), ("admin/travel/guest-wifi", "Guest Wi-Fi"), ("admin/travel/devices", "Devices"),
 	("head", "VPN"), ("admin/travel/vpn", "VPN"),
 	("head", "System"), ("admin/travel/more", "More functions"), ("admin/system/gl-upgrade", "Updates"), ("admin/travel/capture", "Capture")]
 assert seq == want, seq

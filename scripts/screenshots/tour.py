@@ -18,6 +18,7 @@ PAGES = [
 	('vpn-config', 'Your own VPN, one file', 'Paste or pick a WireGuard .conf: checked before it is used'),
 	('vpn-switch', 'A real switch for the VPN', 'Slide it on the device: tunnel and kill switch, no leaks'),
 	('devices', 'Every device, your rules', 'Names, block, internet times, past the VPN, traffic per device'),
+	('network', 'See where your traffic goes', 'Uplink, VPN and every device\'s way out; trace route on a button'),
 	('guest', 'Guest Wi-Fi with QR code', 'Guests get the internet, never your devices'),
 	('wifi', 'Your Wi-Fi, your way', 'Name, password, WPA3, a random address: applied with a safety net'),
 	('more', 'Travel extras built in', 'Random MAC, schedule, LEDs, VPN exceptions, WireGuard server, DDNS'),

@@ -27,6 +27,7 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 | USB tethering | plug in the phone | ready | [19. USB tethering](19-internet.md#usb-tethering) |
 | Failover: cable, phone, Wi-Fi | **Status ➔ MultiWAN Manager** | on | [19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
 | Devices: names, block internet | **Travel ➔ Devices** | on | [17. Devices](17-more-functions.md#devices) |
+| Network map: uplink, VPN, each device's way out; trace route and public address on a button | **Travel ➔ Network map** | on (shows only) | [17. Network map](17-more-functions.md#network-map) |
 | Guest Wi-Fi with QR code | **Travel ➔ Guest Wi-Fi** | off | [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
 | Schedule, LEDs, VPN exceptions, WireGuard server, address range | **Travel ➔ More functions** | off (LEDs on) | [17. More functions](17-more-functions.md#more-functions) |
 | Diagnose | **Travel ➔ Diagnose** | – | [17. Diagnose](17-more-functions.md#diagnose) |

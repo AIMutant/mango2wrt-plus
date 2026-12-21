@@ -24,7 +24,7 @@ Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kil
 
 <br>
 
-<img src="docs/images/tour.gif" alt="Tour through every page of the menu Travel: start page, Wi-Fi uplink, VPN, slide switch, my Wi-Fi, guest Wi-Fi, devices, more functions, diagnose, capture, updates" width="960">
+<img src="docs/images/tour.gif" alt="Tour through every page of the menu Travel: start page, Wi-Fi uplink, VPN, slide switch, devices, network map, guest Wi-Fi, my Wi-Fi, more functions, diagnose, capture, updates" width="960">
 
 </div>
 
@@ -38,7 +38,7 @@ Travel routers live in hotel rooms, trains and airport lounges: networks with lo
 **TravelWrt** (formerly *mango2wrt-plus*) brings that experience to current OpenWrt, written from scratch and without any code of GL.iNet:
 
 - **A travel-router interface for LuCI.** A start page with big tiles, a short menu for the road, a Wi-Fi uplink page that scans, connects and explains, a VPN page that takes a pasted WireGuard configuration, and the full LuCI one click away.
-- **The functions behind it.** Travelmate for hotel Wi-Fi, a WireGuard slide switch with kill switch, failover between cable, phone and Wi-Fi, guest Wi-Fi, per-device controls, schedules and a diagnose page.
+- **The functions behind it.** Travelmate for hotel Wi-Fi, a WireGuard slide switch with kill switch, failover between cable, phone and Wi-Fi, guest Wi-Fi, per-device controls, schedules, a network map with trace route and a diagnose page.
 - **Stock OpenWrt underneath.** Kernel, packages, LuCI and `apk` are upstream OpenWrt 25.12 with its security fixes. Everything this project adds is a set of apk packages that update with `apk upgrade`.
 
 It started on the **GL.iNet GL-MG1300 (Mango 2)**, which has no image in upstream OpenWrt: for it, openwrt-mango2 makes a ready, signed image with all of TravelWrt. The packages also install on other travel routers that run OpenWrt 25.12.

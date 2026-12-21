@@ -306,9 +306,9 @@ return view.extend({
 
 	wifiTile(radios) {
 		const aps = uci.sections('wireless', 'wifi-iface').filter(s => s.mode === 'ap' && s.network === 'lan' && s.disabled !== '1');
-		const setup = E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/setup') }, [_('Change')]);
+		const setup = E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/wifi') }, [_('Change')]);
 		if (!aps.length)
-			return tile('bad', icon('wifi'), _('My Wi-Fi'), _('Off'), [], [setup], 'admin/travel/setup');
+			return tile('bad', icon('wifi'), _('My Wi-Fi'), _('Off'), [], [setup], 'admin/travel/wifi');
 		const names = aps.map(s => s.ssid).filter((x, i, a) => x && a.indexOf(x) === i);
 		const ap = aps.find(s => s.key) || aps[0];
 		const keyEl = E('span', { 'class': 'mg1300-key' }, ['••••••••']);
@@ -332,7 +332,7 @@ return view.extend({
 			].concat(air, [
 				E('div', {}, [_('Scan the code with the phone camera to join.')])
 			]))])
-		], [show, setup], 'admin/travel/setup');
+		], [show, setup], 'admin/travel/wifi');
 	},
 
 	/* the uplink uses the router's own address range (#169): connected, and nothing works */

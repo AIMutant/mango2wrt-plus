@@ -17,13 +17,13 @@ grep -q "button('', _('Save'), ui.createHandlerFn(this, () => move(addr.value.tr
 	grep -q "button('cbi-button-action', _('Save & Apply')" "$X" && ok "address range: Save and Save & Apply (the main one)" || fail "address range buttons"
 grep -q "if (res && res.staged) return tools.saveApply(\['network', 'mg1300'\]).then(ok => ok && res);" "$X" && ok "WAN socket: a switch, applied at once with rollback" || fail "WAN socket apply"
 grep -q "l.pending ?" "$X" && ok "address range: says when a change waits for the apply" || fail "pending note"
-grep -q "if (res.staged) {" "$R/view/mg1300/setup.js" && grep -q "return tools.saveApply(\['wireless', 'system'\]);" "$R/view/mg1300/setup.js" && ok "Basics: Wi-Fi, country, time zone with rollback" || fail "setup apply"
+grep -q "if (!res.staged)" "$R/view/mg1300/mywifi.js" && grep -q "return tools.saveApply(\['wireless'\]);" "$R/view/mg1300/mywifi.js" && ok "My Wi-Fi: Save, and Save & Apply with rollback" || fail "setup apply"
 
 # only these calls stage; everything else acts at once (switches, actions)
 n=$(grep -c 'MG1300_STAGE=$(arg ubus_rpc_session)' "$ROOT/rootfs/usr/libexec/rpcd/mg1300-tools")
 [ "$n" = 3 ] && ok "mg1300-tools: lan, lan_address, lan_wanport staged (3)" || fail "mg1300-tools staged calls: $n"
 n=$(grep -c 'MG1300_STAGE=$(arg ubus_rpc_session)' "$ROOT/rootfs/usr/libexec/rpcd/mg1300-setup")
-[ "$n" = 1 ] && ok "mg1300-setup: apply staged; state stays live (the card Finish setup until applied)" || fail "mg1300-setup staged calls: $n"
+[ "$n" = 2 ] && ok "mg1300-setup: apply and wifi staged; state stays live, system (password, time zone) at once" || fail "mg1300-setup staged calls: $n"
 python3 - "$ROOT" <<'PY' && ok "ACL: the pages may list and apply what they stage" || fail "ACL for staged changes"
 import json, sys
 a = json.load(open(sys.argv[1] + "/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json"))

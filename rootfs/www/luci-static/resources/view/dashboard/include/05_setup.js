@@ -30,8 +30,9 @@ return baseclass.extend({
 				id: 'setup',
 				node: () => {
 					const node = charts.kpi({ icon: 'router', title: this.title, value: [_('%d step(s) left').format(missing.length || 1)], sub: missing, stacked: true });
+					/* My Wi-Fi asks for the admin password too while there is none: one step after a flash */
 					node.appendChild(E('div', { 'style': 'margin-top:.6em' }, [
-						E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/setup') }, [_('Basics')])
+						E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/wifi') }, [_('My Wi-Fi')])
 					]));
 					return node;
 				}

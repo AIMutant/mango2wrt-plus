@@ -9,6 +9,12 @@
 #       (an empty line keeps the old one)
 #       SSID5 empty: the same name on 5 GHz. WPA3=1: WPA2/WPA3 mixed instead of WPA2.
 #       Then a Wi-Fi reload; the page loses the connection for a moment if it came over Wi-Fi.
+#   mg1300-setup wifi SSID SSID5 COUNTRY WPA3
+#       My Wi-Fi: reads the Wi-Fi password, then the admin password from stdin (empty keeps
+#       each); refused while the router has no admin password and none is given
+#   mg1300-setup system ZONENAME TIMEZONE
+#       More functions ➔ Router: reads the admin password from stdin (empty keeps it); at once;
+#       an empty ZONENAME and TIMEZONE keep the time zone
 #       Called from LuCI (MG1300_STAGE: the session), the password is set at once, and the Wi-Fi,
 #       country and time zone are staged in the session for LuCI's Save & Apply with rollback
 #       (#235): if the browser does not come back within 90 s, the router takes them back.
@@ -94,82 +100,143 @@ check_text() { # value what max
 	[ "$(printf '%s' "$1" | wc -c)" -le "$3" ] || die "$2: at most $3 bytes"
 }
 
-cmd_apply() {
-	local ssid=$1 ssid5=$2 country=$3 zone=$4 tz=$5 wpa3=$6 pw key s r n enc
-	IFS= read -r pw
-	IFS= read -r key
-	# check everything before changing anything
-	[ -n "$ssid" ] || die "Wi-Fi name is empty"
-	check_text "$ssid" "Wi-Fi name" 32
-	check_text "$ssid5" "5 GHz Wi-Fi name" 32
-	if [ -n "$pw" ]; then
-		check_text "$pw" "admin password" 128
-		[ "$(printf '%s' "$pw" | wc -c)" -ge 6 ] || die "admin password: at least 6 characters"
+# ---- checks: everything is checked before anything changes ----
+check_pw() { # password: empty keeps it, but only when the router has one
+	if [ -n "$1" ]; then
+		check_text "$1" "admin password" 128
+		[ "$(printf '%s' "$1" | wc -c)" -ge 6 ] || die "admin password: at least 6 characters"
 	elif ! password_set; then
 		die "the router has no admin password yet: please set one"
 	fi
-	if [ -n "$key" ]; then
-		check_text "$key" "Wi-Fi password" 63
-		n=$(printf '%s' "$key" | wc -c)
+}
+check_wifi() { # ssid ssid5 country key
+	local n s r
+	[ -n "$1" ] || die "Wi-Fi name is empty"
+	check_text "$1" "Wi-Fi name" 32
+	check_text "$2" "5 GHz Wi-Fi name" 32
+	if [ -n "$4" ]; then
+		check_text "$4" "Wi-Fi password" 63
+		n=$(printf '%s' "$4" | wc -c)
 		[ "$n" -ge 8 ] || die "Wi-Fi password: 8 to 63 characters"
-		[ "$key" != mango2setup ] || die "Wi-Fi password: mango2setup is public, please choose one of your own"
+		[ "$4" != mango2setup ] || die "Wi-Fi password: mango2setup is public, please choose one of your own"
 	fi
-	case $country in [A-Z][A-Z]) ;; *) die "country: two capital letters, for example DE" ;; esac
-	# zone names may hold a space (America/Argentina/Buenos Aires), POSIX TZ strings <+04>-4 (#137);
-	# both only go into uci set
-	case $zone in ''|*[!A-Za-z0-9/_+\ -]*) die "time zone name" ;; esac
-	case $tz in *[!A-Za-z0-9,.:/+\<\>-]*|'') die "time zone" ;; esac
+	case $3 in [A-Z][A-Z]) ;; *) die "country: two capital letters, for example DE" ;; esac
 	[ -n "$(aps)" ] || die "no access point in /etc/config/wireless"
-	if [ -z "$key" ]; then
+	if [ -z "$4" ]; then
 		aps | while read -r s r; do { [ -n "$(get "wireless.$s.key")" ] && ! public_key "$s"; } || echo missing; done | grep -q missing &&
 			die "the Wi-Fi has no password of its own yet: please set one"
 	fi
-	enc=psk2; [ "$wpa3" = 1 ] && enc=sae-mixed
+	return 0
+}
+check_tz() { # zonename timezone
+	# zone names may hold a space (America/Argentina/Buenos Aires), POSIX TZ strings <+04>-4 (#137);
+	# both only go into uci set
+	case $1 in ''|*[!A-Za-z0-9/_+\ -]*) die "time zone name" ;; esac
+	case $2 in *[!A-Za-z0-9,.:/+\<\>-]*|'') die "time zone" ;; esac
+}
 
-	# the admin password first: if passwd fails, nothing else has changed
-	if [ -n "$pw" ]; then
-		# twice with a pause, as LuCI does: BusyBox passwd reads each answer from what has arrived
-		{ printf '%s\n' "$pw"; sleep 1; printf '%s\n' "$pw"; } | "$PASSWD" root >/dev/null 2>&1 || die "could not set the admin password"
-	fi
-
+# ---- changes ----
+set_pw() {
+	[ -n "$1" ] || return 0
+	# twice with a pause, as LuCI does: BusyBox passwd reads each answer from what has arrived
+	{ printf '%s\n' "$1"; sleep 1; printf '%s\n' "$1"; } | "$PASSWD" root >/dev/null 2>&1 || die "could not set the admin password"
+}
+set_wifi() { # ssid ssid5 country wpa3 key
+	local enc=psk2 s r
+	[ "$4" = 1 ] && enc=sae-mixed
 	aps | while read -r s r; do
-		if [ "$(get "wireless.$r.band")" = 5g ] && [ -n "$ssid5" ]; then
-			ucs set "wireless.$s.ssid=$ssid5"
+		if [ "$(get "wireless.$r.band")" = 5g ] && [ -n "$2" ]; then
+			ucs set "wireless.$s.ssid=$2"
 		else
-			ucs set "wireless.$s.ssid=$ssid"
+			ucs set "wireless.$s.ssid=$1"
 		fi
-		if [ -n "$key" ]; then
+		if [ -n "$5" ]; then
 			ucs set "wireless.$s.encryption=$enc"
-			ucs set "wireless.$s.key=$key"
+			ucs set "wireless.$s.key=$5"
 		elif [ -n "$(get "wireless.$s.key")" ]; then
 			# the WPA3 choice also applies when the password stays (#100), but only when it differs
 			# from what is set: pure WPA3 and WPA/WPA2 stay as they are (#136)
 			case $(get "wireless.$s.encryption") in
-				sae*) [ "$wpa3" = 1 ] || ucs set "wireless.$s.encryption=psk2" ;;
-				*) [ "$wpa3" = 1 ] && ucs set "wireless.$s.encryption=sae-mixed" ;;
+				sae*) [ "$4" = 1 ] || ucs set "wireless.$s.encryption=psk2" ;;
+				*) [ "$4" = 1 ] && ucs set "wireless.$s.encryption=sae-mixed" ;;
 			esac
 		fi
 		ucs set "wireless.$s.disabled=0"
 		ucs delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
 		ucs delete "wireless.$s.mg1300_first" # the first Wi-Fi ends here
 		ucs set "wireless.$r.disabled=0"
-		ucs set "wireless.$r.country=$country"
+		ucs set "wireless.$r.country=$3"
 	done
-	ucs set "system.@system[0].zonename=$zone"
-	ucs set "system.@system[0].timezone=$tz"
-	if staged; then echo '{"ok":true,"staged":true}'; return; fi
-	uci commit wireless
-	uci commit system
+}
+set_tz() {
+	ucs set "system.@system[0].zonename=$1"
+	ucs set "system.@system[0].timezone=$2"
+}
+tz_live() {
 	"$SYSTEM_INITD" reload >/dev/null 2>&1
 	# crond keeps the time zone it started with (#164)
 	[ -x "$CRON" ] && "$CRON" restart >/dev/null 2>&1
-	# let the answer reach the browser before the Wi-Fi restarts
-	( sleep 2; "$WIFI" reload ) >/dev/null 2>&1 &
+	return 0
+}
+# let the answer reach the browser before the Wi-Fi restarts
+wifi_live() { ( sleep 2; "$WIFI" reload ) >/dev/null 2>&1 & }
+
+# My Wi-Fi (#235 follow-up): from LuCI staged for Save & Apply with rollback. Never a Wi-Fi of your
+# own without an admin password: after a flash both are set here in one step, the password at once
+# (an admin password alone would end the first Wi-Fi at the next start, before yours exists)
+cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admin password (empty keeps it)
+	local key pw
+	IFS= read -r key
+	IFS= read -r pw
+	check_wifi "$1" "$2" "$3" "$key"
+	check_pw "$pw"
+	set_pw "$pw"
+	set_wifi "$1" "$2" "$3" "$4" "$key"
+	if staged; then echo '{"ok":true,"staged":true}'; return; fi
+	uci commit wireless
+	wifi_live
+	echo '{"ok":true}'
+}
+
+# More functions ➔ Router: admin password and time zone, at once (neither can lock you out)
+cmd_system() { # zonename timezone (both empty: the time zone stays); stdin: the admin password, empty keeps it
+	local pw
+	IFS= read -r pw
+	check_pw "$pw"
+	[ -z "$1$2" ] || check_tz "$1" "$2"
+	set_pw "$pw"
+	[ -n "$1$2" ] || { echo '{"ok":true}'; return; }
+	uci -q set "system.@system[0].zonename=$1"
+	uci -q set "system.@system[0].timezone=$2"
+	uci commit system
+	tz_live
+	echo '{"ok":true}'
+}
+
+# all in one step, as the setup assistant had it (kept for older pages and the shell)
+cmd_apply() {
+	local ssid=$1 ssid5=$2 country=$3 zone=$4 tz=$5 wpa3=$6 pw key
+	IFS= read -r pw
+	IFS= read -r key
+	check_wifi "$ssid" "$ssid5" "$country" "$key"
+	check_pw "$pw"
+	check_tz "$zone" "$tz"
+	# the admin password first: if passwd fails, nothing else has changed
+	set_pw "$pw"
+	set_wifi "$ssid" "$ssid5" "$country" "$wpa3" "$key"
+	set_tz "$zone" "$tz"
+	if staged; then echo '{"ok":true,"staged":true}'; return; fi
+	uci commit wireless
+	uci commit system
+	tz_live
+	wifi_live
 	echo '{"ok":true}'
 }
 
 case $1 in
 	state) cmd_state ;;
 	apply) cmd_apply "$2" "$3" "$4" "$5" "$6" "$7" ;;
-	*) echo "usage: mg1300-setup state|apply" >&2; exit 2 ;;
+	wifi) cmd_wifi "$2" "$3" "$4" "$5" ;;
+	system) cmd_system "$2" "$3" ;;
+	*) echo "usage: mg1300-setup state|apply|wifi|system" >&2; exit 2 ;;
 esac

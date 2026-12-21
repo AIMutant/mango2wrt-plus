@@ -1018,7 +1018,7 @@
 						},
 						"mg1300-setup": {
 							"action": {
-								"path": "admin/travel/setup",
+								"path": "admin/travel/wifi",
 								"type": "alias"
 							},
 							"depends": {
@@ -1202,7 +1202,7 @@
 									"luci-app-mg1300-guest"
 								]
 							},
-							"order": 50,
+							"order": 36,
 							"satisfied": true,
 							"title": "Guest Wi-Fi"
 						},
@@ -1233,20 +1233,6 @@
 							"order": 85,
 							"satisfied": true,
 							"title": "More functions"
-						},
-						"setup": {
-							"action": {
-								"path": "mg1300/setup",
-								"type": "view"
-							},
-							"depends": {
-								"acl": [
-									"luci-app-mg1300-setup"
-								]
-							},
-							"order": 80,
-							"satisfied": true,
-							"title": "Basics"
 						},
 						"updates": {
 							"action": {
@@ -1298,6 +1284,32 @@
 							"depends": {
 								"acl": [
 									"luci-app-mg1300-switch"
+								]
+							},
+							"satisfied": true
+						},
+						"wifi": {
+							"action": {
+								"path": "mg1300/mywifi",
+								"type": "view"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-setup"
+								]
+							},
+							"order": 33,
+							"satisfied": true,
+							"title": "My Wi-Fi"
+						},
+						"setup": {
+							"action": {
+								"path": "admin/travel/wifi",
+								"type": "alias"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-setup"
 								]
 							},
 							"satisfied": true

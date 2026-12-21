@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests for the update check of the LuCI footer (#88): mg1300-update-check and its cron entry.
+# Tests for the update check of the LuCI start page (#88, #234): mg1300-update-check and its cron entry.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BIN=$ROOT/rootfs/usr/libexec/mg1300-update-check
 DEF=$ROOT/rootfs/etc/uci-defaults/48-mg1300-update-check
@@ -50,10 +50,8 @@ printf '0 3 * * * /bin/true\n' > "$CR"; MG1300_CRONTAB=$CR sh "$DEF"
 grep -q '/bin/true' "$CR" && ok "cron: existing entries kept" || fail "cron: existing entries kept"
 grep -q '/etc/crontabs/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "crontab kept across upgrades" || fail "crontab kept across upgrades"
 
-# footer: green only for a real update
-F=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom/footer.ut
-grep -q "mgst.update_available === true" "$F" && ok "footer: green only when update_available is true" || fail "footer: update_available check"
-grep -q "entityencode(mgnew)" "$F" && ok "footer: new version escaped" || fail "footer: new version escaped"
-grep -q "footer a.mg1300-update" "$ROOT/rootfs/www/luci-static/controlroom/cascade.css" && ok "theme: green style" || fail "theme: green style"
+# the hint is on the start page now (#234): only for a real update, newer than the installed packages
+H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
+grep -q "upg.update_available === true && newer(upg.remote_version, version)" "$H" && ok "router tile: hint only when update_available is true and newer" || fail "router tile: update_available check"
 
 exit $FAIL

@@ -119,6 +119,24 @@ const STYLE = `
 .mg1300-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5em; margin-top: 1.5em; opacity: .85; }
 `;
 
+/* release tags by their numbers, a final release after its rcs: v25.12.7-mg1300.1-rc2 < v25.12.7-mg1300.1;
+   other versions (test builds) count as different */
+function relKey(v) {
+	const m = /^v([0-9.]+)-mg1300\.([0-9]+)(?:-rc([0-9]+))?$/.exec(String(v || ''));
+	if (!m) return null;
+	const k = m[1].split('.').map(Number);
+	if (k.length > 4) return null;
+	while (k.length < 4) k.push(0);
+	return k.concat([+m[2], m[3] ? +m[3] : 1e6]);
+}
+function newer(a, b) {
+	if (!b) return true;
+	const ka = relKey(a), kb = relKey(b);
+	if (!ka || !kb) return String(a) !== String(b);
+	for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] > kb[i];
+	return false;
+}
+
 return view.extend({
 	handleSaveApply: null,
 	handleSave: null,
@@ -289,9 +307,10 @@ return view.extend({
 			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/dashboard') }, [_('Traffic')])], 'admin/travel/devices');
 	},
 
-	/* "up to date" only after a check (#146) */
-	updateState(upg) {
-		if (upg && upg.update_available === true) return { tone: 'warn', text: _('Update available') };
+	/* "up to date" only after a check (#146). The check compares with the image; after "apk upgrade"
+	   the packages may be that release already: then there is nothing to announce (#234, was the footer's) */
+	updateState(upg, version) {
+		if (upg && upg.update_available === true && newer(upg.remote_version, version)) return { tone: 'warn', text: _('Update available') };
 		if (upg && (upg.disabled || upg.online_upgrade === false)) return { tone: 'info', text: _('Update check is off') };
 		if (!upg || !upg.remote_version || upg.remote_version === 'unknown') return { tone: 'info', text: _('Not checked for updates') };
 		return { tone: 'ok', text: _('Up to date') };
@@ -306,9 +325,11 @@ return view.extend({
 		const ota = !!upg.local_version;
 		const page = ota ? 'admin/system/gl-upgrade' : 'admin/system/flash';
 		const update = E('a', { 'class': 'btn cbi-button', 'href': L.url(page) }, [_('Updates')]);
-		const st = ota ? this.updateState(upg) : { tone: 'ok', text: _('apk upgrade for packages') };
 		const image = ota ? String(upg.local_version) : '';
 		const version = String(pkgver || '').trim() || image;
+		const st = ota ? this.updateState(upg, version) : { tone: 'ok', text: _('apk upgrade for packages') };
+		/* a newer release: Updates is the main thing of the tile (#231) */
+		if (st.tone === 'warn') update.classList.add('cbi-button-action');
 		const checked = Number(upg.checked_at) > 0 && Number(info.localtime) > 0 ? new Date(upg.checked_at * 1000).toLocaleString() : '';
 		return tile(st.tone, '⚙', _('Router'), st.text, [
 			version ? E('div', {}, [_('Version %s').format(version)]) : '',

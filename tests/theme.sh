@@ -83,17 +83,20 @@ grep -q -- "--cr-on-primary" "$CSS" && grep -q "cbi-button-save" "$CSS" && ok "b
 grep -q 'data-tab-title\]:not(\[data-tab-active="true"\])' "$CSS" && ok "hidden tab pages take no room" || fail "hidden tab pages take no room"
 # checkbox labels with class btn (flash dialog) must wrap: bootstrap sets white-space: pre on .btn
 awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkbox labels in the flash dialog wrap" || fail "checkbox labels in the flash dialog wrap"
-# footer: image version with a link to the release or the repository (#88)
+# footer as in OpenWrt (#234): LuCI, then the base openwrt-mango2 "based on" OpenWrt; no add-on version, no hint
 F=$U/controlroom/footer.ut
-grep -q "readfile('/etc/mg1300_version')" "$F" && ok "footer reads the image version" || fail "footer reads the image version"
-grep -q "readfile('/usr/share/mango2wrt-plus/luci-theme-controlroom.version')" "$F" && ok "footer prefers the version of the installed package (apk upgrade)" || fail "footer: package version"
-grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openwrt-mango2 {{ entityencode(m2ver) }}' "$F" && ok "footer names the base openwrt-mango2 with its release" || fail "footer: openwrt-mango2"
-grep -q "mgnewer(mgst.remote_version, mgver)" "$F" && ok "footer: no hint for the release the packages have already" || fail "footer: hint for the installed release"
-grep -q 'mango2wrt-plus {{ entityencode(mgver) }}' "$F" && ok "footer names mango2wrt-plus" || fail "footer: mango2wrt-plus"
-grep -q "mango2wrt-plus/\$(PKG_NAME).version" "$ROOT/packages/plus.mk" && ok "every package writes its version file" || fail "plus.mk: version file"
-grep -q 'releases/tag/${mgver}' "$F" && ok "footer links a release version to its release page" || fail "footer links a release version"
-grep -q "RELEASES_API_URL" "$F" && ok "footer takes the repository from the online upgrade settings" || fail "footer repository from gl-upgrade.conf"
-grep -q 'entityencode(mgver)' "$F" && grep -q 'entityencode(mgurl, true)' "$F" && ok "footer escapes version and link" || fail "footer escapes version and link"
+grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openwrt-mango2 {{ entityencode(m2ver) }}' "$F" && grep -q '(based on <a' "$F" && ok "footer names the base openwrt-mango2, based on OpenWrt" || fail "footer: base"
+! grep -q "mango2wrt-plus {{\|mg1300-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
+grep -q "entityencode(m2url, true)" "$F" && ok "footer escapes the link" || fail "footer escapes the link"
+H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
+grep -q "newer(upg.remote_version, version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"
+node -e '
+const src = require("fs").readFileSync(process.argv[1], "utf8");
+const a = src.indexOf("function relKey"), b = src.indexOf("return view.extend");
+const { newer } = new Function(src.slice(a, b) + "; return { newer };")();
+const t = [["v25.12.7-mg1300.1", "v25.12.7-mg1300.1-rc2", true], ["v25.12.7-mg1300.1-rc2", "v25.12.7-mg1300.1-rc2", false],
+	["v25.12.7-mg1300.1-rc1", "v25.12.7-mg1300.1-rc2", false], ["v25.12.8-mg1300.1-rc1", "v25.12.7-mg1300.2", true], ["v25.12.7-mg1300.1", "", true]];
+process.exit(t.every(([a, b, w]) => newer(a, b) === w) ? 0 : 1);' "$H" && ok "router tile: release order (final after its rcs)" || fail "router tile: release order"
 head -1 "$F" | grep -q '^{%' && ok "footer import at the top level (ucode allows it only there)" || fail "footer import at the top level"
 grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_version" || fail "build writes /etc/mg1300_version"
 # light mode: dropdowns on the panel colour, arrows in the text colour (#90)

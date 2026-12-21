@@ -45,9 +45,9 @@ Firmware images include a native LuCI web application for browser-based OTA upda
 
 Every point of the page: [20. Updates](20-screens.md#updates).
 
-## Update hint in the footer
+## Update hint
 
-The footer of the Control Room theme shows the running image version with a link to its release page. While a newer release is known, the version turns **green** and a link *→ v… available* leads to **System ➔ Updates**. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
+The tile **Router** on the start page (**Travel ➔ Start**) shows the release of the installed packages, and the image's below it when `apk upgrade` made them newer. While a newer release is known it says **Update available** with the new version, and its button **Updates** (then orange) leads to **System ➔ Updates**; a release the packages have already is not announced. Until [#234](../../../issues/234) the footer did this; it now names only LuCI and the base, as OpenWrt's footer does. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
 
 ## Signed releases
 

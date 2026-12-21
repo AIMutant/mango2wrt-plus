@@ -41,7 +41,7 @@ What it looks like:
   A row of a list that does one thing is itself the button (the scan list of the Wi-Fi uplink). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)). The screenshot tool checks the rule: two main buttons in one card make `scripts/screenshots/run.sh` fail.
 - **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
-- **Footer:** the base *openwrt-mango2 v…* (with its OpenWrt release) and *mango2wrt-plus v…*, the release of the installed packages (right also after `apk upgrade`), each linked to its release; green while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer)).
+- **Footer:** as in OpenWrt: *Powered by LuCI … / openwrt-mango2 v… (based on OpenWrt …)*, each linked; on plain OpenWrt (add-on only) OpenWrt's own line. The release of the add-on packages and the update hint are on the start page ([details](10-online-upgrade.md#update-hint), [#234](../../../issues/234)).
 
 ## Easy view and advanced view
 

@@ -127,7 +127,7 @@ It replaces `mango2-release` of openwrt-mango2 (they conflict): it brings the ke
 - the online upgrade (**System ➔ Updates**) offers the complete images of this repository, checked with [`mg1300.pub`](../rootfs/etc/gl-upgrade.d/mg1300.pub) ([10. Online upgrade](10-online-upgrade.md));
 - `apk` knows this repository's feed (`/etc/apk/repositories.d/mango2-plus.list`, key `/etc/apk/keys/mango2wrt-plus.pem`); a release candidate uses the feed of release candidates;
 - after a fresh flash it sends the first Wi-Fi `Mango2-XXXX` (password `mango2setup`) for 15 minutes after each start, so that the router can be set up without a cable, until the setup assistant sets a password of your own (`mg1300-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
-- while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and in the footer (`mg1300-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
+- while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and on the start page (tile *Router*) (`mg1300-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
 
 The complete image is openwrt-mango2 with `mango2-plus` installed. **Remove:** `apk del mango2-plus` removes only this package (the others stay, installed as its dependencies: `apk del` them one by one); put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.
 

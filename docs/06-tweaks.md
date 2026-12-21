@@ -33,7 +33,7 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 | Encrypted DNS | **Services ➔ HTTPS DNS Proxy** | off | [17. Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | Ad blocking | `mg1300-adblock on` | off | [17. Ad blocking](17-more-functions.md#ad-blocking) |
 | Capture hotspot | **Travel ➔ Capture** | off | [14. Sniffing](14-sniffing.md) |
-| Online upgrade, update hint in the footer | **System ➔ Updates** | off until switched on | [10. Online upgrade](10-online-upgrade.md) |
+| Online upgrade, update hint on the start page | **System ➔ Updates** | off until switched on | [10. Online upgrade](10-online-upgrade.md) |
 | More TX power | `/etc/modules.d` | off | [9. TX power](09-tx-power.md) |
 | Settings from GL's firmware | `mg1300-config-import` | – | [13. Config migration](13-config-migration.md) |
 | USB LTE modem | `apk add` | – | [15. LTE modem](15-lte-modem.md) |

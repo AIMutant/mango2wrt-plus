@@ -65,8 +65,10 @@ cmd_ifaces() {
 		case $n in lo|bonding_masters|ifb*|gre*|ip6*|sit*|teql*) continue ;; esac
 		out="$out${out:+,}\"$(js "$n")\""
 	done
+	# the radios behind the Wi-Fi interfaces, for the choice of the monitor form (#230)
+	phys=$(for d in "$SYSNET"/*/phy80211/name; do cat "$d" 2>/dev/null; done | sort -u | while read -r p; do printf ',"%s"' "$(js "$p")"; done)
 	has_iw=false; command -v "$IW" >/dev/null 2>&1 && has_iw=true
-	printf '{"ifaces":[%s],"iw":%s}\n' "$out" "$has_iw"
+	printf '{"ifaces":[%s],"phys":[%s],"iw":%s}\n' "$out" "${phys#,}" "$has_iw"
 }
 
 # mount points below /mnt: a folder there without a drive is part of the router's own flash

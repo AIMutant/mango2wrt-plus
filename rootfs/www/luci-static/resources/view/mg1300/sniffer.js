@@ -128,6 +128,9 @@ return view.extend({
 			callStop().then(function(r) { report(r); self.refresh(); });
 		} }, _('Stop'));
 
+		/* only what can be done now (#230): Stop while a capture runs, Start while none does */
+		this.startBtn = startBtn;
+		this.stopBtn = stopBtn;
 		this.statusBox = statusBox;
 		this.filterInput = filter;
 		this.ifaceSelect = iface;
@@ -259,7 +262,8 @@ return view.extend({
 	},
 
 	monitorForm: function(ifs) {
-		var phy = E('input', { type: 'text', value: 'phy0', 'class': 'cbi-input-text', style: 'width:6em' });
+		/* a choice of the radios, not free text (#230) */
+		var phy = E('select', { 'class': 'cbi-input-select' }, (ifs.phys && ifs.phys.length ? ifs.phys : ['phy0', 'phy1']).map(function(p) { return E('option', { value: p }, p); }));
 		var ch = E('input', { type: 'number', value: 6, min: 1, max: 196, 'class': 'cbi-input-text', style: 'width:6em' });
 		this.monPhy = phy;
 		this.monChannel = ch;
@@ -281,6 +285,8 @@ return view.extend({
 		var el = this.statusBox;
 		while (el.firstChild) el.removeChild(el.firstChild);
 		el.appendChild(E('h3', {}, _('Status')));
+		if (this.stopBtn) this.stopBtn.disabled = !st.running;
+		if (this.startBtn) this.startBtn.disabled = !!st.running;
 		if (st.running) {
 			el.appendChild(E('p', {}, [ _('Running on %s, %s, filter: %s').format(st.iface, fmtTime(st.elapsed || 0), st.filter || _('none')) ]));
 			el.appendChild(E('p', {}, [ _('Files in %s: %s, free memory %s').format(st.dir, fmtSize((st.used_kb || 0) * 1024), fmtSize((st.free_kb || 0) * 1024)) ]));

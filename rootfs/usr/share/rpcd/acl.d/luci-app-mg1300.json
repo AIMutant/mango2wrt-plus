@@ -106,6 +106,9 @@
 			"file": {
 				"/var/run/mwan3track/*/STATUS": [
 					"read"
+				],
+				"/usr/share/mango2wrt-plus/luci-app-mango2.version": [
+					"read"
 				]
 			},
 			"uci": [

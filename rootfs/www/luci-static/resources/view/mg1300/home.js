@@ -95,7 +95,7 @@ function tile(cls, icon, title, value, sub, actions, page) {
 }
 
 const STYLE = `
-.mg1300-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(17em, 1fr)); gap: 1em; margin: 1em 0; }
+.mg1300-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20em), 1fr)); gap: 1em; margin: 1em 0; }
 .mg1300-tile { border: 1px solid rgba(128,128,128,.3); border-radius: .6em; padding: 1em 1.1em; background: rgba(128,128,128,.06); display: flex; flex-direction: column; gap: .5em; border-left-width: .4em; }
 .mg1300-tile.ok { border-left-color: #2e9d4f; }
 .mg1300-tile.warn { border-left-color: #d9922b; }
@@ -114,7 +114,7 @@ const STYLE = `
 .mg1300-wifi { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
 .mg1300-key { font-family: monospace; font-size: 1.1em; }
 .mg1300-details { border-collapse: collapse; margin-top: .3em; font-size: .9em; }
-.mg1300-details td { padding: .1em .8em .1em 0; vertical-align: top; word-break: break-all; }
+.mg1300-details td { padding: .1em .8em .1em 0; vertical-align: top; word-break: normal; overflow-wrap: break-word; }
 .mg1300-details td:first-child { opacity: .7; white-space: nowrap; word-break: normal; }
 .mg1300-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5em; margin-top: 1.5em; opacity: .85; }
 `;
@@ -133,7 +133,9 @@ return view.extend({
 	},
 
 	loadRouter() {
-		return Promise.all([L.resolveDefault(callUpgrade(), {}), L.resolveDefault(callInfo(), {})]);
+		/* the version of this image's packages: after "apk upgrade" newer than the image (#230) */
+		return Promise.all([L.resolveDefault(callUpgrade(), {}), L.resolveDefault(callInfo(), {}),
+			L.resolveDefault(fs.read('/usr/share/mango2wrt-plus/luci-app-mango2.version'), '')]);
 	},
 
 	load() {
@@ -295,7 +297,7 @@ return view.extend({
 		return { tone: 'ok', text: _('Up to date') };
 	},
 
-	routerTile([upg, info]) {
+	routerTile([upg, info, pkgver]) {
 		const reboot = E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, () => {
 			if (!confirm(_('Restart the router now? Internet and Wi-Fi are gone for about a minute.'))) return;
 			return callReboot().then(() => ui.showModal(_('Restarting…'), [E('p', { 'class': 'spinning' }, [_('The router restarts. Reload this page in about a minute.')])]));
@@ -305,9 +307,12 @@ return view.extend({
 		const page = ota ? 'admin/system/gl-upgrade' : 'admin/system/flash';
 		const update = E('a', { 'class': 'btn cbi-button', 'href': L.url(page) }, [_('Updates')]);
 		const st = ota ? this.updateState(upg) : { tone: 'ok', text: _('apk upgrade for packages') };
+		const image = ota ? String(upg.local_version) : '';
+		const version = String(pkgver || '').trim() || image;
 		const checked = Number(upg.checked_at) > 0 && Number(info.localtime) > 0 ? new Date(upg.checked_at * 1000).toLocaleString() : '';
 		return tile(st.tone, '⚙', _('Router'), st.text, [
-			ota ? E('div', {}, [_('Version %s').format(upg.local_version)]) : '',
+			version ? E('div', {}, [_('Version %s').format(version)]) : '',
+			image && version !== image ? E('div', { 'style': 'opacity:.75' }, [_('Image %s, packages updated with apk').format(image)]) : '',
 			st.tone === 'warn' && upg.remote_version ? E('div', {}, [_('New: %s').format(upg.remote_version)]) : '',
 			checked ? E('div', {}, [_('Last check: %s').format(checked)]) : '',
 			info.uptime ? E('div', {}, [_('Running for %s').format(span(info.uptime))]) : ''

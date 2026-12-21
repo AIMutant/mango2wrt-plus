@@ -252,7 +252,9 @@ return view.extend({
 		return E('div', { 'id': 'mg1300-uplink-options', 'class': 'cbi-section' }, [
 			E('h3', {}, [_('Options')]),
 			flag(_('Switch to a better saved network on its own'), st.proactive, callProactive,
-				_('Travelmate leaves a working network when a saved one higher up in the list is in range.')),
+				_('Travelmate leaves a working network when a saved one higher up in the list is in range.') + ' ' +
+				/* the price, measured (#238): a scan about every minute takes the radio off its channel for seconds */
+				_('To find one it scans about once a minute, and every scan interrupts the Wi-Fi for a few seconds: short hangs in calls, games and SSH, for your devices too. Turn it on where you move between saved networks (a station, a mall), off where you stay.')),
 			st.radio_5g ? flag(_('Also use 5 GHz networks for the uplink'), st.band5, callBand5,
 				_('The router\'s own 5 GHz Wi-Fi then follows the channel of the uplink.')) : '',
 			minSignal

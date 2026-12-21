@@ -51,6 +51,11 @@ return baseclass.extend({
 
 	info(text) { ui.addNotification(null, E('p', {}, [text]), 'info'); },
 
+	/* Save, then Save & Apply (#235): what the router staged in this session shows in LuCI's
+	   "Unsaved changes"; apply is LuCI's with rollback (back by itself after 90 s without the browser) */
+	saved() { return Promise.resolve(ui.changes.init()); },
+	saveApply() { return this.saved().then(() => ui.changes.apply(true)); },
+
 	field(label, el, help) {
 		return E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, [label]),

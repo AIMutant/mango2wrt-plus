@@ -31,7 +31,7 @@ $ ssh root@192.168.8.1
 |---|---|
 | Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
 | Password | `mango2setup` (WPA2) |
-| Then | `http://192.168.8.1` ➔ **Travel ➔ Basics**: admin password, Wi-Fi name and a Wi-Fi password of your own |
+| Then | `http://192.168.8.1` ➔ **Travel ➔ Basics**: admin password, Wi-Fi name and a Wi-Fi password of your own; over Wi-Fi, connect again to the new name within 90 seconds, or the router takes the Wi-Fi settings back |
 
 > [!WARNING]
 > The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.

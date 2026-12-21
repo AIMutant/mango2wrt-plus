@@ -9,6 +9,9 @@
 #       (an empty line keeps the old one)
 #       SSID5 empty: the same name on 5 GHz. WPA3=1: WPA2/WPA3 mixed instead of WPA2.
 #       Then a Wi-Fi reload; the page loses the connection for a moment if it came over Wi-Fi.
+#       Called from LuCI (MG1300_STAGE: the session), the password is set at once, and the Wi-Fi,
+#       country and time zone are staged in the session for LuCI's Save & Apply with rollback
+#       (#235): if the browser does not come back within 90 s, the router takes them back.
 #
 # Passwords only travel through stdin, into passwd and /etc/config/wireless; never into a log.
 
@@ -21,12 +24,28 @@ CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
 tf() { [ "$1" = 1 ] && echo true || echo false; }
-get() { uci -q get "$1"; }
+# staged in the LuCI session of the caller (#235), as in /usr/share/mg1300/lib.sh
+stage_dir() {
+	case $MG1300_STAGE in ''|*[!0-9a-f]*) return 1 ;; esac
+	[ ${#MG1300_STAGE} -eq 32 ] || return 1
+	echo "${MG1300_RPCD_RUN:-/var/run/rpcd}/uci-$MG1300_STAGE"
+}
+staged() { stage_dir >/dev/null; }
+ucs() {
+	local d
+	if d=$(stage_dir); then
+		[ -d "$d" ] || mkdir -p -m 700 "$d" || die "could not save the change"
+		uci -q -P "$d" "$@"
+	else
+		uci -q "$@"
+	fi
+}
+get() { ucs get "$1"; }
 
 # access points of the router's own Wi-Fi: "section radio" (mode ap, network lan)
 aps() {
 	local s
-	for s in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"); do
+	for s in $(ucs show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"); do
 		[ "$(get "wireless.$s.mode")" = ap ] || continue
 		[ "$(get "wireless.$s.network")" = lan ] || continue
 		echo "$s $(get "wireless.$s.device")"
@@ -115,29 +134,30 @@ cmd_apply() {
 
 	aps | while read -r s r; do
 		if [ "$(get "wireless.$r.band")" = 5g ] && [ -n "$ssid5" ]; then
-			uci set "wireless.$s.ssid=$ssid5"
+			ucs set "wireless.$s.ssid=$ssid5"
 		else
-			uci set "wireless.$s.ssid=$ssid"
+			ucs set "wireless.$s.ssid=$ssid"
 		fi
 		if [ -n "$key" ]; then
-			uci set "wireless.$s.encryption=$enc"
-			uci set "wireless.$s.key=$key"
+			ucs set "wireless.$s.encryption=$enc"
+			ucs set "wireless.$s.key=$key"
 		elif [ -n "$(get "wireless.$s.key")" ]; then
 			# the WPA3 choice also applies when the password stays (#100), but only when it differs
 			# from what is set: pure WPA3 and WPA/WPA2 stay as they are (#136)
 			case $(get "wireless.$s.encryption") in
-				sae*) [ "$wpa3" = 1 ] || uci set "wireless.$s.encryption=psk2" ;;
-				*) [ "$wpa3" = 1 ] && uci set "wireless.$s.encryption=sae-mixed" ;;
+				sae*) [ "$wpa3" = 1 ] || ucs set "wireless.$s.encryption=psk2" ;;
+				*) [ "$wpa3" = 1 ] && ucs set "wireless.$s.encryption=sae-mixed" ;;
 			esac
 		fi
-		uci set "wireless.$s.disabled=0"
-		uci -q delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
-		uci -q delete "wireless.$s.mg1300_first" # the first Wi-Fi ends here
-		uci set "wireless.$r.disabled=0"
-		uci set "wireless.$r.country=$country"
+		ucs set "wireless.$s.disabled=0"
+		ucs delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
+		ucs delete "wireless.$s.mg1300_first" # the first Wi-Fi ends here
+		ucs set "wireless.$r.disabled=0"
+		ucs set "wireless.$r.country=$country"
 	done
-	uci set "system.@system[0].zonename=$zone"
-	uci set "system.@system[0].timezone=$tz"
+	ucs set "system.@system[0].zonename=$zone"
+	ucs set "system.@system[0].timezone=$tz"
+	if staged; then echo '{"ok":true,"staged":true}'; return; fi
 	uci commit wireless
 	uci commit system
 	"$SYSTEM_INITD" reload >/dev/null 2>&1

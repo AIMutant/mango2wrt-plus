@@ -7,7 +7,27 @@ jtext() { printf '"%s"' "$(printf '%s\n' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | t
 tf() { [ "$1" = 1 ] && echo true || echo false; }
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 done_ok() { echo '{"ok":true}'; }
-get() { uci -q get "$1"; }
+# Save, then Save & Apply (#235): called from a LuCI page, a change that can lock you out goes into
+# the caller's LuCI session (rpcd keeps it in /var/run/rpcd/uci-SESSION) instead of the live
+# configuration. LuCI lists it under "Unsaved changes", Revert drops it, and its Save & Apply commits
+# it with rollback. From the shell (no MG1300_STAGE) a change is committed at once, as before.
+stage_dir() {
+	case $MG1300_STAGE in ''|*[!0-9a-f]*) return 1 ;; esac
+	[ ${#MG1300_STAGE} -eq 32 ] || return 1
+	echo "${MG1300_RPCD_RUN:-/var/run/rpcd}/uci-$MG1300_STAGE"
+}
+staged() { stage_dir >/dev/null; }
+# uci on the staged view: reads see what is staged, writes stay staged
+ucs() {
+	local d
+	if d=$(stage_dir); then
+		[ -d "$d" ] || mkdir -p -m 700 "$d" || die "could not save the change"
+		uci -q -P "$d" "$@"
+	else
+		uci -q "$@"
+	fi
+}
+get() { ucs get "$1"; }
 jf() { printf '%s' "$1" | jsonfilter -e "$2" 2>/dev/null | head -n 1; }
 uptime_s() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
 

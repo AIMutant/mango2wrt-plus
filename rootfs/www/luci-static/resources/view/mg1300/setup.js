@@ -87,6 +87,12 @@ return view.extend({
 				country.value, z, tz, wpa3.checked ? 1 : 0).then(res => {
 				if (res.error)
 					return ui.addNotification(null, E('p', {}, [res.error]), 'error');
+				/* the password is set; Wi-Fi, country and time zone are staged and go live with LuCI's
+				   apply with rollback (#235): over Wi-Fi, connect again within the time, or they come back */
+				if (res.staged) {
+					ui.addNotification(null, E('p', {}, [_('The Wi-Fi restarts now. If you are connected over Wi-Fi, connect again to "%s" with the new password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
+					return Promise.resolve(ui.changes.init()).then(() => ui.changes.apply(true));
+				}
 				/* the online upgrade exists on the GL-MG1300 only (mango2-plus); elsewhere no link to it */
 				return L.resolveDefault(ui.menu.load(), {}).then(tree => {
 				const sys = ((tree.children || {}).admin || {}).children || {};

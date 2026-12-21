@@ -1,9 +1,24 @@
 #!/bin/sh
 # 'uci' stand-in for tests: the database is a file of "config.section[.option]=value" lines in
 # $UCI_DB (list options: one line per value). commit and the init calls go to $UCI_LOG.
-# Supports [-q] get | set | add_list | del_list | delete | rename | show | commit | batch.
-[ "$1" = -q ] && shift
+# Supports [-q] [-P DIR] get | set | add_list | del_list | delete | rename | show | commit | batch.
+# -P DIR: a staged view (#235), like uci's delta directory: the first use copies the database to
+# DIR/.db; reads and writes go there, the database stays as it was; "changes" lists what differs,
+# and commit is refused, as uci does with -P.
+SD=
+while :; do
+	case $1 in
+	-q) shift ;;
+	-P) SD=$2; shift 2 ;;
+	*) break ;;
+	esac
+done
 DB=$UCI_DB; touch "$DB"
+if [ -n "$SD" ]; then
+	[ -d "$SD" ] || { echo "uci-fake: no directory $SD" >&2; exit 1; }
+	[ -f "$SD/.db" ] || cp "$DB" "$SD/.db"
+	MAIN=$DB; DB=$SD/.db
+fi
 # config.@type[-1].x -> config.@type[N].x (the last one)
 last() {
 	case $1 in
@@ -59,7 +74,10 @@ one() {
 			}' "$DB" > "$DB.n"; mv "$DB.n" "$DB" ;;
 	# add config type: an anonymous section, reachable as config.@type[-1] (and [N])
 	add) n=$(grep -c "^$2\.@$3\[[0-9]*\]=" "$DB"); echo "$2.@$3[$n]=$3" >> "$DB"; echo "cfg$n" ;;
-	commit) echo "commit $2" >> "$UCI_LOG" ;;
+	commit) [ -z "$SD" ] || { echo "commit refused with -P" >> "$UCI_LOG"; return 1; }
+		echo "commit $2" >> "$UCI_LOG" ;;
+	changes) [ -n "$SD" ] || return 0
+		{ grep "^$2\." "$MAIN" | sort > "$DB.a"; grep "^$2\." "$DB" | sort > "$DB.b"; diff "$DB.a" "$DB.b" | grep '^[<>]'; rm -f "$DB.a" "$DB.b"; } || true ;;
 	*) return 1 ;;
 	esac
 }

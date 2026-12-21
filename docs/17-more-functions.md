@@ -107,9 +107,9 @@ Tested on a Mango 2 with an update URL of a test server in the LAN: the update a
 
 > **Where:** **Travel ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
 
-When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). After the change all devices have to connect again, and the pages are at the new address.
+When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). **Save** keeps the new address in *Unsaved changes*; **Save & Apply** applies it ([#235](../../../issues/235)). LuCI asks first, because the browser loses the old address: *Apply unchecked* keeps it, *Apply checked* takes it back after 90 seconds unless the page can reach the router at the old address again. After the change all devices get new addresses (DHCP restarts, the Wi-Fi reconnects; `/etc/init.d/mg1300-apply` does this also after a change under **Network ➔ Interfaces** and after a rollback), and the pages are at the new address.
 
-**Use as a second LAN socket** makes the WAN socket a LAN socket, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks.
+**Use as a second LAN socket** makes the WAN socket a LAN socket, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks. The switch applies at once with LuCI's rollback: if the browser loses the router (because it came over that socket), the socket goes back by itself after 90 seconds.
 
 ### Address of my Wi-Fi
 

@@ -36,6 +36,7 @@ usr/sbin/mg1300-guest
 usr/sbin/mg1300-wifi
 usr/sbin/mg1300-usb
 etc/init.d/mg1300-usb
+etc/init.d/mg1300-apply
 etc/uci-defaults/43-mg1300-usb
 etc/hotplug.d/usb/38-mg1300-usb
 usr/sbin/mg1300-killswitch

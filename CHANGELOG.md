@@ -25,7 +25,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
-- **New name: TravelWrt.** The repository is now [AIMutant/travelwrt](https://github.com/AIMutant/travelwrt); the old addresses of the repository forward to it. The package feed moves to `https://aimutant.github.io/travelwrt/`; the old feed address keeps working for routers installed before, and this release points them to the new one. Package names, commands and files on the router stay as they are.
+- **New name: TravelWrt.** The repository is now [AIMutant/travelwrt](https://github.com/AIMutant/travelwrt); the old addresses of the repository forward to it. The package feed moves to `https://aimutant.github.io/travelwrt/`; the old feed address keeps working for routers installed before, and this release points them to the new one, also where the installer wrote the list (`uci-defaults/05-mg1300-feed-address` in `mango2-travel`). Package names, commands and files on the router stay as they are.
 - **Parts of this router:** the slide switch, LEDs and a USB 3 port are found once after the install and can be switched on and off under *More functions ➔ Router*; pages show only what is in use, and a part not found links to a hardware support request.
 
 ## v25.12.7-mg1300.1-rc4

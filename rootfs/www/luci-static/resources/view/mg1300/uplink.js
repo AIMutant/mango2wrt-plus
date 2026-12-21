@@ -345,7 +345,7 @@ return view.extend({
 
 		/* a single string would be inserted as HTML: the name comes from the air (#137) */
 		ui.showModal([manual ? _('Hidden network') : (pin ? _('Connect to %s, access point %s').format(net.ssid, pin) : _('Connect to %s').format(net.ssid))], [
-			pin ? E('p', {}, [_('Only this access point is used. Out of its range the network does not connect; remove the choice under More… ➔ Access point of the saved network.')]) : '',
+			pin ? E('p', {}, [_('Only this access point is used. Out of its range the network does not connect; remove the choice under ⋯ ➔ MAC address, access point, login… ➔ Access point of the saved network.')]) : '',
 			manual ? field(_('Network name'), ssid) : '',
 			manual ? field(_('BSSID'), E('div', {}, [bssid,
 				E('datalist', { 'id': 'mg1300-hidden' }, (this.hidden || []).map(n => E('option', { 'value': n.bssid }, ['%s GHz, %d dBm, %s'.format(n.band, n.signal, n.security)]))),

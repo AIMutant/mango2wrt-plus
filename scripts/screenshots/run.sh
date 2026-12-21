@@ -34,8 +34,10 @@ PORT=$PORT WWW=$WWW node "$HERE/server.js" 2> "$CACHE/server.log" &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null' EXIT
 sleep 1
-# no pipe: a failing shoot.js has to stop the script (set -e) before old pictures are shrunk
-NODE_NO_WARNINGS=1 node --experimental-websocket "$HERE/shoot.js" "$OUT" "$@"
+# no pipe: a failing shoot.js has to stop the script (set -e) before old pictures are shrunk;
+# exit 3 is only the button rule (#231): the pictures are fine, finish them and fail at the end
+rule=0
+NODE_NO_WARNINGS=1 node --experimental-websocket "$HERE/shoot.js" "$OUT" "$@" || { rc=$?; [ $rc = 3 ] || exit $rc; rule=3; }
 grep -E "unmocked|missing" "$CACHE/server.log" | sort | uniq -c >&2 || true
 
 # 256 colours per picture: a third of the size, no visible change on these flat pages (needs python3-pil)
@@ -53,3 +55,4 @@ PY
 # the tour of the README, when every picture of it is there
 [ -f "$OUT/start.png" ] && [ -f "$OUT/vpn.png" ] && [ -f "$OUT/start-phone.png" ] && [ "$OUT" = "$ROOT/docs/images/screens" ] &&
 	python3 -I "$HERE/tour.py" "$OUT" "$ROOT/docs/images/tour.gif" || true
+exit $rule

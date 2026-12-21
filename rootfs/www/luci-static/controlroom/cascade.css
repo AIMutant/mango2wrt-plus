@@ -376,21 +376,22 @@ footer a.mg1300-update { color: #2e9d4f !important; font-weight: bold; }
    Bootstrap gives every field of a form the same fixed width, which cut "Tunnel on/off (WireGuard)" */
 .cbi-value-field select, .cbi-value-field .cbi-dropdown { width: auto; min-width: 14em; max-width: 100%; }
 
-/* a button that cannot be pressed must look so (#230): dashed, faint, no hover */
-.btn:disabled, .cbi-button:disabled, .btn[disabled], .cbi-button[disabled] {
-	opacity: .45 !important; border-style: dashed !important; cursor: not-allowed !important;
-	background: transparent !important; color: var(--cr-dim) !important; border-color: var(--cr-line) !important;
-}
 
 /* ---- button rule (#231) ---------------------------------------------
    main: orange, filled, one per card · other: outline · danger: red outline · row menu ⋯.
    LuCI's green "Save" is an ordinary outline button: next to "Save & Apply" it is the other action. */
 .cbi-button-save, .cbi-button-positive, .cbi-button-add, .cbi-button-fieldadd { border-color: var(--cr-line) !important; color: var(--cr-text) !important; }
-.cbi-button-save:hover, .cbi-button-positive:hover, .cbi-button-add:hover, .cbi-button-fieldadd:hover,
-.cbi-button-save:focus, .cbi-button-positive:focus, .cbi-button-add:focus, .cbi-button-fieldadd:focus { border-color: var(--cr-primary) !important; color: var(--cr-primary) !important; background: transparent !important; }
+.cbi-button-save:not(:disabled):hover, .cbi-button-positive:not(:disabled):hover, .cbi-button-add:not(:disabled):hover, .cbi-button-fieldadd:not(:disabled):hover,
+.cbi-button-save:not(:disabled):focus, .cbi-button-positive:not(:disabled):focus, .cbi-button-add:not(:disabled):focus, .cbi-button-fieldadd:not(:disabled):focus { border-color: var(--cr-primary) !important; color: var(--cr-primary) !important; background: transparent !important; }
 .cbi-section-actions .mg1300-rowmenu, .mg1300-rowmenu { flex: 0 0 auto !important; width: auto !important; min-width: 2.6em; font-weight: 700; letter-spacing: .1em; }
 /* a row that is itself the button (scan list) */
 .mg1300-pick { cursor: pointer; }
 .mg1300-pick:hover > td, .mg1300-pick:focus > td { background: var(--cr-panel-2, rgba(255,138,31,.08)) !important; }
 .mg1300-pick:focus-visible { outline: 2px solid var(--cr-primary); outline-offset: -2px; }
 .mg1300-pick-go { color: var(--cr-primary); font-weight: 700; text-align: right; white-space: nowrap; }
+
+/* a button that cannot be pressed must look so (#230): dashed, faint, no hover */
+.btn:disabled, .cbi-button:disabled, .btn[disabled], .cbi-button[disabled] {
+	opacity: .45 !important; border-style: dashed !important; cursor: not-allowed !important;
+	background: transparent !important; color: var(--cr-dim) !important; border-color: var(--cr-line) !important;
+}

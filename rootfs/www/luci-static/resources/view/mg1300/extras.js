@@ -80,7 +80,8 @@ return view.extend({
 		const set = mode => tools.check(tools.wifiBssid(mode)).then(res => {
 			if (!res) return;
 			tools.info(_('Saved. The Wi-Fi restarts: connect again in a few seconds.'));
-			return new Promise(r => window.setTimeout(r, 1500)).then(() => this.redraw('wifi', tools.wifi, this.wifi));
+			/* the answer, not what the redraw gives: the switch keeps its new position (#228) */
+			return new Promise(r => window.setTimeout(r, 1500)).then(() => this.redraw('wifi', tools.wifi, this.wifi)).then(() => res);
 		});
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
 		return this.section('wifi', _('Address of my Wi-Fi'),
@@ -98,7 +99,7 @@ return view.extend({
 		const set = speed => tools.check(tools.usbSpeed(speed)).then(res => {
 			if (!res) return;
 			tools.info(speed === 'usb2' ? _('Saved. A USB 3 device now works at USB 2.0.') : _('Saved. Plug a device in anew for USB 3.'));
-			return this.redraw('usb', tools.usb, this.usb);
+			return this.redraw('usb', tools.usb, this.usb).then(() => res);
 		});
 		const fast = (u.devices || []).filter(d => d.speed >= 5000).map(d => d.name);
 		return this.section('usb', _('USB port'),
@@ -121,7 +122,12 @@ return view.extend({
 			let box;
 			/* off at once; on opens the times, and their Save turns it on (#228) */
 			const sw = toggle.input(!!c.enabled, title, want => want ? this.open(box)
-				: set(0).then(res => { if (res) tools.info(_('Off. Nothing is switched by the clock for this any more.')); return res; }));
+				: set(0).then(res => {
+					if (!res) return res;
+					tools.info(_('Off. Nothing is switched by the clock for this any more.'));
+					/* the card again: the times fold, and their button says "Save and turn on" */
+					return this.redraw('schedule', tools.schedule, this.schedule).then(() => res);
+				}));
 			/* hidden by the attribute on a wrapper: the inline display:flex of the line would win over it */
 			box = E('div', { 'hidden': c.enabled ? null : '' }, [E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.6em;align-items:center;margin-top:.4em' }, [
 					E('span', {}, [what === 'reboot' ? _('at') : _('off at'), ' ', t1]),

@@ -4,7 +4,7 @@
 'require ui';
 'require mg1300.links as links';
 
-/* Travel ➔ Setup assistant (#70): admin password, Wi-Fi, country and time zone in one step */
+/* Travel ➔ Basics (#70, the setup assistant; named Basics in #232): admin password, Wi-Fi, country and time zone in one step */
 
 const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
 const callApply = rpc.declare({ object: 'mg1300-setup', method: 'apply', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'zonename', 'timezone', 'wpa3'], expect: { '': {} } });
@@ -95,8 +95,8 @@ return view.extend({
 					E('p', {}, [_('The settings are saved. The Wi-Fi restarts now: if you are connected over Wi-Fi, connect again to "%s" with the new password.').format(ssid.value || 'MG1300')]),
 					E('ul', {}, [
 						E('li', {}, [E('a', { 'href': L.url('admin/travel/uplink') }, [_('Wi-Fi uplink')]), ' – ', _('hotel, airport or phone hotspot as internet')]),
-						E('li', {}, [E('a', { 'href': L.url('admin/travel/vpn') }, [_('VPN setup')]), ' – ', _('paste the WireGuard configuration of your VPN provider')]),
-						E('li', {}, [E('a', { 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
+						E('li', {}, [E('a', { 'href': L.url('admin/travel/vpn') + '#config' }, [_('VPN')]), ' – ', _('paste the WireGuard configuration of your VPN provider')]),
+						E('li', {}, [E('a', { 'href': L.url('admin/travel/vpn') + '#switch' }, [_('VPN ➔ Slide switch')]), ' – ', _('VPN tunnel on/off, kill switch')]),
 						ota ? E('li', {}, [E('a', { 'href': L.url('admin/system/gl-upgrade') }, [_('Updates')]), ' – ', _('updates from GitHub')]) : ''
 					]),
 					E('div', { 'class': 'right' }, [E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/travel/home') }, [_('To the start page')])])
@@ -106,7 +106,7 @@ return view.extend({
 		};
 
 		return E('div', {}, [
-			E('h2', {}, [_('Setup assistant')]),
+			E('h2', {}, [_('Basics')]),
 			E('p', { 'class': 'cbi-map-descr' }, [
 				missing.length ? _('Still missing: %s.').format(missing.join(', ')) : _('Everything is set up. You can change the basics here at any time.')
 			]),

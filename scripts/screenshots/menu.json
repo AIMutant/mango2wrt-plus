@@ -1160,7 +1160,7 @@
 									"luci-app-mg1300-sniffer"
 								]
 							},
-							"order": 80,
+							"order": 97,
 							"satisfied": true,
 							"title": "Capture"
 						},
@@ -1188,7 +1188,7 @@
 									"luci-app-mg1300-diagnose"
 								]
 							},
-							"order": 70,
+							"order": 15,
 							"satisfied": true,
 							"title": "Diagnose"
 						},
@@ -1230,7 +1230,7 @@
 									"luci-app-mg1300-extras"
 								]
 							},
-							"order": 60,
+							"order": 85,
 							"satisfied": true,
 							"title": "More functions"
 						},
@@ -1244,9 +1244,9 @@
 									"luci-app-mg1300-setup"
 								]
 							},
-							"order": 90,
+							"order": 80,
 							"satisfied": true,
-							"title": "Setup assistant"
+							"title": "Basics"
 						},
 						"updates": {
 							"action": {
@@ -1286,23 +1286,21 @@
 									"luci-app-mg1300-vpn"
 								]
 							},
-							"order": 20,
+							"order": 60,
 							"satisfied": true,
-							"title": "VPN setup"
+							"title": "VPN"
 						},
 						"vpn-switch": {
 							"action": {
-								"path": "mg1300/switch",
-								"type": "view"
+								"path": "admin/travel/vpn",
+								"type": "alias"
 							},
 							"depends": {
 								"acl": [
 									"luci-app-mg1300-switch"
 								]
 							},
-							"order": 30,
-							"satisfied": true,
-							"title": "VPN switch"
+							"satisfied": true
 						}
 					},
 					"order": 0,

@@ -31,7 +31,7 @@ return baseclass.extend({
 				node: () => {
 					const node = charts.kpi({ icon: 'router', title: this.title, value: [_('%d step(s) left').format(missing.length || 1)], sub: missing, stacked: true });
 					node.appendChild(E('div', { 'style': 'margin-top:.6em' }, [
-						E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/setup') }, [_('Setup assistant')])
+						E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/setup') }, [_('Basics')])
 					]));
 					return node;
 				}

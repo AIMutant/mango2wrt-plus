@@ -23,8 +23,8 @@ return baseclass.extend({
 		/* on and off as a switch, first in the line (#228) */
 		const sw = vs.power(v, ok => { if (ok) location.reload(); });
 		const btns = (sw ? [E('label', { 'style': 'display:inline-flex;align-items:center;gap:.5em;margin-right:.6em' }, [sw, _('VPN on')])] : []).concat(vs.buttons(v, ok => { if (ok) location.reload(); })).concat([
-			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch')]),
-			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')])
+			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn') + '#switch' }, [_('Slide switch')]),
+			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn') }, [v && v.configured ? _('VPN') : _('Set up VPN')])
 		]);
 		return E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, btns);
 	},

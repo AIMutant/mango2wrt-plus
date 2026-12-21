@@ -17,7 +17,7 @@ Both are plain `sh` and need nothing but `uci`, `tar` and BusyBox.
 | DHCP range, lease time, static leases | `dhcp.lan`, `dhcp.lease_gl<N>` |
 | Wi-Fi name, key, encryption, hidden flag, 2.4 and 5 GHz | the default Wi-Fi sections, matched by band (the radio is looked up through its `band` option, whatever it is called: `radio_2g`/`radio_5g` in this image, `radio0`/`radio1` in older builds) |
 | the Wi-Fi network GL is connected to (repeater) | a [Travelmate](06-tweaks.md) uplink |
-| WireGuard client profiles (`/etc/config/wireguard`) | `wg0`, `wg1`, ... with `auto=0`, joined to the `wan` firewall zone; `wg0` is the one the [slide switch](08-slide-switch.md) controls. A tunnel of the same name, set up before on **Travel ➔ VPN setup**, is replaced with its peers, not merged ([#137](../../../issues/137)) |
+| WireGuard client profiles (`/etc/config/wireguard`) | `wg0`, `wg1`, ... with `auto=0`, joined to the `wan` firewall zone; `wg0` is the one the [slide switch](08-slide-switch.md) controls. A tunnel of the same name, set up before on **Travel ➔ VPN ➔ Configuration**, is replaced with its peers, not merged ([#137](../../../issues/137)) |
 | SSH public keys | appended to `/etc/dropbear/authorized_keys` |
 | LAN address | only with `--lan` (both GL and this image use `192.168.8.1` by default; changing it ends your SSH session; written as address/prefix, because OpenWrt 25.12 treats a bare address as /32) |
 

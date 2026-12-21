@@ -3,11 +3,17 @@
 'require rpc';
 'require ui';
 'require poll';
+'require uci';
+'require network';
 'require mg1300.vpnstate as vs';
+'require mg1300.vpnswitch as vswitch';
 'require mg1300.links as links';
 
 /*
- * VPN setup (#78): paste or upload the WireGuard configuration of a VPN provider (a .conf file
+ * Travel ➔ VPN (#232): one page in three parts, Status, Configuration and Slide switch (the page VPN
+ * switch before; its address opens that part).
+ *
+ * Configuration (#78): paste or upload the WireGuard configuration of a VPN provider (a .conf file
  * with [Interface] and [Peer]). The router checks it, shows what it would set up, and saves it as
  * the tunnel the slide switch turns on and off. Keys are only sent to the router, never shown.
  */
@@ -27,8 +33,7 @@ function table(rows) {
 		E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td left', 'style': 'width:33%' }, [r[0]]), E('td', { 'class': 'td left' }, [r[1]])])));
 }
 
-/* the switch with its words, above the state (#228) */
-const toggleRow = sw => E('label', { 'class': 'mg1300-switch-row', 'style': 'display:inline-flex;align-items:center;gap:.6em;margin:.4em 0' }, [sw, E('strong', {}, [_('VPN on')])]);
+const PARTS = [['status', _('Status')], ['config', _('Configuration')], ['switch', _('Slide switch')]];
 
 return view.extend({
 	handleSaveApply: null,
@@ -36,35 +41,59 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([L.resolveDefault(callStatus(), {}), vs.load()]);
+		return Promise.all([L.resolveDefault(callStatus(), {}), vs.load(), network.getNetworks(), uci.load('mg1300')]);
 	},
 
-	statusBox(st, v) {
+	/* what is set up: the part Configuration */
+	statusBox(st) {
 		if (!st.configured)
 			return E('div', { 'class': 'alert-message notice' }, [
 				E('strong', {}, [_('No VPN set up yet.')]), ' ',
 				_('Paste the WireGuard configuration from your VPN provider below, or choose the .conf file.')
 			]);
-		return E('div', {}, [
-			table([
-				[_('Server'), list(st.endpoints)],
-				[_('Addresses'), list(st.addresses)],
-				[_('DNS'), list(st.dns)],
-				[_('Internal domains'), list(st.domains)]
-			]),
-			this.stateBox(v)
+		return table([
+			[_('Server'), list(st.endpoints)],
+			[_('Addresses'), list(st.addresses)],
+			[_('DNS'), list(st.dns)],
+			[_('Internal domains'), list(st.domains)]
 		]);
 	},
 
-	/* switch, tunnel, handshake, kill switch: the same as on VPN switch (#149) */
+	/* the part Status: switch, server, last answer, kill switch, hotel login (#149, #228) */
 	stateBox(v) {
-		return E('div', { 'id': 'mg1300-vpn-state' }, [
-			v && v.configured ? toggleRow(vs.power(v, () => this.refreshState())) : '',
+		const btns = vs.buttons(v, () => this.refreshState());
+		if (!(v && v.configured))
+			btns.push(E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': () => this.show('config') }, [_('Set up VPN')]));
+		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-vpn-state' }, [
+			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
+				E('h3', {}, [_('Now')]), v && v.configured ? vs.power(v, () => this.refreshState()) : ''
+			]),
 			vs.table(v),
-			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0' }, vs.buttons(v, () => this.refreshState()).concat([
-				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch settings')])
-			]))
+			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0' }, btns)
 		]);
+	},
+
+	/* one of the three parts; the address keeps it (#status, #config, #switch) */
+	show(id) {
+		PARTS.forEach(([p]) => {
+			const pane = document.getElementById('mg1300-vpn-' + p + '-part');
+			const tab = document.getElementById('mg1300-vpn-' + p + '-tab');
+			if (pane) pane.hidden = p !== id;
+			if (tab) {
+				tab.className = p === id ? 'cbi-tab' : 'cbi-tab-disabled';
+				tab.firstChild.setAttribute('aria-selected', p === id ? 'true' : 'false');
+			}
+		});
+		if (history.replaceState) history.replaceState(null, '', '#' + id);
+	},
+
+	/* the part to open: from the address, the old page VPN switch, or Configuration while nothing is set up */
+	firstPart(st) {
+		const h = (location.hash || '').slice(1);
+		if (PARTS.some(([p]) => p === h)) return h;
+		/* the address as typed: an alias keeps it in the browser */
+		if (/\/vpn-switch\/?$/.test(location.pathname) || (L.env.requestpath || []).join('/').indexOf('vpn-switch') >= 0) return 'switch';
+		return st.configured ? 'status' : 'config';
 	},
 
 	refreshState() {
@@ -129,7 +158,7 @@ return view.extend({
 		]);
 	},
 
-	render([st, v]) {
+	render([st, v, nets]) {
 		const text = E('textarea', {
 			'class': 'cbi-input-textarea', 'rows': 14, 'style': 'width:100%;font-family:monospace',
 			'spellcheck': 'false', 'autocomplete': 'off',
@@ -171,7 +200,7 @@ return view.extend({
 					E('p', {}, [v && v.position === 'on' ? _('The VPN starts now: the switch is on. The white light shows when the tunnel is up.') : _('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
 					(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 					E('div', { 'class': 'right' }, [
-						E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch settings')]), ' ',
+						E('button', { 'class': 'btn cbi-button', 'click': () => { ui.hideModal(); this.show('switch'); } }, [_('Slide switch settings')]), ' ',
 						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/travel/home') }, [_('To the start page')])
 					])
 				]);
@@ -198,39 +227,56 @@ return view.extend({
 			return callRemove().then(() => location.reload());
 		};
 
-		if (st.configured) poll.add(() => this.refreshState(), 5);
-		return E('div', {}, [
-			E('h2', {}, [_('VPN setup')]),
-			E('p', { 'class': 'cbi-map-descr' }, [
-				_('Your VPN provider gives you a WireGuard configuration: a file ending in .conf, or text starting with [Interface]. The slide switch on the side of the router turns this VPN on and off.')
-			]),
-			E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, [_('Now')]),
-				this.statusBox(st, v),
-				st.configured ? E('div', { 'class': 'right' }, [
-					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, edit) }, [_('Edit')]), ' ',
-					E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, remove) }, [_('Delete VPN')])
-				]) : ''
-			]),
-			st.configured ? this.domainsBox(st) : '',
-			E('div', { 'class': 'cbi-section' }, [
-				title,
-				E('p', {}, [
-					E('button', { 'class': 'btn cbi-button', 'click': ev => { ev.preventDefault(); file.click(); } }, [_('Choose .conf file…')]),
-					file, ' ', _('or paste the text:')
+		poll.add(() => this.refreshState(), 5);
+		const tabs = E('ul', { 'class': 'cbi-tabmenu', 'role': 'tablist' }, PARTS.map(([id, label]) =>
+			E('li', { 'id': 'mg1300-vpn-' + id + '-tab', 'class': 'cbi-tab-disabled' }, [
+				E('a', { 'href': '#' + id, 'role': 'tab', 'click': ev => { ev.preventDefault(); this.show(id); } }, [label])])));
+		return vswitch.render(nets, () => this.show('config')).then(switchNode => {
+			const page = E('div', {}, [
+				E('h2', {}, [_('VPN')]),
+				E('p', { 'class': 'cbi-map-descr' }, [
+					_('Your VPN provider gives you a WireGuard configuration: a file ending in .conf, or text starting with [Interface]. The slide switch on the side of the router turns this VPN on and off.')
 				]),
-				text,
-				E('p', { 'class': 'cbi-value-description' }, [_('Names in the DNS line (here corp.example) are the domains of the network behind the VPN; its DNS answers for them. Leave them out if your configuration has none.')]),
-				E('p', { 'class': 'cbi-value-description' }, [
-					_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run. When you edit, the keys show as (unchanged) and stay as they are; put a new key in their place to replace one.')
+				tabs,
+				E('div', { 'id': 'mg1300-vpn-status-part', 'role': 'tabpanel' }, [this.stateBox(v)]),
+				E('div', { 'id': 'mg1300-vpn-config-part', 'role': 'tabpanel' }, [
+					E('div', { 'class': 'cbi-section' }, [
+						E('h3', {}, [_('Set up')]),
+						this.statusBox(st),
+						st.configured ? E('div', { 'class': 'right' }, [
+							E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, edit) }, [_('Edit')]), ' ',
+							E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, remove) }, [_('Delete VPN')])
+						]) : ''
+					]),
+					st.configured ? this.domainsBox(st) : '',
+					E('div', { 'class': 'cbi-section' }, [
+						title,
+						E('p', {}, [
+							E('button', { 'class': 'btn cbi-button', 'click': ev => { ev.preventDefault(); file.click(); } }, [_('Choose .conf file…')]),
+							file, ' ', _('or paste the text:')
+						]),
+						text,
+						E('p', { 'class': 'cbi-value-description' }, [_('Names in the DNS line (here corp.example) are the domains of the network behind the VPN; its DNS answers for them. Leave them out if your configuration has none.')]),
+						E('p', { 'class': 'cbi-value-description' }, [
+							_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run. When you edit, the keys show as (unchanged) and stay as they are; put a new key in their place to replace one.')
+						]),
+						out,
+						E('div', { 'class': 'cbi-page-actions' }, [
+							E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, check) }, [_('Check')]), ' ',
+							E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
+						])
+					]),
 				]),
-				out,
-				E('div', { 'class': 'cbi-page-actions' }, [
-					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, check) }, [_('Check')]), ' ',
-					E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
-				])
-			]),
-			links.more(['admin/network/network', 'admin/network/firewall', 'admin/network/dhcp'])
-		]);
+				E('div', { 'id': 'mg1300-vpn-switch-part', 'role': 'tabpanel' }, [
+					E('p', { 'class': 'cbi-section-descr' }, [_('The slide switch on the side of the router turns the tunnel on and off. Other functions can be chosen here. On: the tunnel starts once an uplink works and the clock is set; with the kill switch, clients reach the internet only through it. Off: the tunnel stops at once.')]),
+					switchNode
+				]),
+				links.more(['admin/network/network', 'admin/network/firewall', 'admin/network/dhcp', 'admin/system/leds', 'admin/network/mwan3'])
+			]);
+			const first = this.firstPart(st);
+			window.setTimeout(() => this.show(first), 0);
+			PARTS.forEach(([p]) => { page.querySelector('#mg1300-vpn-' + p + '-part').hidden = p !== first; });
+			return page;
+		});
 	}
 });

@@ -24,7 +24,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 | Change | Default | Undo | Details |
 |---|---|---|---|
 | LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **Travel ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-socket) |
-| First Wi-Fi `Mango2-XXXX` (password `mango2setup`) on 2.4 GHz for 15 minutes after a fresh flash, until a Wi-Fi password of your own is set; OpenWrt starts with Wi-Fi off (only `mango2-plus`, the complete image) | on | set a Wi-Fi password of your own (**Travel ➔ Setup assistant**), or `/usr/libexec/mg1300-first-wifi off` | [Flash](03-flash.md#first-flash-from-gls-firmware) |
+| First Wi-Fi `Mango2-XXXX` (password `mango2setup`) on 2.4 GHz for 15 minutes after a fresh flash, until a Wi-Fi password of your own is set; OpenWrt starts with Wi-Fi off (only `mango2-plus`, the complete image) | on | set a Wi-Fi password of your own (**Travel ➔ Basics**), or `/usr/libexec/mg1300-first-wifi off` | [Flash](03-flash.md#first-flash-from-gls-firmware) |
 | Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1`; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` instead of `phy0-ap0`… (on a router being set up; by hand on one in use, [#193](../../../issues/193)) | on | rename them in `/etc/config/wireless` (and in every setting that points to them); `uci set wireless.radio_2g.ifname_prefix='phy0-'` (`radio_5g`: `phy1-`) for the old interface names | [Tweaks](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
 | Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
 | `usbmuxd` (iPhone tethering) not at boot, only while an Apple device is plugged in (about 2 MB of RAM) | on | `uci set mg1300.usb.usbmuxd_on_demand=0; uci commit mg1300; /etc/init.d/usbmuxd enable; /etc/init.d/usbmuxd start` | [USB tethering](19-internet.md#usb-tethering) |
@@ -33,7 +33,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 | Failover with `mwan3`: pings over every uplink, traffic moves to one that works | on | **Network ➔ MultiWAN Manager**, or `/etc/init.d/mwan3 disable` | [Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
 | Plain DNS of the uplink; `https-dns-proxy` installed but off (it blocks every login page) | encrypted DNS off | **Services ➔ HTTPS DNS Proxy** | [Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | DNS follows the VPN: while the tunnel is up only its DNS servers are asked | on | `uci set mg1300.switch.vpn_dns=0` | [DNS with the tunnel](08-slide-switch.md#dns-while-the-tunnel-is-up) |
-| Internal domains of the VPN get no answer while it is down; optionally asked at the network's DNS while the VPN is off on purpose | no answer | **Travel ➔ VPN setup**, or `mg1300-vpn direct 1` | [Internal domains](08-slide-switch.md#internal-domains-of-the-vpn) |
+| Internal domains of the VPN get no answer while it is down; optionally asked at the network's DNS while the VPN is off on purpose | no answer | **Travel ➔ VPN ➔ Configuration**, or `mg1300-vpn direct 1` | [Internal domains](08-slide-switch.md#internal-domains-of-the-vpn) |
 | White LED shows the state of the tunnel | on | **System ➔ LED Configuration** | [Slide switch](08-slide-switch.md) |
 | Control Room theme instead of Bootstrap | on | **System ➔ System ➔ Language and Style** | [16. Control Room](16-control-room-theme.md) |
 | Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](17-more-functions.md#ad-blocking) |
@@ -63,8 +63,8 @@ They run in the background. Each one does nothing until it is used or switched o
 
 | Service | What it does | Default | Switch off | Details |
 |---|---|---|---|---|
-| Slide switch (`mg1300-switch`) | turns the WireGuard tunnel on and off; also guest Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **Travel ➔ VPN switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
-| Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **Travel ➔ VPN switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
+| Slide switch (`mg1300-switch`) | turns the WireGuard tunnel on and off; also guest Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **Travel ➔ VPN ➔ Slide switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
+| Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **Travel ➔ VPN ➔ Slide switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
 | Hotel login | opens the kill switch for 5 minutes for a login page; by itself if you want | button; by itself off | – | [Hotel login](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS (`mg1300-dns`) | picks the DNS servers for uplink and tunnel | on | `mg1300.switch.vpn_dns=0` | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | LEDs by state (`mg1300-leds`) | blue for the VPN, white for online without VPN, blinking while it starts or without internet | on (GL-MG1300), off elsewhere | **Travel ➔ More functions ➔ LEDs** | [LEDs](17-more-functions.md#leds) |
@@ -78,9 +78,9 @@ All of them are in one dropdown, **Travel**, the first entry of the menu: in the
 | Page | What | Details |
 |---|---|---|
 | Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router | [Start page](16-control-room-theme.md#start-page) |
-| Setup assistant | password, Wi-Fi, time zone in one step | [First things](06-tweaks.md#first-things-after-the-flash) |
+| Basics (setup assistant) | password, Wi-Fi, time zone in one step | [First things](06-tweaks.md#first-things-after-the-flash) |
 | Wi-Fi uplink | scan, tap, password; order of the saved networks; per network MAC address, access point and login | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](17-more-functions.md#per-wi-fi-network-more) |
-| VPN setup, VPN switch | paste the WireGuard configuration; switch, kill switch, function of the slide switch | [8. Slide switch](08-slide-switch.md) |
+| VPN (Status, Configuration, Slide switch) | switch and hotel login; paste the WireGuard configuration; kill switch, function of the slide switch | [8. Slide switch](08-slide-switch.md) |
 | Devices, Guest Wi-Fi, More functions, Diagnose | | [17. More functions](17-more-functions.md) |
 | Updates | release check, download, flash | [10. Online upgrade](10-online-upgrade.md) |
 | Capture | `tcpdump` from the browser | [14. Sniffing](14-sniffing.md) |

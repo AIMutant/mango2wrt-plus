@@ -1,6 +1,6 @@
 # 8. Slide switch, VPN and kill switch
 
-> **Where:** **Travel ➔ VPN switch**, the VPN tile of the start page, the dashboard card *VPN* · **Default:** the switch turns the tunnel `wg0` on and off, kill switch on · **Undo:** **Function** *Nothing* on that page · **Issue:** [#7](../../../issues/7), [#69](../../../issues/69), [#161](../../../issues/161)
+> **Where:** **Travel ➔ VPN ➔ Slide switch**, the VPN tile of the start page, the dashboard card *VPN* · **Default:** the switch turns the tunnel `wg0` on and off, kill switch on · **Undo:** **Function** *Nothing* on that page · **Issue:** [#7](../../../issues/7), [#69](../../../issues/69), [#161](../../../issues/161)
 
 The slide switch controls a tunnel, by default the interface `wg0`. On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). Configuration is in `/etc/config/mg1300`:
 
@@ -34,13 +34,13 @@ On this image debugfs shows the switch the same way (`mg1300-switch status`: `gp
 
 ## VPN setup
 
-> **Where:** **Travel ➔ VPN setup** (start page: *Set up VPN*) · **Default:** no VPN · **Undo:** **Delete** on the page · **Issue:** [#78](../../../issues/78), [#114](../../../issues/114)
+> **Where:** **Travel ➔ VPN ➔ Configuration** (start page: *Set up VPN*) · **Default:** no VPN · **Undo:** **Delete** on the page · **Issue:** [#78](../../../issues/78), [#114](../../../issues/114)
 
-The easy way: **Travel ➔ VPN setup** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. **Edit** loads the VPN that is set up as such a text, to change the server, the port, the allowed networks and so on; the private and preshared keys show as `(unchanged)` and never leave the router, and stay as they are unless you put a new key in their place ([#118](../../../issues/118)). Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](08-slide-switch.md#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
+The easy way: **Travel ➔ VPN ➔ Configuration** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. **Edit** loads the VPN that is set up as such a text, to change the server, the port, the allowed networks and so on; the private and preshared keys show as `(unchanged)` and never leave the router, and stay as they are unless you put a new key in their place ([#118](../../../issues/118)). Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](08-slide-switch.md#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
 
-![VPN setup page with a VPN set up](images/screens/vpn.png)
+![VPN page, part Configuration, with a VPN set up](images/screens/vpn-config.png)
 
-Every point of the page: [20. VPN setup](20-screens.md#vpn-setup).
+Every point of the page: [20. VPN: Configuration](20-screens.md#vpn-configuration).
 
 By hand instead:
 
@@ -53,7 +53,7 @@ Behaviour: switch on starts the tunnel once an uplink works, switch off stops it
 
 ## DNS while the tunnel is up
 
-> **Where:** automatic; internal domains on **Travel ➔ VPN setup** · **Default:** on · **Undo:** `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` · **Issue:** [#104](../../../issues/104), [#136](../../../issues/136)
+> **Where:** automatic; internal domains on **Travel ➔ VPN ➔ Configuration** · **Default:** on · **Undo:** `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` · **Issue:** [#104](../../../issues/104), [#136](../../../issues/136)
 
 The router answers the clients' DNS questions itself (dnsmasq). While the tunnel is up and its WireGuard configuration has a `DNS =` line, dnsmasq asks **only** those servers, through the tunnel; the DNS of the hotel or train network is not asked at all. With the tunnel down, or without a `DNS =` line, it asks the DNS servers of the uplinks as usual. `mg1300-dns` keeps the list dnsmasq reads (`/tmp/resolv.conf.d/resolv.conf.mg1300`), from the switch daemon every few seconds and on every interface change; `mg1300-switch status` and `mg1300-selftest` show which list is in use. Off: `uci set mg1300.switch.vpn_dns=0; uci commit mg1300` ([#104](../../../issues/104)).
 
@@ -65,33 +65,33 @@ The router's own lookups (update check, NTP, Travelmate) go through dnsmasq too,
 
 ### Internal domains of the VPN
 
-A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. While the tunnel is down these names get no answer: they are never asked over the hotel's network ([#136](../../../issues/136)). `mg1300-dns` writes these entries at run time to `/tmp/resolv.conf.d/mg1300.servers`, not into the configuration. On **Travel ➔ VPN setup** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
+A home or office VPN often has names of its own that point to private addresses (`nas.corp.example` → `192.168.1.10`). OpenWrt drops private addresses in answers from upstream DNS servers on purpose (DNS rebind protection), so such names would not resolve. Domains in the `DNS =` line of the WireGuard configuration (`DNS = 10.0.0.1, corp.example`, the way wg-quick reads them) become the interface's search domains. For these domains only, the router accepts private answers and asks only the VPN's DNS; every other name keeps the protection. While the tunnel is down these names get no answer: they are never asked over the hotel's network ([#136](../../../issues/136)). `mg1300-dns` writes these entries at run time to `/tmp/resolv.conf.d/mg1300.servers`, not into the configuration. On **Travel ➔ VPN ➔ Configuration** they can also be set by hand, or with `mg1300-vpn domains corp.example` ([#116](../../../issues/116)).
 
-**At home without the VPN** ([#186](../../../issues/186)): when the network the router is connected to knows these names itself (your home router serves `corp.example`), tick **While the VPN is off, ask the network the router is connected to for these names** under the internal domains on **Travel ➔ VPN setup** (or `mg1300-vpn direct 1`). Off by default. Even when ticked, these names go to that network's DNS only while the VPN is off on purpose (switch or *Turn off*), never while it starts or is broken and never during the hotel login; with the VPN up they go to the VPN's DNS as before. The other side, on whatever network you are on with the VPN off: it sees which of these names you look up, and its answers for them are taken even when they point to private addresses (the rebind protection is off for these domains, which is what makes them work at home), so a hostile network could send such a name to a device of its own. Tick it only if you switch the VPN off at home and keep it on elsewhere.
+**At home without the VPN** ([#186](../../../issues/186)): when the network the router is connected to knows these names itself (your home router serves `corp.example`), tick **While the VPN is off, ask the network the router is connected to for these names** under the internal domains on **Travel ➔ VPN ➔ Configuration** (or `mg1300-vpn direct 1`). Off by default. Even when ticked, these names go to that network's DNS only while the VPN is off on purpose (switch or *Turn off*), never while it starts or is broken and never during the hotel login; with the VPN up they go to the VPN's DNS as before. The other side, on whatever network you are on with the VPN off: it sees which of these names you look up, and its answers for them are taken even when they point to private addresses (the rebind protection is off for these domains, which is what makes them work at home), so a hostile network could send such a name to a device of its own. Tick it only if you switch the VPN off at home and keep it on elsewhere.
 
 Names without a dot (`nas` instead of `nas.corp.example`) are never sent to any DNS server: that is OpenWrt's default (`domainneeded`). To change it: **Network ➔ DHCP and DNS ➔ Filter ➔ Domain required** off, or `uci set dhcp.@dnsmasq[0].domainneeded=0; uci commit dhcp; /etc/init.d/dnsmasq restart`.
 
 ## Kill switch and hotel login
 
-> **Where:** **Travel ➔ VPN switch ➔ Kill switch**; *Hotel login (5 min)* on the start page · **Default:** on (only while a VPN is set up) · **Undo:** switch it off on that page · **Issue:** [#67](../../../issues/67), [#84](../../../issues/84), [#159](../../../issues/159)
+> **Where:** **Travel ➔ VPN ➔ Slide switch ➔ Kill switch**; *Hotel login (5 min)* on the start page · **Default:** on (only while a VPN is set up) · **Undo:** switch it off on that page · **Issue:** [#67](../../../issues/67), [#84](../../../issues/84), [#159](../../../issues/159)
 
 While the switch is on, `mg1300-killswitch` blocks the clients' direct way to the uplinks (cable, USB tethering, Wi-Fi uplink), for IPv4 and IPv6. They reach the internet only through the tunnel:
 - while it is still starting (no uplink yet, waiting for NTP)
 - after it failed
 - while it restarts
 
-The router itself keeps everything it needs to bring the tunnel up: DHCP, DNS, NTP, WireGuard, the failover's pings and Travelmate's checks. The rule lives in a table of its own (`inet mg1300_killswitch`), so a firewall reload leaves it alone. Switch off: the rule goes, clients go out directly. Without a VPN set up (no WireGuard interface `wg0`) the kill switch never blocks, whatever the switch position: there is no tunnel to wait for ([#84](../../../issues/84)). Saving or deleting the VPN on **Travel ➔ VPN setup** applies the kill switch again right away.
+The router itself keeps everything it needs to bring the tunnel up: DHCP, DNS, NTP, WireGuard, the failover's pings and Travelmate's checks. The rule lives in a table of its own (`inet mg1300_killswitch`), so a firewall reload leaves it alone. Switch off: the rule goes, clients go out directly. Without a VPN set up (no WireGuard interface `wg0`) the kill switch never blocks, whatever the switch position: there is no tunnel to wait for ([#84](../../../issues/84)). Saving or deleting the VPN on **Travel ➔ VPN ➔ Configuration** applies the kill switch again right away.
 
 A hotel or airport login page needs a direct connection. Open the kill switch for a few minutes, log in on a device, and the tunnel starts once the uplink works:
 
-- **Hotel login (5 min)** on the start page (VPN tile), under **Travel ➔ VPN switch**, **Travel ➔ VPN setup** and on the dashboard; while it is open, the start page counts down the time left
+- **Hotel login (5 min)** on the start page (VPN tile), under **Travel ➔ VPN ➔ Slide switch**, **Travel ➔ VPN ➔ Configuration** and on the dashboard; while it is open, the start page counts down the time left
 - or on the shell: `mg1300-killswitch open 5` (`close` ends it early, `status` shows the state)
 
-Off for good: **Travel ➔ VPN switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.
+Off for good: **Travel ➔ VPN ➔ Slide switch ➔ Kill switch**, or `uci set mg1300.switch.killswitch=0; uci commit mg1300`.
 
 ### Hotel login by itself
 
-**Travel ➔ VPN switch ➔ Hotel login by itself** ([#159](../../../issues/159)), off by default: when the Wi-Fi uplink has a login page, the kill switch opens on its own, at most for the time set there (10 minutes) and once per connection, and closes as soon as the internet works. It is off by default because it leaves the decision to the network: any Wi-Fi that shows a login page then gets your devices' direct traffic for that time.
+**Travel ➔ VPN ➔ Slide switch ➔ Hotel login by itself** ([#159](../../../issues/159)), off by default: when the Wi-Fi uplink has a login page, the kill switch opens on its own, at most for the time set there (10 minutes) and once per connection, and closes as soon as the internet works. It is off by default because it leaves the decision to the network: any Wi-Fi that shows a login page then gets your devices' direct traffic for that time.
 
 ### DNS while the VPN is not up
 
@@ -99,7 +99,7 @@ While the switch is on, the kill switch holds and the tunnel is not up, the devi
 
 ## On and off without the slide switch
 
-The switch **VPN on** on the start page (in the head of the tile VPN), on **VPN switch**, **VPN setup** and the dashboard does the same as the slide switch ([#228](../../../issues/228)), for example when the router lies in a bag ([#127](../../../issues/127)). On the shell: `mg1300-switch override on` (`off`, `clear`).
+The switch **VPN on** on the start page (in the head of the tile VPN), on the page **VPN** (part *Status*) and the dashboard does the same as the slide switch ([#228](../../../issues/228)), for example when the router lies in a bag ([#127](../../../issues/127)). On the shell: `mg1300-switch override on` (`off`, `clear`).
 
 - The choice holds until the slide switch is moved, **Follow the switch again** is tapped or the router restarts; then the switch decides again. While it holds, the pages show both: what the switch says, and what was chosen.
 - The kill switch follows the choice: off lets your devices out without the VPN, so the page asks first. On blocks the direct way at once, like the slide switch.
@@ -107,7 +107,7 @@ The switch **VPN on** on the start page (in the head of the tile VPN), on **VPN 
 
 ## Other functions of the switch
 
-**Travel ➔ VPN switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the own Wi-Fi ([#203](../../../issues/203)), the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
+**Travel ➔ VPN ➔ Slide switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the own Wi-Fi ([#203](../../../issues/203)), the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
 
 **My Wi-Fi on/off** turns off the access points of the own Wi-Fi; ones that were off already stay off when it comes back. The Wi-Fi uplink keeps working, but drops for a moment, as it shares the radio. With the switch *off* the router has no Wi-Fi of its own, also after a restart: reach it by cable (LAN socket) or move the switch. The schedule's *My Wi-Fi* uses the same marks: whichever comes first turns it off, either turns it on again.
 
@@ -128,11 +128,11 @@ What the pages call the state of the VPN ([#146](../../../issues/146)):
 If the last handshake is older than five minutes, the tile turns orange: the tunnel is idle, or the server cannot be reached.
 
 
-![VPN switch page](images/screens/vpn-switch.png)
+![VPN page, part Slide switch](images/screens/vpn-switch.png)
 
-Every point of the page: [20. VPN switch](20-screens.md#vpn-switch).
+Every point of the page: [20. VPN: Slide switch](20-screens.md#vpn-slide-switch).
 
-- **Travel ➔ VPN switch:** on top the state right now (switch, tunnel, server, handshake, traffic, kill switch) with the buttons, below it what the switch does: the tunnel interface, direction, kill switch, NTP wait.
-- **Travel ➔ VPN setup** shows the same state and buttons next to the configuration ([#149](../../../issues/149)).
+- **Travel ➔ VPN** ([#232](../../../issues/232)): under *Status* the state right now (switch, tunnel, server, handshake, traffic, kill switch) with the hotel login; under *Slide switch* what the switch does: function, direction, kill switch, NTP wait, and under *Expert* the tunnel interface, uplink check and waiting times. The old address of the page *VPN switch* opens this part.
+- **Travel ➔ VPN ➔ Configuration** shows the same state and buttons next to the configuration ([#149](../../../issues/149)).
 - **Dashboard card VPN:** shows the switch position, the tunnel, the last handshake, the traffic and the kill switch, with the hotel login button.
 

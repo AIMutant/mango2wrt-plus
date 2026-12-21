@@ -79,9 +79,9 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 |---|---|---|
 | Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page](images/screens/start.png) [every point](20-screens.md#start) |
 | Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Travel ➔ Wi-Fi uplink** | ![Wi-Fi uplink](images/screens/uplink.png) [every point](20-screens.md#wi-fi-uplink) |
-| Setup assistant | **Travel ➔ Setup assistant** | ![setup assistant](images/screens/setup.png) [every point](20-screens.md#setup-assistant) |
-| VPN setup: paste the WireGuard configuration or pick the `.conf` file | **Travel ➔ VPN setup** | ![VPN setup](images/screens/vpn.png) [every point](20-screens.md#vpn-setup) |
-| VPN switch: function of the slide switch, kill switch, hotel login | **Travel ➔ VPN switch** | ![VPN switch](images/screens/vpn-switch.png) [every point](20-screens.md#vpn-switch) |
+| Basics: the setup assistant | **Travel ➔ Basics** | ![Basics](images/screens/setup.png) [every point](20-screens.md#basics) |
+| VPN configuration: paste the WireGuard configuration or pick the `.conf` file | **Travel ➔ VPN ➔ Configuration** | ![VPN configuration](images/screens/vpn-config.png) [every point](20-screens.md#vpn-configuration) |
+| VPN status and slide switch: switch, hotel login; function of the slide switch, kill switch | **Travel ➔ VPN** | ![VPN](images/screens/vpn.png) [every point](20-screens.md#vpn), [slide switch](20-screens.md#vpn-slide-switch) |
 | Devices | **Travel ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
 | Guest Wi-Fi | **Travel ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
 | More functions: schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range | **Travel ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |

@@ -8,17 +8,22 @@
  * This only changes what the menu shows; every page stays reachable by its address.
  */
 
+/* in groups (#232): a group head is a string, the pages below it are [path, title] */
 const TRAVEL = [
 	['admin/travel/home', _('Start')],
+	_('Internet'),
 	['admin/travel/uplink', _('Wi-Fi uplink')],
+	['admin/travel/diagnose', _('Diagnose')],
+	_('My network'),
 	['admin/travel/devices', _('Devices')],
 	['admin/travel/guest-wifi', _('Guest Wi-Fi')],
-	['admin/travel/vpn', _('VPN setup')],
-	['admin/travel/vpn-switch', _('VPN switch')],
-	['admin/travel/setup', _('Setup')],
+	_('VPN'),
+	['admin/travel/vpn', _('VPN')],
+	_('System'),
+	['admin/travel/setup', _('Basics')],
 	['admin/travel/more', _('More functions')],
-	['admin/travel/diagnose', _('Diagnose')],
-	['admin/system/gl-upgrade', _('Updates')]
+	['admin/system/gl-upgrade', _('Updates')],
+	['admin/travel/capture', _('Capture')]
 ];
 const DASHBOARD = 'admin/dashboard';
 
@@ -42,11 +47,16 @@ return baseclass.extend({
 	render(tree) {
 		const ul = document.querySelector('#topmenu');
 		if (!ul) return;
-		const items = TRAVEL.filter(([path]) => this.lookup(tree, path));
-		if (items.length) {
-			const sub = E('ul', { 'class': 'dropdown-menu' }, items.map(([path, title]) =>
-				E('li', { 'class': this.isHere(path) ? 'active' : '' }, [E('a', { 'href': L.url(path) }, [title])])));
-			const here = items.some(([path]) => this.isHere(path));
+		/* the pages this router has (Capture comes with its own package), a head only above some */
+		const items = TRAVEL.filter(e => typeof e === 'string' || this.lookup(tree, e[0]))
+			.filter((e, i, l) => typeof e !== 'string' || (l[i + 1] && typeof l[i + 1] !== 'string'));
+		const pages = items.filter(e => typeof e !== 'string');
+		if (pages.length) {
+			const sub = E('ul', { 'class': 'dropdown-menu' }, items.map(e => typeof e === 'string'
+				? E('li', { 'class': 'mg1300-menu-head', 'role': 'presentation' }, [e])
+				/* the VPN page also answers for the old VPN switch page */
+				: E('li', { 'class': (this.isHere(e[0]) || (e[0] === 'admin/travel/vpn' && this.isHere('admin/travel/vpn-switch'))) ? 'active' : '' }, [E('a', { 'href': L.url(e[0]) }, [e[1]])])));
+			const here = pages.some(([path]) => this.isHere(path) || (path === 'admin/travel/vpn' && this.isHere('admin/travel/vpn-switch')));
 			ul.appendChild(E('li', { 'class': 'dropdown' + (here ? ' active' : '') }, [
 				E('a', { 'class': 'menu', 'href': '#', 'click': ev => ev.preventDefault() }, [_('Travel')]), sub]));
 		}
@@ -61,5 +71,14 @@ return baseclass.extend({
 		if (this.lookup(tree, 'admin/logout'))
 			ul.appendChild(E('li', {}, [E('a', { 'href': L.url('admin/logout') }, [_('Log out')])]));
 		ul.style.display = '';
+		/* on a phone the top bar is one button that opens the menu (#233, #232) */
+		if (!document.getElementById('mg1300-menu-btn')) {
+			const btn = E('button', { 'id': 'mg1300-menu-btn', 'class': 'btn', 'aria-expanded': 'false', 'aria-controls': 'topmenu', 'click': () => {
+				const open = document.body.classList.toggle('mg1300-menu-open');
+				btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+			} }, [_('Menu')]);
+			ul.parentNode.insertBefore(btn, ul);
+			document.body.classList.add('mg1300-menu-btn');
+		}
 	}
 });

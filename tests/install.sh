@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests for install.sh (packages of mango2wrt-plus on openwrt-mango2): a fake root, apk and uci.
+# Tests for install.sh (packages of TravelWrt on openwrt-mango2): a fake root, apk and uci.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 S=$ROOT/install.sh
 FAIL=0
@@ -63,7 +63,7 @@ grep -q "^apk del mango2-release$" "$T/log" && ok "mango2-release removed before
 grep -q "^apk add mango2-plus kmod-usb-net-rndis.* kmod-usb-storage .*screen iperf3 htop nano$" "$T/log" && ok "everything with the extras of the image" || fail "packages: $(grep 'apk add' "$T/log")"
 grep -q "^apk del dnsmasq$" "$T/log" && grep -q "^apk add dnsmasq-full$" "$T/log" && ok "dnsmasq swapped" || fail "dnsmasq swap"
 [ "$(cat "$R/tmp/resolv.conf")" = "nameserver 192.0.2.53" ] && ok "name lookups to the uplink while dnsmasq is swapped" || fail "resolv.conf during the swap"
-[ "$(cat "$R/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/mango2wrt-plus/25.12/packages.adb" ] && ok "feed of the releases" || fail "feed list"
+[ "$(cat "$R/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/travelwrt/25.12/packages.adb" ] && ok "feed of the releases" || fail "feed list"
 cmp -s "$R/etc/apk/keys/mango2wrt-plus.pem" "$ROOT/rootfs/etc/apk/keys/mango2wrt-plus.pem" && ok "key written" || fail "key written"
 ! grep -q "uci set" "$T/log" && ok "LAN address untouched by default" || fail "LAN changed by default"
 n1=$(grep -n "^apk update" "$T/log" | cut -d: -f1); n2=$(grep -n "^apk add mango2-plus" "$T/log" | cut -d: -f1)

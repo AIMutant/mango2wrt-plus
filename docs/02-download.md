@@ -10,10 +10,10 @@ Releases exist for tagged builds (`v25.12.7-mg1300.N`) and contain the images, a
 - GitHub CLI:
 
   ```sh
-  $ gh release download v25.12.7-mg1300.1 -R AIMutant/mango2wrt-plus -p '*sysupgrade-v*.bin' -p sha256sums -p sha256sums.sig
+  $ gh release download v25.12.7-mg1300.1 -R AIMutant/travelwrt -p '*sysupgrade-v*.bin' -p sha256sums -p sha256sums.sig
   ```
 
-  Replace the tag with the one you want; `gh release list -R AIMutant/mango2wrt-plus` shows them all.
+  Replace the tag with the one you want; `gh release list -R AIMutant/travelwrt` shows them all.
 
 **Release candidates:** a tag like `v25.12.7-mg1300.1-rc1` is a test build for an upcoming `v25.12.7-mg1300.1`. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade never offers it. Use it when you want to help testing; for everyday use take the newest release without `-rc`.
 
@@ -22,8 +22,8 @@ Releases exist for tagged builds (`v25.12.7-mg1300.N`) and contain the images, a
 **Actions ➔ Build ➔ a green run ➔ Artifacts ➔ `openwrt-gl-mg1300`**, a zip with the same files. Artifacts are kept for 90 days. With the CLI:
 
 ```sh
-$ gh run list -R AIMutant/mango2wrt-plus -w Build -s success -L 3
-$ gh run download <run-id> -R AIMutant/mango2wrt-plus -n openwrt-gl-mg1300
+$ gh run list -R AIMutant/travelwrt -w Build -s success -L 3
+$ gh run download <run-id> -R AIMutant/travelwrt -n openwrt-gl-mg1300
 ```
 
 Only use runs that finished green. A run builds from the repository state at that commit; look at the commit if you want to know what is in it.

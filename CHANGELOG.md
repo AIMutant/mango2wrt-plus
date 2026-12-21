@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release of Mango2 Wrt+, newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Downloads: [Releases](../../releases).
+What changed in each release of TravelWrt (called Mango2 Wrt+, repository *mango2wrt-plus*, until rc4), newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Downloads: [Releases](../../releases).
 
 ## Verified on hardware
 
@@ -22,6 +22,11 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 - [x] Memory: about 50 MB available with zram swap ([#198](../../issues/198), [#200](../../issues/200)); traffic per device within 2 % of what was sent ([#201](../../issues/201)); LEDs by state with real state detection ([#172](../../issues/172))
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
+
+## Unreleased
+
+- **New name: TravelWrt.** The repository is now [AIMutant/travelwrt](https://github.com/AIMutant/travelwrt); the old addresses of the repository forward to it. The package feed moves to `https://aimutant.github.io/travelwrt/`; the old feed address keeps working for routers installed before, and this release points them to the new one. Package names, commands and files on the router stay as they are.
+- **Parts of this router:** the slide switch, LEDs and a USB 3 port are found once after the install and can be switched on and off under *More functions ➔ Router*; pages show only what is in use, and a part not found links to a hardware support request.
 
 ## v25.12.7-mg1300.1-rc4
 

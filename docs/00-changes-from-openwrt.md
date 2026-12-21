@@ -8,7 +8,7 @@ Legend for the *Default* column: **on** works right after the flash, **off** is 
 
 ## Device support (needed to boot)
 
-These are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2), the plain OpenWrt image for the Mango 2 that this image is built on; everything below this section is only in mango2wrt-plus.
+These are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2), the plain OpenWrt image for the Mango 2 that this image is built on; everything below this section is only in TravelWrt.
 
 | Change | Default | Why | Details |
 |---|---|---|---|

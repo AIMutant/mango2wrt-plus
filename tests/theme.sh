@@ -86,7 +86,7 @@ awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkb
 # footer as in OpenWrt (#234): LuCI, then the base openwrt-mango2 "based on" OpenWrt; no add-on version, no hint
 F=$U/controlroom/footer.ut
 grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openwrt-mango2 {{ entityencode(m2ver) }}' "$F" && grep -q '(based on <a' "$F" && ok "footer names the base openwrt-mango2, based on OpenWrt" || fail "footer: base"
-! grep -q "mango2wrt-plus {{\|mg1300-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
+! grep -q "TravelWrt {{\|mg1300-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
 grep -q "entityencode(m2url, true)" "$F" && ok "footer escapes the link" || fail "footer escapes the link"
 H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
 grep -q "newer(upg.remote_version, relKey(version) ? version : upg.local_version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"

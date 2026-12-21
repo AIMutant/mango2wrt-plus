@@ -1,4 +1,4 @@
-# Shared by the packages of mango2wrt-plus. Their files live in ../rootfs (one tree, as on the
+# Shared by the packages of TravelWrt. Their files live in ../rootfs (one tree, as on the
 # router, which the tests use); files.list of each package names the paths it installs from it.
 #
 # Version: from the release tag in MANGO2_PLUS_VERSION (v25.12.6-mg1300.2-rc18 -> 25.12.6.2_rc18,

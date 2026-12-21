@@ -235,7 +235,7 @@ From openwrt-mango2: the package `luci-app-gl-upgrade` and the command `gl-upgra
 | 6 | **Switch off online upgrade** | `gl-upgrade disable` (`enable` to switch it on); off on a fresh install |
 | 7 | **Backup / flash firmware**: LuCI's page for a backup and a file by hand | **System ➔ Backup / Flash Firmware** |
 
-The functions of mango2wrt-plus are also updated with `apk upgrade`, without a new image ([7. Packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)). Details: [10. Online upgrade](10-online-upgrade.md).
+The functions of TravelWrt are also updated with `apk upgrade`, without a new image ([7. Packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)). Details: [10. Online upgrade](10-online-upgrade.md).
 
 ## Dashboard
 

@@ -59,13 +59,13 @@ Both end with the same packages from the same feed. A router that runs openwrt-m
 After the flash of openwrt-mango2: open `http://192.168.1.1`, set a root password (the installer refuses to run without one) (**System ➔ Administration**), and give the router an uplink: a cable from your home router in the **WAN** port is the easiest (a Wi-Fi uplink is set up under **Network ➔ Wireless ➔ Scan**). Then, over SSH (`ssh root@192.168.1.1`):
 
 ```sh
-# wget -O /tmp/install.sh https://aimutant.github.io/mango2wrt-plus/install.sh
+# wget -O /tmp/install.sh https://aimutant.github.io/travelwrt/install.sh
 # sh /tmp/install.sh
 ```
 
 It asks, one question at a time (Enter takes the answer in capitals):
 
-1. **Everything of mango2wrt-plus?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from this repository.) If not: start page and functions, theme, capture page, one by one.
+1. **Everything of TravelWrt?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from this repository.) If not: start page and functions, theme, capture page, one by one.
 2. **USB tethering**, **USB storage**, **tools**: the extras of the complete image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
 3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
 4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.

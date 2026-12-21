@@ -7,7 +7,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/mango2-sniffer
   SECTION:=net
   CATEGORY:=Network
-  TITLE:=Capture helper of mango2wrt-plus (tcpdump, monitor mode)
+  TITLE:=Capture helper of TravelWrt (tcpdump, monitor mode)
   DEPENDS:=+tcpdump +iw
   PKGARCH:=all
 endef

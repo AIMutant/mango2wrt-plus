@@ -1,6 +1,6 @@
 name: Build
 
-# Builds the packages of mango2wrt-plus and the GL-MG1300 image on GitHub-hosted runners, with the
+# Builds the packages of TravelWrt and the GL-MG1300 image on GitHub-hosted runners, with the
 # SDK and the ImageBuilder of an openwrt-mango2 release (build.sh): minutes, no OpenWrt build.
 # Builds run only when asked for (#94): a manual run without "release_tag" builds the branch it
 # runs on and keeps the images as a workflow artifact (a test build). Merges to main start no
@@ -250,7 +250,7 @@ jobs:
           gh release edit "$TAG" --draft=false
 
       # The packages of this release on the feed (branch gh-pages, GitHub Pages), where routers
-      # find them with "apk upgrade": https://aimutant.github.io/mango2wrt-plus/<series>/packages.adb.
+      # find them with "apk upgrade": https://aimutant.github.io/travelwrt/<series>/packages.adb.
       # One folder per OpenWrt series, always the packages of the newest release; release candidates
       # in <series>-rc, where only routers with a release candidate look (packages/mango2-plus).
       - name: Put the packages on the feed
@@ -275,7 +275,7 @@ jobs:
           cp rootfs/etc/apk/keys/mango2wrt-plus.pem "$d/mango2wrt-plus.pem"
           # the installer, for routers with openwrt-mango2 (docs/03-flash.md); it picks the feed itself
           cp install.sh "$d/install.sh"
-          { printf '# mango2wrt-plus package feed\n\nKey: [mango2wrt-plus.pem](mango2wrt-plus.pem)\n\n'
+          { printf '# TravelWrt package feed\n\nKey: [mango2wrt-plus.pem](mango2wrt-plus.pem)\n\n'
             for f in "$d"/*/packages.adb; do s=${f%/packages.adb}; s=${s##*/}; printf -- '- OpenWrt %s: [%s/packages.adb](%s/packages.adb)\n' "$s" "$s" "$s"; done
           } > "$d/index.md"
           cd "$d"

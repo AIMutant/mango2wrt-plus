@@ -64,7 +64,7 @@ It needs the metadata xz-packed, as OpenWrt's and GL's images have it (single ra
 - **Tuning** that GL adds on top of OpenWrt: zram swap (`/etc/init.d/zram`), IRQ and packet steering (`irq-smp-affinity`, `set-irq-affinity`, hotplug `20-smp-packet-steering`, `99-wireguard-irq`, `99-ovpn-irq`, `99-tethering-irq`), MediaTek hardware NAT (`mtk-hwnat-post`, `01-mtk-acceleration`), a USB 3 switch-off (`usb3_disable`, `check_usb3.sh`), a TX power setup (`gl-txpower-init`), random BSSIDs (`03_gl_random-bssid`), IPv6 off by default (`99-disable-ipv6.conf`), a crash log (`gl_crash_log`, `kmod-mtdoops`).
 - The script `/etc/init.d/sysctl` is 114 bytes longer than OpenWrt 22.03's, which sets `vm.min_free_kbytes` to 16 MB on a 128 MB board. The official firmware file shows why: see below.
 
-## What could come to mango2wrt-plus
+## What could come to TravelWrt
 
 Measured against what this image has. Each would be an issue of its own, written from scratch, generic for every user, and off by default where it changes behaviour.
 
@@ -96,7 +96,7 @@ Read locally, never copied; what the scripts do, in our words:
 |---|---|---|
 | Memory reserve | `vm.min_free_kbytes` = **4096** for this board (OpenWrt: 16384), about 12 MB more usable RAM | [#198](../../../issues/198) |
 | zram | size half the RAM, lz4, both settable in `system` | [#200](../../../issues/200) |
-| USB 3 off | no device tree change: the USB 3 root hub port is disabled in sysfs (`usbN-portM/disable`), a device then comes up as USB 2; on again with `0` and a power cycle of the port. Works on OpenWrt's 6.12 kernel as well, so it fits mango2wrt-plus | [openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8) |
+| USB 3 off | no device tree change: the USB 3 root hub port is disabled in sysfs (`usbN-portM/disable`), a device then comes up as USB 2; on again with `0` and a power cycle of the port. Works on OpenWrt's 6.12 kernel as well, so it fits TravelWrt | [openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8) |
 | WireGuard and CPUs | only while a WireGuard interface is up: fixed receive steering (RPS) per interface, the tunnel on one CPU thread, the uplink on another; the two Wi-Fi IRQs on CPU 2 and 3 | [#204](../../../issues/204) |
 | Random BSSID | a locally administered unicast address, drawn once at first boot, kept | [#202](../../../issues/202) |
 | Slide switch | functions: VPN, WireGuard, OpenVPN, Wi-Fi, repeater, LED, GoodPAS | [#203](../../../issues/203) |

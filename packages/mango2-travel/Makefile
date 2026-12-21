@@ -7,7 +7,7 @@ include $(INCLUDE_DIR)/package.mk
 define Package/mango2-travel
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=Travel router functions of mango2wrt-plus (any router with OpenWrt 25.12)
+  TITLE:=Travel router functions of TravelWrt (any router with OpenWrt 25.12)
   DEPENDS:=+travelmate +mwan3 +wireguard-tools +iptables-nft +nlbwmon
   PKGARCH:=all
 endef

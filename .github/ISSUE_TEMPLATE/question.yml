@@ -4,7 +4,7 @@ labels: [question]
 body:
   - type: markdown
     attributes:
-      value: Please read the [docs](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/README.md) and the [FAQ](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/05-faq.md) first.
+      value: Please read the [docs](https://github.com/AIMutant/travelwrt/blob/main/docs/README.md) and the [FAQ](https://github.com/AIMutant/travelwrt/blob/main/docs/05-faq.md) first.
   - type: input
     id: version
     attributes:
@@ -14,6 +14,6 @@ body:
     id: question
     attributes:
       label: Your question
-      description: What you want to reach and what you tried. Remove passwords, keys and real network names  and the [FAQ](https://github.com/AIMutant/mango2wrt-plus/blob/main/docs/05-faq.md) first.
+      description: What you want to reach and what you tried. Remove passwords, keys and real network names  and the [FAQ](https://github.com/AIMutant/travelwrt/blob/main/docs/05-faq.md) first.
     validations:
       required: true

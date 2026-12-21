@@ -1,4 +1,4 @@
-# Checks of mango2wrt-plus, run by mg1300-selftest of openwrt-mango2 (sourced: ok, warn, fail, info
+# Checks of TravelWrt, run by mg1300-selftest of openwrt-mango2 (sourced: ok, warn, fail, info
 # and have come from there). Read-only, like the self-test.
 # shellcheck shell=sh
 

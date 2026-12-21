@@ -105,7 +105,7 @@ return view.extend({
 			E('div', { 'class': 'cbi-value-description', 'style': 'margin:-.2em 0 .5em' }, [what + ' · ' + (hw.found[p] ? _('found') : _('not found'))])
 		]))).concat(missing.length ? [E('p', { 'class': 'cbi-value-description' }, [
 			_('Not found: %s. If your router has one, switch it on here; if it then does not work, please ask for support:').format(missing.join(', ')) + ' ',
-			E('a', { 'href': 'https://github.com/AIMutant/mango2wrt-plus/issues/new?template=hardware_support.yml', 'target': '_blank', 'rel': 'noopener' }, [_('Hardware support request')])
+			E('a', { 'href': 'https://github.com/AIMutant/travelwrt/issues/new?template=hardware_support.yml', 'target': '_blank', 'rel': 'noopener' }, [_('Hardware support request')])
 		])] : []));
 	},
 

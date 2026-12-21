@@ -51,7 +51,7 @@ The theme starts in the **easy view**, a short menu: **Travel**, a dropdown with
 
 ### The menu Travel
 
-In both views, and with every other theme, all pages of mango2wrt-plus are in **one dropdown, Travel**, the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
+In both views, and with every other theme, all pages of TravelWrt are in **one dropdown, Travel**, the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
 
 | Travel ➔ | What | Package |
 |---|---|---|

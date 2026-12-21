@@ -48,7 +48,7 @@ return view.extend({
 			E('label', {}, [on, ' ', E('strong', {}, [_('LEDs by state')])]),
 			tools.field(_('LED 1'), one), tools.field(_('LED 2'), two)
 		].concat(STATES.map(([k, t], i) => tools.field(t, pick[i])), [
-			button('cbi-button-save', _('Save'), ui.createHandlerFn(this, () =>
+			button('cbi-button-action', _('Save'), ui.createHandlerFn(this, () =>
 				tools.check(tools.ledsNames(one.value, two.value)).then(res => res && tools.check(tools.ledsSet(on.checked ? 1 : 0, pick[0].value, pick[1].value, pick[2].value, pick[3].value)))
 					.then(res => { if (!res) return; tools.info(_('Saved. The LEDs change within a few seconds.')); return this.redraw('leds', tools.leds, this.leds); })))
 		]));
@@ -70,7 +70,7 @@ return view.extend({
 			E('div', { 'style': 'margin:.6em 0' }, w.random_bssid ? [
 				button('cbi-button-action', _('Make new addresses'), ui.createHandlerFn(this, () => set('new'))), ' ',
 				button('', _('Back to the factory address'), ui.createHandlerFn(this, () => set('off')))
-			] : [button('cbi-button-save', _('Use random addresses'), ui.createHandlerFn(this, () => set('on')))])
+			] : [button('cbi-button-action', _('Use random addresses'), ui.createHandlerFn(this, () => set('on')))])
 		]);
 	},
 
@@ -107,7 +107,8 @@ return view.extend({
 					E('span', {}, [what === 'reboot' ? _('at') : _('off at'), ' ', t1]),
 					what === 'reboot' ? '' : E('span', {}, [_('on at'), ' ', t2])
 				].concat(boxes.map(b => E('label', { 'style': 'white-space:nowrap' }, [b[1], ' ', b[2]])), [
-					button('cbi-button-save', _('Save'), ui.createHandlerFn(this, () => tools.check(tools.scheduleSet(what, on.checked ? 1 : 0, t1.value, t2.value,
+					/* one Save per row, so none of them is the main button of the card (#231) */
+					button('', _('Save'), ui.createHandlerFn(this, () => tools.check(tools.scheduleSet(what, on.checked ? 1 : 0, t1.value, t2.value,
 						boxes.filter(b => b[1].checked).map(b => b[0]).join(' '))).then(res => {
 						if (!res) return;
 						tools.info(_('Saved. It takes effect at the next of these times.'));
@@ -130,7 +131,7 @@ return view.extend({
 		return this.section('exceptions', _('VPN exceptions'),
 			_('These domains, and everything below them, go out directly although the VPN is on, also past the kill switch. One per line. Works for devices that use this router as their DNS server; what a site loads from other domains still goes through the VPN.'), [
 			area,
-			E('div', { 'style': 'margin:.6em 0' }, [button('cbi-button-save', _('Save'), ui.createHandlerFn(this, () =>
+			E('div', { 'style': 'margin:.6em 0' }, [button('cbi-button-action', _('Save'), ui.createHandlerFn(this, () =>
 				tools.check(tools.exceptionDomains(area.value.split(/[\s,;]+/).filter(Boolean).map(d => d.replace(/^https?:\/\//, '').replace(/^\*?\./, '').replace(/\/.*$/, '')).join(' '))).then(res => {
 					if (!res) return;
 					tools.info(_('Saved. Open pages may need to be loaded again.'));
@@ -162,7 +163,7 @@ return view.extend({
 			tools.field(_('Address from outside'), host, _('A name (DynDNS) or IPv4 address under which the internet connection can be reached.')),
 			tools.field(_('Port (UDP)'), port),
 			E('div', { 'style': 'margin:.6em 0' }, [
-				button('cbi-button-save', s.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () => tools.check(tools.serverOn(host.value.trim(), port.value.trim())).then(res => {
+				button('cbi-button-action', s.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () => tools.check(tools.serverOn(host.value.trim(), port.value.trim())).then(res => {
 					if (res && (s.devices || []).length && s.host !== host.value.trim()) tools.info(_('Devices already set up keep the old address; change it in their app.'));
 					return res && again();
 				}))), ' ',
@@ -177,7 +178,7 @@ return view.extend({
 				}))])
 			]))) : '',
 			s.on ? E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.5em;align-items:center' }, [name, scope,
-				button('cbi-button-add', _('Add a device'), ui.createHandlerFn(this, () => tools.check(tools.serverAdd(name.value.trim(), scope.value)).then(res => {
+				button('', _('Add a device'), ui.createHandlerFn(this, () => tools.check(tools.serverAdd(name.value.trim(), scope.value)).then(res => {
 					if (!res) return;
 					this.showConfig(name.value.trim(), res.config);
 					return again();
@@ -214,7 +215,7 @@ return view.extend({
 			tools.field(_('User name'), user),
 			tools.field(_('Password or token'), pw),
 			E('div', { 'style': 'margin:.6em 0' }, [
-				button('cbi-button-save', d.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () =>
+				button('cbi-button-action', d.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () =>
 					tools.check(tools.ddnsSet(provider.value === 'url' ? url.value.trim() : provider.value, name.value.trim(), user.value.trim(), pw.value)).then(res => res && again()))), ' ',
 				d.on ? button('', _('Turn off'), ui.createHandlerFn(this, () => tools.check(tools.ddnsOff()).then(res => res && again()))) : ''
 			])
@@ -236,9 +237,9 @@ return view.extend({
 		return this.section('lan', _('Address range and WAN socket'),
 			_('The router\'s own network. If the network it connects to uses the same range, nothing works: choose another one then.'), [
 			c ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('%s uses the same address range (%s) as %s.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]) : '',
-			other && c.network === 'guest' && l.free ? E('p', {}, [button('cbi-button-action', _('Move the guest Wi-Fi to %s').format(l.free), ui.createHandlerFn(this, () => move(l.free, 'guest')))]) : '',
+			other && c.network === 'guest' && l.free ? E('p', {}, [button('', _('Move the guest Wi-Fi to %s').format(l.free), ui.createHandlerFn(this, () => move(l.free, 'guest')))]) : '',
 			other && c.network === 'wgs0' ? E('p', {}, [_('Remove the devices of the WireGuard server and turn it off and on: it then takes a free range.')]) : '',
-			tools.field(_('Address of the router'), E('div', {}, [addr, ' ', button('cbi-button-save', _('Change'), ui.createHandlerFn(this, () => {
+			tools.field(_('Address of the router'), E('div', {}, [addr, ' ', button('cbi-button-action', _('Change'), ui.createHandlerFn(this, () => {
 				if (confirm(_('Change the router\'s address to %s? All devices are disconnected for a moment, and this page moves to the new address.').format(addr.value.trim()))) return move(addr.value.trim(), 'lan');
 			}))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
 			tools.field(_('WAN socket'), l.wanport === 'lan'

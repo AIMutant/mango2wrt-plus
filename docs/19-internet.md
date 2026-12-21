@@ -33,7 +33,7 @@ Your devices stay connected to the router's own Wi-Fi meanwhile.
 
 ### Per Wi-Fi network: More…
 
-For every saved network, under **More…**:
+For every saved network, in its row menu **⋯ ➔ MAC address, access point, login…** (*More…* before [#231](../../../issues/231)):
 
 - **MAC address** ([#158](../../../issues/158)): the router's own, a random one that stays the same for this network (so a login stays valid), or that of a device. With the address of a device that is already logged in, the router is logged in too. Do not use the same address in that network twice at the same time.
 - **Access point** ([#163](../../../issues/163)): only this one, when several have the same name and a far one is taken. Where it is missing the network is not used; after three failed tries Travelmate switches it off in the list.

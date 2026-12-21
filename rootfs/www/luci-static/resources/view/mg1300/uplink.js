@@ -200,18 +200,12 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [k.ssid]), k.active ? E('span', { 'class': 'label', 'style': 'margin-left:.5em' }, [_('connected')]) : '', why(k), extras(k)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [bandName(k.band)]),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [ENC_NAME[k.encryption] || k.encryption]),
+			/* one main action at most (#231): Connect, and the rare ones in the row menu */
 			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
-				k.active ? '' : E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.connectSaved(k)) },
+				k.active ? '' : E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.connectSaved(k)) },
 					[k.band === '5g' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')]),
-				E('button', { 'class': 'btn cbi-button', 'title': _('Try earlier'), 'aria-label': _('Try earlier'), 'disabled': i === 0 ? '' : null,
-					'click': ui.createHandlerFn(this, () => this.act(callMove(k.id, 'up'))) }, ['↑']),
-				E('button', { 'class': 'btn cbi-button', 'title': _('Try later'), 'aria-label': _('Try later'), 'disabled': i === known.length - 1 ? '' : null,
-					'click': ui.createHandlerFn(this, () => this.act(callMove(k.id, 'down'))) }, ['↓']),
-				E('button', { 'class': 'btn cbi-button',
-					'click': ui.createHandlerFn(this, () => this.act(callEnable(k.id, k.enabled ? 0 : 1))) }, [k.enabled ? _('Off') : _('On')]),
-				E('button', { 'class': 'btn cbi-button', 'click': () => this.moreDialog(k) }, [_('More…')]),
-				E('button', { 'class': 'btn cbi-button cbi-button-remove',
-					'click': ui.createHandlerFn(this, () => { if (confirm(_('Forget %s?').format(k.ssid))) return this.act(callRemove(k.id)); }) }, [_('Forget')])
+				E('button', { 'class': 'btn cbi-button mg1300-rowmenu', 'style': 'flex:0 0 auto', 'title': _('More for %s').format(k.ssid), 'aria-label': _('More for %s').format(k.ssid),
+					'click': () => this.rowMenu(k, i, known.length) }, ['⋯'])
 			])])
 		]));
 
@@ -229,7 +223,7 @@ return view.extend({
 			]),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Saved networks')]),
-				E('p', { 'class': 'cbi-section-descr' }, [_('Tried from top to bottom. Moving one does not interrupt a working connection: "Connect now" goes through the list from the top, "Connect" takes that network right away and puts it first.')]),
+				E('p', { 'class': 'cbi-section-descr' }, [_('Tried from top to bottom. Moving one (⋯) does not interrupt a working connection: "Connect now" goes through the list from the top, "Connect" takes that network right away and puts it first.')]),
 				known.length ? E('table', { 'class': 'table' }, [
 					E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
 				].concat(rows)) : E('em', {}, [_('None yet.')])
@@ -276,6 +270,20 @@ return view.extend({
 	},
 
 	/* per network: MAC address (#158), one access point (#163), simple login pages (#167) */
+	/* the rare actions of a saved network (#231): order, off/on, settings, forget */
+	rowMenu(k, i, n) {
+		const item = (label, fn, cls, off) => E('button', { 'class': 'btn cbi-button' + (cls || ''), 'disabled': off ? '' : null, 'style': 'display:block;width:100%;margin:.3em 0;text-align:left',
+			'click': ui.createHandlerFn(this, () => { ui.hideModal(); return fn(); }) }, [label]);
+		ui.showModal([k.ssid], [
+			item(_('Try earlier'), () => this.act(callMove(k.id, 'up')), '', i === 0),
+			item(_('Try later'), () => this.act(callMove(k.id, 'down')), '', i === n - 1),
+			item(k.enabled ? _('Do not use for now') : _('Use again'), () => this.act(callEnable(k.id, k.enabled ? 0 : 1))),
+			item(_('MAC address, access point, login…'), () => this.moreDialog(k)),
+			item(_('Forget'), () => { if (confirm(_('Forget %s?').format(k.ssid))) return this.act(callRemove(k.id)); }, ' cbi-button-remove'),
+			E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, [_('Close')])])
+		]);
+	},
+
 	moreDialog(k) {
 		const want = k.band === '5g' ? '5' : '2.4';
 		const aps = (this.nets || []).filter(n => n.ssid === k.ssid && n.band === want && n.bssid).sort((a, b) => b.signal - a.signal);
@@ -443,7 +451,10 @@ return view.extend({
 		const note = hidden ? E('p', { 'class': 'cbi-value-description' }, [(list.length ? '' : _('No network without a password in range.') + ' ') + _('Hidden because they need a password: %d.').format(hidden)]) : '';
 		target.replaceChildren(partial, note, list.length ? E('table', { 'class': 'table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
-		].concat(list.map(n => E('tr', { 'class': 'tr' }, [
+		].concat(list.map(n => E('tr', { 'class': 'tr mg1300-pick', 'tabindex': '0', 'role': 'button', 'title': _('Connect to %s').format(n.ssid),
+			/* the row is the button (#231); the list of access points inside it keeps its own clicks */
+			'click': ev => { if (!ev.target.closest('details, button, a')) this.connectDialog(n); },
+			'keydown': ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === ev.currentTarget) { ev.preventDefault(); this.connectDialog(n); } } }, [
 			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
 				imitates(n, st.known) ? E('div', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation.')]) : '',
 				saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
@@ -451,7 +462,7 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [(n.security === 'Open' ? '🔓 ' : '🔒 ') + n.security]),
-			E('td', { 'class': 'td cbi-section-actions' }, [E('button', { 'class': 'btn cbi-button-action', 'click': () => this.connectDialog(n) }, [n.band === '5' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')])])
+			E('td', { 'class': 'td mg1300-pick-go' }, [n.band === '5' && !st.band5 ? _('Allow 5 GHz and connect') + ' ›' : '›'])
 		])))) : (hidden ? '' : E('em', {}, [this.emptyText(all)])));
 	},
 

@@ -23,7 +23,7 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 | Kill switch, hotel login (by hand or by itself) | **Travel ➔ VPN switch**, start page | on, by itself off | [8. Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS with the VPN, internal domains | **Travel ➔ VPN setup** | on | [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | Wi-Fi uplink with Travelmate, login pages | **Travel ➔ Wi-Fi uplink** | on | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
-| MAC address, access point and simple login per Wi-Fi network | **Travel ➔ Wi-Fi uplink ➔ More…** | off | [19. Per network](19-internet.md#per-wi-fi-network-more) |
+| MAC address, access point and simple login per Wi-Fi network | **Travel ➔ Wi-Fi uplink ➔ ⋯ ➔ MAC address, access point, login…** | off | [19. Per network](19-internet.md#per-wi-fi-network-more) |
 | USB tethering | plug in the phone | ready | [19. USB tethering](19-internet.md#usb-tethering) |
 | Failover: cable, phone, Wi-Fi | **Status ➔ MultiWAN Manager** | on | [19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
 | Devices: names, block internet | **Travel ➔ Devices** | on | [17. Devices](17-more-functions.md#devices) |

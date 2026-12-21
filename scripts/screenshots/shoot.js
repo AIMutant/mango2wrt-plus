@@ -20,6 +20,7 @@ const ONLY = process.argv.slice(3);
 const BASE = process.env.BASE || 'http://127.0.0.1:18090';
 const CHROME = process.env.CHROME || 'chromium';
 const PORT = 19222;
+const RULE = [];
 const SHOTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'shots.json'), 'utf8'));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -94,6 +95,12 @@ async function shoot(shot, marked) {
 	await send('Page.navigate', { url: `${BASE}/cgi-bin/luci/${shot.path}?${q}` });
 	if (!await ready(ev)) process.stderr.write(`  ${shot.id}: page did not settle\n`);
 	if (shot.before) { await ev(shot.before); await ready(ev); }
+	/* button rule (#231): at most one main button (orange, filled) in a card; LuCI's own forms are left out */
+	const twoMain = await ev(`(() => [...document.querySelectorAll('.mg1300-tile, #maincontent .cbi-section, .modal')]
+		.filter(c => !c.querySelector('.mg1300-tile, .cbi-section') && c.closest('[id^="mg1300"], .mg1300-tile, .modal, #view > div'))
+		.map(c => [...c.querySelectorAll('.cbi-button-action, .cbi-button-apply, .btn.primary')].filter(b => b.offsetParent && !b.closest('.cbi-page-actions')))
+		.filter(l => l.length > 1).map(l => l.map(b => b.textContent.trim()).join(' + ')))()`);
+	if (twoMain && twoMain.length) { process.stderr.write(`  ${shot.id}: two main buttons in one card: ${twoMain.join('; ')}\n`); RULE.push(shot.id); }
 	if (marked) await ev(`(${BADGES})(${JSON.stringify(shot.marks)})`);
 	await sleep(300);
 	const full = await ev('Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)');
@@ -137,4 +144,5 @@ async function shoot(shot, marked) {
 		await sleep(500);
 		try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }); } catch (e) { process.stderr.write(`left ${prof}\n`); }
 	}
+	if (RULE.length) { process.stderr.write(`button rule (#231) broken on: ${[...new Set(RULE)].join(', ')}\n`); process.exit(3); }
 })().catch(e => { console.error(e); process.exit(1); });

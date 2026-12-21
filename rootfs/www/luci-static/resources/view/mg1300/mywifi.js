@@ -9,12 +9,15 @@
 /*
  * Travel ➔ My network ➔ My Wi-Fi: name, password, WPA3 and country of the router's own Wi-Fi, and
  * the address it sends (random BSSID, #202). It was part of the setup assistant (#70, Basics); the
- * admin password and the time zone are under More functions ➔ Router now. Save & Apply is LuCI's
- * apply with rollback (#235): over Wi-Fi, connect again within the time or the change comes back.
+ * admin password and the time zone are under More functions ➔ Router now, except after a flash:
+ * while the router has none, the admin password is asked here, so that both are set in one step
+ * (a Wi-Fi of your own never runs without one, and the first Wi-Fi never ends before yours exists).
+ * Save & Apply is LuCI's apply with rollback (#235): over Wi-Fi, connect again within the time or
+ * the change comes back.
  */
 
 const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
-const callWifi = rpc.declare({ object: 'mg1300-setup', method: 'wifi', params: ['key', 'ssid', 'ssid5', 'country', 'wpa3'], expect: { '': {} } });
+const callWifi = rpc.declare({ object: 'mg1300-setup', method: 'wifi', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'wpa3'], expect: { '': {} } });
 
 /* the countries the Wi-Fi driver knows, with names, as LuCI's own Wi-Fi page uses them (#116) */
 const callCountries = rpc.declare({ object: 'iwinfo', method: 'countrylist', params: ['device'], expect: { results: [] } });
@@ -51,6 +54,10 @@ return view.extend({
 		const ssid5 = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': st.ssid5 || '' });
 		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'maxlength': 63, 'autocomplete': 'new-password' });
 		const show = E('input', { 'type': 'checkbox', 'change': ev => { key.type = ev.target.checked ? 'text' : 'password'; } });
+		/* after a flash: the admin password in the same step */
+		let first = st.password_set === false;
+		const pw1 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
+		const pw2 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
 		/* starts as it is now (the image's default is WPA2/WPA3), so saving never turns WPA3 off unasked (#100) */
 		const wpa3 = E('input', { 'type': 'checkbox', 'checked': st.wpa3 ? '' : null });
 		const list = (clist || []).filter(c => c && /^[A-Z]{2}$/.test(c.code || ''))
@@ -70,10 +77,16 @@ return view.extend({
 
 		/* Save keeps it in LuCI's Unsaved changes; Save & Apply applies it with rollback (#235) */
 		const submit = apply => {
+			if (first && !pw1.value)
+				return ui.addNotification(null, E('p', {}, [_('Please set an admin password first.')]), 'error');
+			if (pw1.value !== pw2.value)
+				return ui.addNotification(null, E('p', {}, [_('The two admin passwords differ.')]), 'error');
 			if (!country.value)
 				return ui.addNotification(null, E('p', {}, [_('Please choose the country you use the router in.')]), 'error');
-			return tools.check(callWifi(key.value, ssid.value || 'MG1300', same.checked ? '' : ssid5.value, country.value, wpa3.checked ? 1 : 0)).then(res => {
+			return tools.check(callWifi(first ? pw1.value : '', key.value, ssid.value || 'MG1300', same.checked ? '' : ssid5.value, country.value, wpa3.checked ? 1 : 0)).then(res => {
 				if (!res) return;
+				/* the admin password is set at once: not asked again */
+				if (first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
 				if (!res.staged)
 					return tools.info(_('Saved. The Wi-Fi restarts now: if you are connected over Wi-Fi, connect again to "%s".').format(ssid.value || 'MG1300'));
 				if (!apply)
@@ -83,7 +96,15 @@ return view.extend({
 			});
 		};
 
+		const adm = E('div', { 'id': 'mg1300-wifi-admin', 'hidden': first ? null : '' }, [
+			E('h3', {}, [_('Admin password')]),
+			E('p', { 'class': 'cbi-section-descr' }, [_('The router has no admin password yet. Set it here with your Wi-Fi: it protects this web interface and SSH (user root). Later you change it under More functions ➔ Router.')]),
+			tools.field(_('Admin password'), pw1, _('At least 6 characters.')),
+			tools.field(_('Repeat'), pw2)
+		]);
+
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-settings' }, [
+			adm,
 			E('h3', {}, [_('Name and password')]),
 			tools.field(_('Name'), ssid),
 			tools.field(_('Same name on 2.4 and 5 GHz'), same),
@@ -132,12 +153,6 @@ return view.extend({
 			E('h2', {}, [_('My Wi-Fi')]),
 			E('p', { 'class': 'cbi-map-descr' }, [missing.length ? _('Still missing: %s.').format(missing.join(', '))
 				: _('The Wi-Fi your devices connect to. The guest Wi-Fi has its own page.')]),
-			/* the admin password is under More functions now; after a flash it comes first */
-			st.password_set === false ? E('div', { 'class': 'alert-message warning' }, [
-				E('strong', {}, [_('No admin password yet.')]), ' ',
-				E('a', { 'href': L.url('admin/travel/more') + '#mg1300-x-router' }, [_('Set one under More functions ➔ Router')]), ' ',
-				_('first: until then anyone on the Wi-Fi can change the router.')
-			]) : '',
 			this.settings(st, clist),
 			this.address(w),
 			links.more(['admin/network/wireless', 'admin/network/network'])

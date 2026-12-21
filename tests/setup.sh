@@ -176,21 +176,30 @@ eq "$(echo '{"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call state | python3 -c "
 
 
 # split into My Wi-Fi (wifi, staged from LuCI) and More functions ➔ Router (system, at once)
-sleep 2.5; cp "$UCI_DB" "$T/before"; : > "$UCI_LOG"; : > "$T/pw"
-out=$(echo '{"key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call wifi)
-eq "$out" '{"ok":true,"staged":true}' "wifi from LuCI: staged"
+sleep 2.5; : > "$T/pw"
+# never a Wi-Fi of your own without an admin password (review of #248)
+echo 'root::0:0:99999:7:::' > "$T/shadow"
+eq "$(printf 'own key 99\n\n' | sh "$BIN" wifi Mine "" DE 1 | grep -c 'no admin password')" 1 "wifi: refused while the router has no admin password"
+eq "$(printf '\n\n' | sh "$BIN" system Europe/Paris CET | grep -c 'no admin password')" 1 "system: no password yet and none given: refused"
+# after a flash both in one step: the admin password at once, the Wi-Fi staged
+cp "$UCI_DB" "$T/before"
+out=$(echo '{"password":"first pass","key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call wifi)
+eq "$out" '{"ok":true,"staged":true}' "wifi from LuCI with the first admin password: staged"
+eq "$(head -n 1 "$T/pw")" "first pass" "wifi: the first admin password set at once"
 cmp -s "$UCI_DB" "$T/before" && ok "wifi: not live before the apply" || fail "wifi: not live before the apply"
 eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_5g.ssid)" Split "wifi: in the session"
-eq "$(cat "$T/pw")" "" "wifi: the admin password untouched"
-eq "$(printf '\n' | sh "$BIN" wifi "" "" DE 0)" '{"error":"Wi-Fi name is empty"}' "wifi: an empty name refused"
-eq "$(printf '\n' | sh "$BIN" system Europe/Paris CET | grep -c 'no admin password')" 1 "system: no password yet and none given: refused"
-echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"; : > "$T/pw"
+out=$(echo '{"password":"","key":"","ssid":"Split2","ssid5":"","country":"FR","wpa3":1,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call wifi)
+eq "$out" '{"ok":true,"staged":true}' "wifi with an admin password set: no password needed"
+eq "$(cat "$T/pw")" "" "wifi: an empty admin password keeps it"
+eq "$(printf '\n\n' | sh "$BIN" wifi "" "" DE 0)" '{"error":"Wi-Fi name is empty"}' "wifi: an empty name refused"
 out=$(echo '{"password":"","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","ubus_rpc_session":"'$SID'"}' | sh "$RPC" call system)
 eq "$out" '{"ok":true}' "system: at once, also from LuCI"
 eq "$(get system.@system[0].zonename)" Europe/Paris "system: time zone live"
 eq "$(cat "$T/pw")" "" "system: an empty password keeps it"
-echo '{"password":"rpc pass 3","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3"}' | sh "$RPC" call system >/dev/null
+echo '{"password":"rpc pass 3","zonename":"","timezone":""}' | sh "$RPC" call system >/dev/null
 eq "$(head -n 1 "$T/pw")" "rpc pass 3" "system: a new admin password"
+eq "$(get system.@system[0].zonename)" Europe/Paris "system: an empty time zone keeps it (review of #248)"
 has_err() { echo "$1" | grep -q error && ok "$2" || fail "$2 ($1)"; }
 has_err "$(printf 'short\n' | sh "$BIN" system Europe/Paris CET)" "system: a short password refused"
 has_err "$(printf '\n' | sh "$BIN" system 'Europe/Paris;reboot' CET)" "system: an odd time zone refused"

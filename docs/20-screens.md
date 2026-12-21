@@ -73,7 +73,7 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 7 | **Address of my Wi-Fi**: the address (BSSID) the access points send ([#202](../../../issues/202)) | `mg1300-wifi` |
 | 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones | `mg1300-wifi random on\|off\|new` |
 
-While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button for each. Without an admin password the page says so and links to [More functions ➔ Router](#more-functions). Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
+After a flash, while the router has no admin password, the page asks for it first, above the Wi-Fi: both are set in one step, the admin password at once (`mg1300-setup wifi` refuses a Wi-Fi without one). While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button to this page. Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
 
 ## Devices
 
@@ -169,8 +169,8 @@ Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
 | # | What | Behind it |
 |---|---|---|
 | 1 | **Router**: the admin password and the time zone; **Save** sets both at once (neither can cut the browser off) | `mg1300-setup system` |
-| 2 | **Admin password**: the password of `root` for LuCI and SSH; empty keeps it; at least 6 characters | `passwd root`, the password on stdin |
-| 3 | **Time zone**: the clock and the schedules; crond starts again with it | `/etc/config/system` (`zonename`, `timezone`) |
+| 2 | **Admin password**: the password of `root` for LuCI and SSH; empty keeps it; at least 6 characters; after a flash it is set on [My Wi-Fi](#my-wi-fi) | `passwd root`, the password on stdin |
+| 3 | **Time zone**: the clock and the schedules; sent only when changed; crond starts again with it | `/etc/config/system` (`zonename`, `timezone`) |
 | 4 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
 | 5 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | |
 | 6 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |

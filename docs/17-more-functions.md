@@ -42,7 +42,7 @@ All on **Travel ➔ More functions**; every point of the page with a picture: [2
 
 > **Where:** **Travel ➔ More functions ➔ Router** · **Default:** no admin password after a flash; the time zone UTC
 
-The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. **Save** sets both at once: neither can cut the browser off, so there is no rollback. As long as no admin password is set, the card says so, and *My Wi-Fi* and the dashboard point here.
+The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. **Save** sets both at once: neither can cut the browser off, so there is no rollback. After a flash, while no admin password is set, the card points to *My Wi-Fi*, which asks for it together with the Wi-Fi: set alone, the admin password would end the first Wi-Fi at the next start, before a Wi-Fi of your own exists. The time zone is only sent when you changed it.
 
 ### Schedule
 

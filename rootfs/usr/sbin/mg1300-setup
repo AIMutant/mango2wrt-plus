@@ -10,9 +10,11 @@
 #       SSID5 empty: the same name on 5 GHz. WPA3=1: WPA2/WPA3 mixed instead of WPA2.
 #       Then a Wi-Fi reload; the page loses the connection for a moment if it came over Wi-Fi.
 #   mg1300-setup wifi SSID SSID5 COUNTRY WPA3
-#       My Wi-Fi: reads the Wi-Fi password from stdin (empty keeps it)
+#       My Wi-Fi: reads the Wi-Fi password, then the admin password from stdin (empty keeps
+#       each); refused while the router has no admin password and none is given
 #   mg1300-setup system ZONENAME TIMEZONE
-#       More functions ➔ Router: reads the admin password from stdin (empty keeps it); at once
+#       More functions ➔ Router: reads the admin password from stdin (empty keeps it); at once;
+#       an empty ZONENAME and TIMEZONE keep the time zone
 #       Called from LuCI (MG1300_STAGE: the session), the password is set at once, and the Wi-Fi,
 #       country and time zone are staged in the session for LuCI's Save & Apply with rollback
 #       (#235): if the browser does not come back within 90 s, the router takes them back.
@@ -179,11 +181,16 @@ tz_live() {
 # let the answer reach the browser before the Wi-Fi restarts
 wifi_live() { ( sleep 2; "$WIFI" reload ) >/dev/null 2>&1 & }
 
-# My Wi-Fi (#235 follow-up): from LuCI staged for Save & Apply with rollback
-cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password
-	local key
+# My Wi-Fi (#235 follow-up): from LuCI staged for Save & Apply with rollback. Never a Wi-Fi of your
+# own without an admin password: after a flash both are set here in one step, the password at once
+# (an admin password alone would end the first Wi-Fi at the next start, before yours exists)
+cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admin password (empty keeps it)
+	local key pw
 	IFS= read -r key
+	IFS= read -r pw
 	check_wifi "$1" "$2" "$3" "$key"
+	check_pw "$pw"
+	set_pw "$pw"
 	set_wifi "$1" "$2" "$3" "$4" "$key"
 	if staged; then echo '{"ok":true,"staged":true}'; return; fi
 	uci commit wireless
@@ -192,12 +199,13 @@ cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password
 }
 
 # More functions ➔ Router: admin password and time zone, at once (neither can lock you out)
-cmd_system() { # zonename timezone; stdin: the admin password, empty keeps it
+cmd_system() { # zonename timezone (both empty: the time zone stays); stdin: the admin password, empty keeps it
 	local pw
 	IFS= read -r pw
 	check_pw "$pw"
-	check_tz "$1" "$2"
+	[ -z "$1$2" ] || check_tz "$1" "$2"
 	set_pw "$pw"
+	[ -n "$1$2" ] || { echo '{"ok":true}'; return; }
 	uci -q set "system.@system[0].zonename=$1"
 	uci -q set "system.@system[0].timezone=$2"
 	uci commit system

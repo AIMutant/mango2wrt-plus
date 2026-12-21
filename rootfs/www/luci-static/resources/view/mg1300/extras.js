@@ -86,17 +86,28 @@ return view.extend({
 	router(st, zones) {
 		const pw1 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
 		const pw2 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
+		/* zone names may hold a space or an underscore (Buenos Aires); one set that is not in the list
+		   (the list did not load) stays as it is: the time zone is sent only when it was changed */
 		const names = Object.keys(zones || {}).sort();
+		const same = (a, b) => String(a || '').replace(/ /g, '_') === String(b || '').replace(/ /g, '_');
 		const guess = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
-		const current = (st.zonename && st.zonename !== 'UTC') ? st.zonename.replace(/ /g, '_') : (names.includes(guess) ? guess : 'UTC');
-		const zone = E('select', { 'class': 'cbi-input-select' }, ['UTC'].concat(names.filter(n => n !== 'UTC')).map(z =>
+		const set = st.zonename && st.zonename !== 'UTC' ? st.zonename : '';
+		const current = set ? (names.find(n => same(n, set)) || set) : (names.includes(guess) ? guess : 'UTC');
+		const list = ['UTC'].concat(names.filter(n => n !== 'UTC'));
+		if (!list.includes(current)) list.push(current);
+		const zone = E('select', { 'class': 'cbi-input-select' }, list.map(z =>
 			E('option', { 'value': z, 'selected': z === current ? '' : null }, [z.replace(/_/g, ' ')])));
+		/* after a flash the admin password comes with the Wi-Fi, on My Wi-Fi: set alone here, it
+		   would end the first Wi-Fi at the next start before a Wi-Fi of your own exists */
+		const first = st.password_set === false;
 		const save = () => {
 			if (pw1.value !== pw2.value)
 				return ui.addNotification(null, E('p', {}, [_('The two admin passwords differ.')]), 'error');
-			const z = zone.value;
-			const tz = z === 'UTC' ? 'UTC0' : ((zones[z] || {}).tzstring || 'UTC0');
-			return tools.check(callSystem(pw1.value, z, tz)).then(res => {
+			const z = zone.value, changed = !same(z, set || 'UTC') || !set;
+			if (!pw1.value && !changed) return tools.info(_('Nothing changed.'));
+			const tz = z === 'UTC' ? 'UTC0' : ((zones[z] || {}).tzstring || '');
+			if (changed && !tz) return ui.addNotification(null, E('p', {}, [_('Unknown time zone.')]), 'error');
+			return tools.check(callSystem(first ? '' : pw1.value, changed ? z : '', changed ? tz : '')).then(res => {
 				if (!res) return;
 				pw1.value = pw2.value = '';
 				tools.info(_('Saved.'));
@@ -104,9 +115,10 @@ return view.extend({
 		};
 		return this.section('router', _('Router'),
 			_('The admin password of this web interface and of SSH (user root), and the time zone the router keeps its clock and its schedules in.'), [
-			st.password_set === false ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('No admin password yet: anyone on the Wi-Fi can change the router.')]) : '',
-			tools.field(_('Admin password'), pw1, st.password_set === false ? _('At least 6 characters.') : _('Leave empty to keep the current one. At least 6 characters.')),
-			tools.field(_('Repeat'), pw2),
+			first ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('No admin password yet: anyone on the Wi-Fi can change the router.') + ' ',
+				E('a', { 'href': L.url('admin/travel/wifi') }, [_('Set it on My Wi-Fi, together with your Wi-Fi.')])]) : '',
+			first ? '' : tools.field(_('Admin password'), pw1, _('Leave empty to keep the current one. At least 6 characters.')),
+			first ? '' : tools.field(_('Repeat'), pw2),
 			tools.field(_('Time zone'), zone),
 			E('div', { 'style': 'margin:.6em 0' }, [button('cbi-button-action', _('Save'), ui.createHandlerFn(this, save))])
 		]);

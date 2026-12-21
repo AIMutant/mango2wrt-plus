@@ -33,6 +33,7 @@
 
 NFT=${MG1300_NFT:-nft}
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+WG=${MG1300_WG:-wg}
 FAILOVER=${MG1300_FAILOVER_BIN:-/usr/sbin/mg1300-failover}
 DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
 HUP=${MG1300_DNSMASQ_HUP:-killall -HUP dnsmasq}
@@ -56,12 +57,28 @@ server_on() { [ "$(get network.wgs0.proto)" = wireguard ] && [ "$(get network.wg
 # ---- the network of the uplink ----------------------------------------------------------------------
 uplink_mode() { [ "$(get mg1300.switch.uplink_net)" = direct ] && echo direct || echo vpn; }
 own_devs() { "$KILLSWITCH" lan 2>/dev/null | tr -d '",'; }
-# networks of the uplinks that are up (address/prefix -> network/prefix), without the own ones
+# networks of the uplinks that are up (address/prefix -> network/prefix). One that overlaps a
+# network of the router's own (LAN, guest, WireGuard server, the tunnel: a hotel network 10.0.0.0/8)
+# is left out: a rule for it would send those into the tunnel too, and the kill switch would let
+# them pass in direct mode.
+own_nets() { local o; for o in lan guest wgs0 "$(vpn_if)"; do own_net "$o" 2>/dev/null; done; }
 nets() {
+	local own o clash
+	own=$(own_nets)
 	uplink_nets | while read -r _ an; do
+		clash=
+		for o in $own; do overlap "$an" "$o" && clash=1; done
+		[ -z "$clash" ] || continue
 		printf '%s\n' "$an" | awk -F'[./]' '{ n = $1 * 16777216 + $2 * 65536 + $3 * 256 + $4; p = $5; s = 2 ^ (32 - p); n = int(n / s) * s
 			printf "%d.%d.%d.%d/%d\n", int(n / 16777216), int(n / 65536) % 256, int(n / 256) % 256, n % 256, p }'
 	done | sort -u
+}
+# the tunnel answers: a handshake within the last 3 minutes (WireGuard renews it every 2 while
+# anything goes through)
+tunnel_works() {
+	local hs
+	hs=$("$WG" show "$1" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
+	[ "${hs:-0}" -gt 0 ] && [ $(($(date +%s) - hs)) -lt 180 ]
 }
 hotel_open() {
 	local until
@@ -83,6 +100,10 @@ uplink_off() {
 uplink_on() {
 	local tun want d n
 	tun=$(jf "$(ifstatus "$(vpn_if)" 2>/dev/null)" '@.l3_device'); tun=${tun:-$(vpn_if)}
+	# without the kill switch a tunnel that does not answer (before a hotel login, which
+	# then is in that network) must not swallow that network: directly, as without the VPN.
+	# With the kill switch the direct way is closed anyway, and the hotel login lifts the rules.
+	if [ "$(get mg1300.switch.killswitch)" = 0 ] && ! tunnel_works "$tun"; then uplink_off; return; fi
 	# the kernel drops the route when the tunnel goes down; put it back when it is there again
 	ip -4 route replace default dev "$tun" table $RT_UP 2>/dev/null
 	want=$(for n in $(nets); do for d in $(own_devs); do echo "$d $n"; done; done)

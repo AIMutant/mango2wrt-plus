@@ -25,15 +25,16 @@ return view.extend({
 		return Promise.all([L.resolveDefault(tools.clients(), {}), L.resolveDefault(tools.exceptions(), {}), L.resolveDefault(tools.schedule(), {})]);
 	},
 
-	refresh() {
+	refresh(force) {
 		return this.load().then(([c, x, s]) => {
 			const old = document.getElementById('mg1300-devices');
 			if (!old || !c.clients) return;
 			const node = this.list(c, x, s);
 			if (!old.isEqualNode(node)) old.replaceWith(node);
-			/* the panel with the latest data, unless a field in it is being edited */
-			const p = document.getElementById('mg1300-device-panel');
-			if (p && !p.contains(document.activeElement)) this.drawPanel();
+			/* the panel with the latest data, unless something in it was changed and not saved yet
+			   (a flag, not the focus: Safari does not focus a ticked box); after a change always */
+			if (force || !this.dirty) this.drawPanel();
+			this.markRows();
 		});
 	},
 
@@ -44,7 +45,8 @@ return view.extend({
 		this.sel = mac ? mac.toLowerCase() : null;
 		this.drawPanel();
 		const p = document.getElementById('mg1300-device-panel');
-		if (p && mac) { p.scrollIntoView({ block: 'nearest' }); const f = p.querySelector('input'); if (f) f.focus(); }
+		/* the heading, not the name field: no keyboard popping up on a phone */
+		if (p && mac) { p.scrollIntoView({ block: 'nearest' }); const h = p.querySelector('h3'); if (h) h.focus({ preventScroll: true }); }
 		this.markRows();
 	},
 
@@ -59,11 +61,19 @@ return view.extend({
 		if (!d) { box.replaceChildren(); box.hidden = true; this.sel = null; return; }
 		box.hidden = false;
 		box.replaceChildren(...this.panel(d));
+		/* typing or ticking (not a switch: it acts at once) keeps the panel until saved */
+		if (!box.mg1300Watch) {
+			box.mg1300Watch = true;
+			const mark = ev => { if (ev.target.getAttribute('role') !== 'switch') this.dirty = true; };
+			box.addEventListener('input', mark);
+			box.addEventListener('change', mark);
+		}
 	},
 
 	panel(c) {
 		const past = this.past.indexOf(c.mac) >= 0, t = (this.sched.devices || {})[c.mac.toLowerCase()] || {}, clock = this.sched.clock;
-		const again = res => { if (res) return this.refresh().then(() => res); return res; };
+		this.dirty = false;
+		const again = res => { if (res) return this.refresh(true).then(() => res); return res; };
 		const name = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'maxlength': '60', 'value': c.own_name || '', 'placeholder': c.host || _('Name') });
 		const days = String(t.days || '0 1 2 3 4 5 6').split(' ');
 		const time = (v, label) => E('input', { 'type': 'time', 'value': v, 'aria-label': label, 'style': 'width:auto' });
@@ -79,7 +89,7 @@ return view.extend({
 		]);
 		return [
 			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
-				E('h3', {}, [c.name || _('no name')]),
+				E('h3', { 'tabindex': '-1' }, [c.name || _('no name')]),
 				E('button', { 'class': 'btn cbi-button', 'title': _('Close'), 'aria-label': _('Close'), 'click': () => this.open(null) }, ['×'])
 			]),
 			E('p', { 'style': 'opacity:.75;font-size:.9em' }, [c.mac + (/^.[26ae]/i.test(c.mac) ? ' ' + _('(random)') : '') + (c.ip ? ' · ' + c.ip : '')]),
@@ -94,7 +104,7 @@ return view.extend({
 			}, _('On: this device goes out directly, without the VPN.')),
 			E('div', { 'style': 'margin-top:.8em' }, [
 				toggle.row(!!t.enabled, _('Internet times'), want => {
-					if (want) { timesBox.hidden = false; t1.focus(); return false; }
+					if (want) { timesBox.hidden = false; this.dirty = true; t1.focus(); return false; }
 					return setTimes(0).then(again);
 				}, _('On the days ticked the device has no internet from the first time until the second, also past midnight; it still reaches the router and the other devices.')
 					+ (clock === false ? ' ' + _('The clock is not set yet: the times wait for it.') : '')),

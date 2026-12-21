@@ -153,7 +153,7 @@ const STYLE = `
 .mg1300-details tr.wide { grid-column: 1 / -1; }
 .mg1300-details td { display: block; padding: 0; }
 .mg1300-details td:first-child { font-size: .8em; text-transform: uppercase; letter-spacing: .04em; }
-.mg1300-details td + td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg1300-details td + td { overflow-wrap: anywhere; }
 .mg1300-qr-fold > summary { cursor: pointer; margin-bottom: .4em; }
 @media (min-width: 600px) { .mg1300-qr-fold > summary { display: none; } }
 /* on a phone Devices and Router are short rows: value and buttons (#233) */
@@ -178,6 +178,11 @@ function newer(a, b) {
 	for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] > kb[i];
 	return false;
 }
+
+/* wide enough for the QR code to stay open; turning a phone to landscape opens it (the summary
+   is hidden there, so it could not be opened by hand) */
+const WIDE = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(min-width: 600px)') : { matches: true, addEventListener() {} };
+WIDE.addEventListener('change', ev => { if (ev.matches) document.querySelectorAll('.mg1300-qr-fold').forEach(d => { d.open = true; }); });
 
 return view.extend({
 	handleSaveApply: null,
@@ -320,7 +325,7 @@ return view.extend({
 		const enc = String(ap.encryption || 'none').split('+')[0];
 		return tile(ap.key ? 'ok' : 'warn', icon('wifi'), _('My Wi-Fi'), names.join(' / '), [
 			/* on a phone the code is folded: it is for another phone (#233) */
-			E('div', { 'class': 'mg1300-wifi' }, [E('details', { 'class': 'mg1300-qr-fold', 'open': window.matchMedia('(min-width: 600px)').matches ? '' : null }, [
+			E('div', { 'class': 'mg1300-wifi' }, [E('details', { 'class': 'mg1300-qr-fold', 'open': WIDE.matches ? '' : null }, [
 				E('summary', {}, [_('QR code for another phone')]), qrBox]), E('div', {}, [
 				E('div', {}, [_('Password: '), keyEl]),
 				E('div', {}, [_('Security: %s').format(ENC[enc] || enc)])

@@ -14,14 +14,14 @@ grep -q "createElementNS(NS, 'svg')" "$H" && grep -q "stroke: currentColor" "$H"
 grep -q "minmax(min(100%, 330px), 1fr)" "$H" && ok "start page: tiles at least 330 px, auto-fit (three at 1280 px, one at 390 px)" || fail "start page grid"
 grep -q "tile('neutral compact', icon('devices')" "$H" && grep -q ".mg1300-tile.info, .mg1300-tile.neutral { border-left-color: rgba(128,128,128" "$H" && ok "start page: Devices has a neutral border (state only)" || fail "devices border"
 grep -q "diagnoseTile()" "$H" && grep -q "'admin/travel/diagnose'" "$H" && ok "start page: sixth tile leads to Diagnose" || fail "diagnose tile"
-grep -q "'class': 'mg1300-qr-fold'" "$H" && grep -q "matchMedia('(min-width: 600px)')" "$H" && ok "start page: QR code folded on a phone" || fail "QR fold"
+grep -q "'class': 'mg1300-qr-fold'" "$H" && grep -q "WIDE.addEventListener('change'" "$H" && ok "start page: QR code folded on a phone" || fail "QR fold"
 grep -q "tr.classList.add('wide')" "$H" && grep -q "tr { display: flex; flex-direction: column" "$H" && ok "start page: label above value, long values the whole width" || fail "label above value"
 
 # devices: a row opens a panel with switches; no row of buttons
 grep -q "'click': () => this.open(c.mac)" "$D" && grep -q "id': 'mg1300-device-panel'" "$D" && ok "devices: a row opens the panel" || fail "device panel"
 grep -q "toggle.row(!c.blocked, _('Internet')" "$D" && grep -q "toggle.row(past, _('Past the VPN')" "$D" && grep -q "toggle.row(!!t.enabled, _('Internet times')" "$D" && ok "devices: Internet, Past the VPN, Internet times are switches" || fail "device switches"
 ! grep -q "_('Block internet')\|_('Times')\]" "$D" && ok "devices: no row of four buttons" || fail "devices: old buttons"
-grep -q "if (p && !p.contains(document.activeElement)) this.drawPanel()" "$D" && ok "devices: the refresh does not overwrite a field being edited" || fail "panel refresh"
+grep -q "if (force || !this.dirty) this.drawPanel()" "$D" && grep -q "h.focus({ preventScroll: true })" "$D" && ok "devices: the refresh does not overwrite a field being edited" || fail "panel refresh"
 
 # help: one line, "more" opens the rest
 T=$R/mg1300/toggle.js

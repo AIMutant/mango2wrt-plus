@@ -74,7 +74,7 @@ Let only the switch do it: leave Travelmate's VPN option off.
 Opt-in, see [TX power](09-tx-power.md). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
 
 **How do I see which version is installed?**
-The footer of the web interface shows it: *openwrt-mango2 v…* (the base, with the OpenWrt release it is made of) and *mango2wrt-plus v…* (the packages, also after `apk upgrade`), each linked to its release; green when a newer image is available. On the shell: `cat /usr/share/mango2wrt-plus/*.version` (the packages), `cat /etc/mg1300_version` (the image as flashed; the online upgrade compares this one), `cat /etc/apk/repositories.d/mango2.list` (the openwrt-mango2 release), `cat /etc/openwrt_release`.
+The footer of the web interface names the base: *openwrt-mango2 v… (based on OpenWrt …)*, linked to its release. The tile **Router** on the start page shows the release of the installed packages (also after `apk upgrade`; the image's below it when they differ) and says *Update available* when a newer one is out. On the shell: `cat /usr/share/mango2wrt-plus/*.version` (the packages), `cat /etc/mg1300_version` (the image as flashed; the online upgrade compares this one), `cat /etc/apk/repositories.d/mango2.list` (the openwrt-mango2 release), `cat /etc/openwrt_release`.
 
 **The router is bricked / does not boot.**
 [U-Boot web recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) does not depend on the installed firmware. The boot loader and the `factory` data are never written by the OpenWrt image; they are in your [backup](01-backup.md).

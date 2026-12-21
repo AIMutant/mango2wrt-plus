@@ -98,7 +98,7 @@ By hand, without the script: the key and the feed as above, then `apk update`, `
 | Settings | kept | kept with *Keep settings* |
 | Extra packages you installed | kept | gone, [install them again](14-sniffing.md#5-what-survives-a-firmware-update) |
 
-Both are safe to use side by side. The image version in the footer and in the online upgrade is the image's; `apk list -I mango2-plus` shows the version of the packages. After `apk upgrade` the online upgrade may still offer the release of the same number: flashing it changes nothing in the functions but brings its base (the openwrt-mango2 release it is built on).
+Both are safe to use side by side. The online upgrade compares the image's version; the tile **Router** on the start page shows the packages' (and the image's when they differ); `apk list -I mango2-plus` shows the version of the packages. After `apk upgrade` the online upgrade may still offer the release of the same number: flashing it changes nothing in the functions but brings its base (the openwrt-mango2 release it is built on).
 
 ### A new image
 

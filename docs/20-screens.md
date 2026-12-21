@@ -28,10 +28,10 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 | 5 | **VPN**: *Protected* only when the server answered and all IPv4 goes through the tunnel; server, last handshake, traffic, kill switch; **Hotel login (5 min)** opens the kill switch, **Turn off** does what the slide switch does | `mg1300-switch status` via the plugin `mg1300` (`vpn`); the buttons call `mg1300-killswitch open 5` and `mg1300-switch override off`. [8. In LuCI](08-slide-switch.md#in-luci) |
 | 6 | **My Wi-Fi**: name, QR code to join, password only on request; *Change* leads to the setup assistant | `/etc/config/wireless`; the QR code is made in the browser (`mg1300/qrcode.js`) |
 | 7 | **Devices**: who is connected now (not every DHCP lease); *Names, block* and *Traffic* | `mg1300-clients list`, [Devices](#devices) |
-| 8 | **Router**: version of the installed packages (and of the image when it differs, after `apk upgrade`), last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
+| 8 | **Router**: version of the installed packages (and of the image when it differs, after `apk upgrade`); *Update available* with the new version when a newer release is out (then **Updates** is orange), last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
 | 9 | **More settings**: the LuCI pages with all options for what this page shows; every page of the easy view ends with such a line | links only (`mg1300/links.js`) |
 | 10 | **Advanced view (full menu)**: the same as 3 | |
-| 11 | **Footer**: the base *openwrt-mango2 v…* with its OpenWrt release and *mango2wrt-plus v…*, each linked to its release; green when a newer one is out | `footer.ut` reads `/usr/share/mango2wrt-plus/*.version` and `/etc/apk/repositories.d/mango2.list`. [10. Update hint](10-online-upgrade.md#update-hint-in-the-footer) |
+| 11 | **Footer** as in OpenWrt: LuCI, then the base *openwrt-mango2 v… (based on OpenWrt …)*, each linked to its release | `footer.ut` reads `/etc/apk/repositories.d/mango2.list` ([#234](../../../issues/234)) |
 
 The tiles refresh on their own every few seconds. Details: [16. Start page](16-control-room-theme.md#start-page).
 

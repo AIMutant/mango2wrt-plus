@@ -95,8 +95,7 @@ function page(reqpath, q) {
 </div>
 <footer>
 	<span>Powered by <a href="#">LuCI openwrt-25.12 branch (${esc(v.luci)})</a> /
-	<a href="#">openwrt-mango2 ${esc(v.mango2)}</a> (<a href="#">OpenWrt ${esc(v.openwrt)}</a>) /
-	<a href="#">mango2wrt-plus ${esc(v.plus)}</a></span>
+	<a href="#">openwrt-mango2 ${esc(v.mango2)}</a> (based on <a href="#">OpenWrt ${esc(v.openwrt)}</a>)</span>
 	<ul class="breadcrumb pull-right" id="modemenu" style="display:none"></ul>
 </footer>
 <script>

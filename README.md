@@ -48,7 +48,7 @@ Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
 > [!NOTE]
 > **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
 
-<p align="center"><img src="docs/images/tour.gif" alt="Tour: start page, the menu Travel, phone view, advanced view, Wi-Fi uplink, VPN setup" width="720"></p>
+<p align="center"><img src="docs/images/tour.gif" alt="Tour through every page of the menu Travel: start page, Wi-Fi uplink, VPN setup, VPN switch, devices, guest Wi-Fi, setup assistant, more functions, diagnose, capture, updates" width="960"></p>
 
 ## Features
 

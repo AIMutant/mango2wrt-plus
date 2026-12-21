@@ -73,6 +73,8 @@ $ sh scripts/screenshots/run.sh                       # all of shots.json into d
 $ sh scripts/screenshots/run.sh /tmp/shots uplink vpn # some of them, somewhere else
 ```
 
+While it takes the pictures it checks the button rule of [16](16-control-room-theme.md) ([#231](../../../issues/231)): a card of these pages with two main buttons is named and the run ends with exit code 3.
+
 - `run.sh` fetches LuCI at the commit of the image (`LUCI_COMMIT`) and the update page of openwrt-mango2 into `~/.cache/mango2wrt-screenshots`, starts `server.js`, and takes the shots with headless Chromium (`shoot.js`, over the DevTools protocol, no npm packages). Needs node 20 or later, `chromium`, `curl`, and `python3-pil` to shrink the pictures and make the tour.
 - `server.js` serves the real pages: LuCI's files with this repository's `rootfs/www` on top, the menu of a router (`menu.json`), and a page frame like the theme's header and footer. Instead of the router's `ubus` it answers from `mock.js`: **made-up data only**, documentation addresses (`192.0.2.x`, `198.51.100.x`, `203.0.113.x`, `10.20.30.x`, `2001:db8::`), names like *Hotel Example*, `corp.example`, `vpn.example.net`, MAC addresses `02:00:00:00:00:xx`. A call it does not know is listed at the end (`unmocked`), as is a file it cannot find (`missing`).
 - `shots.json`: one entry per picture, with the page, theme (`dark`, `light`, `mono`), view (`easy`, `advanced`), size, a script to run first (open a scan) and the numbered marks of [20](20-screens.md); a mark names an element by CSS or by its text (`"text:Saved networks"`). A shot with marks gives `<id>.png` and `<id>-marked.png`.

@@ -45,9 +45,9 @@ The router's internet from a Wi-Fi (hotel, train, phone hotspot), with [Travelma
 |---|---|---|
 | 1 | **Now**: the network in use with signal, channel, speed, time, address, gateway, DNS and device | `mg1300-uplink status` (Travelmate's state, `iwinfo`, netifd `trm_wwan`) |
 | 2 | **Connect now**: drop the connection and try the saved networks from the top | `mg1300-uplink connect` restarts Travelmate |
-| 3 | **Saved networks** in the order Travelmate tries them: *Connect* takes one right away and puts it first, arrows move, *Off* skips it, *Forget* deletes it | `mg1300-uplink connect ID`, `move ID up/down`, `enable ID 0/1`, `remove ID`; the order is the order of the stations in `wireless` |
-| 4 | **More…** per network: MAC address (own, random per network, that of a device), one access point only, log in by itself | `mg1300-uplink mac`, `pin`, `autologin`; [19. Per network](19-internet.md#per-wi-fi-network-more) |
-| 5 | **Networks in range**: both radios scan at once; *Connect* asks for the password if there is one | `mg1300-uplink scan` (`iw scan` via `mg1300-sniffer scan`); `mg1300-uplink add SSID SECURITY BAND`, the password goes over stdin, never on a command line |
+| 3 | **Saved networks** in the order Travelmate tries them: *Connect* takes one right away and puts it first; the row menu **⋯** moves it (*Try earlier*, *Try later*), skips it for now (*Do not use for now*), opens its settings or forgets it | `mg1300-uplink connect ID`, `move ID up/down`, `enable ID 0/1`, `remove ID`; the order is the order of the stations in `wireless` |
+| 4 | **⋯ ➔ MAC address, access point, login…** per network: MAC address (own, random per network, that of a device), one access point only, log in by itself | `mg1300-uplink mac`, `pin`, `autologin`; [19. Per network](19-internet.md#per-wi-fi-network-more) |
+| 5 | **Networks in range**: both radios scan at once; a row is itself the button and asks for the password if there is one | `mg1300-uplink scan` (`iw scan` via `mg1300-sniffer scan`); `mg1300-uplink add SSID SECURITY BAND`, the password goes over stdin, never on a command line |
 | 6 | **Hidden network…**: name, password and the BSSID, which Travelmate needs to find it | `mg1300-uplink add … BSSID` |
 | 7 | **Hide networks that need a password**: only open and OWE networks; kept in the browser | the page only |
 | 8 | **Options** for all networks | `/etc/config/travelmate` |

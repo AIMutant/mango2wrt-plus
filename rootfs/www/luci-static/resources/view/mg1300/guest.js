@@ -51,7 +51,7 @@ return view.extend({
 				tools.field(_('Name'), ssid),
 				tools.field(_('Password'), E('div', {}, [key, ' ', suggest])),
 				tools.field(_('WPA3'), wpa3, _('WPA2 and WPA3 side by side. Some older devices then do not connect.')),
-				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button cbi-button-save', 'click': ui.createHandlerFn(this, () =>
+				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () =>
 					tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res && this.restarting())) }, [g.on ? _('Save') : _('Save and turn on')])])
 			])
 		]);

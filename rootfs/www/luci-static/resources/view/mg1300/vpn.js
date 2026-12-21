@@ -121,7 +121,7 @@ return view.extend({
 			input,
 			E('p', {}, [direct, ' ', E('label', { 'for': 'mg1300-vpn-direct' }, [_('While the VPN is off, ask the network the router is connected to for these names')])]),
 			E('p', { 'class': 'cbi-value-description' }, [_('For a home network that knows these names itself. Off (the default): without the VPN these names get no answer, so they never reach the DNS of a hotel or train network. On: they are asked there only while the VPN is switched off, not while it starts or is broken, and not during the hotel login; that network then sees which of these names you look up, and its answers for them are taken even when they point into a private network. Tick it only if you switch the VPN off at home and keep it on elsewhere.')]),
-			E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-save', 'click': ui.createHandlerFn(this, save) }, [_('Save')])])
+			E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])])
 		]);
 	},
 
@@ -204,7 +204,7 @@ return view.extend({
 				E('h3', {}, [_('Now')]),
 				this.statusBox(st, v),
 				st.configured ? E('div', { 'class': 'right' }, [
-					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, edit) }, [_('Edit')]), ' ',
+					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, edit) }, [_('Edit')]), ' ',
 					E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, remove) }, [_('Delete VPN')])
 				]) : ''
 			]),

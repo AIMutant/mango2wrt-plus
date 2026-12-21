@@ -28,7 +28,17 @@ What it looks like:
 - **Type:** monospace, labels and headings in capitals.
 - **Status colours:** green for ok, amber for a warning, red for a problem.
 - **Messages:** a coloured rail on the left; a problem gets a striped hazard rail, which also works in mono.
-- **Buttons:** outlined, or filled when they apply something (also *Save & Apply*). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)).
+- **Buttons** ([#231](../../../issues/231)), one rule for every page of this image:
+
+  | Kind | Look | Use |
+  |---|---|---|
+  | Main | orange, filled | the one thing a card or form is for, at most one per card (*Save* of a form, *Connect now*, *Scan*, *Save & Apply*) |
+  | Other | outline | every other action, also LuCI's *Save* next to *Save & Apply* |
+  | Danger | red outline | only what deletes or interrupts (*Forget*, *Delete VPN*, *Restart*); asks once |
+  | Row menu `⋯` | outline | the rare actions of a row (order, skip, settings, forget) |
+  | Disabled | dashed, faint | cannot be pressed now |
+
+  A row of a list that does one thing is itself the button (the scan list of the Wi-Fi uplink). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)). The screenshot tool checks the rule: two main buttons in one card make `scripts/screenshots/run.sh` fail.
 - **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
 - **Footer:** the base *openwrt-mango2 v…* (with its OpenWrt release) and *mango2wrt-plus v…*, the release of the installed packages (right also after `apk upgrade`), each linked to its release; green while a newer release is available ([details](10-online-upgrade.md#update-hint-in-the-footer)).

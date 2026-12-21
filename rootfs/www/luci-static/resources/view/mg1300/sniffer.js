@@ -198,7 +198,7 @@ return view.extend({
 		if (!nets.length) { body.appendChild(E('p', {}, _('No networks found.'))); return; }
 
 		var summary = E('p', { 'class': 'cbi-value-description' });
-		var useBtn = E('button', { 'class': 'btn cbi-button cbi-button-action', disabled: true, click: function(ev) {
+		var useBtn = E('button', { 'class': 'btn cbi-button', disabled: true, click: function(ev) {
 			ev.preventDefault(); self.useSelection(); } }, _('Use for capture'));
 		function update() {
 			var sel = Object.keys(self.selected).map(function(k) { return self.selected[k]; });

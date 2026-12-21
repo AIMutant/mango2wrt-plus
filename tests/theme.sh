@@ -121,4 +121,10 @@ grep -q 'box-shadow: none !important; }' "$CSS" && ok "no blue bootstrap glow" |
 H=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom/header.ut
 n=$(grep -cE '(cascade\.css|mobile\.css|cbi\.js|node\.css \}\})\?v=\{\{ pkgs_update_time \}\}' "$H")
 [ "$n" = 4 ] && ok "theme CSS and scripts versioned per image and apk upgrade (#173)" || fail "theme ?v= ($n of 4)"
+# button rule (#231): no green "Save" on our pages, row menu for the rare actions of a saved network, scan rows are buttons
+V=$ROOT/rootfs/www/luci-static/resources/view/mg1300
+! grep -q "cbi-button-save" "$V"/*.js && ok "button rule: our pages use main/outline, not LuCI's green Save" || fail "button rule: cbi-button-save on our pages"
+grep -q "mg1300-rowmenu" "$V/uplink.js" && grep -q "rowMenu(k, i, known.length)" "$V/uplink.js" && ! grep -q "\['↑'\]" "$V/uplink.js" && ok "button rule: saved networks keep Connect and ⋯" || fail "button rule: saved network row"
+grep -q "'tr mg1300-pick', 'tabindex': '0', 'role': 'button'" "$V/uplink.js" && grep -q "ev.key === 'Enter'" "$V/uplink.js" && ok "button rule: a scan row is the button, also by keyboard" || fail "button rule: scan row"
+grep -q "two main buttons in one card" "$ROOT/scripts/screenshots/shoot.js" && ok "button rule checked on the rendered pages" || fail "button rule check in shoot.js"
 exit $FAIL

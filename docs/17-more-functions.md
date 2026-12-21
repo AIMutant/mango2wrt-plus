@@ -44,6 +44,20 @@ All on **Travel ➔ More functions**; every point of the page with a picture: [2
 
 The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. **Save** sets both at once: neither can cut the browser off, so there is no rollback. After a flash, while no admin password is set, the card points to *My Wi-Fi*, which asks for it together with the Wi-Fi: set alone, the admin password would end the first Wi-Fi at the next start, before a Wi-Fi of your own exists. The time zone is only sent when you changed it.
 
+#### Parts of this router
+
+> **Where:** **Travel ➔ More functions ➔ Router ➔ Parts of this router** · **Default:** as found after the install · **Undo:** the switch of the part, or `mg1300-hw detect force`
+
+Not every travel router has a slide switch, LEDs that can show a state, or a USB 3 port. After the install, and once after every update for a part not set yet, `mg1300-hw detect` looks for them and keeps what it found in `/etc/config/mg1300` (section `hw`):
+
+| Part | Found when | Not in use |
+|---|---|---|
+| **Slide switch** | a key with the code `BTN_0` in the device tree, as GL.iNet's travel routers report their switch | no tab *Slide switch* on the VPN page; the switch has no function (`action none`), the VPN is turned on and off on the pages; its function comes back when it is switched on again |
+| **LEDs** | an LED in `/sys/class/leds` that is not a Wi-Fi radio's own | no card *LEDs* and no LED row in the schedule; OpenWrt's LED settings apply |
+| **USB 3 port** | a USB 3 root hub with a port | no card *USB port*; a port held at USB 2.0 is let go |
+
+A choice made here stays through updates. If the finding is wrong, switch the part on or off; if your router has a part that is not found, or it does not work when switched on, open a [hardware support request](../../../issues/new?template=hardware_support.yml) with what the form asks for. On the shell: `mg1300-hw status`, `mg1300-hw set switch|leds|usb3 0|1`, `mg1300-hw detect force`.
+
 ### Schedule
 
 > **Where:** **Travel ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)

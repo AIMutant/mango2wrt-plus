@@ -2,7 +2,7 @@
 
 > **Where:** **Travel ➔ VPN ➔ Slide switch**, the VPN tile of the start page, the dashboard card *VPN* · **Default:** the switch turns the tunnel `wg0` on and off, kill switch on · **Undo:** **Function** *Nothing* on that page · **Issue:** [#7](../../../issues/7), [#69](../../../issues/69), [#161](../../../issues/161)
 
-The slide switch controls a tunnel, by default the interface `wg0`. On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). Configuration is in `/etc/config/mg1300`:
+The slide switch controls a tunnel, by default the interface `wg0`. On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). A router without a slide switch shows no tab *Slide switch*, and the VPN is turned on and off on the pages ([parts of this router](17-more-functions.md#parts-of-this-router)). Configuration is in `/etc/config/mg1300`:
 
 | Option | Meaning |
 |---|---|

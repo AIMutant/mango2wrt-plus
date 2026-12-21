@@ -51,7 +51,7 @@ WG
 	# another function of the switch (#161): where it stands is in "slide", "position" is the VPN
 	[ "$(cfg action wireguard)" = wireguard ] || slide=$(cat "$STATE_DIR/slide" 2>/dev/null || echo unknown)
 	ks=$([ -x "$KILLSWITCH" ] && "$KILLSWITCH" status json)
-	printf '{"action":%s,"vpn":%s,"interface":%s,"configured":%s,"position":%s,"up":%s,"pending":%s,"device":%s,"handshake_age":%s,"rx_bytes":%s,"tx_bytes":%s,"note":%s,"override":%s,"switch":%s,"server":%s,"all_ipv4":%s,"all_ipv6":%s,"killswitch":%s}\n' \
+	printf '{"action":%s,"vpn":%s,"interface":%s,"configured":%s,"position":%s,"up":%s,"pending":%s,"device":%s,"handshake_age":%s,"rx_bytes":%s,"tx_bytes":%s,"note":%s,"override":%s,"switch":%s,"server":%s,"all_ipv4":%s,"all_ipv6":%s,"killswitch":%s,"has_switch":%s}\n' \
 		"$(js "$(cfg action wireguard)")" "$(js "$(cfg vpn)")" "$(js "$iface")" \
 		"$([ -n "$(uci -q get "network.$iface.proto")" ] && echo true || echo false)" \
 		"$(js "$(cat "$STATE_DIR/position" 2>/dev/null || echo unknown)")" \
@@ -59,7 +59,8 @@ WG
 		"$(js "$dev")" "$age" "$rx" "$tx" "$(js "$(cat "$STATE_DIR/last" 2>/dev/null)")" \
 		"$([ -n "$real" ] && echo true || echo false)" \
 		"$(js "${slide:-${real:-$(cat "$STATE_DIR/position" 2>/dev/null || echo unknown)}}")" \
-		"$(js "$server")" "$all4" "$all6" "${ks:-null}"
+		"$(js "$server")" "$all4" "$all6" "${ks:-null}" \
+		"$([ "$(uci -q get mg1300.hw.switch)" = 0 ] && echo false || echo true)"
 }
 
 case $1 in

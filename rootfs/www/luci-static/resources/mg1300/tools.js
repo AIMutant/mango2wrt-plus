@@ -41,6 +41,8 @@ return baseclass.extend({
 	wifiBssid: call('wifi_bssid', ['mode']),
 	usb: call('usb'),
 	usbSpeed: call('usb_speed', ['speed']),
+	hw: call('hw'),
+	hwSet: call('hw_set', ['part', 'on']),
 	diagnose: call('diagnose'),
 
 	/* the answer, or null after showing its error */

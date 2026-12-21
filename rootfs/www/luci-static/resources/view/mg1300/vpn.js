@@ -171,6 +171,10 @@ return view.extend({
 	},
 
 	render([st, v, nets, switchOk]) {
+		/* no slide switch in use (mg1300-hw, More functions ➔ Router): no part Slide switch, and the
+		   texts speak of the switch on this page */
+		const hasSwitch = !(v && v.has_switch === false);
+		switchOk = switchOk && hasSwitch;
 		const parts = PARTS.filter(([p]) => p !== 'switch' || switchOk);
 		const text = E('textarea', {
 			'class': 'cbi-input-textarea', 'rows': 14, 'style': 'width:100%;font-family:monospace',
@@ -210,10 +214,11 @@ return view.extend({
 					return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
 				text.value = '';
 				ui.showModal(_('VPN saved'), [
-					E('p', {}, [v && v.position === 'on' ? _('The VPN starts now: the switch is on. The white light shows when the tunnel is up.') : _('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
+					E('p', {}, [!hasSwitch ? _('Turn the VPN on with the switch on the part Status or on the start page.')
+						: v && v.position === 'on' ? _('The VPN starts now: the switch is on. The white light shows when the tunnel is up.') : _('Push the slide switch on the side of the router to turn the VPN on. The white light shows when the tunnel is up.')]),
 					(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 					E('div', { 'class': 'right' }, [
-						E('button', { 'class': 'btn cbi-button', 'click': () => { ui.hideModal(); this.show('switch'); } }, [_('Slide switch settings')]), ' ',
+						switchOk ? E('button', { 'class': 'btn cbi-button', 'click': () => { ui.hideModal(); this.show('switch'); } }, [_('Slide switch settings')]) : '', ' ',
 						E('a', { 'class': 'btn cbi-button-action', 'href': L.url('admin/travel/home') }, [_('To the start page')])
 					])
 				]);
@@ -235,7 +240,7 @@ return view.extend({
 		});
 
 		const remove = () => {
-			if (!confirm(_('Delete the VPN? The slide switch then does nothing until you set up a new one.')))
+			if (!confirm(_('Delete the VPN? Nothing turns a VPN on then, until you set up a new one.')))
 				return;
 			return callRemove().then(() => location.reload());
 		};
@@ -248,7 +253,8 @@ return view.extend({
 			const page = E('div', {}, [
 				E('h2', {}, [_('VPN')]),
 				E('p', { 'class': 'cbi-map-descr' }, [
-					_('Your VPN provider gives you a WireGuard configuration: a file ending in .conf, or text starting with [Interface]. The slide switch on the side of the router turns this VPN on and off.')
+					_('Your VPN provider gives you a WireGuard configuration: a file ending in .conf, or text starting with [Interface].') + ' ' +
+						(hasSwitch ? _('The slide switch on the side of the router turns this VPN on and off.') : _('The switch on the part Status turns it on and off.'))
 				]),
 				tabs,
 				E('div', { 'id': 'mg1300-vpn-status-part', 'role': 'tabpanel' }, [this.stateBox(v)]),

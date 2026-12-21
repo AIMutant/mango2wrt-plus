@@ -80,6 +80,7 @@ The functions are shell scripts, LuCI pages and settings, not tied to the Mango 
 
 - **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **Travel ➔ VPN ➔ Slide switch** if your router has a switch.
 - **LEDs:** the [LEDs by state](17-more-functions.md#leds) start switched off: choose which LEDs are 1 and 2 under **Travel ➔ More functions ➔ LEDs** and switch them on.
+- **Parts:** after the install the router is checked once for a slide switch, LEDs and a USB 3 port; pages show only what was found. **Travel ➔ More functions ➔ Router** shows the result and switches each part on or off; a part that is not found: [hardware support request](../../../issues/new?template=hardware_support.yml) ([details](17-more-functions.md#parts-of-this-router)).
 - **Kernel modules** (USB tethering, USB storage, WireGuard) come from OpenWrt's feed and fit OpenWrt's images (and openwrt-mango2, whose kernel is OpenWrt's); on a self-built image with a kernel of its own, use its own feed.
 - **Mango 2 only:** `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` (openwrt-mango2) and the online upgrade.
 

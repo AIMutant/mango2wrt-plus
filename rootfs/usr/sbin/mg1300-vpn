@@ -294,6 +294,8 @@ write_tunnel() {
 	# and off on the pages, and stays as it is (#161)
 	case $(get mg1300.switch.action) in
 		guest|wifi|uplink|leds) ;;
+		# no slide switch in use (mg1300-hw): the pages turn it on and off
+		none) [ "$(uci -q get mg1300.hw.switch)" = 0 ] || [ -n "$(get mg1300.switch.vpn)" ] || { uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"; } ;;
 		*) [ -n "$(get mg1300.switch.vpn)" ] || { uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.action=wireguard"; } ;;
 	esac
 }

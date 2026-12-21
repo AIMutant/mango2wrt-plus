@@ -1,0 +1,46 @@
+name: Hardware support request
+description: Your router has a slide switch, LEDs or a USB 3 port that the travel functions do not find
+labels: [enhancement, hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The travel functions look for a slide switch, LEDs and a USB 3 port once, after the install
+        (Travel ➔ More functions ➔ Router shows what was found). If your router has one that was not
+        found, or a part is found that is not there, tell us here. Please remove MAC addresses, serial
+        numbers and other personal data from what you paste.
+  - type: input
+    id: router
+    attributes:
+      label: Router
+      description: Maker and model, and the OpenWrt version
+      placeholder: Example Travel Router X1, OpenWrt 25.12.7
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      multiple: true
+      options:
+        - Slide switch
+        - LEDs
+        - USB 3 port
+        - Another button or part
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen?
+      placeholder: The router has a slide switch on its side, but More functions ➔ Router says none was found.
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: What the router reports
+      description: |
+        Run these on the router (SSH) and paste the output:
+        `mg1300-hw status; cat /tmp/sysinfo/board_name; ls /sys/class/leds; for f in $(find /sys/firmware/devicetree/base -name 'linux,code'); do echo "$f $(hexdump -v -e '1/1 "%02x"' "$f")"; done; cat /sys/bus/usb/devices/usb*/speed`
+      render: text

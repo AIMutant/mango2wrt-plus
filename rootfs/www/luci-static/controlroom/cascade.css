@@ -375,3 +375,9 @@ footer a.mg1300-update { color: #2e9d4f !important; font-weight: bold; }
 /* ---- choices take the width of their longest entry (#230) ------------
    Bootstrap gives every field of a form the same fixed width, which cut "Tunnel on/off (WireGuard)" */
 .cbi-value-field select, .cbi-value-field .cbi-dropdown { width: auto; min-width: 14em; max-width: 100%; }
+
+/* a button that cannot be pressed must look so (#230): dashed, faint, no hover */
+.btn:disabled, .cbi-button:disabled, .btn[disabled], .cbi-button[disabled] {
+	opacity: .45 !important; border-style: dashed !important; cursor: not-allowed !important;
+	background: transparent !important; color: var(--cr-dim) !important; border-color: var(--cr-line) !important;
+}

@@ -73,19 +73,39 @@ switch_function() { # 0|1
 
 part() { case $1 in switch|leds|usb3) ;; *) echo "part: switch, leds or usb3" >&2; exit 2 ;; esac; }
 
+# what follows a part going in or out of use
+follow() { # part 0|1
+	case $1 in
+		# the switch's function changed: the VPN, the kill switch and the LEDs follow
+		# (only while it runs: on the first boot detect runs before the services start)
+		switch) [ -x "$SWITCH_INITD" ] && "$SWITCH_INITD" running >/dev/null 2>&1 && "$SWITCH_INITD" restart >/dev/null 2>&1 ;;
+		# the LEDs give back to OpenWrt's own signals, or take them again
+		leds) rm -f "$LEDS_RUN/shown"
+			if [ "$2" = 0 ]; then [ -x "$LED_INITD" ] && "$LED_INITD" restart >/dev/null 2>&1
+			else [ -x "$LEDS_BIN" ] && "$LEDS_BIN" apply >/dev/null 2>&1; fi ;;
+		# a port held at USB 2.0 is let go when the port is no longer used
+		usb3) [ "$2" = 0 ] && [ -x "$USB_BIN" ] && [ "$(uci -q get mg1300.usb.usb2_only)" = 1 ] &&
+			"$USB_BIN" speed usb3 >/dev/null 2>&1 ;;
+	esac
+}
+
 cmd_detect() {
-	local p f
+	local p f old changed=''
 	uci -q get mg1300.hw >/dev/null || uci set mg1300.hw=hw
 	for p in $PARTS; do
 		f=$(found "$p")
 		uci set "mg1300.hw.found_$p=$f"
 		# a choice made by hand stays, unless asked to look again
-		if [ "$1" = force ] || [ -z "$(uci -q get "mg1300.hw.$p")" ]; then
+		old=$(uci -q get "mg1300.hw.$p")
+		if [ "$1" = force ] || [ -z "$old" ]; then
 			uci set "mg1300.hw.$p=$f"
 			[ "$p" = switch ] && switch_function "$f"
+			# in use before (or not looked yet) and now not: the same follow-up as by hand (review of #251)
+			[ "${old:-1}" = "$f" ] || changed="$changed $p:$f"
 		fi
 	done
 	uci commit mg1300
+	for p in $changed; do follow "${p%:*}" "${p#*:}"; done
 }
 
 # not looked yet (a router updated from before): in use as before, so nothing disappears
@@ -107,17 +127,7 @@ cmd_set() {
 	uci set "mg1300.hw.$1=$2"
 	[ "$1" = switch ] && switch_function "$2"
 	uci commit mg1300
-	case $1 in
-		# the switch's function changed: the VPN, the kill switch and the LEDs follow
-		switch) [ -x "$SWITCH_INITD" ] && "$SWITCH_INITD" restart >/dev/null 2>&1 ;;
-		# the LEDs give back to OpenWrt's own signals, or take them again
-		leds) rm -f "$LEDS_RUN/shown"
-			if [ "$2" = 0 ]; then [ -x "$LED_INITD" ] && "$LED_INITD" restart >/dev/null 2>&1
-			else [ -x "$LEDS_BIN" ] && "$LEDS_BIN" apply >/dev/null 2>&1; fi ;;
-		# a port held at USB 2.0 is let go when the port is no longer used
-		usb3) [ "$2" = 0 ] && [ -x "$USB_BIN" ] && [ "$(uci -q get mg1300.usb.usb2_only)" = 1 ] &&
-			"$USB_BIN" speed usb3 >/dev/null 2>&1 ;;
-	esac
+	follow "$1" "$2"
 	done_ok
 }
 

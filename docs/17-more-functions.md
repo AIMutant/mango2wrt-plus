@@ -52,8 +52,8 @@ Not every travel router has a slide switch, LEDs that can show a state, or a USB
 
 | Part | Found when | Not in use |
 |---|---|---|
-| **Slide switch** | a key with the code `BTN_0` in the device tree, as GL.iNet's travel routers report their switch | no tab *Slide switch* on the VPN page; the switch has no function (`action none`), the VPN is turned on and off on the pages; its function comes back when it is switched on again |
-| **LEDs** | an LED in `/sys/class/leds` that is not a Wi-Fi radio's own | no card *LEDs* and no LED row in the schedule; OpenWrt's LED settings apply |
+| **Slide switch** | a key with the code `BTN_0` in the device tree, as GL.iNet's travel routers report their switch | the VPN page's tab *Slide switch* is called *Settings* and keeps the kill switch and the expert settings, without function and direction; the switch has no function (`action none`), the VPN is turned on and off on the pages; its function comes back when it is switched on again |
+| **LEDs** | an LED in `/sys/class/leds` that is not a Wi-Fi radio's own | no card *LEDs* and no LED row in the schedule; a schedule or switch set before leaves the LEDs alone; OpenWrt's LED settings apply |
 | **USB 3 port** | a USB 3 root hub with a port | no card *USB port*; a port held at USB 2.0 is let go |
 
 A choice made here stays through updates. If the finding is wrong, switch the part on or off; if your router has a part that is not found, or it does not work when switched on, open a [hardware support request](../../../issues/new?template=hardware_support.yml) with what the form asks for. On the shell: `mg1300-hw status`, `mg1300-hw set switch|leds|usb3 0|1`, `mg1300-hw detect force`.

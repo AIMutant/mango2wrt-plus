@@ -39,6 +39,7 @@ What it looks like:
   | Disabled | dashed, faint | cannot be pressed now |
 
   A row of a list that does one thing is itself the button (the scan list of the Wi-Fi uplink). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)). The screenshot tool checks the rule: two main buttons in one card make `scripts/screenshots/run.sh` fail.
+- **Switches** ([#228](../../../issues/228)) for what is on or off and acts at once: the VPN, the guest Wi-Fi, a saved Wi-Fi network, the options of the Wi-Fi uplink and the cards of *More functions*. A card whose settings are needed first (LEDs, a schedule line, WireGuard server, dynamic DNS) opens them when turned on, and their **Save and turn on** turns it on: the switch says "on" only once it is. Off acts at once. Choices of several things and options inside a form with *Save* stay checkboxes (weekdays, *Show password*). A switch is a checkbox with `role="switch"` (`mg1300/toggle.js`): screen readers say "switch, on", Tab and Space work; while the router has not answered it is disabled, on an error it goes back. The theme draws it with CSS only (off in the line colour, on in orange, filled black or white in mono); Bootstrap and other themes keep the checkbox.
 - **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
 - **Footer:** as in OpenWrt: *Powered by LuCI … / openwrt-mango2 v… (based on OpenWrt …)*, each linked; on plain OpenWrt (add-on only) OpenWrt's own line. The release of the add-on packages and the update hint are on the start page ([details](10-online-upgrade.md#update-hint), [#234](../../../issues/234)).
@@ -82,7 +83,7 @@ The title of a tile leads to the page behind it ([#147](../../../issues/147)):
 | Tile | Shows | Leads to |
 |---|---|---|
 | Internet | the way out, address, gateway, DNS, for Wi-Fi the signal and band, since when, and which other uplinks are ready | Wi-Fi uplink, or the interfaces for cable and USB |
-| VPN | state, server, last handshake, traffic, kill switch; hotel login, turn on and off | VPN setup; *Kill switch* leads to VPN switch |
+| VPN | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head | VPN setup; *Kill switch* leads to VPN switch |
 | My Wi-Fi | name, security, channels, QR code | Setup |
 | Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
 | Router | version, last update check, time since the start | Updates |

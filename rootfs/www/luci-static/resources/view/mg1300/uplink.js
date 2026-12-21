@@ -2,6 +2,7 @@
 'require view';
 'require rpc';
 'require ui';
+'require mg1300.toggle as toggle';
 'require poll';
 'require mg1300.portal as portalpage';
 'require mg1300.links as links';
@@ -201,7 +202,9 @@ return view.extend({
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [bandName(k.band)]),
 			E('td', { 'class': 'td', 'data-title': _('Security') }, [ENC_NAME[k.encryption] || k.encryption]),
 			/* one main action at most (#231): Connect, and the rare ones in the row menu */
-			E('td', { 'class': 'td cbi-section-actions' }, [E('div', {}, [
+			E('td', { 'class': 'td cbi-section-actions' }, [E('div', { 'style': 'align-items:center' }, [
+				/* used or skipped, at once (#228) */
+				toggle.input(!!k.enabled, _('Use %s').format(k.ssid), want => this.act(callEnable(k.id, want ? 1 : 0)).then(() => true)),
 				k.active ? '' : E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.connectSaved(k)) },
 					[k.band === '5g' && !st.band5 ? _('Allow 5 GHz and connect') : _('Connect')]),
 				E('button', { 'class': 'btn cbi-button mg1300-rowmenu', 'style': 'flex:0 0 auto', 'title': _('More for %s').format(k.ssid), 'aria-label': _('More for %s').format(k.ssid),
@@ -232,10 +235,8 @@ return view.extend({
 	},
 
 	renderOptions(st) {
-		const flag = (label, on, fn, help) => E('div', { 'style': 'margin:.6em 0' }, [
-			E('label', {}, [E('input', { 'type': 'checkbox', 'checked': on ? '' : null, 'change': ev => this.act(fn(ev.target.checked ? 1 : 0)) }), ' ', label]),
-			E('div', { 'class': 'cbi-value-description' }, [help])
-		]);
+		/* options that act at once: switches (#228) */
+		const flag = (label, on, fn, help) => toggle.row(!!on, label, want => this.act(fn(want ? 1 : 0)).then(() => true), help);
 
 		/* weakest signal Travelmate connects to (#124); its default unless set lower here */
 		const cur = Number(st.min_signal), def = Number(st.min_signal_default);
@@ -279,7 +280,6 @@ return view.extend({
 		ui.showModal([k.ssid], [
 			item(_('Try earlier'), () => this.act(callMove(k.id, 'up')), '', i === 0),
 			item(_('Try later'), () => this.act(callMove(k.id, 'down')), '', i === n - 1),
-			item(k.enabled ? _('Do not use for now') : _('Use again'), () => this.act(callEnable(k.id, k.enabled ? 0 : 1))),
 			item(_('MAC address, access point, login…'), () => this.moreDialog(k)),
 			item(_('Forget'), () => { if (confirm(_('Forget %s?').format(k.ssid))) return this.act(callRemove(k.id)); }, ' cbi-button-remove'),
 			E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button', 'click': ui.hideModal }, [_('Close')])])
@@ -488,8 +488,8 @@ return view.extend({
 				E('div', { 'style': 'margin-bottom:.6em' }, [
 					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.scan(results)) }, [_('Scan')]), ' ',
 					E('button', { 'class': 'btn cbi-button', 'click': () => this.connectDialog({}) }, [_('Hidden network…')]), ' ',
-					E('label', { 'style': 'display:inline-block;margin:.4em 0 0 .4em' }, [
-						E('input', { 'type': 'checkbox', 'id': 'mg1300-uplink-hide-locked', 'checked': this.hideLocked ? '' : null,
+					E('label', { 'style': 'display:inline-flex;align-items:center;gap:.5em;margin:.4em 0 0 .4em' }, [
+						E('input', { 'type': 'checkbox', 'role': 'switch', 'class': 'mg1300-switch', 'id': 'mg1300-uplink-hide-locked', 'checked': this.hideLocked ? '' : null,
 							'change': ev => { this.hideLocked = hideLocked(ev.target.checked); this.drawScan(results); } }),
 						' ', _('Hide networks that need a password')])
 				]),

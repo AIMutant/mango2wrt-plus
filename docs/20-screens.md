@@ -25,7 +25,7 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 | 2 | **Dashboard**: LuCI's dashboard with the cards of this image | `luci-mod-dashboard`, [Dashboard](#dashboard) |
 | 3 | **Advanced view**: the full LuCI menu | the theme's header (`header.ut`), stored in the browser |
 | 4 | **Internet**: which way the router is online, with signal, address, gateway, DNS and the device (`2g-sta0` is the Wi-Fi uplink on 2.4 GHz); *Other Wi-Fi* leads to the Wi-Fi uplink | `mg1300-uplink status`, netifd (`network.interface dump`); without internet a link to [Diagnose](#diagnose) |
-| 5 | **VPN**: *Protected* only when the server answered and all IPv4 goes through the tunnel; server, last handshake, traffic, kill switch; **Hotel login (5 min)** opens the kill switch, **Turn off** does what the slide switch does | `mg1300-switch status` via the plugin `mg1300` (`vpn`); the buttons call `mg1300-killswitch open 5` and `mg1300-switch override off`. [8. In LuCI](08-slide-switch.md#in-luci) |
+| 5 | **VPN**: *Protected* only when the server answered and all IPv4 goes through the tunnel; server, last handshake, traffic, kill switch; **Hotel login (5 min)** opens the kill switch; the switch in the head of the tile does what the slide switch does | `mg1300-switch status` via the plugin `mg1300` (`vpn`); the buttons call `mg1300-killswitch open 5` and `mg1300-switch override off`. [8. In LuCI](08-slide-switch.md#in-luci) |
 | 6 | **My Wi-Fi**: name, QR code to join, password only on request; *Change* leads to the setup assistant | `/etc/config/wireless`; the QR code is made in the browser (`mg1300/qrcode.js`) |
 | 7 | **Devices**: who is connected now (not every DHCP lease); *Names, block* and *Traffic* | `mg1300-clients list`, [Devices](#devices) |
 | 8 | **Router**: version of the installed packages (and of the image when it differs, after `apk upgrade`); *Update available* with the new version when a newer release is out (then **Updates** is orange), last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
@@ -82,7 +82,7 @@ Everything goes by the MAC address: a phone with a new random address per networ
 | # | What | Behind it |
 |---|---|---|
 | 1 | **On**: name, password and QR code for the guests | `mg1300-guest status` |
-| 2 | **Turn off**: the access points go off, the settings stay | `mg1300-guest off` (disables the `guest…` wifi-ifaces) |
+| 2 | **Switch**: on and off at once; off, the access points go off and the settings stay | `mg1300-guest off` (disables the `guest…` wifi-ifaces) |
 | 3 | **Settings** | the first save creates the sections `guest…` in `wireless`, `network` (a free range, here `192.168.9.1/24`), `dhcp` and the firewall zone `guest` |
 | 4 | **Suggest one**: a random password, made in the browser | the page only |
 | 5 | **WPA3**: WPA2 and WPA3 side by side (`sae-mixed`) | `mg1300-guest set SSID 1` |
@@ -98,7 +98,7 @@ Guests reach the internet but neither your devices, nor the router's pages, nor 
 |---|---|---|
 | 1 | **Now**: server, addresses, DNS and internal domains of the configuration, and the state of the tunnel as on the VPN switch page | `mg1300-vpn status`, `mg1300-switch status` |
 | 2 | **Hotel login (5 min)**: opens the kill switch so a login page can be reached | `mg1300-killswitch open 5` |
-| 3 | **Turn off** / **Turn on**: like the slide switch, until the switch is moved or the router restarts | `mg1300-switch override off/on` |
+| 3 | **Switch** *VPN on*: like the slide switch, until the switch is moved or the router restarts; off asks first | `mg1300-switch override off/on` |
 | 4 | **Edit**: loads the configuration as text; the keys show as `(unchanged)` and never leave the router | `mg1300-vpn export` |
 | 5 | **Delete VPN** | `mg1300-vpn remove`; the kill switch is applied again at once |
 | 6 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`, the search domains of `wg0`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
@@ -118,7 +118,7 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 | # | What | Behind it |
 |---|---|---|
 | 1 | **Now**: slide switch, tunnel, server, handshake, traffic, kill switch, last message | `mg1300-switch status`; the slide switch is GPIO 16 (`BTN_0`), read at boot from debugfs |
-| 2 | **Hotel login (5 min)**, **Turn off**, **VPN setup** | `mg1300-killswitch open 5`, `mg1300-switch override` |
+| 2 | **VPN on** (switch in the head), **Hotel login (5 min)**, **VPN setup** | `mg1300-killswitch open 5`, `mg1300-switch override` |
 | 3 | **Function** of the switch: tunnel, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink, LEDs or nothing; with another function the VPN is turned on and off with the buttons and stays that way over a restart | `action` (`wireguard`, `guest`, `wifi`, `uplink`, `leds`, `none`), `vpn` |
 | 4 | **Tunnel interface** | `interface` (default `wg0`) |
 | 5 | **Reverse direction** | `invert` |
@@ -154,16 +154,16 @@ While the password or the Wi-Fi is missing, the dashboard shows the card *Finish
 | # | What | Behind it |
 |---|---|---|
 | 1 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
-| 2 | one row per thing, each with its own *Save* | |
+| 2 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | |
 | 3 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |
 | 4 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run every 3 s by `mg1300-switch` |
-| 5 | **LEDs by state**, the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
+| 5 | **Switch** of the card: **LEDs by state**; off at once, on opens the settings with *Save and turn on*; the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
 | 6 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
 | 7 | **Whole devices** past the VPN: chosen on [Devices](#devices) | `mg1300-split device MAC 1` |
-| 8 | **WireGuard server**: reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
-| 9 | **Dynamic DNS**: a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
+| 8 | **WireGuard server** with its switch (off at once, asks while devices are set up; on opens address and port with *Save and turn on*): reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
+| 9 | **Dynamic DNS** with its switch (off at once; on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
 | 10 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested | `mg1300-lan address ADDRESS` (`network.lan`, DHCP follows) |
-| 11 | **Use as a second LAN socket**: the WAN socket joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`) |
+| 11 | **Use as a second LAN socket** (switch; on asks first): the WAN socket joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`) |
 
 Details: [17. More functions](17-more-functions.md#more-functions).
 

@@ -3,6 +3,7 @@
 'require ui';
 'require mg1300.qrcode as qr';
 'require mg1300.tools as tools';
+'require mg1300.toggle as toggle';
 'require mg1300.links as links';
 
 /* Travel ➔ Guest Wi-Fi (#162) */
@@ -40,11 +41,13 @@ return view.extend({
 		try { if (g.on) code.appendChild(qr.svg(qr.wifiText(g.ssid, g.key, g.encryption, false))); } catch (e) { code.style.display = 'none'; }
 		return E('div', { 'id': 'mg1300-guest' }, [
 			g.configured ? E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, [g.on ? _('On') : (g.by_schedule ? _('Switched off by the schedule') : _('Off'))]),
+				/* on and off at once (#228) */
+				E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
+					E('h3', {}, [g.on ? _('On') : (g.by_schedule ? _('Switched off by the schedule') : _('Off'))]),
+					toggle.input(!!g.on, _('Guest Wi-Fi'), want => tools.check(tools.guestPower(want ? 1 : 0)).then(res => { if (res) this.restarting(); return res; }))
+				]),
 				g.on ? E('div', { 'style': 'display:flex;gap:1em;align-items:center;flex-wrap:wrap;margin-bottom:.8em' }, [code,
 					E('div', {}, [E('strong', {}, [g.ssid]), E('div', { 'style': 'font-family:monospace' }, [g.key]), E('div', {}, [_('Scan the code with the phone camera to join.')])])]) : '',
-				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () =>
-					tools.check(tools.guestPower(g.on ? 0 : 1)).then(res => res && this.restarting())) }, [g.on ? _('Turn off') : _('Turn on')])
 			]) : '',
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [g.configured ? _('Settings') : _('Set up')]),

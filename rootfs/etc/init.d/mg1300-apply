@@ -1,0 +1,26 @@
+#!/bin/sh /etc/rc.common
+# After LuCI's Save & Apply (#235), and after its rollback: what a changed setting needs besides the
+# reload of its own service. procd calls reload when the configuration network or system changed,
+# also from LuCI's own pages:
+# - the router's address range: the devices get new addresses (DHCP again, the Wi-Fi reconnects)
+# - the time zone: cron runs by the new one
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=99
+USE_PROCD=1
+
+LAN=${MG1300_LAN_BIN:-/usr/sbin/mg1300-lan}
+CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
+TZ_FOLLOW=${MG1300_TZ_FOLLOW:-/var/run/mg1300-tz.follow}
+
+tz_follow() {
+	local old now
+	now="$(uci -q get system.@system[0].zonename) $(uci -q get system.@system[0].timezone)"
+	old=$(cat "$TZ_FOLLOW" 2>/dev/null)
+	echo "$now" > "$TZ_FOLLOW"
+	[ "$1" = init ] || [ -z "$old" ] || [ "$old" = "$now" ] || [ ! -x "$CRON" ] ||
+		( sleep 2; "$CRON" restart ) >/dev/null 2>&1 </dev/null &
+}
+
+start_service() { "$LAN" follow init; tz_follow init; }
+reload_service() { "$LAN" follow; tz_follow; }
+service_triggers() { procd_add_reload_trigger network system; }

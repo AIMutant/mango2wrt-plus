@@ -78,6 +78,7 @@ export MG1300_UPLINK_BIN=$S/mg1300-uplink MG1300_GUEST_BIN=$S/mg1300-guest MG130
 export MG1300_TIMEBLOCK=$T/timeblock MG1300_SCHEDULE_BIN=$S/mg1300-schedule MG1300_WIFI_BIN=$S/mg1300-wifi MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
 export MG1300_UCI_SAVEDIR=$T/none MG1300_TRM_RUNTIME=$T/trm.json MG1300_GPIO_DEBUGFS=$T/gpio MG1300_DNSMASQ_HUP="echo hup >> $T/log"
 export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/resolv MG1300_SERVERS_OUT=$T/servers
+export MG1300_RPCD_RUN=$T/rpcd MG1300_LAN_FOLLOW=$T/lan.follow MG1300_TZ_FOLLOW=$T/tz.follow MG1300_RENUMBER_WAIT=0
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 # background work of "later"
@@ -393,6 +394,48 @@ L wanport lan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled
 eq "$(L status | J "d['wanport']")" lan "status says so"
 L wanport wan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)" "lan " "and back"
 uci set network.wan.device=br-wan; has "$(L wanport lan)" error "own bridge on the WAN side: not changed"; uci set network.wan.device=wan
+
+# ---- Save, then Save & Apply (#235): from LuCI the change waits in the session ----
+SID=0123456789abcdef0123456789abcdef
+SD=$T/rpcd/uci-$SID
+LS() { MG1300_STAGE=$SID sh "$S/mg1300-lan" "$@"; }
+eq "$(cat "$T/lan.follow")" "192.168.28.1 255.255.255.0 192.168.9.1 255.255.255.0" "a change from the shell is remembered: no second renumbering after it"
+cp "$UCI_DB" "$T/db.before"; : > "$T/log"
+eq "$(LS address 192.168.38.1 | J "(d['staged'], d['address'])")" "(True, '192.168.38.1')" "from LuCI: staged in the session"; settle
+eq "$(get network.lan.ipaddr)" 192.168.28.1 "not live before the apply"
+eq "$(uci -q -P "$SD" get network.lan.ipaddr)" 192.168.38.1 "in the session's changes, which LuCI lists as unsaved"
+eq "$(grep -c 'commit\|netinit\|dnsinit\|wifi' "$T/log")" 0 "nothing committed, nothing restarted before the apply"
+eq "$(LS status | J "(d['pending'], d['address'])")" "(True, '192.168.38.1/24')" "status from LuCI: the staged address, not applied yet"
+eq "$(L status | J "(d['pending'], d['address'])")" "(False, '192.168.28.1/24')" "status from the shell: the live one"
+eq "$(LS wanport lan | J "d.get('staged')")" True "WAN socket from LuCI: staged too"
+eq "$(get network.br.ports)|$(uci -q -P "$SD" get network.br.ports)" "lan|lan wan" "live unchanged, staged in the bridge"
+eq "$(LS wanport lan | J "d.get('staged')")" True "asked again while staged: still to be applied"
+for bad in ../../../tmp/x 0123 "$SID/x" ABCDEF0123456789abcdef0123456789; do
+	# shellcheck disable=SC2016 # expanded by the inner shell
+	MG1300_STAGE=$bad sh -c '. "$MG1300_LIB"; stage_dir >/dev/null' && fail "session id used as a path: $bad" || ok "session id refused: $bad"
+done
+# LuCI's apply: rpcd commits the session, procd calls /etc/init.d/mg1300-apply reload
+cp "$SD/.db" "$UCI_DB"; rm -rf "$SD"; : > "$T/log"
+L follow; settle
+has "$(cat "$T/log")" "dnsinit restart" "after the apply: DHCP again"
+has "$(cat "$T/log")" "wifi" "and the Wi-Fi, so the devices ask for new addresses"
+eq "$(grep -c netinit "$T/log")" 0 "the network itself is reloaded by netifd's own trigger, not again"
+: > "$T/log"; L follow; settle; eq "$(cat "$T/log")" "" "nothing changed: nothing restarted"
+# the rollback: the old configuration comes back, the devices follow again
+cp "$T/db.before" "$UCI_DB"; : > "$T/log"; L follow; settle
+has "$(cat "$T/log")" "dnsinit restart" "rollback: the devices follow back"
+: > "$T/log"; L follow init; settle; eq "$(cat "$T/log")" "" "at boot only remembered"
+# the time zone: cron restarts after a change (init script with the stand-ins)
+(
+	MG1300_CRON_INITD=$T/bin/cron; MG1300_LAN_BIN=$S/mg1300-lan
+	. "$ROOT/rootfs/etc/init.d/mg1300-apply"
+	uci set system.sys=system; uci set system.sys.zonename=UTC; tz_follow init
+	: > "$T/log"; tz_follow; sleep 2.5; [ -z "$(cat "$T/log")" ] && echo same
+	uci set system.sys.zonename=Europe/Berlin; tz_follow; sleep 2.5; cat "$T/log"
+) > "$T/tz.out" 2>&1
+has "$(cat "$T/tz.out")" same "time zone unchanged: cron left alone"
+has "$(cat "$T/tz.out")" "cron restart" "time zone changed: cron restarts"
+grep -q "procd_add_reload_trigger network system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/mango2-travel/files.list" && ok "mg1300-apply follows network and system, in mango2-travel" || fail "mg1300-apply trigger or package"
 
 # ---- WireGuard server (#168) ----
 W() { sh "$S/mg1300-wgserver" "$@"; }

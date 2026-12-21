@@ -4,6 +4,12 @@
 #   mg1300-lan status            JSON: address, conflict with an uplink, a free one, WAN socket
 #   mg1300-lan address ADDRESS   new address of the router (192.168.N.1 and the like, /24)
 #   mg1300-lan wanport lan|wan   what the WAN socket is
+#   mg1300-lan follow [init]     after a change of the address range: the devices get new addresses
+#                                (from /etc/init.d/mg1300-apply, also after LuCI's Save & Apply)
+#
+# Called from LuCI (MG1300_STAGE set by the rpcd plugin), address and wanport only stage the change
+# in the LuCI session; LuCI's Save & Apply commits it with rollback (#235). From the shell they are
+# committed at once.
 #
 # When an uplink uses the same range as the own network, the router cannot tell the two apart:
 # it is connected and still nothing works.
@@ -26,17 +32,18 @@ conflict() {
 	done
 }
 
-bridge() { uci -q show network | sed -n "s/^network\.\(.*\)\.name='br-lan'$/\1/p" | head -n 1; }
+bridge() { ucs show network | sed -n "s/^network\.\(.*\)\.name='br-lan'$/\1/p" | head -n 1; }
 wan_dev() { local d; d=$(get mg1300.wanport.device); [ -n "$d" ] || d=$(get network.wan.device); echo "$d"; }
 wan_is_lan() { case " $(get "network.$(bridge).ports") " in *" $(wan_dev) "*) [ -n "$(wan_dev)" ] ;; *) return 1 ;; esac; }
 
 cmd_status() {
 	local c u n r
 	c=$(conflict); n=${c%% *}; r=${c##* }; u=${c#* }; u=${u%% *}
-	printf '{"address":%s,"conflict":%s,"free":%s,"wanport":%s,"wan_up":%s}\n' "$(js "$(own_net lan)")" \
+	printf '{"address":%s,"conflict":%s,"free":%s,"wanport":%s,"wan_up":%s,"pending":%s}\n' "$(js "$(own_net lan)")" \
 		"$([ -n "$c" ] && printf '{"network":%s,"uplink":%s,"range":%s}' "$(js "$n")" "$(js "$u")" "$(js "$r")" || echo null)" \
 		"$(js "$(free_addr "${n:-lan}")")" "$(wan_is_lan && echo '"lan"' || echo '"wan"')" \
-		"$([ "$(jf "$(ifstatus wan 2>/dev/null)" '@.up')" = true ] && echo true || echo false)"
+		"$([ "$(jf "$(ifstatus wan 2>/dev/null)" '@.up')" = true ] && echo true || echo false)" \
+		"$(staged && [ -n "$(ucs changes network)$(ucs changes mg1300)" ] && echo true || echo false)"
 }
 
 # the guest network or the VPN server in the way: move that one, the own devices stay
@@ -58,15 +65,36 @@ cmd_address() { # address [network]
 	if [ "$net" = wgs0 ]; then
 		die "switch the WireGuard server off and on again: it takes a free range, its devices need new codes"
 	fi
-	uci -q delete "network.$net.ipaddr"
-	uci set "network.$net.ipaddr=$a"
-	uci set "network.$net.netmask=255.255.255.0"
+	ucs delete "network.$net.ipaddr"
+	ucs set "network.$net.ipaddr=$a"
+	ucs set "network.$net.netmask=255.255.255.0"
+	if staged; then
+		printf '{"ok":true,"staged":true,"address":%s}\n' "$(js "$a")"
+		return
+	fi
 	uci commit network
+	lan_state > "$FOLLOW"
 	later renumber
 	printf '{"ok":true,"address":%s}\n' "$(js "$a")"
 }
 # the devices only ask for a new address when they connect again: the Wi-Fi restarts
-renumber() { "$NET_INITD" reload; sleep 3; "$DNSMASQ_INITD" restart; "$WIFI"; }
+renumber() { "$NET_INITD" reload; clients_again; }
+clients_again() { sleep "${MG1300_RENUMBER_WAIT:-3}"; "$DNSMASQ_INITD" restart; "$WIFI"; }
+
+# after LuCI's Save & Apply, or its rollback, or a change under Network ➔ Interfaces: netifd has
+# the new address already; the devices still have to ask again
+FOLLOW=${MG1300_LAN_FOLLOW:-/var/run/mg1300-lan.follow}
+lan_state() { echo "$(get network.lan.ipaddr) $(get network.lan.netmask) $(get network.guest.ipaddr) $(get network.guest.netmask)"; }
+cmd_follow() {
+	local old now
+	now=$(lan_state); old=$(cat "$FOLLOW" 2>/dev/null)
+	echo "$now" > "$FOLLOW"
+	[ "$1" != init ] && [ -n "$old" ] && [ "$old" != "$now" ] && later clients_again
+	return 0
+}
+
+# as asked already: in the session that can mean staged and not applied yet; then the page applies it
+already() { staged && [ -n "$(ucs changes network)$(ucs changes mg1300)" ] && echo '{"ok":true,"staged":true}' || done_ok; }
 
 cmd_wanport() {
 	local b d
@@ -75,16 +103,17 @@ cmd_wanport() {
 	[ -n "$b" ] || die "no bridge br-lan"
 	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "the WAN interface does not use the socket directly (own VLAN or bridge); not changed" ;; esac
 	if [ "$1" = lan ]; then
-		wan_is_lan && { done_ok; return; }
-		uci set mg1300.wanport=wanport; uci set "mg1300.wanport.device=$d"
-		uci add_list "network.$b.ports=$d"
-		for d in wan wan6; do [ -z "$(get "network.$d")" ] || uci set "network.$d.disabled=1"; done
+		wan_is_lan && { already; return; }
+		ucs set mg1300.wanport=wanport; ucs set "mg1300.wanport.device=$d"
+		ucs add_list "network.$b.ports=$d"
+		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs set "network.$d.disabled=1"; done
 	else
-		wan_is_lan || { done_ok; return; }
-		uci -q del_list "network.$b.ports=$d"
-		for d in wan wan6; do [ -z "$(get "network.$d")" ] || uci -q delete "network.$d.disabled"; done
-		uci -q delete mg1300.wanport
+		wan_is_lan || { already; return; }
+		ucs del_list "network.$b.ports=$d"
+		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs delete "network.$d.disabled"; done
+		ucs delete mg1300.wanport
 	fi
+	if staged; then echo '{"ok":true,"staged":true}'; return; fi
 	uci commit network; uci commit mg1300
 	later "$NET_INITD" reload
 	done_ok
@@ -94,5 +123,6 @@ case $1 in
 	status) cmd_status ;;
 	address) cmd_address "$2" "$3" ;;
 	wanport) cmd_wanport "$2" ;;
-	*) echo "usage: mg1300-lan status|address ADDRESS [lan|guest]|wanport lan|wan" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: mg1300-lan status|address ADDRESS [lan|guest]|wanport lan|wan|follow [init]" >&2; exit 2 ;;
 esac

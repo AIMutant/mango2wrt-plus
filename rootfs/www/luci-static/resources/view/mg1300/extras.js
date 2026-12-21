@@ -265,25 +265,48 @@ return view.extend({
 	lan(l) {
 		const addr = text((l.conflict && l.conflict.network === 'lan' && l.free) || String(l.address || '').replace(/\/.*$/, ''));
 		const c = l.conflict, other = c && c.network !== 'lan';
-		const move = (a, net) => tools.check(tools.lanAddress(a, net)).then(res => {
+		/* staged in this session (#235): Save keeps it in "Unsaved changes", Save & Apply applies it with
+		   LuCI's rollback; for the router's own address LuCI asks first (checked or unchecked) */
+		const move = (a, net, apply) => tools.check(tools.lanAddress(a, net)).then(res => {
 			if (!res) return;
-			if (net !== 'lan') { tools.info(_('Changed. The Wi-Fi restarts.')); return; }
-			ui.showModal([_('New address')], [E('p', {}, [_('The router restarts its network. Connect your device to it again in half a minute, then open:')]),
-				E('p', {}, [E('a', { 'href': 'http://' + res.address + '/' }, ['http://' + res.address + '/'])])]);
+			if (!res.staged) {
+				/* an older backend: applied at once */
+				if (net !== 'lan') return tools.info(_('Changed. The Wi-Fi restarts.'));
+				return ui.showModal([_('New address')], [E('p', {}, [_('The router restarts its network. Connect your device to it again in half a minute, then open:')]),
+					E('p', {}, [E('a', { 'href': 'http://' + res.address + '/' }, ['http://' + res.address + '/'])])]);
+			}
+			if (!apply)
+				return tools.saved().then(() => tools.info(_('Saved, not applied yet: Save & Apply here or under Unsaved changes at the top.')));
+			/* the router's own address: without rollback, the page at the old address could never
+			   confirm it and it would always come back; the guest network: with rollback */
+			if (net === 'lan')
+				ui.addNotification(null, E('p', {}, [_('After the apply the router is at %s: connect your device to it again and open it.').format(res.address), ' ',
+					E('a', { 'href': 'http://' + res.address + '/' }, ['http://' + res.address + '/'])]), 'info');
+			return tools.saveApply(['network'], net !== 'lan');
 		});
 		return this.section('lan', _('Address range and WAN socket'),
 			_('The router\'s own network. If the network it connects to uses the same range, nothing works: choose another one then.'), [
 			c ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('%s uses the same address range (%s) as %s.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]) : '',
-			other && c.network === 'guest' && l.free ? E('p', {}, [button('', _('Move the guest Wi-Fi to %s').format(l.free), ui.createHandlerFn(this, () => move(l.free, 'guest')))]) : '',
+			other && c.network === 'guest' && l.free ? E('p', {}, [button('', _('Move the guest Wi-Fi to %s').format(l.free), ui.createHandlerFn(this, () => move(l.free, 'guest', true)))]) : '',
 			other && c.network === 'wgs0' ? E('p', {}, [_('Remove the devices of the WireGuard server and turn it off and on: it then takes a free range.')]) : '',
-			tools.field(_('Address of the router'), E('div', {}, [addr, ' ', button('cbi-button-action', _('Change'), ui.createHandlerFn(this, () => {
-				if (confirm(_('Change the router\'s address to %s? All devices are disconnected for a moment, and this page moves to the new address.').format(addr.value.trim()))) return move(addr.value.trim(), 'lan');
-			}))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
+			l.pending ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Apply it with Save & Apply, or drop it under Unsaved changes at the top.')]) : '',
+			tools.field(_('Address of the router'), E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;align-items:center' }, [addr,
+				button('', _('Save'), ui.createHandlerFn(this, () => move(addr.value.trim(), 'lan', false))),
+				button('cbi-button-action', _('Save & Apply'), ui.createHandlerFn(this, () => {
+					if (confirm(_('Change the router\'s address to %s? All devices are disconnected for a moment, and this page moves to the new address.').format(addr.value.trim()))) return move(addr.value.trim(), 'lan', true);
+				}))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
 			/* a switch that acts at once (#228); turning it on asks first */
 			tools.field(_('WAN socket'), toggle.row(l.wanport === 'lan', _('Use as a second LAN socket'), want => {
+				/* a waiting address change would go live with it, without its own question */
+				if (l.pending) { tools.info(_('A change of the address range waits to be applied: Save & Apply it, or drop it under Unsaved changes, first.')); return false; }
 				if (want && !confirm((l.wan_up ? _('The cable in the WAN socket is in use right now; the router loses that internet connection.') + ' ' : '')
 					+ _('Plug only your own devices into it from now on. With a hotel\'s or another router\'s cable in it, the two networks would be joined: no protection, and devices get wrong addresses. Continue?'))) return false;
-				return tools.check(tools.lanWanport(want ? 'lan' : 'wan')).then(res => { if (res) this.redraw('lan', tools.lan, this.lan); return res; });
+				/* acts at once, with LuCI's rollback (#235): a socket that cuts this browser off comes back by itself */
+				return tools.check(tools.lanWanport(want ? 'lan' : 'wan')).then(res => {
+					if (res && res.staged) return tools.saveApply(['network', 'mg1300']).then(ok => ok && res);
+					if (res) this.redraw('lan', tools.lan, this.lan);
+					return res;
+				});
 			}), _('For when the internet comes over Wi-Fi or the phone and the socket is free.'))
 		]);
 	},

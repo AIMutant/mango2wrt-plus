@@ -131,7 +131,7 @@ const CALLS = {
 	'mg1300-tools.schedule': () => ({ clock: true, now: 'Sat 11:00', wifi: { enabled: false, off: '', on: '', days: '' },
 		guest: { enabled: true, off: '23:00', on: '07:00', days: 'daily' }, leds: { enabled: true, off: '22:00', on: '07:00', days: 'daily' }, reboot: { enabled: false, off: '', on: '', days: '' },
 		devices: { '02:00:00:00:00:13': { enabled: true, off: '21:00', on: '07:00', days: '0 1 2 3 4', blocked_now: false } } }),
-	'mg1300-tools.lan': () => ({ address: '192.168.8.1/24', conflict: null, free: '192.168.9.1', wanport: 'wan', wan_up: false }),
+	'mg1300-tools.lan': () => ({ address: '192.168.8.1/24', conflict: null, free: '192.168.9.1', wanport: 'wan', wan_up: false, pending: false }),
 	'mg1300-tools.server': () => ({ on: false, devices: [] }),
 	'mg1300-tools.wifi': () => ({ random_bssid: false, aps: [{ section: 'default_radio0', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a1' },
 		{ section: 'default_radio1', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a2' }] }),

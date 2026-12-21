@@ -158,4 +158,20 @@ eq "$(get wireless.default_radio_2g.key)" "rpc wifi 1" "rpcd apply: Wi-Fi passwo
 eq "$(head -n 1 "$T/pw")" "rpc pass 1" "rpcd apply: admin password with spaces"
 echo '{}' | sh "$RPC" call state | grep -q "rpc wifi\|rpc pass" && fail "state shows no password" || ok "state shows no password"
 
+
+# Save & Apply with rollback (#235): from LuCI (a session) the password goes at once, the Wi-Fi,
+# country and time zone wait in the session for LuCI's apply
+SID=0123456789abcdef0123456789abcdef
+export MG1300_RPCD_RUN=$T/rpcd
+# the Wi-Fi reload of the call before comes 2 s later
+sleep 2.5
+cp "$UCI_DB" "$T/before"; : > "$UCI_LOG"; : > "$T/pw"
+out=$(echo '{"password":"rpc pass 2","key":"rpc wifi 2","ssid":"Staged","ssid5":"","country":"CH","zonename":"Europe/Zurich","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","wpa3":0,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call apply)
+eq "$out" '{"ok":true,"staged":true}' "from LuCI: staged"
+eq "$(head -n 1 "$T/pw")" "rpc pass 2" "the admin password at once (not a uci setting)"
+cmp -s "$UCI_DB" "$T/before" && ok "Wi-Fi, country, time zone not live before the apply" || fail "Wi-Fi, country, time zone not live before the apply"
+eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_2g.ssid) $(uci -q -P "$T/rpcd/uci-$SID" get wireless.radio_2g.country)" "Staged CH" "in the session's changes"
+eq "$(grep -c 'commit\|wifi\|system' "$UCI_LOG")" 0 "nothing committed, no Wi-Fi reload before the apply"
+eq "$(echo '{"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call state | python3 -c "import json,sys; print(json.load(sys.stdin)['ssid'])")" Rpc "state from LuCI: the live Wi-Fi, so Finish setup stays until the apply"
+
 exit $FAIL

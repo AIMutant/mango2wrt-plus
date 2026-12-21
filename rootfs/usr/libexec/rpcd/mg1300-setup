@@ -16,10 +16,11 @@ JSON
 call)
 	read -r input
 	case $2 in
+	# the live state: the card "Finish setup" stays until the Wi-Fi is applied, not only staged
 	state) "$BIN" state ;;
 	# the passwords go through stdin, not the command line
 	apply) { printf '%s\n' "$(arg password)"; printf '%s\n' "$(arg key)"; } |
-		"$BIN" apply "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg zonename)" "$(arg timezone)" "$(arg wpa3)" ;;
+		MG1300_STAGE=$(arg ubus_rpc_session) "$BIN" apply "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg zonename)" "$(arg timezone)" "$(arg wpa3)" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac
 	;;

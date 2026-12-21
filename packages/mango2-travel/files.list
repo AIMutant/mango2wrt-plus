@@ -23,6 +23,7 @@ etc/uci-defaults/45-mg1300-wan-metric
 etc/uci-defaults/46-mg1300-failover
 etc/uci-defaults/49-mg1300-apply
 etc/uci-defaults/50-mg1300-switch
+etc/uci-defaults/05-mg1300-feed-address
 etc/uci-defaults/51-mg1300-hw
 etc/uci-defaults/52-mg1300-leds
 etc/uci-defaults/95-mg1300-adblock

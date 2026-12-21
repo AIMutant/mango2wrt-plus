@@ -74,6 +74,10 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 
 The column **Down / up** shows each device's traffic through the router this month, since the last restart at most: `rx` and `tx` of `mg1300-clients list`, from `nlbw -c json -g mac` of OpenWrt's `nlbwmon` ([#201](../../../issues/201)).
 
+On a phone the list becomes cards, one per device; a tap opens the panel below the list.
+
+<img src="images/screens/devices-phone.png" alt="Devices on a phone" width="260">
+
 Everything goes by the MAC address: a phone with a new random address per network is a new device. Details: [17. Devices](17-more-functions.md#devices).
 
 ## Guest Wi-Fi

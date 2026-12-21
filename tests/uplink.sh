@@ -260,4 +260,9 @@ eq "$(portal '302 javascript:alert(1)' 0)" "$NO" "portal: odd redirect refused"
 eq "$(portal '302 http://p.example/"><script>' 0)" "$NO" "portal: quotes in the redirect refused"
 eq "$(portal '302 http://detectportal.firefox.com/x' 0)" "$NO" "portal: redirect to the probe itself is none"
 
+# the price of "switch to a better network" is said where it is switched on (#238)
+U=$ROOT/rootfs/www/luci-static/resources/view/mg1300/uplink.js
+if grep -q "scans about once a minute, and every scan interrupts the Wi-Fi" "$U" && grep -q "each scan interrupts the Wi-Fi" "$BIN"; then
+	echo "ok   proactive: page and help say that it scans every minute and interrupts"; else echo "FAIL proactive note"; FAIL=1; fi
+
 exit $FAIL

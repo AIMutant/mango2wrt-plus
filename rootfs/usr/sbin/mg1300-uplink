@@ -9,7 +9,8 @@
 #   mg1300-uplink add SSID SECURITY BAND  adds or updates a network; the key is read from stdin
 #   mg1300-uplink remove ID | move ID up|down | enable ID 0|1
 #   mg1300-uplink connect                 restart Travelmate: try the networks now
-#   mg1300-uplink proactive 0|1           switch to a better saved network on its own
+#   mg1300-uplink proactive 0|1           switch to a better saved network on its own (scans about once a
+#                                         minute; each scan interrupts the Wi-Fi for a few seconds, #238)
 #   mg1300-uplink band5 0|1               also use the 5 GHz radio for uplinks
 #   mg1300-uplink portal                  JSON: login page of the uplink (captive portal), if any (#148)
 #   mg1300-uplink mac ID real|random|MAC  address this network sees (#158); random: made once, so a

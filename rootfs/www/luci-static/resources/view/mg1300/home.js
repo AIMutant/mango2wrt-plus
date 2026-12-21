@@ -312,7 +312,7 @@ return view.extend({
 		const checked = Number(upg.checked_at) > 0 && Number(info.localtime) > 0 ? new Date(upg.checked_at * 1000).toLocaleString() : '';
 		return tile(st.tone, '⚙', _('Router'), st.text, [
 			version ? E('div', {}, [_('Version %s').format(version)]) : '',
-			image && version !== image ? E('div', { 'style': 'opacity:.75' }, [_('Image %s, packages updated with apk').format(image)]) : '',
+			image && version.replace(/^v/, '') !== image.replace(/^v/, '') ? E('div', { 'style': 'opacity:.75' }, [_('Image %s').format(image)]) : '',
 			st.tone === 'warn' && upg.remote_version ? E('div', {}, [_('New: %s').format(upg.remote_version)]) : '',
 			checked ? E('div', {}, [_('Last check: %s').format(checked)]) : '',
 			info.uptime ? E('div', {}, [_('Running for %s').format(span(info.uptime))]) : ''

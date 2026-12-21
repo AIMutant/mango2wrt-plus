@@ -252,7 +252,9 @@ return view.extend({
 		if (!sel.length) return;
 		var first = sel[0];
 		/* the radio that heard the network; older backends without "phy": guess from the band */
-		if (this.monPhy) this.monPhy.value = first.phy || ((first.band === '5') ? 'phy1' : 'phy0');
+		/* only a radio the choice offers; otherwise the choice stays as it is */
+		var want = first.phy || ((first.band === '5') ? 'phy1' : 'phy0');
+		if (this.monPhy && Array.prototype.some.call(this.monPhy.options, function(o) { return o.value === want; })) this.monPhy.value = want;
 		if (this.monChannel) this.monChannel.value = first.channel;
 		var parts = sel.map(function(n) { return 'wlan addr1 %s or wlan addr2 %s or wlan addr3 %s'.format(n.bssid, n.bssid, n.bssid); });
 		this.filterInput.value = parts.length > 1 ? parts.map(function(p) { return '(' + p + ')'; }).join(' or ') : parts[0];
@@ -285,8 +287,11 @@ return view.extend({
 		var el = this.statusBox;
 		while (el.firstChild) el.removeChild(el.firstChild);
 		el.appendChild(E('h3', {}, _('Status')));
-		if (this.stopBtn) this.stopBtn.disabled = !st.running;
-		if (this.startBtn) this.startBtn.disabled = !!st.running;
+		/* only on a real answer: a failed poll ({}) must not lock Stop while a capture runs */
+		if (typeof st.running === 'boolean') {
+			if (this.stopBtn) this.stopBtn.disabled = !st.running;
+			if (this.startBtn) this.startBtn.disabled = st.running;
+		}
 		if (st.running) {
 			el.appendChild(E('p', {}, [ _('Running on %s, %s, filter: %s').format(st.iface, fmtTime(st.elapsed || 0), st.filter || _('none')) ]));
 			el.appendChild(E('p', {}, [ _('Files in %s: %s, free memory %s').format(st.dir, fmtSize((st.used_kb || 0) * 1024), fmtSize((st.free_kb || 0) * 1024)) ]));

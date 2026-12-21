@@ -27,7 +27,7 @@ $ ssh root@192.168.8.1
 
 **Without a cable (complete image only):** after a fresh flash the router sends a Wi-Fi of its own for **15 minutes**:
 
-| | |
+| Setting | Value |
 |---|---|
 | Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
 | Password | `mango2setup` (WPA2) |
@@ -44,7 +44,7 @@ Then continue with [4. Test it](04-test.md); with openwrt-mango2, first [the ins
 
 ## Two ways to install
 
-| | **A: openwrt-mango2 and the installer** | **B: the complete image** |
+| Step | **A: openwrt-mango2 and the installer** | **B: the complete image** |
 |---|---|---|
 | Flash | the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2, [download](02-download.md#modular-openwrt-mango2)), as above; then on `192.168.1.1` | `...-sysupgrade-<tag>.bin` of this repository, as above; then on `192.168.8.1` |
 | Then | `install.sh` asks what you want and installs it with `apk` | nothing: everything is built in |
@@ -92,7 +92,7 @@ By hand, without the script: the key and the feed as above, then `apk update`, `
 
 ### Two kinds of update
 
-| | `apk update && apk upgrade` | new image (online upgrade or flash, below) |
+| What | `apk update && apk upgrade` | new image (online upgrade or flash, below) |
 |---|---|---|
 | Brings | new versions of this image's functions (pages, theme, scripts), of OpenWrt's packages | a new OpenWrt release, kernel and drivers, the packages of the image as a whole |
 | Takes | a minute, no reboot needed for most changes | a download of about 10 MB and a reboot |

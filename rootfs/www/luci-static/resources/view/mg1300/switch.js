@@ -18,7 +18,7 @@ return view.extend({
 		const btns = vs.buttons(v, () => this.refreshState());
 		btns.push(E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn') }, [v && v.configured ? _('VPN setup') : _('Set up VPN')]));
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-switch-state' }, [
-			E('h3', {}, [_('Now')]),
+			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [E('h3', {}, [_('Now')]), vs.power(v, () => this.refreshState())]),
 			vs.table(v),
 			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, btns)
 		]);

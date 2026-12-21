@@ -4,6 +4,7 @@
 'require mg1300.qrcode as qr';
 'require mg1300.tools as tools';
 'require mg1300.links as links';
+'require mg1300.toggle as toggle';
 
 /* Travel ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
    server (#168), the router's address range (#169), the WAN socket (#165), the own Wi-Fi's
@@ -22,8 +23,24 @@ return view.extend({
 		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi(), tools.usb(), tools.ddns()].map(p => L.resolveDefault(p, {})));
 	},
 
-	section(id, title, about, body) {
-		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-x-' + id }, [E('h3', {}, [title]), E('p', { 'class': 'cbi-section-descr' }, [about])].concat(body));
+	/* a card; sw: its switch at the right of the head (#228) */
+	section(id, title, about, body, sw) {
+		const head = sw ? E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [E('h3', {}, [title]), sw]) : E('h3', {}, [title]);
+		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-x-' + id }, [head, E('p', { 'class': 'cbi-section-descr' }, [about])].concat(body));
+	},
+
+	/* the settings of a card that is off stay hidden; turning it on opens them, and their Save
+	   turns it on: the switch says "on" only once it is (#228) */
+	settings(on, body) {
+		return E('div', { 'class': 'mg1300-card-settings', 'hidden': on ? null : '' }, body);
+	},
+
+	open(box) {
+		box.hidden = false;
+		const first = box.querySelector('input, select, textarea, button');
+		if (first) first.focus();
+		tools.info(_('Fill in the settings and press "Save and turn on".'));
+		return false;
 	},
 
 	redraw(id, call, fn) {
@@ -36,22 +53,26 @@ return view.extend({
 		const LOOKS = [['off', _('off')], ['one on', _('LED 1 on')], ['one blink', _('LED 1 blinking')], ['one heartbeat', _('LED 1 heartbeat')],
 			['two on', _('LED 2 on')], ['two blink', _('LED 2 blinking')], ['two heartbeat', _('LED 2 heartbeat')], ['both on', _('both on')], ['both blink', _('both blinking')]];
 		const looks = d.looks || {};
-		const on = E('input', { 'type': 'checkbox', 'checked': d.enabled ? '' : null });
 		const sel = (cur, list) => E('select', { 'class': 'cbi-input-select' }, list.map(([v, t]) => E('option', { 'value': v, 'selected': v === cur ? '' : null }, [t])));
 		const pick = STATES.map(([k]) => sel(looks[k] || 'off', LOOKS));
 		const names = (d.all || []).map(n => [n, n]);
 		const one = sel(d.one || '', [['', _('none')]].concat(names)), two = sel(d.two || '', [['', _('none')]].concat(names));
 		const NOW = { vpn: _('VPN on'), vpn_starting: _('VPN starting'), online: _('online without VPN'), offline: _('no internet') };
+		const save = enabled => tools.check(tools.ledsNames(one.value, two.value)).then(res => res && tools.check(tools.ledsSet(enabled, pick[0].value, pick[1].value, pick[2].value, pick[3].value)));
+		let box;
+		const sw = toggle.input(!!d.enabled, _('LEDs by state'), want => want ? this.open(box)
+			: save(0).then(res => { if (res) { tools.info(_('Off. The LEDs show OpenWrt\'s own signals again.')); this.redraw('leds', tools.leds, this.leds); } return res; }));
+		box = this.settings(d.enabled, [
+			tools.field(_('LED 1'), one), tools.field(_('LED 2'), two)
+		].concat(STATES.map(([k, t], i) => tools.field(t, pick[i])), [
+			button('cbi-button-action', d.enabled ? _('Save') : _('Save and turn on'), ui.createHandlerFn(this, () =>
+				save(1).then(res => { if (!res) return; tools.info(_('Saved. The LEDs change within a few seconds.')); return this.redraw('leds', tools.leds, this.leds); })))
+		]));
 		return this.section('leds', _('LEDs'),
 			_('The LEDs show the state of the router. Boot, failsafe and updates keep OpenWrt\'s blinking; the slide switch or the schedule with "LEDs" turns both off, whatever the state.')
 				+ (d.state ? ' ' + _('Now: %s.').format(NOW[d.state] || d.state) : '') + (d.off ? ' ' + _('Switched off right now.') : ''), [
-			E('label', {}, [on, ' ', E('strong', {}, [_('LEDs by state')])]),
-			tools.field(_('LED 1'), one), tools.field(_('LED 2'), two)
-		].concat(STATES.map(([k, t], i) => tools.field(t, pick[i])), [
-			button('cbi-button-action', _('Save'), ui.createHandlerFn(this, () =>
-				tools.check(tools.ledsNames(one.value, two.value)).then(res => res && tools.check(tools.ledsSet(on.checked ? 1 : 0, pick[0].value, pick[1].value, pick[2].value, pick[3].value)))
-					.then(res => { if (!res) return; tools.info(_('Saved. The LEDs change within a few seconds.')); return this.redraw('leds', tools.leds, this.leds); })))
-		]));
+			box
+		], sw);
 	},
 
 	/* ---- address of the own Wi-Fi (#202) ---- */
@@ -67,11 +88,8 @@ return view.extend({
 			E('p', {}, [w.random_bssid ? _('Random addresses are on.') : _('The access points use the factory address.')]),
 			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: press "Make new addresses", or restart the router.')]) : '',
 			(w.aps || []).length ? E('ul', {}, w.aps.map(a => E('li', {}, [(a.ssid || a.section) + (a.network === 'guest' ? ' (' + _('guest') + ')' : '') + ': ' + (KIND[a.address] || a.address)]))) : '',
-			E('div', { 'style': 'margin:.6em 0' }, w.random_bssid ? [
-				button('cbi-button-action', _('Make new addresses'), ui.createHandlerFn(this, () => set('new'))), ' ',
-				button('', _('Back to the factory address'), ui.createHandlerFn(this, () => set('off')))
-			] : [button('cbi-button-action', _('Use random addresses'), ui.createHandlerFn(this, () => set('on')))])
-		]);
+			w.random_bssid ? E('div', { 'style': 'margin:.6em 0' }, [button('', _('Make new addresses'), ui.createHandlerFn(this, () => set('new')))]) : ''
+		], toggle.input(!!w.random_bssid, _('Random addresses'), want => set(want ? 'on' : 'off')));
 	},
 
 	/* ---- USB port at USB 2.0 (openwrt-mango2 #8) ---- */
@@ -87,9 +105,7 @@ return view.extend({
 			_('USB 3 sends broadband noise around 2.4 GHz, and the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. At USB 2.0 the port is quiet, and slower (about 35 MB/s). Unmount a USB 3 disk before.'), [
 			E('p', {}, [u.usb2_only ? _('The port works at USB 2.0 only.') : _('The port works at USB 3.')]),
 			fast.length ? E('p', {}, [_('At USB 3 right now: %s.').format(fast.join(', '))]) : '',
-			E('div', { 'style': 'margin:.6em 0' }, [u.usb2_only
-				? button('', _('Allow USB 3 again'), ui.createHandlerFn(this, () => set('usb3')))
-				: button('cbi-button-action', _('USB 2.0 only'), ui.createHandlerFn(this, () => set('usb2')))])
+			toggle.row(!!u.usb2_only, _('USB 2.0 only'), want => set(want ? 'usb2' : 'usb3'))
 		]);
 	},
 
@@ -97,24 +113,30 @@ return view.extend({
 	schedule(s) {
 		const row = (what, title) => {
 			const c = s[what] || {}, days = String(c.days || (what === 'reboot' ? '0' : '0 1 2 3 4 5 6')).split(' ');
-			const on = E('input', { 'type': 'checkbox', 'checked': c.enabled ? '' : null, 'aria-label': title });
 			const time = (v, label) => E('input', { 'type': 'time', 'value': v, 'aria-label': label, 'style': 'width:auto' });
 			const t1 = time(c.off || (what === 'reboot' ? '04:30' : '23:00'), _('off')), t2 = time(c.on || '06:30', _('on'));
 			const boxes = DAYS.map(([n, name]) => [n, E('input', { 'type': 'checkbox', 'checked': days.indexOf(String(n)) >= 0 ? '' : null, 'aria-label': name }), name]);
-			return E('div', { 'style': 'margin:.8em 0;padding-bottom:.8em;border-bottom:1px solid rgba(128,128,128,.2)' }, [
-				E('label', {}, [on, ' ', E('strong', {}, [title])]),
-				E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.6em;align-items:center;margin-top:.4em' }, [
+			const daysOn = () => boxes.filter(b => b[1].checked).map(b => b[0]).join(' ');
+			const set = enabled => tools.check(tools.scheduleSet(what, enabled, t1.value, t2.value, daysOn()));
+			let box;
+			/* off at once; on opens the times, and their Save turns it on (#228) */
+			const sw = toggle.input(!!c.enabled, title, want => want ? this.open(box)
+				: set(0).then(res => { if (res) tools.info(_('Off. Nothing is switched by the clock for this any more.')); return res; }));
+			/* hidden by the attribute on a wrapper: the inline display:flex of the line would win over it */
+			box = E('div', { 'hidden': c.enabled ? null : '' }, [E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.6em;align-items:center;margin-top:.4em' }, [
 					E('span', {}, [what === 'reboot' ? _('at') : _('off at'), ' ', t1]),
 					what === 'reboot' ? '' : E('span', {}, [_('on at'), ' ', t2])
 				].concat(boxes.map(b => E('label', { 'style': 'white-space:nowrap' }, [b[1], ' ', b[2]])), [
 					/* one Save per row, so none of them is the main button of the card (#231) */
-					button('', _('Save'), ui.createHandlerFn(this, () => tools.check(tools.scheduleSet(what, on.checked ? 1 : 0, t1.value, t2.value,
-						boxes.filter(b => b[1].checked).map(b => b[0]).join(' '))).then(res => {
+					button('', c.enabled ? _('Save') : _('Save and turn on'), ui.createHandlerFn(this, () => set(1).then(res => {
 						if (!res) return;
 						tools.info(_('Saved. It takes effect at the next of these times.'));
 						return this.redraw('schedule', tools.schedule, this.schedule);
 					})))
-				]))
+				]))]);
+			return E('div', { 'style': 'margin:.8em 0;padding-bottom:.8em;border-bottom:1px solid rgba(128,128,128,.2)' }, [
+				E('label', { 'class': 'mg1300-switch-row', 'style': 'display:inline-flex;align-items:center;gap:.6em;margin:0' }, [sw, E('strong', {}, [title])]),
+				box
 			]);
 		};
 		return this.section('schedule', _('Schedule'),
@@ -158,17 +180,22 @@ return view.extend({
 		const host = text(s.host, 'vpn.example.net'), port = text(s.port || '51820');
 		const name = text('', _('Name of the device'));
 		const scope = E('select', { 'class': 'cbi-input-select' }, [E('option', { 'value': 'all' }, [_('everything through this router')]), E('option', { 'value': 'lan' }, [_('only this router\'s network')])]);
-		return this.section('server', _('WireGuard server'),
-			_('Reach this router and its network from outside. The internet connection has to let it in: a public address, or a port forward in the router in front of this one. In hotels, trains and on mobile networks that is usually not possible.'), [
+		const box = this.settings(s.on, [
 			tools.field(_('Address from outside'), host, _('A name (DynDNS) or IPv4 address under which the internet connection can be reached.')),
 			tools.field(_('Port (UDP)'), port),
 			E('div', { 'style': 'margin:.6em 0' }, [
-				button('cbi-button-action', s.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () => tools.check(tools.serverOn(host.value.trim(), port.value.trim())).then(res => {
+				button('cbi-button-action', s.on ? _('Save') : _('Save and turn on'), ui.createHandlerFn(this, () => tools.check(tools.serverOn(host.value.trim(), port.value.trim())).then(res => {
 					if (res && (s.devices || []).length && s.host !== host.value.trim()) tools.info(_('Devices already set up keep the old address; change it in their app.'));
 					return res && again();
-				}))), ' ',
-				s.on ? button('', _('Turn off'), ui.createHandlerFn(this, () => tools.check(tools.serverOff()).then(res => res && again()))) : ''
-			]),
+				})))
+			])
+		]);
+		const sw = toggle.input(!!s.on, _('WireGuard server'), want => want ? this.open(box)
+			: ((s.devices || []).length && !confirm(_('Turn the WireGuard server off? Your devices can no longer reach the router from outside; they stay set up for when it is on again.'))) ? false
+			: tools.check(tools.serverOff()).then(res => { if (res) again(); return res; }));
+		return this.section('server', _('WireGuard server'),
+			_('Reach this router and its network from outside. The internet connection has to let it in: a public address, or a port forward in the router in front of this one. In hotels, trains and on mobile networks that is usually not possible.'), [
+			box,
 			s.on || (s.devices || []).length ? E('table', { 'class': 'table' }, (s.devices || []).map(d => E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td' }, [E('strong', {}, [d.name])]),
 				E('td', { 'class': 'td' }, [d.address]),
@@ -183,7 +210,7 @@ return view.extend({
 					this.showConfig(name.value.trim(), res.config);
 					return again();
 				})))]) : ''
-		]);
+		], sw);
 	},
 
 	/* ---- dynamic DNS (#206) ---- */
@@ -205,21 +232,25 @@ return view.extend({
 		const state = !d.on ? '' : d.address
 			? _('%s points to %s, last told %s ago.').format(d.name, d.address, d.updated_age != null ? '%t'.format(d.updated_age) : '?')
 			: _('Not told yet.') + (d.running ? '' : ' ' + _('The updater is not running.'));
-		const node = this.section('ddns', _('Dynamic DNS'), about, [
-			state ? E('p', {}, [state]) : '',
-			d.on && d.error ? E('p', { 'style': 'color:#c62828' }, [d.error]) : '',
-			d.certificates ? '' : E('p', { 'style': 'color:#c62828' }, [_('No certificates for https: apk add ca-bundle.')]),
+		const box = this.settings(d.on, [
 			tools.field(_('Provider'), provider),
 			urlField,
 			tools.field(_('Name'), name, _('The name at the provider; the WireGuard server then uses it as its address from outside.')),
 			tools.field(_('User name'), user),
 			tools.field(_('Password or token'), pw),
 			E('div', { 'style': 'margin:.6em 0' }, [
-				button('cbi-button-action', d.on ? _('Save') : _('Turn on'), ui.createHandlerFn(this, () =>
-					tools.check(tools.ddnsSet(provider.value === 'url' ? url.value.trim() : provider.value, name.value.trim(), user.value.trim(), pw.value)).then(res => res && again()))), ' ',
-				d.on ? button('', _('Turn off'), ui.createHandlerFn(this, () => tools.check(tools.ddnsOff()).then(res => res && again()))) : ''
+				button('cbi-button-action', d.on ? _('Save') : _('Save and turn on'), ui.createHandlerFn(this, () =>
+					tools.check(tools.ddnsSet(provider.value === 'url' ? url.value.trim() : provider.value, name.value.trim(), user.value.trim(), pw.value)).then(res => res && again())))
 			])
 		]);
+		const sw = toggle.input(!!d.on, _('Dynamic DNS'), want => want ? this.open(box)
+			: tools.check(tools.ddnsOff()).then(res => { if (res) again(); return res; }));
+		const node = this.section('ddns', _('Dynamic DNS'), about, [
+			state ? E('p', {}, [state]) : '',
+			d.on && d.error ? E('p', { 'style': 'color:#c62828' }, [d.error]) : '',
+			d.certificates ? '' : E('p', { 'style': 'color:#c62828' }, [_('No certificates for https: apk add ca-bundle.')]),
+			box
+		], sw);
 		show();
 		return node;
 	},
@@ -242,13 +273,12 @@ return view.extend({
 			tools.field(_('Address of the router'), E('div', {}, [addr, ' ', button('cbi-button-action', _('Change'), ui.createHandlerFn(this, () => {
 				if (confirm(_('Change the router\'s address to %s? All devices are disconnected for a moment, and this page moves to the new address.').format(addr.value.trim()))) return move(addr.value.trim(), 'lan');
 			}))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
-			tools.field(_('WAN socket'), l.wanport === 'lan'
-				? button('', _('Is a LAN socket: make it the WAN socket again'), ui.createHandlerFn(this, () => tools.check(tools.lanWanport('wan')).then(res => res && this.redraw('lan', tools.lan, this.lan))))
-				: button('', _('Use as a second LAN socket'), ui.createHandlerFn(this, () => {
-					if (!confirm((l.wan_up ? _('The cable in the WAN socket is in use right now; the router loses that internet connection.') + ' ' : '')
-						+ _('Plug only your own devices into it from now on. With a hotel\'s or another router\'s cable in it, the two networks would be joined: no protection, and devices get wrong addresses. Continue?'))) return;
-					return tools.check(tools.lanWanport('lan')).then(res => res && this.redraw('lan', tools.lan, this.lan));
-				})), _('For when the internet comes over Wi-Fi or the phone and the socket is free.'))
+			/* a switch that acts at once (#228); turning it on asks first */
+			tools.field(_('WAN socket'), toggle.row(l.wanport === 'lan', _('Use as a second LAN socket'), want => {
+				if (want && !confirm((l.wan_up ? _('The cable in the WAN socket is in use right now; the router loses that internet connection.') + ' ' : '')
+					+ _('Plug only your own devices into it from now on. With a hotel\'s or another router\'s cable in it, the two networks would be joined: no protection, and devices get wrong addresses. Continue?'))) return false;
+				return tools.check(tools.lanWanport(want ? 'lan' : 'wan')).then(res => { if (res) this.redraw('lan', tools.lan, this.lan); return res; });
+			}), _('For when the internet comes over Wi-Fi or the phone and the socket is free.'))
 		]);
 	},
 

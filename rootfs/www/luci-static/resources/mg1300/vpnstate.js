@@ -2,6 +2,7 @@
 'require baseclass';
 'require rpc';
 'require ui';
+'require mg1300.toggle as toggle';
 
 /*
  * State of the VPN, the same on the start page, VPN setup, VPN switch and the dashboard
@@ -101,7 +102,7 @@ function done(p, refresh) {
 	return p.then(res => {
 		if (res && (res.error || res.ok === false))
 			failed(res.error || res.message || '?');
-	}).catch(e => failed(e.message || e)).then(() => refresh(ok));
+	}).catch(e => failed(e.message || e)).then(() => Promise.resolve(refresh(ok))).then(() => ok);
 }
 
 function button(cls, title, text, fn) {
@@ -113,27 +114,31 @@ function buttons(v, refresh) {
 	v = v || {};
 	const ks = v.killswitch || {}, out = [];
 	if (!v.configured) return out;
-	const bySwitch = v.action === 'wireguard';
 	if (ks.state === 'blocking' || ks.state === 'pending')
 		out.push(button('', _('Lets the devices out directly for 5 minutes, to log in to a hotel or airport Wi-Fi. Then the kill switch closes again.'),
 			_('Hotel login (5 min)'), () => done(callKill('open', 5), refresh)));
 	else if (ks.state === 'open')
 		out.push(button('', '', _('Protect again now'), () => done(callKill('close', 0), refresh)));
-	/* also a tunnel that Travelmate started while the switch is off */
-	if (v.position === 'on' || v.up)
-		out.push(button('', '', _('Turn off'), () => {
-			if (!confirm(bySwitch ? _('Turn the VPN off? Your devices then go out without it, until you turn it on again, move the slide switch or restart the router.')
-				: _('Turn the VPN off? Your devices then go out without it, until you turn it on again.'))) return;
-			return done(callOverride('off'), refresh);
-		}));
-	else
-		out.push(button('', '', _('Turn on'), () => done(callOverride('on'), refresh)));
+	/* on and off: the switch of power() (#228) */
 	if (v.override)
 		out.push(button('', '', _('Follow the switch again'), () => {
 			if (v['switch'] === 'off' && !confirm(_('The slide switch is off: the VPN turns off and your devices go out without it. Continue?'))) return;
 			return done(callOverride('clear'), refresh);
 		}));
 	return out;
+}
+
+/* the VPN on or off without the slide switch (#127), as a switch that acts at once (#228); also a
+   tunnel that Travelmate started while the slide switch is off counts as on */
+function power(v, refresh) {
+	v = v || {};
+	if (!v.configured) return '';
+	const bySwitch = v.action === 'wireguard';
+	return toggle.input(v.position === 'on' || !!v.up, _('VPN on or off'), want => {
+		if (!want && !confirm(bySwitch ? _('Turn the VPN off? Your devices then go out without it, until you turn it on again, move the slide switch or restart the router.')
+			: _('Turn the VPN off? Your devices then go out without it, until you turn it on again.'))) return false;
+		return done(callOverride(want ? 'on' : 'off'), refresh);
+	});
 }
 
 return baseclass.extend({
@@ -145,5 +150,6 @@ return baseclass.extend({
 	bytes: bytes,
 	age: age,
 	table: table,
-	buttons: buttons
+	buttons: buttons,
+	power: power
 });

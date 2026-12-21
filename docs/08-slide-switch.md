@@ -99,10 +99,10 @@ While the switch is on, the kill switch holds and the tunnel is not up, the devi
 
 ## On and off without the slide switch
 
-**Turn off** and **Turn on** on the start page, **VPN switch**, **VPN setup** and the dashboard do the same as the slide switch, for example when the router lies in a bag ([#127](../../../issues/127)). On the shell: `mg1300-switch override on` (`off`, `clear`).
+The switch **VPN on** on the start page (in the head of the tile VPN), on **VPN switch**, **VPN setup** and the dashboard does the same as the slide switch ([#228](../../../issues/228)), for example when the router lies in a bag ([#127](../../../issues/127)). On the shell: `mg1300-switch override on` (`off`, `clear`).
 
 - The choice holds until the slide switch is moved, **Follow the switch again** is tapped or the router restarts; then the switch decides again. While it holds, the pages show both: what the switch says, and what was chosen.
-- The kill switch follows the choice: **Turn off** lets your devices out without the VPN, so the page asks first. **Turn on** blocks the direct way at once, like the switch.
+- The kill switch follows the choice: off lets your devices out without the VPN, so the page asks first. On blocks the direct way at once, like the slide switch.
 - `mg1300-switch status` shows the override.
 
 ## Other functions of the switch

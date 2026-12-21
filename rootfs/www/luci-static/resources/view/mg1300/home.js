@@ -84,10 +84,12 @@ function countdown(left, total) {
 	return box;
 }
 
-function tile(cls, icon, title, value, sub, actions, page) {
+/* head: a switch at the right of the tile's head (#228) */
+function tile(cls, icon, title, value, sub, actions, page, head) {
 	return E('div', { 'class': 'mg1300-tile ' + cls }, [
-		E('div', { 'class': 'mg1300-tile-head' }, [E('span', { 'class': 'mg1300-tile-icon', 'aria-hidden': 'true' }, [icon]),
-			page ? E('a', { 'href': L.url(page) }, [title, ' ›']) : E('span', {}, [title])]),
+		E('div', { 'class': 'mg1300-tile-head', 'style': 'display:flex;align-items:center;gap:.4em' }, [E('span', { 'class': 'mg1300-tile-icon', 'aria-hidden': 'true' }, [icon]),
+			page ? E('a', { 'href': L.url(page) }, [title, ' ›']) : E('span', {}, [title]),
+			head ? E('span', { 'style': 'margin-left:auto' }, [head]) : '']),
 		E('div', { 'class': 'mg1300-tile-value' }, [value]),
 		E('div', { 'class': 'mg1300-tile-sub' }, sub || []),
 		E('div', { 'class': 'mg1300-tile-actions' }, actions || [])
@@ -254,7 +256,7 @@ return view.extend({
 			[_('Received / sent'), vs.bytes(v.rx_bytes) + ' / ' + vs.bytes(v.tx_bytes)]
 		].filter(Boolean).map(r => E('tr', {}, [E('td', {}, [r[0]]), E('td', {}, [r[1]])]))) : '';
 		return tile(s.tone, '🛡', _('VPN'), s.state === 'starting' ? E('span', { 'class': 'cr-blink' }, [s.text]) : s.text,
-			sub.map(t => E('div', {}, [t])).concat([details, open, kill]), actions, page);
+			sub.map(t => E('div', {}, [t])).concat([details, open, kill]), actions, page, vs.power(v, () => this.refreshVpn()));
 	},
 
 	wifiTile(radios) {

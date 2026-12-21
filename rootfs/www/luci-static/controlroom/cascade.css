@@ -393,3 +393,33 @@ header .mg1300-mode:hover { opacity: 1; }
 	opacity: .45 !important; border-style: dashed !important; cursor: not-allowed !important;
 	background: transparent !important; color: var(--cr-dim) !important; border-color: var(--cr-line) !important;
 }
+
+/* ---- switches (#228) -------------------------------------------------
+   a checkbox with role="switch" that acts at once; CSS only, Bootstrap keeps the checkbox.
+   Off: the line colour of the tiles; on: orange; busy: faint; mono: black and white. */
+input[type="checkbox"][role="switch"] {
+	-webkit-appearance: none !important; appearance: none !important;
+	position: relative; flex: 0 0 auto; display: inline-block; vertical-align: middle;
+	width: 2.9em !important; height: 1.6em !important; margin: 0 .1em !important; padding: 0 !important;
+	border: 2px solid var(--cr-line) !important; border-radius: 0 !important;
+	background: var(--cr-bg) !important; cursor: pointer;
+}
+/* Bootstrap draws a checkbox with ::before (the box) and a masked ::after (the tick): the box goes,
+   ::after becomes the knob */
+input[type="checkbox"][role="switch"]::before { display: none !important; }
+input[type="checkbox"][role="switch"]::after {
+	content: "" !important; position: absolute !important; top: .2em !important; left: .2em !important; width: .95em !important; height: .95em !important;
+	-webkit-mask: none !important; mask: none !important;
+	background: var(--cr-dim) !important; transition: left .15s;
+}
+input[type="checkbox"][role="switch"]:checked { border-color: var(--cr-primary) !important; background: color-mix(in srgb, var(--cr-primary) 16%, var(--cr-bg)) !important; }
+input[type="checkbox"][role="switch"]:checked::after { left: 1.45em !important; background: var(--cr-primary) !important; }
+input[type="checkbox"][role="switch"]:disabled { opacity: .5; cursor: progress; }
+input[type="checkbox"][role="switch"]:focus-visible { outline: 2px solid var(--cr-primary) !important; outline-offset: 2px; }
+:root[data-cr="mono"] input[type="checkbox"][role="switch"]:checked { border-color: var(--cr-text) !important; background: var(--cr-text) !important; }
+:root[data-cr="mono"] input[type="checkbox"][role="switch"]:checked::after { background: var(--cr-bg) !important; }
+.mg1300-switch-row { margin: .6em 0; }
+.mg1300-switch-row > label { display: inline-flex; align-items: center; gap: .6em; cursor: pointer; }
+/* a card of More functions: the switch at the right of its head */
+.mg1300-card-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.mg1300-card-head > h3 { margin: 0; flex: 1 1 auto; }

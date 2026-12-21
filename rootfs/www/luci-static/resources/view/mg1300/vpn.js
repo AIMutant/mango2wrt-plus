@@ -27,6 +27,9 @@ function table(rows) {
 		E('tr', { 'class': 'tr' }, [E('td', { 'class': 'td left', 'style': 'width:33%' }, [r[0]]), E('td', { 'class': 'td left' }, [r[1]])])));
 }
 
+/* the switch with its words, above the state (#228) */
+const toggleRow = sw => E('label', { 'class': 'mg1300-switch-row', 'style': 'display:inline-flex;align-items:center;gap:.6em;margin:.4em 0' }, [sw, E('strong', {}, [_('VPN on')])]);
+
 return view.extend({
 	handleSaveApply: null,
 	handleSave: null,
@@ -56,6 +59,7 @@ return view.extend({
 	/* switch, tunnel, handshake, kill switch: the same as on VPN switch (#149) */
 	stateBox(v) {
 		return E('div', { 'id': 'mg1300-vpn-state' }, [
+			v && v.configured ? toggleRow(vs.power(v, () => this.refreshState())) : '',
 			vs.table(v),
 			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0' }, vs.buttons(v, () => this.refreshState()).concat([
 				E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/vpn-switch') }, [_('VPN switch settings')])

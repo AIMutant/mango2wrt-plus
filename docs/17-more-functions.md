@@ -22,7 +22,7 @@ Every point of the page: [20. Devices](20-screens.md#devices).
 
 ## Guest Wi-Fi
 
-> **Where:** **Travel ➔ Guest Wi-Fi** · **Default:** off · **Undo:** **Turn off** on the page · **Issue:** [#162](../../../issues/162)
+> **Where:** **Travel ➔ Guest Wi-Fi** · **Default:** off · **Undo:** its switch on the page · **Issue:** [#162](../../../issues/162)
 
 **Travel ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices, they can reach the network the router is connected to (the hotel's). Shell: `mg1300-guest`.
 
@@ -81,7 +81,7 @@ Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the pac
 
 > **Where:** **Travel ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
 
-Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn it on, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
+Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn its switch on and press *Save and turn on*, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
 
 The internet connection has to let the packets in: a public IPv4 address, or a port forward (UDP, 51820 by default) in the router in front of this one. At home that address usually changes: see [Dynamic DNS](#dynamic-dns). In hotels, trains and on mobile networks that is usually not possible. The server is independent of the VPN of the slide switch; with that VPN on, devices that send everything through the router go on through it, and the kill switch holds for them.
 

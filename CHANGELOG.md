@@ -23,10 +23,13 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
-## Unreleased
+## v25.12.7-mg1300.1-rc4
 
-- **Menu:** *Basics* is gone. Wi-Fi name, password, WPA3 and country are on **Travel ➔ My network ➔ My Wi-Fi**, with the random address of the Wi-Fi; the admin password and the time zone are the card **Router** on *More functions*. The old address opens *My Wi-Fi*.
+The setup in one place, and a cleaner look.
+
+- **Menu:** *Basics* is gone. Wi-Fi name, password, WPA3 and country are on **Travel ➔ My network ➔ My Wi-Fi**, with the random address of the Wi-Fi; the admin password and the time zone are the card **Router** on *More functions*. The old address opens *My Wi-Fi*. After a flash, *My Wi-Fi* also asks for the admin password, so both are set in one step and a Wi-Fi of your own never runs without one.
 - **Switches** have one width everywhere and stand in one column; on a phone, tables become cards without a dark gap.
+- **Docs:** a new README (introduction, installation, what you get), the docs index by task, and this changelog.
 
 ## v25.12.7-mg1300.1-rc3
 

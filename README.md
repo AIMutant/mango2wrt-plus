@@ -41,14 +41,14 @@ Travel routers live in hotel rooms, trains and airport lounges: networks with lo
 - **The functions behind it.** Travelmate for hotel Wi-Fi, a WireGuard slide switch with kill switch, failover between cable, phone and Wi-Fi, guest Wi-Fi, per-device controls, schedules and a diagnose page.
 - **Stock OpenWrt underneath.** Kernel, packages, LuCI and `apk` are upstream OpenWrt 25.12 with its security fixes. Everything this project adds is a set of apk packages that update with `apk upgrade`.
 
-It started on the **GL.iNet GL-MG1300 (Mango 2)**, which has no image in upstream OpenWrt: for it there is a ready, signed image. The packages also install on other travel routers that run OpenWrt 25.12.
+It started on the **GL.iNet GL-MG1300 (Mango 2)**, which has no image in upstream OpenWrt: for it, openwrt-mango2 makes a ready, signed image with all of TravelWrt. The packages also install on other travel routers that run OpenWrt 25.12.
 
 | Repository | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | **TravelWrt** (this repository) |
 |---|---|---|
 | What | plain OpenWrt for the Mango 2: device support and nothing else | the travel-router interface and its functions |
 | For | people who set up OpenWrt themselves | a travel router that works after the flash |
 | LuCI | standard, `192.168.1.1` | start page, easy view, *Control Room* theme, `192.168.8.1` |
-| Comes as | image, SDK, ImageBuilder | image (openwrt-mango2 plus these packages), and apk packages on a feed of their own |
+| Comes as | `mango2-openwrt.bin` in its releases | apk packages on a feed of their own, and `mango2-travelwrt.bin` in the releases of openwrt-mango2 (the same OpenWrt with these packages) |
 
 ## Installation
 
@@ -57,10 +57,10 @@ It started on the **GL.iNet GL-MG1300 (Mango 2)**, which has no image in upstrea
 
 Pick the way that fits your router.
 
-### On a GL.iNet Mango 2: the complete image
+### On a GL.iNet Mango 2: the TravelWrt image
 
 1. **Back up** the original firmware: [MTD dump, keep `factory`](docs/01-backup.md).
-2. **Download** the image of the [newest release](../../releases) and check its signature: [how](docs/02-download.md).
+2. **Download** `mango2-travelwrt.bin` of the [newest release of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) and check its signature: [how](docs/02-download.md).
 3. **Flash** it from GL's web interface or the U-Boot recovery page: [step by step](docs/03-flash.md).
 4. **Connect** to the Wi-Fi `Mango2-XXXX` (password `mango2setup`, for the first 15 minutes) or a cable, and open `http://192.168.8.1`.
 5. **Set up** the admin password and your Wi-Fi in one step under *Travel ➔ My Wi-Fi*. Then check the system over SSH:
@@ -135,7 +135,7 @@ Most functions are **off until you switch them on**. The image changes a few def
 
 - **Stock OpenWrt 25.12.7**, pinned. Kernel modules from OpenWrt's own feeds fit, `apk` installs from upstream as usual.
 - **Five apk packages**: `mango2-travel` (services, commands, defaults), `luci-app-mango2` (pages), `luci-theme-controlroom` (theme), `mango2-sniffer` and `luci-app-mango2-sniffer` (capture), and `mango2-plus` for all of them. [What each one contains](docs/18-packages-in-detail.md).
-- **Built and tested in CI.** More than 1,800 shell tests run on every pull request; images and packages are built reproducibly with GitHub Actions; every release is signed with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
+- **Built and tested in CI.** More than 1,800 shell tests run on every pull request; packages and images are built reproducibly with GitHub Actions; the feed is signed, the images with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
 - **Settings survive.** Upgrades with *Keep settings* keep what you changed; `apk upgrade` updates the functions in place.
 - **Self-test on the router.** `mg1300-selftest` checks the installed system, `mg1300-hwtest` the hardware. [Test](docs/04-test.md).
 

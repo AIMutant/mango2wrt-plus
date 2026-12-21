@@ -1,32 +1,28 @@
 # 2. Get the new firmware
 
-Images are built by GitHub Actions from this repository. The repository is public, so releases can be downloaded without a login.
+The images for the Mango 2 come with the releases of **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases)**, built by GitHub Actions; this repository makes the packages that go into them. Both repositories are public, so nothing needs a login.
 
 ## From a release (recommended)
 
-Releases exist for tagged builds (`v25.12.7-mg1300.N`) and contain the images, a checksum file and the signature of that file. Every release is signed:
+Every release of openwrt-mango2 has four files:
 
-- Web: **Releases ➔ the newest version ➔ Assets**, download `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-<tag>.bin` (the tag of the release in the name, for example `...-sysupgrade-v25.12.7-mg1300.1-rc1.bin`; releases up to v25.12.6-mg1300.2-rc19 have only the name without it; the same image without the tag is there for the online upgrade), `sha256sums` and `sha256sums.sig`.
-- GitHub CLI:
+| File | What it is |
+|---|---|
+| `mango2-travelwrt.bin` | **OpenWrt with TravelWrt ready to use** ([way B](03-flash.md#two-ways-to-install)), with the packages of TravelWrt's newest release at that time (the release notes name it) |
+| `mango2-openwrt.bin` | plain OpenWrt for the Mango 2 ([way A](03-flash.md#two-ways-to-install)): add TravelWrt afterwards with the installer |
+| `sha256sums` | the checksums of both images |
+| `sha256sums.sig` | its signature |
+
+- Web: **openwrt-mango2 ➔ Releases ➔ the newest version ➔ Assets**, download the image you want, `sha256sums` and `sha256sums.sig`.
+- GitHub CLI (the newest release; add a tag like `v25.12.7-mango2.2` after `download` for another, `gh release list -R AIMutant/openwrt-mango2` shows them all):
 
   ```sh
-  $ gh release download v25.12.7-mg1300.1 -R AIMutant/travelwrt -p '*sysupgrade-v*.bin' -p sha256sums -p sha256sums.sig
+  $ gh release download -R AIMutant/openwrt-mango2 -p mango2-travelwrt.bin -p sha256sums -p sha256sums.sig
   ```
 
-  Replace the tag with the one you want; `gh release list -R AIMutant/travelwrt` shows them all.
+**Release candidates:** a tag ending in `-rcN` is a test build. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade offers it only to routers that run a release candidate themselves. Use it when you want to help testing.
 
-**Release candidates:** a tag like `v25.12.7-mg1300.1-rc1` is a test build for an upcoming `v25.12.7-mg1300.1`. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade never offers it. Use it when you want to help testing; for everyday use take the newest release without `-rc`.
-
-## From a workflow run (builds of `main`)
-
-**Actions ➔ Build ➔ a green run ➔ Artifacts ➔ `openwrt-gl-mg1300`**, a zip with the same files. Artifacts are kept for 90 days. With the CLI:
-
-```sh
-$ gh run list -R AIMutant/travelwrt -w Build -s success -L 3
-$ gh run download <run-id> -R AIMutant/travelwrt -n openwrt-gl-mg1300
-```
-
-Only use runs that finished green. A run builds from the repository state at that commit; look at the commit if you want to know what is in it.
+Newer packages of TravelWrt than those in the image come with `apk upgrade` after the flash: an image is needed only once, and for a new OpenWrt release.
 
 ## Check the download
 
@@ -38,50 +34,34 @@ It must print `OK` for the `.bin`. This protects against a broken download only:
 
 ### Check the signature
 
-The signature protects against a changed release or a taken-over account ([#4](../../../issues/4)). `sha256sums` is signed with the project's `usign` key; the public key is in the repository as [`rootfs/etc/gl-upgrade.d/mg1300.pub`](../rootfs/etc/gl-upgrade.d/mg1300.pub):
+The signature protects against a changed release or a taken-over account ([#4](../../../issues/4)). `sha256sums` is signed with the `usign` key of openwrt-mango2; the public key is [`mango2.pub`](https://github.com/AIMutant/openwrt-mango2/blob/main/package/mango2/mango2-release/files/etc/gl-upgrade.d/mango2.pub) there, and in this repository as [`rootfs/etc/gl-upgrade.d/mango2.pub`](../rootfs/etc/gl-upgrade.d/mango2.pub):
 
 ```
-untrusted comment: mg1300 release key
-RWTqUSSM/wwU802H3oYStX7slHWwHzjRqAOumSXYorpagiblX9wpsdlV
+untrusted comment: openwrt-mango2 release key
+RWR3n7l55r1iBQaPWfjKMhFmgIxalNJSoMBb4UxK7PrsT55f3TrtpJFb
 ```
 
 `usign` is part of every OpenWrt system (including GL's firmware); on another computer build it from [openwrt/usign](https://git.openwrt.org/?p=project/usign.git). Copy the three files and the key to a folder and run:
 
 ```sh
-$ usign -V -m sha256sums -p mg1300.pub -x sha256sums.sig && echo signature OK
-```
-
-Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Images built from this release trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
-
-## Modular: openwrt-mango2
-
-For [way A](03-flash.md#two-ways-to-install) (plain OpenWrt for the Mango 2, then the installer) download the image of **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases)** instead. The file has the same name, `openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade.bin`; take it with `sha256sums` and `sha256sums.sig` of the same release:
-
-```sh
-$ gh release download v25.12.7-mango2.1 -R AIMutant/openwrt-mango2 -p '*sysupgrade.bin' -p sha256sums -p sha256sums.sig
-```
-
-Check it as above, with the key of openwrt-mango2 ([`mango2.pub`](https://github.com/AIMutant/openwrt-mango2/blob/main/package/mango2/mango2-release/files/etc/gl-upgrade.d/mango2.pub)) instead of `mg1300.pub`:
-
-```
-untrusted comment: mango2wrt release key
-RWR3n7l55r1iBQaPWfjKMhFmgIxalNJSoMBb4UxK7PrsT55f3TrtpJFb
-```
-
-```sh
 $ usign -V -m sha256sums -p mango2.pub -x sha256sums.sig && echo signature OK
 ```
 
-On a router that already runs openwrt-mango2 no download is needed: run the [installer](03-flash.md#way-a-the-installer).
+Then the `sha256sum -c` above. Both must pass. Compare the key line with the one printed here, taken from an earlier version of this page, not from the same download. Both images trust exactly this key for the online upgrade ([in-firmware upgrades](10-online-upgrade.md#signed-releases)).
 
-## Which file?
+On a router that already runs plain openwrt-mango2 no download is needed: run the [installer](03-flash.md#way-a-the-installer).
 
-| File | Use |
-|---|---|
-| `...-squashfs-sysupgrade-<tag>.bin` | **flashing**, from GL's firmware, from the web recovery or for updates; a test build has `test-<commit>` in place of the tag |
-| `...-squashfs-sysupgrade.bin` | the same image under the fixed name the online upgrade looks for (openwrt-mango2 has only this one) |
-| `...-initramfs-kernel.bin` | a kernel that runs from RAM, for developers: up to rc17 here, now in the releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) |
+## From a workflow run
+
+The **Build** workflow of openwrt-mango2 keeps everything a build makes as an artifact for 90 days: both images, the initramfs kernel (runs from RAM, for developers), the manifests (lists of the packages in each image), the ImageBuilder and the SDK. **openwrt-mango2 ➔ Actions ➔ Build ➔ a green run ➔ Artifacts**, or:
+
+```sh
+$ gh run list -R AIMutant/openwrt-mango2 -w Build -s success -L 3
+$ gh run download <run-id> -R AIMutant/openwrt-mango2
+```
+
+Releases up to `v25.12.7-mg1300.1-rc5` of this repository still have their images, under the long names of OpenWrt (`openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade…bin`), signed with the former key `mg1300.pub`.
 
 ## Build it yourself
 
-`sh build.sh` after reading the [README](12-building-ci-tests.md#building). It builds no OpenWrt, only the packages of this repository and the image, with the SDK and ImageBuilder of openwrt-mango2: a few minutes and a few GB of disk space.
+The packages: `sh build.sh` in this repository ([building](12-building-ci-tests.md#building)), with OpenWrt's SDK, a few minutes. The images: `MANGO2_FULL=1 mango2/build.sh`, then `mango2/travelwrt.sh` in openwrt-mango2 (its [README](https://github.com/AIMutant/openwrt-mango2#build)): an OpenWrt build, an hour or more.

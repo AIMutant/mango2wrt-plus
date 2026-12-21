@@ -2,28 +2,28 @@
 
 ## Building
 
-`build.sh` builds no OpenWrt: it takes the **SDK** and the **ImageBuilder** of the [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) release named in `MANGO2_RELEASE` (downloaded from its release, checked against its `sha256sums`), builds the packages of `packages/` with the SDK and the image with the ImageBuilder ([layout](11-hardware-and-layout.md#layout)). That takes minutes. It needs Linux and the prerequisites of the OpenWrt SDK (the package list is in `.github/workflows/build.yml`), and runs as a normal user:
+`build.sh` builds no OpenWrt and no image: it takes OpenWrt's **SDK** of the release in `OPENWRT_REF` (from downloads.openwrt.org, checked against its `sha256sums`) and builds the packages of `packages/` with it ([layout](11-hardware-and-layout.md#layout)). The images are made by [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) from these packages on the feed (`mango2/travelwrt.sh` there). That takes minutes. It needs Linux and the prerequisites of the OpenWrt SDK (the package list is in `.github/workflows/build.yml`), and runs as a normal user:
 
 ```sh
 ./build.sh
 ```
 
-The image lands in `work/out/image/`, the packages with their signed index in `work/out/feed/`. Without `APK_KEY` (a file with the feed's private key) the SDK signs with a key of its own; routers that trust only `mango2wrt-plus.pem` then refuse those packages, which is fine for a test. On macOS the same runs in Docker:
+The packages land with their signed index in `work/out/feed/`. Without `APK_KEY` (a file with the feed's private key) the SDK signs with a key of its own; routers that trust only `mango2wrt-plus.pem` then refuse those packages, which is fine for a test. On macOS the same runs in Docker:
 
 ```sh
 docker build -t openwrt-builder docker/
 docker run --rm -v openwrt-build:/build -v "$PWD":/src:ro openwrt-builder
 ```
 
-Packages that openwrt-mango2 does not carry come from the official feeds of the same OpenWrt release; their key is `configs/keys/openwrt-25.12.pem` (from OpenWrt's keyring). A new OpenWrt series needs its key there.
+`configs/packages.txt`, `configs/modules.txt` and the keys in `configs/keys/` are read by openwrt-mango2 when it makes the TravelWrt image: what goes into it, which kernel modules must be installable, and the key of OpenWrt's feeds (`openwrt-25.12.pem`, from OpenWrt's keyring). A new OpenWrt series needs its key there.
 
 ## CI & Releases (GitHub Actions)
 
-GitHub Actions builds the packages and the image on GitHub-hosted runners (`.github/workflows/build.yml`), with `build.sh` as above, so no own build server is needed:
+GitHub Actions builds the packages on GitHub-hosted runners (`.github/workflows/build.yml`), with `build.sh` as above, so no own build server is needed:
 
-- **Test build:** start the *Build* workflow by hand without `release_tag`, on any branch (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref BRANCH`). It builds that branch and keeps the images as a workflow artifact (`openwrt-gl-mg1300`), downloadable from the run page for 90 days. Pushes and merges start no build of their own: a release no longer waits behind one ([#94](../../../issues/94)). Pull requests run the tests (`test.yml`), not the build.
+- **Test build:** start the *Build* workflow by hand without `release_tag`, on any branch (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref BRANCH`). It builds that branch and keeps the packages as a workflow artifact (`travelwrt-packages`), downloadable from the run page for 90 days. Pushes and merges start no build of their own: a release no longer waits behind one ([#94](../../../issues/94)). Pull requests run the tests (`test.yml`), not the build.
 - **Manual build:** **Actions ➔ Build ➔ Run workflow** builds the selected branch the same way.
-- **Tag build:** a tag like `v25.12.7-mg1300.1` builds with the SDK and ImageBuilder of the openwrt-mango2 release in `MANGO2_RELEASE` (for OpenWrt `v25.12.7`, the part before `-mg1300`), computes SHA256 checksums and publishes a GitHub release with the sysupgrade image, its manifest and `sha256sums`. The number after `-mg1300.` counts builds against the same OpenWrt release. Every release also carries `build-info-<tag>.tar.gz` (the openwrt-mango2 release it is built on, the commit, the packages built, the image manifest, the package lists, the file list of `rootfs/`), made by `scripts/release-assets.sh` before the checksums, so the signed `sha256sums` covers it. After publishing, the step *Put the packages on the feed* copies the packages and their index, signed with the secret `APK_PRIVATE_KEY` (its public part is `rootfs/etc/apk/keys/mango2wrt-plus.pem`; a release without it stops), to the branch `gh-pages`, folder `<series>/` (for example `25.12/`): GitHub Pages serves it as the feed of [apk upgrade](07-packages.md#the-packages-of-this-image-and-apk-upgrade). Kernel modules are on the feed of openwrt-mango2. The release text is written at every build by `scripts/release-notes.sh`: a header (release candidates are marked as pre-release), **Changes since the previous release** (one line per merged pull request, its title and number, taken from the history between the previous tag and the build, plus a link to the full diff), the how-to from `.github/release-notes.md` (`@TAG@` and `@OPENWRT_REF@` are replaced) and a table of the files that are really attached. So give every pull request a title that reads well as a change note, and keep the template free of statements that go out of date; the status lives in the README. The checkout fetches the full history for this. Edit the text of a published release by hand only to add test results.
+- **Tag build:** a tag like `v25.12.7-mg1300.1` builds with OpenWrt's SDK of `v25.12.7` (the part before `-mg1300`) and publishes a GitHub release: its notes, **no files** (the packages are on the feed, the images at openwrt-mango2). The number after `-mg1300.` counts releases against the same OpenWrt release. After publishing, the step *Put the packages on the feed* copies the packages and their index, signed with the secret `APK_PRIVATE_KEY` (its public part is `rootfs/etc/apk/keys/mango2wrt-plus.pem`; a release without it stops), to the branch `gh-pages`, folder `<series>/` (for example `25.12/`): GitHub Pages serves it as the feed of [apk upgrade](07-packages.md#the-packages-of-this-image-and-apk-upgrade). Kernel modules are on the feed of openwrt-mango2. The release text is written at every build by `scripts/release-notes.sh`: a header (release candidates are marked as pre-release), **Changes since the previous release** (one line per merged pull request, its title and number, taken from the history between the previous tag and the build, plus a link to the full diff) and how to install it, from `.github/release-notes.md` (`@TAG@`, `@OPENWRT_REF@` and `@SERIES@` are replaced). So give every pull request a title that reads well as a change note, and keep the template free of statements that go out of date; the status lives in the README. The checkout fetches the full history for this. Edit the text of a published release by hand only to add test results.
 
   ```sh
   git tag v25.12.7-mg1300.1
@@ -34,12 +34,12 @@ GitHub Actions builds the packages and the image on GitHub-hosted runners (`.git
 - **Release without pushing a tag:** start the *Build* workflow by hand (Actions ➔ Build ➔ Run workflow, or `gh workflow run build.yml --ref main -f release_tag=v25.12.7-mg1300.1`). With `release_tag` set it checks that neither the tag nor a release exists (before the long build), builds `main`, creates the release as a **draft**, checks that every built file is attached, and only then publishes it, which creates the tag on the built commit; that tag starts no second build. `prerelease` (default on) marks it as a pre-release. A published release is never replaced; a draft left over from a failed run is. 
 - **Release candidates:** a tag may end in `-rcN`, e.g. `v25.12.7-mg1300.1-rc1`. It builds like any other tag, is always published as a **pre-release**, and so never becomes "latest": the online upgrade does not offer it. Use `-rc1`, `-rc2`, ... for test builds of an upcoming `-mg1300.N`, and tag the final build without the suffix.
 
-- **No release starts on its own:** a new OpenWrt release only opens an issue (*OpenWrt releases*, above). A release of openwrt-mango2 on the new OpenWrt release comes first, then `OPENWRT_REF` and `MANGO2_RELEASE` here, and a release candidate; the nightly job that tagged and built a release by itself is gone ([#137](../../../issues/137)).
+- **No release starts on its own:** a new OpenWrt release only opens an issue (*OpenWrt releases*, above). A release of openwrt-mango2 on the new OpenWrt release comes first, then `OPENWRT_REF` here, and a release candidate; the nightly job that tagged and built a release by itself is gone ([#137](../../../issues/137)).
 
 How the runner is set up:
 
 - `ubuntu-24.04` with the prerequisites of the SDK installed through `apt`; no builder container. `build.sh` runs as the runner user, its work folder in `$RUNNER_TEMP`.
-- No caches any more: the SDK and the ImageBuilder come ready-made, a build takes about two minutes, one of it the build step (it was about 50 minutes with the whole OpenWrt build, [#94](../../../issues/94)). The SDK only gets the feed of `packages/`: with OpenWrt's feeds it would build every package ours depend on first. For the same reason no package depends on a kernel module directly (the SDK would go through the kernel package, five minutes each time); `wireguard-tools` brings `kmod-wireguard`.
+- No caches any more: the SDK comes ready-made, a build takes about two minutes, one of it the build step (it was about 50 minutes with the whole OpenWrt build, [#94](../../../issues/94)). The SDK only gets the feed of `packages/`: with OpenWrt's feeds it would build every package ours depend on first. For the same reason no package depends on a kernel module directly (the SDK would go through the kernel package, five minutes each time); `wireguard-tools` brings `kmod-wireguard`.
 - **Queues:** releases (tags and runs with `release_tag`) run one after the other in one group; test builds in a group per branch. A group keeps only one waiting run, so a test build can never push a waiting release out of the queue.
 - Builds run one at a time (`concurrency`), and the workflows only need the built-in `GITHUB_TOKEN` (`contents: write`, plus `actions: write` for the watcher).
 
@@ -47,12 +47,12 @@ How the runner is set up:
 
 What that means for builds and downloads:
 
-- **Downloads need no login.** Release assets can be fetched by anyone, also by the router (online upgrade, [in-firmware upgrades](10-online-upgrade.md)). Workflow artifacts still need a GitHub login.
-- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes about 50 minutes (test build, image only) to two hours (a release with every kernel module, ImageBuilder and SDK), so avoid re-running failed builds blindly.
+- **Downloads need no login.** Release assets (of openwrt-mango2) and the feed can be fetched by anyone, also by the router (online upgrade, [in-firmware upgrades](10-online-upgrade.md)). Workflow artifacts still need a GitHub login.
+- **Build minutes are free.** Hosted runners cost nothing for public repositories. A build of openwrt-mango2 itself takes about 50 minutes (test build, image only) to two hours (a release with every kernel module, ImageBuilder, SDK and the TravelWrt image), so avoid re-running failed builds blindly.
 - **Artifacts expire.** Workflow artifacts are kept for 90 days by default; releases stay until deleted.
 - **Only the owner can push.** `main` is protected (pull request and the `test` check required, no force push), release tags `v*` cannot be moved or deleted, and workflows from outside contributors need approval before they run.
 
-The original Gitea workflows (`.gitea/workflows/`) and the builder image (`docker/Dockerfile`) are kept for reference and for building on a self-hosted Gitea runner; GitHub ignores them.
+The builder image (`docker/Dockerfile`) runs `build.sh` on a computer without the SDK's prerequisites, for example on macOS (see [Building](#building)). The Gitea workflow of the original project is gone: it built an image, which is made by openwrt-mango2 now.
 
 ## Tests
 

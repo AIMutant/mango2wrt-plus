@@ -59,11 +59,12 @@ for p in travelmate luci-app-travelmate wireguard-tools luci-proto-wireguard scr
 	grep -q -E "^$p([[:space:]]|\$)" "$PK" && ok "package $p listed" || fail "package $p missing"
 done
 
-# built on a release of openwrt-mango2 of the same OpenWrt release; its packages in, its release source out
-grep -Eq '^MANGO2_RELEASE=\$\{MANGO2_RELEASE:-v[0-9]+\.[0-9]+\.[0-9]+-mango2\.[0-9]+(-rc[0-9]+)?\}$' "$ROOT/build.sh" && ok "openwrt-mango2 pinned to a release" || fail "openwrt-mango2 not pinned to a release"
-o=$(sed -n 's/^OPENWRT_REF=\${OPENWRT_REF:-\(v[0-9.]*\)}$/\1/p' "$ROOT/build.sh"); m=$(sed -n 's/^MANGO2_RELEASE=\${MANGO2_RELEASE:-\(v[0-9.]*\)-mango2.*/\1/p' "$ROOT/build.sh")
-[ -n "$o" ] && [ "$o" = "$m" ] && ok "openwrt-mango2 release is OpenWrt $o" || fail "OPENWRT_REF $o, openwrt-mango2 $m"
-grep -q 'mango2-plus -mango2-release' "$ROOT/build.sh" && [ -f "$ROOT/rootfs/etc/gl-upgrade.conf" ] && ok "own release source, not mango2's" || fail "release source"
+# the packages with OpenWrt's SDK of a release; the image (openwrt-mango2) puts mango2-plus in, its
+# release source out: our own online upgrade settings (images of openwrt-mango2, its key)
+grep -Eq '^OPENWRT_REF=\$\{OPENWRT_REF:-v[0-9]+\.[0-9]+\.[0-9]+\}$' "$ROOT/build.sh" && ok "build.sh pinned to an OpenWrt release" || fail "build.sh not pinned to an OpenWrt release"
+! grep -q 'MANGO2_RELEASE\|make image' "$ROOT/build.sh" && ok "build.sh: packages only" || fail "build.sh still builds an image"
+grep -q '^IMAGE_ASSET_NAME="mango2-travelwrt.bin"' "$ROOT/rootfs/etc/gl-upgrade.conf" && grep -q 'repos/AIMutant/openwrt-mango2"' "$ROOT/rootfs/etc/gl-upgrade.conf" && [ -f "$ROOT/rootfs/etc/gl-upgrade.d/mango2.pub" ] \
+	&& ok "online upgrade: TravelWrt images of openwrt-mango2, with its key" || fail "online upgrade source"
 
 # keep list: absolute paths only
 bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")
@@ -83,7 +84,7 @@ unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | gr
 ! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
 
 # modules that are built but not installed (#33, #34)
-grep -q 'configs/modules.txt' "$ROOT/build.sh" && ok "build.sh checks that the listed modules are on the feed of openwrt-mango2" || fail "build.sh modules"
+[ -s "$ROOT/configs/modules.txt" ] && ok "configs/modules.txt: openwrt-mango2 checks the listed modules when it makes the image" || fail "configs/modules.txt"
 n=$(grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -c '^kmod-')
 [ "$n" -ge 8 ] && ok "modules.txt lists $n kernel modules" || fail "modules.txt is too short"
 ! grep -v '^[[:space:]]*\(#\|$\)' "$ROOT/configs/modules.txt" | grep -v '^kmod-' | grep -q . && ok "modules.txt holds only kmod- packages" || fail "modules.txt has other entries"

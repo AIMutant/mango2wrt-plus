@@ -52,6 +52,6 @@ grep -q '/etc/crontabs/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "crontab
 
 # the hint is on the start page now (#234): only for a real update, newer than the installed packages
 H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
-grep -q "upg.update_available === true && newer(upg.remote_version, relKey(version) ? version : upg.local_version)" "$H" && ok "router tile: hint only when update_available is true and newer" || fail "router tile: update_available check"
+grep -q "upg.update_available === true && newer(upg.remote_version, relKey(version) \&\& relKey(upg.remote_version) ? version : upg.local_version)" "$H" && ok "router tile: hint only when update_available is true and newer" || fail "router tile: update_available check"
 
 exit $FAIL

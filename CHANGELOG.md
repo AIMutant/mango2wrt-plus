@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release of TravelWrt (called Mango2 Wrt+, repository *mango2wrt-plus*, until rc4), newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Downloads: [Releases](../../releases).
+What changed in each release of TravelWrt (called Mango2 Wrt+, repository *mango2wrt-plus*, until rc4), newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Images: [releases of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases); up to rc5 also in the [releases](../../releases) here.
 
 ## Verified on hardware
 
@@ -22,6 +22,19 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 - [x] Memory: about 50 MB available with zram swap ([#198](../../issues/198), [#200](../../issues/200)); traffic per device within 2 % of what was sent ([#201](../../issues/201)); LEDs by state with real state detection ([#172](../../issues/172))
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
+
+## Unreleased
+
+### Breaking changes
+
+- **The images moved to openwrt-mango2.** Every release of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) carries `mango2-openwrt.bin` (plain OpenWrt) and `mango2-travelwrt.bin` (with TravelWrt), with `sha256sums` and `sha256sums.sig`: four files, short names, signed with openwrt-mango2's key [`mango2.pub`](rootfs/etc/gl-upgrade.d/mango2.pub). Releases here have no files any more, only their notes; the packages are on the feed as before.
+- **Online upgrade:** `mango2-plus` points it to the releases of openwrt-mango2, file `mango2-travelwrt.bin`, and trusts its key instead of `mg1300.pub` (removed). A router with an image up to rc5 gets all of it with `apk upgrade` (`uci-defaults/49-mg1300-image-source`): a `/etc/gl-upgrade.conf` changed by hand is moved to the new source, and its image version `vX.Y.Z-mg1300.N-rcM` becomes `vX.Y.Z-mango2.0-rcM`, older than every image of openwrt-mango2, so the online upgrade offers the next one. The start page shows that version until the new image is flashed.
+- **Not in the releases any more:** the image with the version in its name, its manifest, `build-info-<tag>.tar.gz`, the initramfs kernel, ImageBuilder and SDK. The build artifacts of openwrt-mango2 have them for 90 days.
+- **Building:** `build.sh` makes only the packages, with OpenWrt's SDK; `MANGO2_RELEASE` is gone. The image: `mango2/travelwrt.sh` in openwrt-mango2. The Gitea workflow of the original project (it built an image) is removed.
+
+### Changes
+
+- The start page announces images of openwrt-mango2 (their releases are no releases of the packages).
 
 ## v25.12.7-mg1300.1-rc5
 

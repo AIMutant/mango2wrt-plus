@@ -1,6 +1,6 @@
 # TravelWrt documentation
 
-TravelWrt gives a router on OpenWrt the interface and the functions of a travel router: a start page, a Wi-Fi uplink for hotel networks, WireGuard on the slide switch with a kill switch, guest Wi-Fi, failover and more. For the GL.iNet GL-MG1300 (Mango 2) it comes as a complete image; on other routers with OpenWrt 25.12 the packages install on their own.
+TravelWrt gives a router on OpenWrt the interface and the functions of a travel router: a start page, a Wi-Fi uplink for hotel networks, WireGuard on the slide switch with a kill switch, guest Wi-Fi, failover and more. For the GL.iNet GL-MG1300 (Mango 2) it comes as the TravelWrt image; on other routers with OpenWrt 25.12 the packages install on their own.
 
 **New here?** Read [Changes to OpenWrt](00-changes-from-openwrt.md) for what this image does differently, then follow *Get started* from step 1.
 
@@ -11,7 +11,7 @@ From GL's firmware to a working travel router.
 | Step | Page | What it covers |
 |---|---|---|
 | 1 | [Back up the old firmware](01-backup.md) | MTD dump; the `factory` partition with the Wi-Fi calibration cannot be recreated |
-| 2 | [Get the new firmware](02-download.md) | the complete image or openwrt-mango2; checksum and signature |
+| 2 | [Get the new firmware](02-download.md) | `mango2-travelwrt.bin` or `mango2-openwrt.bin` from the releases of openwrt-mango2; checksum and signature |
 | 3 | [Flash it](03-flash.md) | from GL's firmware or U-Boot, the first Wi-Fi without a cable, the installer, updates, going back |
 | 4 | [Test it](04-test.md) | `mg1300-selftest`, `mg1300-hwtest` |
 | 5 | [First steps and tweaks](06-tweaks.md) | admin password and Wi-Fi after the flash; every function with where it is, its default and its page |

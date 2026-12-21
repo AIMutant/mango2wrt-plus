@@ -3,18 +3,18 @@
 Before you start: the [backup](01-backup.md) is done, the image is [downloaded and checked](02-download.md) (checksum **and** signature), and your computer is connected to a **LAN port** of the router by cable (not Wi-Fi). Do not power the router off while it flashes.
 
 > [!TIP]
-> **You have a Mango 2 (GL-MG1300)?** There are [two ways](#two-ways-to-install). **A:** flash plain **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)** and let the [installer](#way-a-the-installer) add what you choose. **B:** flash the complete image of this repository. Both are flashed the same way, below; only the file differs ([download](02-download.md#modular-openwrt-mango2)), and the address afterwards: openwrt-mango2 comes up on **`192.168.1.1`**, the complete image on **`192.168.8.1`**. Another router with OpenWrt 25.12: no flash, [the installer only](#on-other-travel-routers).
+> **You have a Mango 2 (GL-MG1300)?** There are [two ways](#two-ways-to-install). **A:** flash plain **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)** and let the [installer](#way-a-the-installer) add what you choose. **B:** flash the TravelWrt image (`mango2-travelwrt.bin`, also from the releases of openwrt-mango2). Both are flashed the same way, below; only the file differs ([download](02-download.md#from-a-release-recommended)), and the address afterwards: openwrt-mango2 comes up on **`192.168.1.1`**, the TravelWrt image on **`192.168.8.1`**. Another router with OpenWrt 25.12: no flash, [the installer only](#on-other-travel-routers).
 
 ## First flash from GL's firmware
 
-The image has the same board name and compatibility version as GL's firmware, so GL's own upgrade function accepts it. This is the way every unit gets its first image: all releases of this repository are signed and already contain the signing key, so nothing has to be prepared on the router. This path is described by the original project; it has not been repeated for this repository's images yet.
+The image has the same board name and compatibility version as GL's firmware, so GL's own upgrade function accepts it. This is the way every unit gets its first image: all releases of openwrt-mango2 are signed and both images already contain the signing key, so nothing has to be prepared on the router. This path is described by the original project; it has not been repeated with these images yet.
 
-**Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose the `...-squashfs-sysupgrade-<tag>.bin` of this repository or the `...-squashfs-sysupgrade.bin` of openwrt-mango2, **untick "Keep Settings"**, start.
+**Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose `mango2-travelwrt.bin` or `mango2-openwrt.bin`, **untick "Keep Settings"**, start.
 
 **Option B, SSH** (shows errors, recommended):
 
 ```sh
-$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.7-mg1300.1-rc1.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
+$ IMG=mango2-travelwrt.bin   # the file you downloaded and checked (plain OpenWrt: mango2-openwrt.bin)
 $ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
 # sysupgrade -T /tmp/image.bin
@@ -23,9 +23,9 @@ $ ssh root@192.168.8.1
 
 `-T` only tests the image and must print nothing. `-n` throws GL's settings away, which is what you want: they do not carry over. `scp -O` is needed because the router has no SFTP server.
 
-**After flashing:** wait three to five minutes. The router comes back on **`192.168.8.1`** with the complete image, on **`192.168.1.1`** with openwrt-mango2 (OpenWrt's default). Set your computer to DHCP and open `http://192.168.8.1` (or `http://192.168.1.1`) in the browser (LuCI), or `ssh root@` that address. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password**: set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login.
+**After flashing:** wait three to five minutes. The router comes back on **`192.168.8.1`** with the TravelWrt image, on **`192.168.1.1`** with openwrt-mango2 (OpenWrt's default). Set your computer to DHCP and open `http://192.168.8.1` (or `http://192.168.1.1`) in the browser (LuCI), or `ssh root@` that address. There is no root password yet, and until you set one **SSH and LuCI let anyone in the LAN log in without a password**: set one first (**System ➔ Administration**, or `passwd`), then add your SSH public key there if you want key login.
 
-**Without a cable (complete image only):** after a fresh flash the router sends a Wi-Fi of its own for **15 minutes**:
+**Without a cable (TravelWrt image only):** after a fresh flash the router sends a Wi-Fi of its own for **15 minutes**:
 
 | Setting | Value |
 |---|---|
@@ -38,19 +38,19 @@ $ ssh root@192.168.8.1
 
 So the first Wi-Fi is meant for the first minutes only: after 15 minutes it switches off, and after each restart it is on again for 15 minutes, until you give it a Wi-Fi password of your own (*My Wi-Fi* insists on one and does not take `mango2setup`); then it is your Wi-Fi and stays on. Once root has a password, a Wi-Fi still on the public password is switched off for good at the next restart. Ended by hand: `/usr/libexec/mg1300-first-wifi off`. It never appears after a flash with *Keep settings*, on openwrt-mango2 (plain OpenWrt: Wi-Fi off, cable) or with the installer (which needs a root password). Missed the 15 minutes: unplug and plug in again. If Wi-Fi is not visible later, enable it under **Network ➔ Wireless**.
 
-**LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. With the complete image the LEDs then show the [state](17-more-functions.md#leds): white blinking without internet, white on when online, blue once a VPN is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
+**LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. With the TravelWrt image the LEDs then show the [state](17-more-functions.md#leds): white blinking without internet, white on when online, blue once a VPN is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
 
 Then continue with [4. Test it](04-test.md); with openwrt-mango2, first [the installer](#way-a-the-installer).
 
 ## Two ways to install
 
-| Step | **A: openwrt-mango2 and the installer** | **B: the complete image** |
+| Step | **A: plain openwrt-mango2 and the installer** | **B: the TravelWrt image** |
 |---|---|---|
-| Flash | the image of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2, [download](02-download.md#modular-openwrt-mango2)), as above; then on `192.168.1.1` | `...-sysupgrade-<tag>.bin` of this repository, as above; then on `192.168.8.1` |
+| Flash | `mango2-openwrt.bin` of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) (plain OpenWrt for the Mango 2, [download](02-download.md#from-a-release-recommended)), as above; then on `192.168.1.1` | `mango2-travelwrt.bin` of the same release, as above; then on `192.168.8.1` |
 | Then | `install.sh` asks what you want and installs it with `apk` | nothing: everything is built in |
 | You get | what you choose: everything, or only the theme, the start page, the capture page; USB tethering, USB storage, tools | everything, LAN on `192.168.8.1` |
 | Other routers | yes, on OpenWrt 25.12 ([below](#on-other-travel-routers)) | no, the image is for the Mango 2 |
-| Updates | `apk upgrade`; a new image of openwrt-mango2 needs the installer again, unless you chose everything (then the online upgrade offers the images of this repository) | `apk upgrade` and the online upgrade |
+| Updates | `apk upgrade`; a new image of openwrt-mango2 needs the installer again, unless you chose everything (then the online upgrade offers the TravelWrt images) | `apk upgrade` and the online upgrade |
 
 Both end with the same packages from the same feed. A router that runs openwrt-mango2 already needs only way A.
 
@@ -65,8 +65,8 @@ After the flash of openwrt-mango2: open `http://192.168.1.1`, set a root passwor
 
 It asks, one question at a time (Enter takes the answer in capitals):
 
-1. **Everything of TravelWrt?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from this repository.) If not: start page and functions, theme, capture page, one by one.
-2. **USB tethering**, **USB storage**, **tools**: the extras of the complete image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
+1. **Everything of TravelWrt?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade to the TravelWrt images.) If not: start page and functions, theme, capture page, one by one.
+2. **USB tethering**, **USB storage**, **tools**: the extras of the TravelWrt image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
 3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
 4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.
 
@@ -104,7 +104,7 @@ Both are safe to use side by side. The online upgrade compares the image's versi
 ### A new image
 
 ```sh
-$ IMG=openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade-v25.12.7-mg1300.1-rc1.bin   # the file you downloaded and checked (openwrt-mango2: ...-sysupgrade.bin)
+$ IMG=mango2-travelwrt.bin   # the file you downloaded and checked (plain OpenWrt: mango2-openwrt.bin)
 $ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
 # sysupgrade -T /tmp/image.bin

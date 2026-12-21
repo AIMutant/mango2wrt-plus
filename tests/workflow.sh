@@ -102,10 +102,7 @@ grep -q -- '--prerelease' "$T/log" && ok "publish: rc tag is always a pre-releas
 publish refs/tags/v25.12.6-mg1300.3 false
 grep -q -- '--verify-tag' "$T/log" && ! grep -q -- '--target' "$T/log" && ok "publish: tag build verifies the tag" || fail "publish: tag build verifies the tag"
 
-printf 'a.bin\n' > "$T/assets"
-publish refs/heads/main true
-[ $rc != 0 ] && ! grep -q 'release edit' "$T/log" && ok "publish: missing asset stops before publishing" || fail "publish: missing asset stops before publishing"
-printf 'a.bin\nsha256sums\n' > "$T/assets"
+grep -q 'release create v25.12.6-mg1300.3 --' "$T/log" && ok "publish: a release without files (packages on the feed, images at openwrt-mango2)" || fail "publish: release without files"
 
 # column 2 is the draft flag: true = left-over draft, false = published
 echo "77 true" > "$T/draft"
@@ -125,14 +122,14 @@ if printf '%s\n' "$trig" | grep -q 'branches:'; then fail "workflow: build trigg
 elif printf '%s\n' "$trig" | grep -q 'tags:' && printf '%s\n' "$trig" | grep -q 'workflow_dispatch:'; then ok "workflow: no build on pushes to branches, only tags and manual runs"
 else fail "workflow: build triggers"; fi
 grep -q "&& 'release' || github.ref" "$WF" && ok "workflow: releases and test builds wait in separate queues" || fail "workflow: separate queues"
-# no OpenWrt build: SDK and ImageBuilder of openwrt-mango2, the package feed after the release
-grep -q 'make image PROFILE=' "$ROOT/build.sh" && grep -q 'openwrt-sdk-' "$ROOT/build.sh" && grep -q 'openwrt-imagebuilder-' "$ROOT/build.sh" \
-	&& ok "build.sh: packages with the SDK, image with the ImageBuilder" || fail "build.sh: SDK and ImageBuilder"
-grep -q 'sha256sum -c' "$ROOT/build.sh" && ok "build.sh: SDK and ImageBuilder checked against the release's sha256sums" || fail "build.sh: checksums of SDK and ImageBuilder"
+# no OpenWrt build: OpenWrt's SDK, no image (openwrt-mango2 makes it), the package feed after the release
+grep -q 'openwrt-sdk-' "$ROOT/build.sh" && grep -q 'downloads.openwrt.org}/releases/' "$ROOT/build.sh" && ! grep -q 'make image' "$ROOT/build.sh" \
+	&& ok "build.sh: packages with OpenWrt's SDK, no image" || fail "build.sh: SDK, no image"
+grep -q 'sha256sum -c' "$ROOT/build.sh" && ok "build.sh: the SDK checked against OpenWrt's sha256sums" || fail "build.sh: checksum of the SDK"
 [ "$(grep -n 'name: Put the packages on the feed' "$WF" | cut -d: -f1)" -gt "$(grep -n 'name: Publish the release' "$WF" | cut -d: -f1)" ] \
 	&& ok "workflow: the feed is updated only after the release is published" || fail "workflow: feed after release"
-grep -q 'rm -rf "$OUT/image"' "$ROOT/build.sh" && ok "build.sh: no image of an earlier build in the release" || fail "build.sh: old images"
-grep -q 'echo "$EPOCH" > version.date' "$ROOT/build.sh" && [ "$(grep -c 'version.date' "$ROOT/build.sh")" -ge 2 ] && ok "build.sh: file dates of SDK and image from the commit (#173)" || fail "build.sh: version.date"
+grep -q 'rm -rf "$OUT/feed"' "$ROOT/build.sh" && ok "build.sh: no package of an earlier build on the feed" || fail "build.sh: old packages"
+grep -q 'echo "$EPOCH" > version.date' "$ROOT/build.sh" && ok "build.sh: file dates of the packages from the commit (#173)" || fail "build.sh: version.date"
 grep -q 'v\[0-9\]\*-mg1300\.\*) VERSION=' "$ROOT/build.sh" && ok "build.sh: a branch name is no version" || fail "build.sh: version of a test build"
 grep -q 'git diff --cached --quiet' "$WF" && ok "workflow: a re-run with the same feed does not fail" || fail "workflow: empty feed commit"
 grep -q 'work/sdk/private-key.pem' "$WF" && ok "workflow: the signing key is removed even when the build fails" || fail "workflow: key cleanup"
@@ -154,13 +151,10 @@ rm -f "$TL"
 grep -q 'name: Check for a newer OpenWrt release' "$WF" && grep -q 'allow_older_openwrt' "$WF" && ok "workflow: release stops when OpenWrt is newer, unless allowed" || fail "workflow: upstream check step"
 grep -q 'cron:' "$ROOT/.github/workflows/upstream.yml" && grep -q 'issues: write' "$ROOT/.github/workflows/upstream.yml" && ok "daily check opens an issue" || fail "daily check"
 # no scheduled workflow creates a tag or starts a release by itself (#137)
-for f in "$ROOT"/.github/workflows/*.yml "$ROOT"/.gitea/workflows/*.yml; do
+for f in "$ROOT"/.github/workflows/*.yml; do
 	grep -q 'cron:' "$f" || continue
 	grep -qE 'refs/tags|workflow run build|git tag|git push' "$f" && fail "scheduled ${f##*/} tags or builds a release" || ok "scheduled ${f##*/} tags and builds nothing"
 done
-grep -q "src-\[a-z-\]+ (\[^ \]+ )\*base" "$ROOT/build.sh" && grep -q "no base feed to build it from" "$ROOT/build.sh" && ok "usign: any form of the base feed line, a clear error without one" || fail "usign base feed"
-# the image with the version in its name next to the fixed name of the online upgrade
-grep -q 'for f in out/\*squashfs-sysupgrade.bin; do cp "\$f" "\${f%.bin}-\$v.bin"; done' "$WF" && ok "sysupgrade image also with the version in its name" || fail "sysupgrade image also with the version in its name"
-grep -q "v=\${RELEASE_TAG:-test-" "$WF" && ok "the version: the tag, or test-<commit>" || fail "the version: the tag, or test-<commit>"
+grep -q 'USIGN\|sha256sums.sig' "$WF" && fail "workflow: signs no checksums any more (no files)" || ok "workflow: signs no checksums any more (no files)"
 
 exit $FAIL

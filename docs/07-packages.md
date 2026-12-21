@@ -1,6 +1,6 @@
 # Packages in the image
 
-Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). `build.sh` hands it to the ImageBuilder of openwrt-mango2, which stops with an error if a listed package does not exist. Changing the file changes the next image; merges start no build by themselves. On a router with openwrt-mango2 the [installer](03-flash.md#way-a-the-installer) offers the tethering, storage and tool groups of this list.
+Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). openwrt-mango2 hands it to its ImageBuilder when it makes the TravelWrt image (`mango2/travelwrt.sh`), which stops with an error if a listed package does not exist. Changing the file changes the next image; merges start no build by themselves. On a router with openwrt-mango2 the [installer](03-flash.md#way-a-the-installer) offers the tethering, storage and tool groups of this list.
 
 | Purpose | Packages |
 |---|---|

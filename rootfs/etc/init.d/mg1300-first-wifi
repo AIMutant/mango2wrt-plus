@@ -1,5 +1,5 @@
 #!/bin/sh /etc/rc.common
-# First Wi-Fi of the complete image: on for 15 minutes after each start while it still has the
+# First Wi-Fi of the TravelWrt image: on for 15 minutes after each start while it still has the
 # password of the docs and root has none (mg1300-first-wifi). Stop ends it for good.
 # shellcheck disable=SC2034 # read by /etc/rc.common
 START=98

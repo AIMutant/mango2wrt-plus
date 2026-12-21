@@ -1,31 +1,23 @@
 #!/bin/sh
-# Builds TravelWrt in minutes, without building OpenWrt: the packages of packages/ with the SDK
-# of an openwrt-mango2 release, and the image with the ImageBuilder of the same release.
+# Builds the packages of TravelWrt in minutes, without building OpenWrt: with OpenWrt's SDK of the
+# release in OPENWRT_REF (the packages hold only files, any SDK of the release fits). The images are
+# made by openwrt-mango2 (its mango2/travelwrt.sh), from these packages on the feed.
 # Needs a Linux host with the prerequisites of the OpenWrt SDK (see .github/workflows/build.yml).
 #
 # Usage: ./build.sh
-#   MANGO2_RELEASE   release of openwrt-mango2 to build on (its SDK, ImageBuilder and kernel modules)
-#   OPENWRT_REF      the OpenWrt release it has to be (checked), and the one our release tags name
-#   MG1300_VERSION   written to /etc/mg1300_version; a release tag also gives the package version
+#   OPENWRT_REF      the OpenWrt release to build with, and the one our release tags name
+#   MG1300_VERSION   a release tag gives the package version; other values make a test version
 #   APK_KEY          file with the apk signing key of the package feed; without it the SDK makes one
-#   WORK             work folder (default: ./work), OUT: the image and the feed (default: $WORK/out)
+#   WORK             work folder (default: ./work), OUT: the feed (default: $WORK/out)
 #
-# Results: $OUT/image (sysupgrade image, manifest), $OUT/feed (packages and packages.adb).
+# Results: $OUT/feed (packages and packages.adb).
 
 set -eu
 
 OPENWRT_REF=${OPENWRT_REF:-v25.12.7}
-MANGO2_RELEASE=${MANGO2_RELEASE:-v25.12.7-mango2.1-rc1}
-MANGO2_REPO=${MANGO2_REPO:-AIMutant/openwrt-mango2}
 ROOT=$(cd "$(dirname "$0")" && pwd)
 WORK=${WORK:-$ROOT/work}
 OUT=${OUT:-$WORK/out}
-PROFILE=glinet_gl-mg1300
-
-case $MANGO2_RELEASE in
-	"$OPENWRT_REF"-mango2.*) ;;
-	*) echo "openwrt-mango2 $MANGO2_RELEASE is not OpenWrt $OPENWRT_REF" >&2; exit 1 ;;
-esac
 
 # a release tag, or for a test build (a branch name or nothing) the OpenWrt release and the commit
 case ${MG1300_VERSION:-} in
@@ -37,24 +29,22 @@ esac
 export MANGO2_PLUS_VERSION="$VERSION"
 EPOCH=$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)
 
-# ---- SDK and ImageBuilder of the openwrt-mango2 release, checked against its sha256sums ----------
-DL=$WORK/dl/$MANGO2_RELEASE
+# ---- OpenWrt's SDK of the release, checked against its sha256sums ---------------------------------
+U=${OPENWRT_DL:-https://downloads.openwrt.org}/releases/${OPENWRT_REF#v}/targets/ramips/mt7621
+DL=$WORK/dl/$OPENWRT_REF
 mkdir -p "$DL"
 # to a temporary name first: an interrupted download never stays behind as a finished file
 fetch() {
-	curl -fsSL --retry 3 -o "$DL/$1.part" "https://github.com/$MANGO2_REPO/releases/download/$MANGO2_RELEASE/$1"
+	curl -fsSL --retry 3 -o "$DL/$1.part" "$U/$1"
 	mv "$DL/$1.part" "$DL/$1"
 }
 [ -s "$DL/sha256sums" ] || fetch sha256sums
 SDK=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-sdk-[^ ]*\.tar\.zst\)$/\2/p' "$DL/sha256sums")
-IB=$(sed -n 's/^[0-9a-f]\{64\} [ *]\(\.\/\)\{0,1\}\(openwrt-imagebuilder-[^ ]*\.tar\.zst\)$/\2/p' "$DL/sha256sums")
-[ -n "$SDK" ] && [ -n "$IB" ] || { echo "$MANGO2_RELEASE has no SDK or ImageBuilder" >&2; exit 1; }
-for f in "$SDK" "$IB"; do
-	[ -s "$DL/$f" ] || fetch "$f"
-done
-check() { (cd "$DL" && grep -E " [ *]?(\./)?($SDK|$IB)\$" sha256sums | sha256sum -c -); }
-# a file that does not match (damaged, or left from a release that was replaced) is fetched once more
-check || { rm -f "$DL/$SDK" "$DL/$IB" "$DL/sha256sums"; fetch sha256sums; fetch "$SDK"; fetch "$IB"; check; }
+[ -n "$SDK" ] || { echo "OpenWrt $OPENWRT_REF has no SDK for ramips/mt7621" >&2; exit 1; }
+[ -s "$DL/$SDK" ] || fetch "$SDK"
+check() { (cd "$DL" && grep -E " [ *]?(\./)?$SDK\$" sha256sums | sha256sum -c -); }
+# a file that does not match (damaged, or left from an older download) is fetched once more
+check || { rm -f "$DL/$SDK" "$DL/sha256sums"; fetch sha256sums; fetch "$SDK"; check; }
 
 # ---- packages with the SDK ------------------------------------------------------------------------
 S=$WORK/sdk
@@ -94,7 +84,6 @@ make package/index
 for p in $PKGS; do
 	ls "$FEED/$p"-[0-9]*.apk >/dev/null 2>&1 || { echo "package $p was not built" >&2; exit 1; }
 done
-ARCH=$(sed -n 's/^CONFIG_TARGET_ARCH_PACKAGES="\(.*\)"$/\1/p' .config)
 # the dependencies are in the packages although the SDK did not know them
 APK_HOST=staging_dir/host/bin/apk
 if [ -x "$APK_HOST" ]; then
@@ -103,55 +92,6 @@ if [ -x "$APK_HOST" ]; then
 			|| { echo "mango2-travel does not depend on $d: dependencies got lost" >&2; exit 1; }
 	done
 fi
-# usign signs sha256sums in the workflow: from the SDK, or built from OpenWrt's base feed (after our
-# packages, so that their build does not pull in that feed)
-if [ ! -x staging_dir/host/bin/usign ]; then
-	grep -E '^src-[a-z-]+ ([^ ]+ )*base ' feeds.conf.default >> feeds.conf \
-		|| { echo "the SDK has no usign and its feeds.conf.default no base feed to build it from" >&2; exit 1; }
-	./scripts/feeds update base
-	./scripts/feeds install usign
-	make package/usign/host/compile -j1
-fi
-
-# ---- image with the ImageBuilder ------------------------------------------------------------------
-I=$WORK/ib
-rm -rf "$I"; mkdir -p "$I"
-tar -C "$I" --strip-components=1 -xf "$DL/$IB"
-cp "$FEED"/*.apk "$I/packages/"
-# the ImageBuilder carries all packages of openwrt-mango2 (kernel modules included); the rest come
-# from the official feeds of the same OpenWrt release, target packages (toolchain libraries ...)
-# included: openwrt-mango2 builds them no more since its kernel is OpenWrt's
-R=https://downloads.openwrt.org/releases/${OPENWRT_REF#v}
-for u in "$R/targets/ramips/mt7621/packages" "$R/packages/$ARCH/base" "$R/packages/$ARCH/packages" "$R/packages/$ARCH/luci" "$R/packages/$ARCH/routing"; do
-	grep -qF "$u/packages.adb" "$I/repositories" 2>/dev/null || echo "$u/packages.adb" >> "$I/repositories"
-done
-# the keys of those feeds (configs/keys: OpenWrt's release key, from its keyring) and of our own
-# packages; the ImageBuilder signs its local index with a key of its own
-cp "$ROOT"/configs/keys/*.pem "$ROOT/rootfs/etc/apk/keys/mango2wrt-plus.pem" "$I/keys/"
-
-mkdir -p "$WORK/files/etc"
-echo "$VERSION" > "$WORK/files/etc/mg1300_version"
-
-# what openwrt-mango2 puts in its image besides the device's defaults (the ImageBuilder only knows
-# the defaults), configs/packages.txt (one package per line, '-name' leaves one out), the packages of
-# this repository, and openwrt-mango2's release source out (mango2-plus brings ours)
-LIST="luci curl ca-bundle wpad-mbedtls -wpad-basic-mbedtls mango2-tools mango2-feed gl-upgrade luci-app-gl-upgrade $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/packages.txt" | tr '\n' ' ')"
-# kernel modules that are not in the image but must be installable (LTE modems, #34): built with
-# this kernel (in the ImageBuilder), on the router from OpenWrt's kernel module feed
-for m in $(sed -e 's/[[:space:]]*#.*//' -e '/^[[:space:]]*$/d' "$ROOT/configs/modules.txt"); do
-	ls "$I/packages/$m"-[0-9]*.apk >/dev/null 2>&1 || { echo "kernel module $m is not in openwrt-mango2 $MANGO2_RELEASE" >&2; exit 1; }
-done
-cd "$I"
-# file dates of the image follow this repository's commit, not the openwrt-mango2 release (#173)
-echo "$EPOCH" > version.date
-rm -rf "$OUT/image"
-make image PROFILE="$PROFILE" FILES="$WORK/files" BIN_DIR="$OUT/image" \
-	PACKAGES="$LIST mango2-plus -mango2-release"
-
-ls "$OUT"/image/*"$PROFILE"*squashfs-sysupgrade.bin >/dev/null
-grep -q '^mango2-plus ' "$OUT"/image/*.manifest || { echo "mango2-plus is not in the image" >&2; exit 1; }
-! grep -q '^mango2-release ' "$OUT"/image/*.manifest || { echo "mango2-release is in the image" >&2; exit 1; }
-
 rm -rf "$OUT/feed"; mkdir -p "$OUT/feed"
 cp "$S/$FEED"/*.apk "$S/$FEED"/packages.adb "$OUT/feed/"
-ls -l "$OUT/image" "$OUT/feed"
+ls -l "$OUT/feed"

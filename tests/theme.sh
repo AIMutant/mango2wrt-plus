@@ -89,7 +89,7 @@ grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openw
 ! grep -q "TravelWrt {{\|mg1300-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
 grep -q "entityencode(m2url, true)" "$F" && ok "footer escapes the link" || fail "footer escapes the link"
 H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
-grep -q "newer(upg.remote_version, relKey(version) ? version : upg.local_version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"
+grep -q "newer(upg.remote_version, relKey(version) \&\& relKey(upg.remote_version) ? version : upg.local_version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"
 if command -v node >/dev/null 2>&1; then
 node -e '
 const src = require("fs").readFileSync(process.argv[1], "utf8");
@@ -102,7 +102,7 @@ else
 	echo "skip router tile: release order (no node)"
 fi
 head -1 "$F" | grep -q '^{%' && ok "footer import at the top level (ucode allows it only there)" || fail "footer import at the top level"
-grep -q "/etc/mg1300_version" "$ROOT/build.sh" && ok "build writes /etc/mg1300_version" || fail "build writes /etc/mg1300_version"
+grep -q "/etc/mg1300_version" "$ROOT/build.sh" && fail "the image and its version come from openwrt-mango2 (mango2/travelwrt.sh)" || ok "the image and its version come from openwrt-mango2 (mango2/travelwrt.sh)"
 # light mode: dropdowns on the panel colour, arrows in the text colour (#90)
 grep -q 'header .nav .dropdown-menu {' "$CSS" && grep -A2 'header .nav .dropdown-menu {' "$CSS" | grep -q 'var(--cr-panel)' && ok "menu dropdowns on the panel colour" || fail "menu dropdowns on the panel colour"
 grep -q 'header .nav .dropdown-menu li a { color: var(--cr-text)' "$CSS" && ok "dropdown entries in the text colour" || fail "dropdown entries in the text colour"

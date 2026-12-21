@@ -1,11 +1,13 @@
 #!/bin/sh
 # Write the description of a release: what changed since the previous release (taken from the merged
-# pull requests), the how-to from .github/release-notes.md and a table of the files that are attached.
-# Usage: scripts/release-notes.sh TAG OPENWRT_REF OUT_DIR [PREVIOUS_TAG] > notes.md
+# pull requests) and how to install it, from .github/release-notes.md. A release has no files: the
+# packages are on the feed, images come with the releases of openwrt-mango2.
+# Usage: scripts/release-notes.sh TAG OPENWRT_REF [PREVIOUS_TAG] > notes.md
 # PREVIOUS_TAG defaults to the nearest earlier tag in the history. Needs the full git history and tags.
 set -eu
-[ $# -ge 3 ] || { echo "usage: $0 TAG OPENWRT_REF OUT_DIR [PREVIOUS_TAG]" >&2; exit 2; }
-TAG=$1; REF=$2; OUT=$3; PREV=${4:-}
+[ $# -ge 2 ] || { echo "usage: $0 TAG OPENWRT_REF [PREVIOUS_TAG]" >&2; exit 2; }
+TAG=$1; REF=$2; PREV=${3:-}
+SERIES=$(printf '%s' "${REF#v}" | cut -d. -f1,2)
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 REPO_URL=${REPO_URL:-https://github.com/AIMutant/travelwrt}
 cd "$ROOT"
@@ -14,12 +16,12 @@ if [ -z "$PREV" ]; then
 fi
 
 case $TAG in
-	*-rc*) printf '**Release candidate** of an unofficial community build of OpenWrt %s for the GL.iNet GL-MG1300 (Mango 2). It is a **pre-release for testers**: what is verified on a unit and what is still open is in the [status list](%s#status) and the [open issues](%s/issues).\n\n' "$REF" "$REPO_URL" "$REPO_URL" ;;
-	*) printf 'Unofficial community build of OpenWrt %s for the GL.iNet GL-MG1300 (Mango 2). What is verified on a unit and what is still open is in the [status list](%s#status) and the [open issues](%s/issues).\n\n' "$REF" "$REPO_URL" "$REPO_URL" ;;
+	*-rc*) printf '**Release candidate** of TravelWrt, the travel-router interface for OpenWrt %s: apk packages, and the image of the GL.iNet GL-MG1300 (Mango 2) at openwrt-mango2. It is a **pre-release for testers**: what is verified on a unit and what is still open is in the [status list](%s#status) and the [open issues](%s/issues).\n\n' "$REF" "$REPO_URL" "$REPO_URL" ;;
+	*) printf 'TravelWrt, the travel-router interface for OpenWrt %s: apk packages, and the image of the GL.iNet GL-MG1300 (Mango 2) at openwrt-mango2. What is verified on a unit and what is still open is in the [status list](%s#status) and the [open issues](%s/issues).\n\n' "$REF" "$REPO_URL" "$REPO_URL" ;;
 esac
 
-# temporary files: change list, file table, filled template
-C=$(mktemp); F=$(mktemp); trap 'rm -f "$C" "$F" "$F.t"' EXIT
+# temporary file: the change list
+C=$(mktemp); trap 'rm -f "$C"' EXIT
 
 if [ -n "$PREV" ]; then
 	printf '## Changes since %s\n\n' "$PREV"
@@ -38,24 +40,4 @@ if [ -n "$PREV" ]; then
 	printf '\n[Full diff](%s/compare/%s...%s)\n\n' "$REPO_URL" "$PREV" "$TAG"
 fi
 
-# files of this release, described by their name
-printf '| File | Use |\n|---|---|\n' > "$F"
-for p in "$OUT"/*; do
-	[ -f "$p" ] || continue
-	f=${p##*/}
-	case $f in
-		*squashfs-sysupgrade-*.bin) d='**flash this** (first flash and updates)' ;;
-		*squashfs-sysupgrade.bin) d='the same image without the version in its name, for the online upgrade' ;;
-		*initramfs-kernel.bin) d='kernel that runs from RAM, for developers' ;;
-		*.manifest) d='list of the packages in the image' ;;
-		sha256sums) d='checksums of every file here' ;;
-		sha256sums.sig) d='signature of the checksums (usign)' ;;
-		build-info-*) d='how this build was made: the openwrt-mango2 release, the versions of our packages, the image manifest, the package lists' ;;
-		*) d='' ;;
-	esac
-	printf '| `%s` | %s |\n' "$f" "$d" >> "$F"
-done
-
-sed -e "s|@TAG@|$TAG|g" -e "s|@OPENWRT_REF@|$REF|g" .github/release-notes.md |
-	sed '/^Unofficial community build of OpenWrt/,/^$/d' > "$F.t"
-sed -e "/@FILES@/{r $F" -e 'd}' "$F.t"
+sed -e "s|@TAG@|$TAG|g" -e "s|@OPENWRT_REF@|$REF|g" -e "s|@SERIES@|$SERIES|g" .github/release-notes.md

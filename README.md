@@ -43,7 +43,7 @@ Travel routers live in hotel rooms, trains and airport lounges: networks with lo
 
 It started on the **GL.iNet GL-MG1300 (Mango 2)**, which has no image in upstream OpenWrt: for it there is a ready, signed image. The packages also install on other travel routers that run OpenWrt 25.12.
 
-| | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | **TravelWrt** (this repository) |
+| Repository | [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) | **TravelWrt** (this repository) |
 |---|---|---|
 | What | plain OpenWrt for the Mango 2: device support and nothing else | the travel-router interface and its functions |
 | For | people who set up OpenWrt themselves | a travel router that works after the flash |
@@ -111,7 +111,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 
 ### Features
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Hotel and airport Wi-Fi** | [Travelmate](docs/19-internet.md#travelmate-hotel-and-airport-wi-fi) set up for the road: login pages detected and opened, settings per network (MAC address, access point) |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([details](docs/19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
@@ -141,7 +141,7 @@ Most functions are **off until you switch them on**. The image changes a few def
 
 ## Documentation
 
-| | |
+| Part | Pages |
 |---|---|
 | **Get started** | [Back up](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) · [FAQ](docs/05-faq.md) |
 | **Use it** | [First steps and tweaks](docs/06-tweaks.md) · [Every page explained](docs/20-screens.md) · [Internet and failover](docs/19-internet.md) · [VPN and slide switch](docs/08-slide-switch.md) · [Devices, guest Wi-Fi and more](docs/17-more-functions.md) · [Theme](docs/16-control-room-theme.md) · [Online upgrade](docs/10-online-upgrade.md) |

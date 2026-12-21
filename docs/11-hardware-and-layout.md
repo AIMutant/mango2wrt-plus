@@ -27,7 +27,7 @@ GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://
 
 | Item | This repository | GL.iNet PR | Note |
 |---|---|---|---|
-| Compatible, LEDs, reset and switch key (GPIO 14, 13, 18, 16) | same | same | |
+| Compatible, LEDs, reset and switch key (GPIO 14, 13, 18, 16) | same | same | – |
 | MAC layout (base at `factory` 0x4000: WAN +0, LAN +1, 2.4 GHz +2, 5 GHz +3) | same | same | confirms the revert of the 5 GHz MAC change (#15, #22) |
 | NOR layout (u-boot, u-boot-env, factory, log, CFG) and NAND `ubi` | same | same | UBI `reg` is `0x8000000` here, `0x0 0x0` there; both mean the whole chip |
 | USB power, GPIO 12 | `gpio-export` named `usb_power`, starts high (was a `gpio-hog` up to rc2) | `gpio-export` named `usb_power`, starts high | same as upstream; `mg1300-usb-power off/on/cycle` switches the port ([#26](../../../issues/26)) |

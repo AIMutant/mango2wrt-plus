@@ -68,7 +68,7 @@ They run in the background. Each one does nothing until it is used or switched o
 | Hotel login | opens the kill switch for 5 minutes for a login page; by itself if you want | button; by itself off | – | [Hotel login](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS (`mg1300-dns`) | picks the DNS servers for uplink and tunnel | on | `mg1300.switch.vpn_dns=0` | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | LEDs by state (`mg1300-leds`) | blue for the VPN, white for online without VPN, blinking while it starts or without internet | on (GL-MG1300), off elsewhere | **Travel ➔ More functions ➔ LEDs** | [LEDs](17-more-functions.md#leds) |
-| Guest Wi-Fi, schedule, VPN exceptions, WireGuard server, devices blocked | | off | on their pages | [17. More functions](17-more-functions.md) |
+| Guest Wi-Fi, schedule, VPN exceptions, WireGuard server, devices blocked | – | off | on their pages | [17. More functions](17-more-functions.md) |
 | Online upgrade (`gl-upgrade`) | downloads, checks and flashes a new release from GitHub | off | **System ➔ Updates** | [10. Online upgrade](10-online-upgrade.md) |
 
 ## LuCI pages of this image
@@ -81,10 +81,10 @@ All of them are in one dropdown, **Travel**, the first entry of the menu: in the
 | My Wi-Fi | name, password, WPA3, country, random address; admin password and time zone under More functions | [First things](06-tweaks.md#first-things-after-the-flash) |
 | Wi-Fi uplink | scan, tap, password; order of the saved networks; per network MAC address, access point and login | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](17-more-functions.md#per-wi-fi-network-more) |
 | VPN (Status, Configuration, Slide switch) | switch and hotel login; paste the WireGuard configuration; kill switch, function of the slide switch | [8. Slide switch](08-slide-switch.md) |
-| Devices, Guest Wi-Fi, More functions, Diagnose | | [17. More functions](17-more-functions.md) |
+| Devices, Guest Wi-Fi, More functions, Diagnose | – | [17. More functions](17-more-functions.md) |
 | Updates | release check, download, flash | [10. Online upgrade](10-online-upgrade.md) |
 | Capture | `tcpdump` from the browser | [14. Sniffing](14-sniffing.md) |
-| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | | [Theme and dashboard](16-control-room-theme.md#dashboard) |
+| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | – | [Theme and dashboard](16-control-room-theme.md#dashboard) |
 
 ## Shell tools
 

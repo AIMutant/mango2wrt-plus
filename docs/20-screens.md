@@ -30,7 +30,7 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 | 7 | **Devices**: who is connected now (not every DHCP lease); *Names, block* and *Traffic* | `mg1300-clients list`, [Devices](#devices) |
 | 8 | **Router**: version of the installed packages (and of the image when it differs, after `apk upgrade`); *Update available* with the new version when a newer release is out (then **Updates** is orange), last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
 | 9 | **More settings**: the LuCI pages with all options for what this page shows; every page of the easy view ends with such a line | links only (`mg1300/links.js`) |
-| 10 | **Advanced view (full menu)**: the same as 3 | |
+| 10 | **Advanced view (full menu)**: the same as 3 | – |
 | 11 | **Footer** as in OpenWrt: LuCI, then the base *openwrt-mango2 v… (based on OpenWrt …)*, each linked to its release | `footer.ut` reads `/etc/apk/repositories.d/mango2.list` ([#234](../../../issues/234)) |
 | 12 | **Diagnose**: when something does not work, the way to the check | [Diagnose](#diagnose) |
 
@@ -65,7 +65,7 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | # | What | Behind it |
 |---|---|---|
 | 1 | **Name** of the Wi-Fi | the access points in `/etc/config/wireless` |
-| 2 | **Same name on 2.4 and 5 GHz**: off shows a second field for 5 GHz | |
+| 2 | **Same name on 2.4 and 5 GHz**: off shows a second field for 5 GHz | – |
 | 3 | **Password**: empty keeps it; after a flash the public password `mango2setup` is refused | `mg1300-setup wifi`, the password on stdin |
 | 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
 | 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
@@ -136,7 +136,7 @@ One page in three parts ([#232](../../../issues/232)); the old address `admin/tr
 | 3 | **Delete VPN** | `mg1300-vpn remove`; the kill switch is applied again at once |
 | 4 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`, the search domains of `wg0`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
 | 5 | **While the VPN is off, ask the network the router is connected to for these names**: for a home network that knows them; off by default | `mg1300-vpn direct 0/1` (`mg1300.switch.vpn_domains_direct`) |
-| 6 | **Replace with a new configuration**: paste the text that starts with `[Interface]` | |
+| 6 | **Replace with a new configuration**: paste the text that starts with `[Interface]` | – |
 | 7 | **Choose .conf file…**: read in the browser, nothing is uploaded before *Check* or *Save* | the page only |
 | 8 | **Check** shows what would be set up; **Save** sets it up | `mg1300-vpn check` and `mg1300-vpn import`, the text on stdin: interface `wg0` (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
 
@@ -155,7 +155,7 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 | 3 | **Kill switch**: while the switch is on, devices reach the internet only through the tunnel, also while it starts or after it failed | `killswitch`; `mg1300-killswitch`, an nftables table `inet mg1300_killswitch` |
 | 4 | **Hotel login by itself**: open the kill switch on its own at a login page, once per connection; off by default | `auto_login`, `auto_login_minutes` |
 | 5 | **Wait for the clock (NTP)**: the tunnel starts only with a set clock | `wait_ntp` |
-| 6 | **Expert** (folded): interface, uplink check, waiting times | |
+| 6 | **Expert** (folded): interface, uplink check, waiting times | – |
 | 7 | **Tunnel interface**; *start anyway after* (without the clock) | `interface` (default `wg0`), `ntp_timeout` |
 | 8 | **Uplink check**: this address has to answer a ping first; *wait after the check* | `probe_host`, `settle` |
 | 9 | **Save & Apply** | `uci commit mg1300`, LuCI's apply with rollback |
@@ -173,7 +173,7 @@ Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
 | 3 | **Time zone**: the clock and the schedules; sent only when changed; crond starts again with it | `/etc/config/system` (`zonename`, `timezone`) |
 | 4 | **Parts of this router**: slide switch, LEDs, USB 3 port, each with a switch and *found* or *not found*; pages and cards show only what is on; a part not found links to the hardware support request | `mg1300-hw`, `/etc/config/mg1300` section `hw` ([details](17-more-functions.md#parts-of-this-router)) |
 | 5 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
-| 6 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | |
+| 6 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | – |
 | 7 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |
 | 8 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run every 3 s by `mg1300-switch` |
 | 9 | **Switch** of the card: **LEDs by state**; off at once, on opens the settings with *Save and turn on*; the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
@@ -193,10 +193,10 @@ Details: [17. More functions](17-more-functions.md#more-functions).
 | # | What | Behind it |
 |---|---|---|
 | 1 | **Check now**: changes nothing | `mg1300-diagnose` (also on the shell) |
-| 2 | the answer in one sentence: the first problem, or *Everything works* | |
+| 2 | the answer in one sentence: the first problem, or *Everything works* | – |
 | 3 | the steps in order: connection, address range, DNS, login page, internet, clock | pings, DNS lookups and the login check of the uplink in use |
 | 4 | VPN and the devices' DNS | `mg1300-switch status`, the kill switch, dnsmasq |
-| 5 | **Report to copy**: for an issue; holds no names, addresses or keys | |
+| 5 | **Report to copy**: for an issue; holds no names, addresses or keys | – |
 
 Details: [17. Diagnose](17-more-functions.md#diagnose).
 
@@ -208,7 +208,7 @@ From the package `luci-app-mango2-sniffer`, command `mg1300-sniffer`. Only for y
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | the warning: recordings can contain passwords and personal data | |
+| 1 | the warning: recordings can contain passwords and personal data | – |
 | 2 | **Status**: a capture that runs, with its files | `mg1300-sniffer status` |
 | 3 | **New capture**: where, how much, how long | `mg1300-sniffer start IFACE DIR SIZE FILES DURATION FILTER`, `tcpdump` in a ring of files; stops by itself when free memory gets low |
 | 4 | **Interface**: `br-lan` for what your devices send, `mon0` for Wi-Fi frames | `mg1300-sniffer ifaces` |
@@ -245,10 +245,10 @@ LuCI's dashboard (`luci-mod-dashboard`) with the cards of this image, which are 
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Internet**: LuCI's card | |
+| 1 | **Internet**: LuCI's card | – |
 | 2 | **VPN**: state, last handshake, kill switch, the switch *VPN on*, and the buttons hotel login, *Slide switch* and *VPN* (both lead to the page VPN) | `26_vpn.js`, the same state as the start page |
 | 3 | **Uplinks**: which way the traffic leaves (here: through the tunnel, via the Wi-Fi uplink), every uplink with internet or not; buttons to Wi-Fi uplink and failover | `25_uplinks.js`; the state comes from mwan3 and `mg1300-failover` |
-| 4–6 | uptime, CPU, memory: LuCI's cards | |
+| 4–6 | uptime, CPU, memory: LuCI's cards | – |
 | 7 | **WAN traffic** of the uplink in use | LuCI, with the history of `luci.dashboard` |
 | 8 | **System load** | LuCI |
 | 9 | the tabs below, **Layout** chooses which cards are shown | LuCI; the image adds the tabs *VPN* and *Uplinks* |

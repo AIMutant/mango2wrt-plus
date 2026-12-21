@@ -51,7 +51,7 @@ The router's internet from a Wi-Fi (hotel, train, phone hotspot), with [Travelma
 | 6 | **Hidden network…**: name, password and the BSSID, which Travelmate needs to find it | `mg1300-uplink add … BSSID` |
 | 7 | **Hide networks that need a password**: only open and OWE networks; kept in the browser | the page only |
 | 8 | **Options** for all networks | `/etc/config/travelmate` |
-| 9 | Switch to a better saved network on its own | `mg1300-uplink proactive 0/1` (`trm_proactive`) |
+| 9 | Switch to a better saved network on its own; the note says what it costs: a scan about once a minute, short hangs | `mg1300-uplink proactive 0/1` (`trm_proactive`) |
 | 10 | Also use 5 GHz networks; the router's own 5 GHz Wi-Fi then follows the uplink's channel | `mg1300-uplink band5 0/1` (Travelmate's radio list) |
 | 11 | Weakest signal to connect to | `mg1300-uplink minsignal DBM` (`trm_minquality`) |
 

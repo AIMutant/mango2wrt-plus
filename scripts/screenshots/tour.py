@@ -19,7 +19,7 @@ PAGES = [
 	('vpn-switch', 'A real switch for the VPN', 'Slide it on the device: tunnel and kill switch, no leaks'),
 	('devices', 'Every device, your rules', 'Names, block, internet times, past the VPN, traffic per device'),
 	('guest', 'Guest Wi-Fi with QR code', 'Guests get the internet, never your devices'),
-	('setup', 'Ready in a minute', 'Password, Wi-Fi name, country: one page after the first login'),
+	('wifi', 'Your Wi-Fi, your way', 'Name, password, WPA3, a random address: applied with a safety net'),
 	('more', 'Travel extras built in', 'Random MAC, schedule, LEDs, VPN exceptions, WireGuard server, DDNS'),
 	('diagnose', 'Something wrong? One click', 'Checks the way to the internet step by step, says where it hangs'),
 	('capture', 'Look into your own traffic', 'Capture to RAM or USB, download as pcap for Wireshark'),

@@ -12,7 +12,7 @@ www/luci-static/resources/view/mg1300/diagnose.js
 www/luci-static/resources/view/mg1300/extras.js
 www/luci-static/resources/view/mg1300/guest.js
 www/luci-static/resources/view/mg1300/home.js
-www/luci-static/resources/view/mg1300/setup.js
+www/luci-static/resources/view/mg1300/mywifi.js
 www/luci-static/resources/view/mg1300/uplink.js
 www/luci-static/resources/view/mg1300/vpn.js
 www/luci-static/resources/view/dashboard/include/05_setup.js

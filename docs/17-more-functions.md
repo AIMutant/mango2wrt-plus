@@ -38,6 +38,12 @@ All on **Travel ➔ More functions**; every point of the page with a picture: [2
 
 ![More functions page](images/screens/more.png)
 
+### Router
+
+> **Where:** **Travel ➔ More functions ➔ Router** · **Default:** no admin password after a flash; the time zone UTC
+
+The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. **Save** sets both at once: neither can cut the browser off, so there is no rollback. As long as no admin password is set, the card says so, and *My Wi-Fi* and the dashboard point here.
+
 ### Schedule
 
 > **Where:** **Travel ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
@@ -113,7 +119,7 @@ When the network the router connects to uses the router's own range (192.168.8.x
 
 ### Address of my Wi-Fi
 
-> **Where:** **Travel ➔ More functions ➔ Address of my Wi-Fi** · **Default:** off (the factory address) · **Undo:** **Back to the factory address** · **Issue:** [#202](../../../issues/202)
+> **Where:** **Travel ➔ My Wi-Fi ➔ Address of my Wi-Fi** · **Default:** off (the factory address) · **Undo:** **Back to the factory address** · **Issue:** [#202](../../../issues/202)
 
 Every Wi-Fi sends its address (BSSID). A travel router that keeps the factory address can be recognised by anyone who logs Wi-Fi networks, from hotel to hotel. **Use random addresses** gives each access point of the own and the guest Wi-Fi a random, locally administered address. It is made once and kept over restarts until **Make new addresses**; devices that know the Wi-Fi connect as before (they go by name and password). A guest Wi-Fi set up later gets one too; an address set by hand in `/etc/config/wireless` is left alone. The Wi-Fi restarts for each change. The Wi-Fi uplink has a setting of its own: [Per Wi-Fi network](#per-wi-fi-network-more). On the command line: `mg1300-wifi status`, `mg1300-wifi bssid on|new|off`.
 

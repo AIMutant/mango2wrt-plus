@@ -56,7 +56,7 @@
 		}
 	},
 	"luci-app-mg1300-setup": {
-		"description": "Travel > Setup assistant and the dashboard card Finish setup (#70)",
+		"description": "Travel > My Wi-Fi and the dashboard card Finish setup (#70, #202, #235)",
 		"read": {
 			"ubus": {
 				"mg1300-setup": [
@@ -67,6 +67,9 @@
 				],
 				"iwinfo": [
 					"countrylist"
+				],
+				"mg1300-tools": [
+					"wifi"
 				]
 			},
 			"uci": [
@@ -82,7 +85,12 @@
 		"write": {
 			"ubus": {
 				"mg1300-setup": [
-					"apply"
+					"apply",
+					"wifi",
+					"system"
+				],
+				"mg1300-tools": [
+					"wifi_bssid"
 				]
 			},
 			"uci": [
@@ -210,7 +218,7 @@
 		}
 	},
 	"luci-app-mg1300-extras": {
-		"description": "Travel > More functions (#164, #165, #166, #168, #169, #172)",
+		"description": "Travel > More functions: router (admin password, time zone), schedule, LEDs, VPN exceptions, WireGuard server, address range and WAN socket, USB (#164, #165, #166, #168, #169, #172)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -219,9 +227,14 @@
 					"exceptions",
 					"server",
 					"lan",
-					"wifi",
 					"usb",
 					"ddns"
+				],
+				"mg1300-setup": [
+					"state"
+				],
+				"luci": [
+					"getTimezones"
 				]
 			},
 			"uci": [
@@ -247,10 +260,12 @@
 					"server_remove",
 					"lan_address",
 					"lan_wanport",
-					"wifi_bssid",
 					"usb_speed",
 					"ddns_set",
 					"ddns_off"
+				],
+				"mg1300-setup": [
+					"system"
 				]
 			},
 			"uci": [

@@ -30,8 +30,10 @@ return baseclass.extend({
 				id: 'setup',
 				node: () => {
 					const node = charts.kpi({ icon: 'router', title: this.title, value: [_('%d step(s) left').format(missing.length || 1)], sub: missing, stacked: true });
-					node.appendChild(E('div', { 'style': 'margin-top:.6em' }, [
-						E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/setup') }, [_('Basics')])
+					/* the admin password is under More functions ➔ Router, the Wi-Fi on My Wi-Fi */
+					node.appendChild(E('div', { 'style': 'margin-top:.6em;display:flex;flex-wrap:wrap;gap:.4em' }, [
+						!st.password_set ? E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/more') + '#mg1300-x-router' }, [_('Admin password')]) : '',
+						(!st.wifi_on || !st.wifi_key) ? E('a', { 'class': 'btn cbi-button' + (st.password_set ? ' cbi-button-action' : ''), 'href': L.url('admin/travel/wifi') }, [_('My Wi-Fi')]) : ''
 					]));
 					return node;
 				}

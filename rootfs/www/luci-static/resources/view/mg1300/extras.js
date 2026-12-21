@@ -1,14 +1,20 @@
 'use strict';
 'require view';
+'require rpc';
 'require ui';
 'require mg1300.qrcode as qr';
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 'require mg1300.toggle as toggle';
 
-/* Travel ➔ More functions: schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard
-   server (#168), the router's address range (#169), the WAN socket (#165), the own Wi-Fi's
-   address (#202) and the USB port's speed (openwrt-mango2 #8). */
+/* Travel ➔ More functions: the router's admin password and time zone (from the setup assistant),
+   schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard server (#168), the
+   router's address range (#169), the WAN socket (#165) and the USB port's speed (openwrt-mango2 #8).
+   The own Wi-Fi's address (#202) is on My Wi-Fi now. */
+
+const callSetupState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callSystem = rpc.declare({ object: 'mg1300-setup', method: 'system', params: ['password', 'zonename', 'timezone'], expect: { '': {} } });
+const callTimezones = rpc.declare({ object: 'luci', method: 'getTimezones', expect: { '': {} } });
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];
 const text = (value, placeholder) => E('input', { 'type': 'text', 'class': 'cbi-input-text', 'value': value || '', 'placeholder': placeholder || '' });
@@ -20,7 +26,7 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), tools.wifi(), tools.usb(), tools.ddns()].map(p => L.resolveDefault(p, {})));
+		return Promise.all([tools.schedule(), tools.exceptions(), tools.server(), tools.lan(), tools.leds(), callSetupState(), tools.usb(), tools.ddns(), callTimezones()].map(p => L.resolveDefault(p, {})));
 	},
 
 	/* a card; sw: its switch at the right of the head (#228) */
@@ -76,21 +82,34 @@ return view.extend({
 	},
 
 	/* ---- address of the own Wi-Fi (#202) ---- */
-	wifi(w) {
-		const set = mode => tools.check(tools.wifiBssid(mode)).then(res => {
-			if (!res) return;
-			tools.info(_('Saved. The Wi-Fi restarts: connect again in a few seconds.'));
-			/* the answer, not what the redraw gives: the switch keeps its new position (#228) */
-			return new Promise(r => window.setTimeout(r, 1500)).then(() => this.redraw('wifi', tools.wifi, this.wifi)).then(() => res);
-		});
-		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
-		return this.section('wifi', _('Address of my Wi-Fi'),
-			_('Every Wi-Fi sends its address (BSSID). With the factory address anyone who logs Wi-Fi networks can recognise this router from place to place. A random address is made once and kept until you make a new one; devices that know the Wi-Fi connect as before.'), [
-			E('p', {}, [w.random_bssid ? _('Random addresses are on.') : _('The access points use the factory address.')]),
-			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: press "Make new addresses", or restart the router.')]) : '',
-			(w.aps || []).length ? E('ul', {}, w.aps.map(a => E('li', {}, [(a.ssid || a.section) + (a.network === 'guest' ? ' (' + _('guest') + ')' : '') + ': ' + (KIND[a.address] || a.address)]))) : '',
-			w.random_bssid ? E('div', { 'style': 'margin:.6em 0' }, [button('', _('Make new addresses'), ui.createHandlerFn(this, () => set('new')))]) : ''
-		], toggle.input(!!w.random_bssid, _('Random addresses'), want => set(want ? 'on' : 'off')));
+	/* ---- the router: admin password and time zone, at once (nothing here can lock you out) ---- */
+	router(st, zones) {
+		const pw1 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
+		const pw2 = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password' });
+		const names = Object.keys(zones || {}).sort();
+		const guess = (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+		const current = (st.zonename && st.zonename !== 'UTC') ? st.zonename.replace(/ /g, '_') : (names.includes(guess) ? guess : 'UTC');
+		const zone = E('select', { 'class': 'cbi-input-select' }, ['UTC'].concat(names.filter(n => n !== 'UTC')).map(z =>
+			E('option', { 'value': z, 'selected': z === current ? '' : null }, [z.replace(/_/g, ' ')])));
+		const save = () => {
+			if (pw1.value !== pw2.value)
+				return ui.addNotification(null, E('p', {}, [_('The two admin passwords differ.')]), 'error');
+			const z = zone.value;
+			const tz = z === 'UTC' ? 'UTC0' : ((zones[z] || {}).tzstring || 'UTC0');
+			return tools.check(callSystem(pw1.value, z, tz)).then(res => {
+				if (!res) return;
+				pw1.value = pw2.value = '';
+				tools.info(_('Saved.'));
+			});
+		};
+		return this.section('router', _('Router'),
+			_('The admin password of this web interface and of SSH (user root), and the time zone the router keeps its clock and its schedules in.'), [
+			st.password_set === false ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('No admin password yet: anyone on the Wi-Fi can change the router.')]) : '',
+			tools.field(_('Admin password'), pw1, st.password_set === false ? _('At least 6 characters.') : _('Leave empty to keep the current one. At least 6 characters.')),
+			tools.field(_('Repeat'), pw2),
+			tools.field(_('Time zone'), zone),
+			E('div', { 'style': 'margin:.6em 0' }, [button('cbi-button-action', _('Save'), ui.createHandlerFn(this, save))])
+		]);
 	},
 
 	/* ---- USB port at USB 2.0 (openwrt-mango2 #8) ---- */
@@ -311,10 +330,10 @@ return view.extend({
 		]);
 	},
 
-	render([s, x, w, l, d, f, u, n]) {
+	render([s, x, w, l, d, st, u, n, z]) {
 		return E('div', {}, [
 			E('h2', {}, [_('More functions')]),
-			this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.ddns(n), this.lan(l), this.wifi(f), this.usb(u),
+			this.router(st, z), this.schedule(s), this.leds(d), this.exceptions(x), this.server(w), this.ddns(n), this.lan(l), this.usb(u),
 			links.more(['admin/network/network', 'admin/network/firewall', 'admin/system/leds', 'admin/system/startup'])
 		]);
 	}

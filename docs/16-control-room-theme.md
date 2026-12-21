@@ -40,14 +40,14 @@ What it looks like:
 
   A row of a list that does one thing is itself the button (the scan list of the Wi-Fi uplink). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)). The screenshot tool checks the rule: two main buttons in one card make `scripts/screenshots/run.sh` fail.
 - **Switches** ([#228](../../../issues/228)), all the same size, for what is on or off and acts at once: the VPN, the guest Wi-Fi, a saved Wi-Fi network, the options of the Wi-Fi uplink and the cards of *More functions*. A card whose settings are needed first (LEDs, a schedule line, WireGuard server, dynamic DNS) opens them when turned on, and their **Save and turn on** turns it on: the switch says "on" only once it is. Off acts at once. Choices of several things and options inside a form with *Save* stay checkboxes (weekdays, *Show password*). A switch is a checkbox with `role="switch"` (`mg1300/toggle.js`): screen readers say "switch, on", Tab and Space work; while the router has not answered it is disabled, on an error it goes back. The theme draws it with CSS only (off in the line colour, on in orange, filled black or white in mono); Bootstrap and other themes keep the checkbox.
-- **Save, then Save & Apply** ([#235](../../../issues/235)) for settings that can cut the browser off: the router's address range, the WAN socket as LAN socket, and the Wi-Fi, country and time zone of *Basics*. They wait in the LuCI session (*Unsaved changes* at the top, *Revert* drops them) until **Save & Apply**, which is LuCI's apply with rollback: if the browser cannot reach the router again within 90 seconds, the router takes the change back by itself. A switch (the WAN socket) applies at once, with the same rollback. The router's own address is applied without rollback (the page at the old address can never confirm it). LuCI applies all changes of the session together: when others are waiting too, the page names them and asks first. On an upgrade `/etc/uci-defaults/49-mg1300-apply` switches on `mg1300-apply`. Everything else acts at once (switches, actions) or is saved with **Save** (schedule, LED looks, VPN exceptions, dynamic DNS, uplink options): nothing there can lock you out. On the shell the `mg1300-*` commands still commit at once.
+- **Save, then Save & Apply** ([#235](../../../issues/235)) for settings that can cut the browser off: the router's address range, the WAN socket as LAN socket, and the Wi-Fi of *My Wi-Fi*. They wait in the LuCI session (*Unsaved changes* at the top, *Revert* drops them) until **Save & Apply**, which is LuCI's apply with rollback: if the browser cannot reach the router again within 90 seconds, the router takes the change back by itself. A switch (the WAN socket) applies at once, with the same rollback. The router's own address is applied without rollback (the page at the old address can never confirm it). LuCI applies all changes of the session together: when others are waiting too, the page names them and asks first. On an upgrade `/etc/uci-defaults/49-mg1300-apply` switches on `mg1300-apply`. Everything else acts at once (switches, actions) or is saved with **Save** (schedule, LED looks, VPN exceptions, dynamic DNS, uplink options): nothing there can lock you out. On the shell the `mg1300-*` commands still commit at once.
 - **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
 - **Footer:** as in OpenWrt: *Powered by LuCI … / openwrt-mango2 v… (based on OpenWrt …)*, each linked; on plain OpenWrt (add-on only) OpenWrt's own line. The release of the add-on packages and the update hint are on the start page ([details](10-online-upgrade.md#update-hint), [#234](../../../issues/234)).
 
 ## Easy view and advanced view
 
-The theme starts in the **easy view**, a short menu: **Travel**, a dropdown with the pages that matter on the road in groups ([#232](../../../issues/232)): Start · *Internet*: Wi-Fi uplink, Diagnose · *My network*: Devices, Guest Wi-Fi · *VPN*: VPN · *System*: Basics, More functions, Updates, Capture, **Dashboard** (LuCI's dashboard with the cards of this image) and **Advanced view**, which shows the full LuCI menu; there **Easy view** in the top bar goes back. After the login the router opens *Travel ➔ Start*. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72), [#183](../../../issues/183)). Other themes always show the full menu.
+The theme starts in the **easy view**, a short menu: **Travel**, a dropdown with the pages that matter on the road in groups ([#232](../../../issues/232)): Start · *Internet*: Wi-Fi uplink, Diagnose · *My network*: My Wi-Fi, Guest Wi-Fi, Devices · *VPN*: VPN · *System*: More functions, Updates, Capture, **Dashboard** (LuCI's dashboard with the cards of this image) and **Advanced view**, which shows the full LuCI menu; there **Easy view** in the top bar goes back. After the login the router opens *Travel ➔ Start*. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72), [#183](../../../issues/183)). Other themes always show the full menu.
 
 ### The menu Travel
 
@@ -58,11 +58,11 @@ In both views, and with every other theme, all pages of mango2wrt-plus are in **
 | Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router, diagnose | `luci-app-mango2` |
 | *Internet:* Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
 | *Internet:* Diagnose | where the internet hangs | `luci-app-mango2` |
-| *My network:* Devices | who is connected, names, internet on and off | `luci-app-mango2` |
+| *My network:* My Wi-Fi | name, password, WPA3, country, random address | `luci-app-mango2` |
 | *My network:* Guest Wi-Fi | guest network with QR code | `luci-app-mango2` |
+| *My network:* Devices | who is connected, names, internet on and off | `luci-app-mango2` |
 | *VPN:* VPN | three parts: *Status* (switch, hotel login), *Configuration* (the WireGuard configuration), *Slide switch* (function, kill switch; interface and waiting times under *Expert*) | `luci-app-mango2` |
-| *System:* Basics | password, Wi-Fi, time zone (the setup assistant) | `luci-app-mango2` |
-| *System:* More functions | schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-mango2` |
+| *System:* More functions | admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-mango2` |
 | *System:* Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
 | *System:* Capture | packet capture | `luci-app-mango2-sniffer` |
 
@@ -152,11 +152,11 @@ Status with the switch *VPN on*; under *Configuration* paste the WireGuard confi
 
 ![VPN page, dark](images/screens/vpn.png)
 
-### Basics
+### My Wi-Fi
 
-After a fresh flash: admin password, Wi-Fi name and password, country and time zone on one page ([details](06-tweaks.md#first-things-after-the-flash)).
+Name, password, WPA3 and country of the own Wi-Fi, and its random address ([details](06-tweaks.md#first-things-after-the-flash)). The admin password and the time zone are under *More functions ➔ Router*.
 
-![Basics (setup assistant), dark](images/screens/setup.png)
+![My Wi-Fi, dark](images/screens/wifi.png)
 
 ## For your own pages
 

@@ -7,7 +7,7 @@ Each page of the image as a picture with numbers, and below it what every number
 
 **How the pages talk to the router:** every page calls a small rpcd plugin (`/usr/libexec/rpcd/mg1300`, `mg1300-tools`, `mg1300-uplink`, `mg1300-vpn`, `mg1300-setup`, `mg1300-sniffer`), and the plugin calls one of the `mg1300-*` commands in `/usr/sbin`. The same commands work on the shell, so everything a page can do can also be done over SSH. An ACL allows exactly these calls; a LuCI user without the right of a page does not see it. Settings of the image are in `/etc/config/mg1300`, the rest in OpenWrt's own files (`wireless`, `network`, `firewall`, `travelmate`, `dhcp`), and survive updates.
 
-Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [VPN](#vpn) · [VPN: Configuration](#vpn-configuration) · [VPN: Slide switch](#vpn-slide-switch) · [Basics](#basics) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
+Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [My Wi-Fi](#my-wi-fi) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [VPN](#vpn) · [VPN: Configuration](#vpn-configuration) · [VPN: Slide switch](#vpn-slide-switch) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
 
 ## The menu
 
@@ -26,7 +26,7 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 | 3 | **Advanced view**: the full LuCI menu | the theme's header (`header.ut`), stored in the browser |
 | 4 | **Internet**: which way the router is online, with signal, address, gateway, DNS and the device (`2g-sta0` is the Wi-Fi uplink on 2.4 GHz); *Other Wi-Fi* leads to the Wi-Fi uplink | `mg1300-uplink status`, netifd (`network.interface dump`); without internet a link to [Diagnose](#diagnose) |
 | 5 | **VPN**: *Protected* only when the server answered and all IPv4 goes through the tunnel; server, last handshake, traffic, kill switch; **Hotel login (5 min)** opens the kill switch; the switch in the head of the tile does what the slide switch does | `mg1300-switch status` via the plugin `mg1300` (`vpn`); the buttons call `mg1300-killswitch open 5` and `mg1300-switch override off`. [8. In LuCI](08-slide-switch.md#in-luci) |
-| 6 | **My Wi-Fi**: name, QR code to join, password only on request; *Change* leads to the setup assistant | `/etc/config/wireless`; the QR code is made in the browser (`mg1300/qrcode.js`) |
+| 6 | **My Wi-Fi**: name, QR code to join, password only on request; *Change* leads to [My Wi-Fi](#my-wi-fi) | `/etc/config/wireless`; the QR code is made in the browser (`mg1300/qrcode.js`) |
 | 7 | **Devices**: who is connected now (not every DHCP lease); *Names, block* and *Traffic* | `mg1300-clients list`, [Devices](#devices) |
 | 8 | **Router**: version of the installed packages (and of the image when it differs, after `apk upgrade`); *Update available* with the new version when a newer release is out (then **Updates** is orange), last update check, time since the start; **Updates**, **Restart** (asks first) | `gl-upgrade` status, `system info`, `system reboot` |
 | 9 | **More settings**: the LuCI pages with all options for what this page shows; every page of the easy view ends with such a line | links only (`mg1300/links.js`) |
@@ -57,6 +57,23 @@ The router's internet from a Wi-Fi (hotel, train, phone hotspot), with [Travelma
 | 11 | Weakest signal to connect to | `mg1300-uplink minsignal DBM` (`trm_minquality`) |
 
 The failover decides whether the Wi-Fi or another uplink carries the traffic ([19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)). Details: [19. The page Wi-Fi uplink](19-internet.md#the-page-wi-fi-uplink).
+
+## My Wi-Fi
+
+![My Wi-Fi with numbers](images/screens/wifi-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Name** of the Wi-Fi | the access points in `/etc/config/wireless` |
+| 2 | **Same name on 2.4 and 5 GHz**: off shows a second field for 5 GHz | |
+| 3 | **Password**: empty keeps it; after a flash the public password `mango2setup` is refused | `mg1300-setup wifi`, the password on stdin |
+| 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
+| 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
+| 6 | **Save** keeps the change under *Unsaved changes*; **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi`: from LuCI into the session's staging area |
+| 7 | **Address of my Wi-Fi**: the address (BSSID) the access points send ([#202](../../../issues/202)) | `mg1300-wifi` |
+| 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones | `mg1300-wifi random on\|off\|new` |
+
+While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button for each. Without an admin password the page says so and links to [More functions ➔ Router](#more-functions). Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
 
 ## Devices
 
@@ -145,40 +162,26 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 
 Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
 
-## Basics
-
-![Basics (the setup assistant) with numbers](images/screens/setup-marked.png)
-
-| # | What | Behind it |
-|---|---|---|
-| 1 | **Admin password**: the password of `root` for LuCI and SSH; empty keeps it | `mg1300-setup apply`, both passwords on stdin |
-| 2 | **Wi-Fi name** and password | the access points in `/etc/config/wireless`; after a flash the public password `mango2setup` is refused |
-| 3 | **Same name on 2.4 and 5 GHz**: off shows a second field for 5 GHz | |
-| 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
-| 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
-| 6 | **Time zone** | `/etc/config/system` (`zonename`, `timezone`) |
-| 7 | **Save and apply**: the admin password at once; Wi-Fi, country and time zone with LuCI's apply with rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes them back | `mg1300-setup apply`: from LuCI into the session's changes; procd reloads the Wi-Fi and the system, `/etc/init.d/mg1300-apply` restarts cron for the time zone |
-| 8 | **VPN (optional)**: leads to [VPN: Configuration](#vpn-configuration) and [VPN: Slide switch](#vpn-slide-switch) | |
-
-While the password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`). Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
-
 ## More functions
 
 ![More functions with numbers](images/screens/more-marked.png)
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
-| 2 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | |
-| 3 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |
-| 4 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run every 3 s by `mg1300-switch` |
-| 5 | **Switch** of the card: **LEDs by state**; off at once, on opens the settings with *Save and turn on*; the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
-| 6 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
-| 7 | **Whole devices** past the VPN: chosen on [Devices](#devices) | `mg1300-split device MAC 1` |
-| 8 | **WireGuard server** with its switch (off at once, asks while devices are set up; on opens address and port with *Save and turn on*): reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
-| 9 | **Dynamic DNS** with its switch (off at once; on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
-| 10 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. **Save** stages it, **Save & Apply** applies it after a question, without rollback (the page at the old address could never confirm it; [#235](../../../issues/235)) | `mg1300-lan address ADDRESS`: from LuCI into the session's changes (`/var/run/rpcd/uci-SESSION`), from the shell at once; after the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`) restarts DHCP and the Wi-Fi |
-| 11 | **Use as a second LAN socket** (switch; on asks first): the WAN socket joins the LAN, applied at once with rollback | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
+| 1 | **Router**: the admin password and the time zone; **Save** sets both at once (neither can cut the browser off) | `mg1300-setup system` |
+| 2 | **Admin password**: the password of `root` for LuCI and SSH; empty keeps it; at least 6 characters | `passwd root`, the password on stdin |
+| 3 | **Time zone**: the clock and the schedules; crond starts again with it | `/etc/config/system` (`zonename`, `timezone`) |
+| 4 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
+| 5 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | |
+| 6 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |
+| 7 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run every 3 s by `mg1300-switch` |
+| 8 | **Switch** of the card: **LEDs by state**; off at once, on opens the settings with *Save and turn on*; the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
+| 9 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
+| 10 | **Whole devices** past the VPN: chosen on [Devices](#devices) | `mg1300-split device MAC 1` |
+| 11 | **WireGuard server** with its switch (off at once, asks while devices are set up; on opens address and port with *Save and turn on*): reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
+| 12 | **Dynamic DNS** with its switch (off at once; on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
+| 13 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. **Save** stages it, **Save & Apply** applies it after a question, without rollback (the page at the old address could never confirm it; [#235](../../../issues/235)) | `mg1300-lan address ADDRESS`: from LuCI into the session's changes (`/var/run/rpcd/uci-SESSION`), from the shell at once; after the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`) restarts DHCP and the Wi-Fi |
+| 14 | **Use as a second LAN socket** (switch; on asks first): the WAN socket joins the LAN, applied at once with rollback | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
 
 Details: [17. More functions](17-more-functions.md#more-functions).
 

@@ -48,7 +48,7 @@ Kernel, packages, LuCI and `apk` are stock OpenWrt, with current security fixes.
 > [!NOTE]
 > **What is not stock OpenWrt.** The base is unchanged, but the image adds a lot on top: its own start page and theme, the slide switch with VPN and kill switch, failover, Travelmate set up, guest Wi-Fi, VPN exceptions and more, plus other defaults (LAN `192.168.8.1`, plain DNS of the uplink). Most of it is off until you switch it on. **[Every change, its default and how to undo it](docs/00-changes-from-openwrt.md).**
 
-<p align="center"><img src="docs/images/tour.gif" alt="Tour through every page of the menu Travel: start page, Wi-Fi uplink, VPN, slide switch, devices, guest Wi-Fi, basics, more functions, diagnose, capture, updates" width="960"></p>
+<p align="center"><img src="docs/images/tour.gif" alt="Tour through every page of the menu Travel: start page, Wi-Fi uplink, VPN, slide switch, my Wi-Fi, guest Wi-Fi, devices, more functions, diagnose, capture, updates" width="960"></p>
 
 ## Features
 
@@ -60,7 +60,7 @@ Everything below the first row is an addition of this image, not part of OpenWrt
 | **Travel Wi-Fi** | [Travelmate](docs/19-internet.md#travelmate-hotel-and-airport-wi-fi) ready to use on 2.4 GHz for hotel and airport networks, captive portal handling |
 | **Failover** | cable, USB tethering and Wi-Fi uplink are checked with pings; traffic and the tunnel move to one that works ([docs](docs/19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)) |
 | **WireGuard on the slide switch** | the switch turns the tunnel on and off, the LEDs show its state (blue: VPN, white: online without VPN, blinking while it starts or without internet; [your choice per state](docs/17-more-functions.md#leds)); with the **kill switch** clients reach the internet only through the tunnel, a hotel login opens it for 5 minutes ([docs](docs/08-slide-switch.md)) |
-| **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), setup assistant after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
+| **Easy to use** | start page with big tiles and a Wi-Fi QR code, a short menu (full LuCI one click away), My Wi-Fi and the admin password in two clicks after the flash, VPN setup by pasting the WireGuard config, a simple Wi-Fi uplink page (scan, tap, password), dashboard cards for the uplinks and the VPN ([docs](docs/06-tweaks.md#first-things-after-the-flash)) |
 | **USB** | phone tethering as an uplink, USB storage drivers (ext4, FAT, exFAT) built in ([docs](docs/07-packages.md)) |
 | **Settings survive updates** | sysupgrade keep list, signed releases, [online upgrade](docs/10-online-upgrade.md) from GitHub (off by default, one switch to turn it on); new versions of this image's functions also with `apk upgrade`, without a new image ([packages](docs/07-packages.md#the-packages-of-this-image-and-apk-upgrade)) |
 | **Move from GL.iNet firmware** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run by default |

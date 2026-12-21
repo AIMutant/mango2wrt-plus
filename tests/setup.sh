@@ -174,4 +174,25 @@ eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_2g.ssid) $(uci -q 
 eq "$(grep -c 'commit\|wifi\|system' "$UCI_LOG")" 0 "nothing committed, no Wi-Fi reload before the apply"
 eq "$(echo '{"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call state | python3 -c "import json,sys; print(json.load(sys.stdin)['ssid'])")" Rpc "state from LuCI: the live Wi-Fi, so Finish setup stays until the apply"
 
+
+# split into My Wi-Fi (wifi, staged from LuCI) and More functions ➔ Router (system, at once)
+sleep 2.5; cp "$UCI_DB" "$T/before"; : > "$UCI_LOG"; : > "$T/pw"
+out=$(echo '{"key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call wifi)
+eq "$out" '{"ok":true,"staged":true}' "wifi from LuCI: staged"
+cmp -s "$UCI_DB" "$T/before" && ok "wifi: not live before the apply" || fail "wifi: not live before the apply"
+eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_5g.ssid)" Split "wifi: in the session"
+eq "$(cat "$T/pw")" "" "wifi: the admin password untouched"
+eq "$(printf '\n' | sh "$BIN" wifi "" "" DE 0)" '{"error":"Wi-Fi name is empty"}' "wifi: an empty name refused"
+eq "$(printf '\n' | sh "$BIN" system Europe/Paris CET | grep -c 'no admin password')" 1 "system: no password yet and none given: refused"
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"
+out=$(echo '{"password":"","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","ubus_rpc_session":"'$SID'"}' | sh "$RPC" call system)
+eq "$out" '{"ok":true}' "system: at once, also from LuCI"
+eq "$(get system.@system[0].zonename)" Europe/Paris "system: time zone live"
+eq "$(cat "$T/pw")" "" "system: an empty password keeps it"
+echo '{"password":"rpc pass 3","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3"}' | sh "$RPC" call system >/dev/null
+eq "$(head -n 1 "$T/pw")" "rpc pass 3" "system: a new admin password"
+has_err() { echo "$1" | grep -q error && ok "$2" || fail "$2 ($1)"; }
+has_err "$(printf 'short\n' | sh "$BIN" system Europe/Paris CET)" "system: a short password refused"
+has_err "$(printf '\n' | sh "$BIN" system 'Europe/Paris;reboot' CET)" "system: an odd time zone refused"
+
 exit $FAIL

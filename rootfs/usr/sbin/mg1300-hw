@@ -31,10 +31,9 @@ LEDS_RUN=${MG1300_LEDS_RUN:-/var/run/mg1300-leds}
 
 found_switch() {
 	local f
-	for f in $(find "$DT" -name 'linux,code' 2>/dev/null); do
-		[ "$(hexdump -v -e '1/1 "%02x"' "$f" 2>/dev/null)" = 00000100 ] && return 0
-	done
-	return 1
+	find "$DT" -name 'linux,code' 2>/dev/null | while IFS= read -r f; do
+		[ "$(hexdump -v -e '1/1 "%02x"' "$f" 2>/dev/null)" = 00000100 ] && echo yes
+	done | grep -q yes
 }
 
 found_leds() {

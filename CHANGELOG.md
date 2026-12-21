@@ -23,7 +23,9 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
-## Unreleased
+## v25.12.7-mg1300.1-rc6
+
+The first release without images of its own: they come with openwrt-mango2 from `v25.12.7-mango2.1-rc2` on.
 
 ### Breaking changes
 

@@ -50,11 +50,23 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 | [GL.iNet's firmware](21-stock-firmware-analysis.md) | boot loader, flash layout and what GL's firmware contains, looked at from the dumps |
 | [Changelog](../CHANGELOG.md) | what changed in each release, and what is verified on hardware |
 
+## Names
+
+| Name | What it is |
+|---|---|
+| **TravelWrt** | this project: the travel-router functions and pages, as apk packages |
+| **the TravelWrt image** | `mango2-travelwrt.bin`: OpenWrt for the Mango 2 with all of TravelWrt built in, from the releases of openwrt-mango2 |
+| **openwrt-mango2** | plain OpenWrt for the Mango 2 (`mango2-openwrt.bin`), the base of the TravelWrt image |
+| `mango2-plus`, `mango2-travel`, `luci-app-mango2`, … | the package names; they stay as they are, so `apk upgrade` keeps working |
+| `mg1300-*` | the commands on the router |
+| *mango2wrt-plus*, *Mango2 Wrt+* | the earlier name of TravelWrt (until rc4); still in a few file names on the router, such as `/etc/apk/keys/mango2wrt-plus.pem` and `/usr/share/mango2wrt-plus/` |
+
 ## Conventions
 
 - Commands starting with `$` run on your computer, commands starting with `#` on the router (SSH as `root`).
 - The router answers on `192.168.8.1`, as on GL's firmware; with openwrt-mango2 alone it is OpenWrt's `192.168.1.1`.
-- Menu paths are written **TravelWrt ➔ My Wi-Fi**: the menu *Travel* of the easy view, then the page.
+- Menu paths are written **TravelWrt ➔ My Wi-Fi**: the menu *TravelWrt*, then the page.
+- Each function starts with a short card: **Where** to find it, the **Default**, how to **Undo** it, and the **Issue** with its history.
 - **Not verified on hardware** marks what follows documentation or analysis but has not been tried on a Mango 2 yet. If you try it, please report the result in the matching [issue](../../../issues).
 
 The numbers of the pages (`00` to `21`) stay as they are, so links from issues and elsewhere keep working.

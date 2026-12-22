@@ -20,7 +20,7 @@ The exit status is 1 if anything failed. Paste the output into the issue if you 
 
 ## 4.2 Hardware checks: switch, reset button, LEDs, GPIO 15
 
-These are the open hardware tests ([#6](../../../issues/6), [#8](../../../issues/8)); your output decides the defaults for the slide switch. The same tests were run on GL's firmware first, the **reference values** are listed after the commands, compare your output with them.
+These tests were run on GL's firmware first and confirmed on this image ([#6](../../../issues/6), [#8](../../../issues/8)). The **reference values** are listed after the commands; compare your output with them.
 
 ```sh
 # mg1300-hwtest gpio        # asks you to put the switch in both positions
@@ -100,8 +100,8 @@ After the update, `mg1300-selftest` must still work, and files in `/root` and th
 # apk update && apk upgrade -s                                       # what an upgrade would change
 ```
 
-Expected: the packages with the version of the release (for example `25.12.7.1_rc1`), the feeds of openwrt-mango2 and of TravelWrt, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
+Expected: the packages with the version of the release (for example `25.12.7.1`), the feeds of openwrt-mango2 and of TravelWrt, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
 
 ## Report
 
-Post the results in the issues: [#6](../../../issues/6) (switch, buttons, LEDs), [#8](../../../issues/8) (GPIO 15), [#9](../../../issues/9) (Wi-Fi, done), [#7](../../../issues/7) (switch and WireGuard). Black out serial numbers and real MAC addresses if the repository is public.
+Post results that differ from the reference values in a [hardware test report](../../../issues/new?template=hardware_test.yml), and field results in [#80](../../../issues/80). Black out serial numbers and real MAC addresses if the repository is public.

@@ -1,6 +1,6 @@
 # 17. Devices, network map, guest Wi-Fi, schedule, VPN exceptions and more
 
-What came with rc16. Everything on this page is **off until you switch it on**, except the device list, the warning about an address conflict and the diagnose page. The functions are tested with stand-ins, in an OpenWrt container and, for the kill switch and the exceptions, with real traffic between containers; on the router itself they are **not verified on hardware** yet. Results please in [#80](../../../issues/80).
+Everything on this page is **off until you switch it on**, except the device list, the warning about an address conflict and the diagnose page. The functions are tested with stand-ins, in an OpenWrt container and, for the kill switch and the exceptions, with real traffic between containers; the field test on the router is still open: results please in [#80](../../../issues/80).
 
 ## Devices
 

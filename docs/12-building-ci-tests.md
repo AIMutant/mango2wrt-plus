@@ -1,4 +1,4 @@
-# Building, CI, tests and staying in sync
+# 12. Building, CI, tests
 
 ## Building
 

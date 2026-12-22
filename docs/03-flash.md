@@ -70,9 +70,9 @@ It asks, one question at a time (Enter takes the answer in capitals):
 3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
 4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.
 
-Then it shows what it will do and asks once more. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates. While there is no release yet it asks whether to use that feed; run it again after the first release to switch to the releases. If a step fails, it stops and says what it changed so far; the release source of openwrt-mango2 comes back if the packages do not install. On another router it works too, see [below](#on-other-travel-routers).
+Then it shows what it will do and asks once more. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates. If a step fails, it stops and says what it changed so far; the release source of openwrt-mango2 comes back if the packages do not install. On another router it works too, see [below](#on-other-travel-routers).
 
-What happens at the install: the first-boot scripts of the packages run once and only add what is missing: the radios get the names `radio_2g`/`radio_5g`, Travelmate, failover, the tethering interface and the tunnel LED are set up, the theme becomes Control Room. Your network, Wi-Fi and passwords stay. Not tested on hardware yet.
+What happens at the install: the first-boot scripts of the packages run once and only add what is missing: the radios get the names `radio_2g`/`radio_5g`, Travelmate, failover, the tethering interface and the tunnel LED are set up, the theme becomes Control Room. Your network, Wi-Fi and passwords stay. *Not verified on hardware* yet on a router with plain openwrt-mango2; reports are welcome.
 
 ### On other travel routers
 
@@ -120,7 +120,7 @@ LuCI then shows the size and checksums of the upload (compare the SHA256 with `s
 |---|---|---|
 | **Keep settings and retain the current configuration** | **tick** | untick (same as `sysupgrade -n`) |
 | **Skip from backup files that are equal to those in /rom** | leave unticked; it only makes the settings backup smaller | not shown |
-| **Include in backup a list of current installed packages** | tick only if you added packages with `apk`; the list ends up in `/etc/backup/installed_packages.txt` and you reinstall them from it after the update. Kernel modules come from the release's `kmods-<tag>.tar.gz`, not from the official feed | not shown |
+| **Include in backup a list of current installed packages** | tick only if you added packages with `apk`; the list ends up in `/etc/backup/installed_packages.txt` and you reinstall them from it after the update; kernel modules come from OpenWrt's feed | not shown |
 
 Then **Continue**; the router reboots on its own after three to five minutes. Do not power it off before.
 
@@ -141,7 +141,7 @@ GL's boot loader (U-Boot 2025.04-rc3 on the unit that was tested) has a built-in
 
 **Check that you really talk to the router.** When the router loses power, the Ethernet port goes down briefly, and a network manager may then drop your fixed address and fall back to DHCP. `192.168.1.1` can then be answered by another device in your network (a different router at the same address) through your default route. Look at `ip -br addr` (or your system's network panel) after the power-up: the fixed address must still be there, and `ip route get 192.168.1.1` must name the cable port. The recovery page is the right one only if its title is *Firmware update* and `http://192.168.1.1/version` prints a U-Boot version.
 
-Which file to upload: GL's own firmware image works by design. This project's `sysupgrade.bin` has **not been verified on hardware** with this page.
+Which file to upload: GL's own firmware image works by design. `mango2-openwrt.bin` and `mango2-travelwrt.bin` have **not been verified on hardware** with this page.
 
 If the web page does not show, try another cable or LAN port, wait a few seconds longer before releasing reset, and make sure Wi-Fi on the computer is off. To leave the recovery without flashing, unplug the power and plug it in again without holding reset; the router starts normally.
 

@@ -46,9 +46,9 @@ The feeds of this image (`/etc/apk/repositories.d/mango2-plus.list`, `mango2.lis
 **The login page of a hotel or train Wi-Fi does not open.**
 The router is connected (the start page shows an address) but no page loads, not even the login page. Check in this order:
 1. **Slide switch:** with the switch on, the kill switch lets nothing out but the tunnel. Tap **Hotel login (5 min)** on the start page (VPN tile), or move the switch off.
-2. **Encrypted DNS:** it must be off for a login page, because it needs HTTPS, which the portal blocks until you log in. Since rc6 it is off by default ([#85](../../../issues/85)). On an older image, or if you turned it on: `/etc/init.d/https-dns-proxy stop`.
+2. **Encrypted DNS:** it must be off for a login page, because it needs HTTPS, which the portal blocks until you log in. It is off by default ([#85](../../../issues/85)); if you turned it on: `/etc/init.d/https-dns-proxy stop`.
 3. **Open a plain `http://` page** on your phone or laptop, for example `http://neverssl.com`; the network then shows its login page. The button **Open the login page** on the start page and under **TravelWrt ➔ Wi-Fi uplink** does that, and goes straight to the login page if the network redirects to a name that does not resolve (browser error *ERR_NAME_NOT_RESOLVED*).
-4. **Travelmate keeps reconnecting** (`logread -e trm-` shows *uplink has no internet* again and again): its own internet check is on. Since rc6 it is off by default; on an older image: `uci set travelmate.global.trm_netcheck=0; uci commit travelmate; /etc/init.d/travelmate restart`.
+4. **Travelmate keeps reconnecting** (`logread -e trm-` shows *uplink has no internet* again and again): its own internet check is on. It is off by default; if it was turned on: `uci set travelmate.global.trm_netcheck=0; uci commit travelmate; /etc/init.d/travelmate restart`.
 
 Before the login, a ping to the internet fails; that is normal for these networks.
 

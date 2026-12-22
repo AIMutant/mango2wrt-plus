@@ -36,9 +36,10 @@ return baseclass.extend({
 		ui.menu.load().then(tree => this.render(tree));
 	},
 
+	/* a page this user may open: LuCI marks the others (missing rights) satisfied: false */
 	lookup(tree, path) {
 		let n = tree;
-		path.split('/').forEach(p => { n = (n && n.children) ? n.children[p] : null; });
+		path.split('/').forEach(p => { n = (n && n.children) ? n.children[p] : null; if (n && n.satisfied === false) n = null; });
 		return n;
 	},
 

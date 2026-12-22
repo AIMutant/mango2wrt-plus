@@ -16,16 +16,33 @@ const last = () => { try { return window.localStorage.getItem(LAST) === '1'; } c
 
 return baseclass.extend({
 	__init__() {
-		/* after menu-bootstrap has drawn the menu: its render runs when the same tree arrives */
-		ui.menu.load().then(tree => window.setTimeout(() => this.render(tree), 0));
+		ui.menu.load().then(tree => this.wait(tree));
+	},
+
+	/* the dropdown TravelWrt of menu-bootstrap: the one with links into admin/travel */
+	dropdown() {
+		const top = document.querySelector('#topmenu'), base = L.url('admin/travel') + '/';
+		const a = top && [...top.querySelectorAll('li.dropdown > ul.dropdown-menu a')].find(x => (x.getAttribute('href') || '').indexOf(base) === 0);
+		return a ? a.closest('#topmenu > li.dropdown') : null;
+	},
+
+	/* menu-bootstrap draws when the same tree arrives, its own way: wait until the dropdown is
+	   there, at most 10 s, instead of counting on the order of the two */
+	wait(tree) {
+		if (this.dropdown()) return this.render(tree);
+		const top = document.querySelector('#topmenu');
+		if (!top) return;
+		const obs = new MutationObserver(() => { if (this.dropdown()) { obs.disconnect(); this.render(tree); } });
+		obs.observe(top, { childList: true, subtree: true });
+		window.setTimeout(() => obs.disconnect(), 10000);
 	},
 
 	render(tree) {
 		const top = document.querySelector('#topmenu');
-		const home = top && top.querySelector('a[href="' + L.url('admin/travel/home') + '"]');
-		const li = home && home.closest('li.dropdown');
+		const li = this.dropdown();
 		const sub = li && li.querySelector('ul.dropdown-menu');
-		if (!sub) return;
+		if (!sub || li.getAttribute('data-mg1300')) return;
+		li.setAttribute('data-mg1300', '1');
 		const items = easy.travel(tree);
 		const known = items.filter(e => typeof e !== 'string').map(e => e[0]);
 		const node = easy.lookup(tree, 'admin/travel');

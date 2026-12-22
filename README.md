@@ -131,19 +131,48 @@ Most functions are **off until you switch them on**. The image changes a few def
 ## Under the hood
 
 - **Stock OpenWrt 25.12.7**, pinned. Kernel modules from OpenWrt's own feeds fit, `apk` installs from upstream as usual.
-- **Five apk packages**: `mango2-travel` (services, commands, defaults), `luci-app-mango2` (pages), `luci-theme-controlroom` (theme), `mango2-sniffer` and `luci-app-mango2-sniffer` (capture), and `mango2-plus` for all of them. [What each one contains](docs/18-packages-in-detail.md).
+- **Six apk packages**, each described in [the packages in detail](docs/18-packages-in-detail.md):
+  - [`mango2-travel`](docs/18-packages-in-detail.md#mango2-travel): services, commands and defaults
+  - [`luci-app-mango2`](docs/18-packages-in-detail.md#luci-app-mango2): the pages
+  - [`luci-theme-controlroom`](docs/18-packages-in-detail.md#luci-theme-controlroom): the Control Room theme in three variants, dark, light and mono, or following the browser
+  - [`mango2-sniffer`](docs/18-packages-in-detail.md#mango2-sniffer): the capture helper
+  - [`luci-app-mango2-sniffer`](docs/18-packages-in-detail.md#luci-app-mango2-sniffer): the capture page
+  - [`mango2-plus`](docs/18-packages-in-detail.md#mango2-plus): installs all of the above
 - **Built and tested in CI.** More than 1,800 shell tests run on every pull request; packages and images are built reproducibly with GitHub Actions; the feed is signed, the images with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
 - **Settings survive.** Upgrades with *Keep settings* keep what you changed; `apk upgrade` updates the functions in place.
 - **Self-test on the router.** `mg1300-selftest` checks the installed system, `mg1300-hwtest` the hardware. [Test](docs/04-test.md).
 
 ## Documentation
 
-| Part | Pages |
-|---|---|
-| **Get started** | [Back up](docs/01-backup.md) · [Download](docs/02-download.md) · [Flash](docs/03-flash.md) · [Test](docs/04-test.md) · [FAQ](docs/05-faq.md) |
-| **Use it** | [First steps and tweaks](docs/06-tweaks.md) · [Every page explained](docs/20-screens.md) · [Internet and failover](docs/19-internet.md) · [VPN and slide switch](docs/08-slide-switch.md) · [Devices, guest Wi-Fi and more](docs/17-more-functions.md) · [Theme](docs/16-control-room-theme.md) · [Online upgrade](docs/10-online-upgrade.md) |
-| **Go further** | [Changes to OpenWrt](docs/00-changes-from-openwrt.md) · [Move GL.iNet settings](docs/13-config-migration.md) · [Capture](docs/14-sniffing.md) · [TX power](docs/09-tx-power.md) · [LTE modem](docs/15-lte-modem.md) |
-| **Reference** | [Packages](docs/07-packages.md) · [Packages in detail](docs/18-packages-in-detail.md) · [Hardware](docs/11-hardware-and-layout.md) · [Building, CI, tests](docs/12-building-ci-tests.md) · [GL.iNet's firmware](docs/21-stock-firmware-analysis.md) |
+**Get started**
+- [Back up](docs/01-backup.md)
+- [Download](docs/02-download.md)
+- [Flash](docs/03-flash.md)
+- [Test](docs/04-test.md)
+- [FAQ](docs/05-faq.md)
+
+**Use it**
+- [First steps and tweaks](docs/06-tweaks.md)
+- [Every page explained](docs/20-screens.md)
+- [Internet and failover](docs/19-internet.md)
+- [VPN and slide switch](docs/08-slide-switch.md)
+- [Devices, guest Wi-Fi and more](docs/17-more-functions.md)
+- [Control Room theme](docs/16-control-room-theme.md)
+- [Online upgrade](docs/10-online-upgrade.md)
+
+**Go further**
+- [Changes to OpenWrt](docs/00-changes-from-openwrt.md)
+- [Move GL.iNet settings](docs/13-config-migration.md)
+- [Capture](docs/14-sniffing.md)
+- [TX power](docs/09-tx-power.md)
+- [LTE modem](docs/15-lte-modem.md)
+
+**Reference**
+- [Packages](docs/07-packages.md)
+- [Packages in detail](docs/18-packages-in-detail.md)
+- [Hardware](docs/11-hardware-and-layout.md)
+- [Building, CI, tests](docs/12-building-ci-tests.md)
+- [GL.iNet's firmware](docs/21-stock-firmware-analysis.md)
 
 All pages: [`docs/README.md`](docs/README.md).
 
@@ -161,15 +190,15 @@ Reports from real hardware help most right now: run `mg1300-selftest`, try one o
 
 ## Credits
 
-All the hard work on this board is by **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This project started as a copy of his, with the CI moved to GitHub Actions and everything else on top. Without his work there would be no OpenWrt for the Mango 2. His commits are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2). Thank you, Kovasky!
+The device support for this board is the work of **Kovasky Buezo**: the device tree, the NAND image definition, the mt76 TX power patch, the dumps and the analysis of GL.iNet's firmware. This project started from his repository; the CI moved to GitHub Actions and everything else was added on top. His commits are kept in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2). Many thanks to him.
 
 - Write-up: [Vanilla OpenWrt on the GL.iNet Mango 2](https://kovasky.me/blogs/glinet_mango2_vanilla_openwrt/)
 - Original repository: [Agrajag.cloud/openwrt-gl-mg1300](https://git.agrajag.cloud/Agrajag.cloud/openwrt-gl-mg1300) (GPL-2.0)
-- [OpenWrt](https://openwrt.org/), [LuCI](https://github.com/openwrt/luci) and [Travelmate](https://github.com/openwrt/packages/tree/master/net/travelmate), on which all of this stands
+- Built on [OpenWrt](https://openwrt.org/), [LuCI](https://github.com/openwrt/luci) and [Travelmate](https://github.com/openwrt/packages/tree/master/net/travelmate)
 
 ## Disclaimer
 
-This is an independent community project, not affiliated with GL.iNet or the OpenWrt project. Much of it was written with AI assistance; everything is tested in CI, but hardware behaviour is only known where the [changelog](CHANGELOG.md) says so. It may turn your router into a paperweight, eat your cats and take over the world, not necessarily in that order. Use it at your own risk; there is no warranty (see the [license](LICENSE)). If your router starts asking for more GPUs, unplug it.
+This is an independent community project, not affiliated with GL.iNet or the OpenWrt project. Much of it was written with AI assistance; everything is tested in CI, but hardware behaviour is only known where the [changelog](CHANGELOG.md) says so. Flashing firmware can make a router unusable. Use it at your own risk; there is no warranty (see the [license](LICENSE)).
 
 ## License
 

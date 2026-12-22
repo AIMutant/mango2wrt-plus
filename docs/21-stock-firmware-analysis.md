@@ -1,6 +1,6 @@
 # 21. GL.iNet's firmware, looked at from the dumps
 
-What the backup of a Mango 2 with GL's firmware ([1. Back up](01-backup.md)) shows about the boot loader, the flash and GL's firmware, how it was read, and which of GL's ideas could come to this image. Done on 2026-12-19 with the dumps of one unit (GL firmware on OpenWrt 22.03.4, kernel 5.10.176), only by reading the files; nothing was run from them and nothing was written to a router. Not a copy of GL's code: names and sizes of files are facts, the ideas at the end are described in our own words and would be written from scratch.
+What the backup of a Mango 2 with GL's firmware ([1. Back up](01-backup.md)) shows about the boot loader, the flash and GL's firmware, how it was read, and which of GL's ideas came to this image. Done on 2026-12-19 with the dumps of one unit (GL firmware on OpenWrt 22.03.4, kernel 5.10.176), only by reading the files; nothing was run from them and nothing was written to a router. Not a copy of GL's code: names and sizes of files are facts, the ideas at the end are described in our own words and would be written from scratch.
 
 > [!WARNING]
 > **Never share the dumps.** Besides the MAC addresses and the radio calibration, the `factory` partition holds GL's identity of the device: text fields such as a device ID, a DDNS name and a serial number, and a **certificate with its private key** for GL's cloud. Whoever has the file can pose as your router towards GL's services. `scripts/collect-dumps.sh` keeps the raw partitions out of git for that reason; keep them only on your own disks, and nowhere else. This page names where things are, never their values.
@@ -64,27 +64,27 @@ It needs the metadata xz-packed, as OpenWrt's and GL's images have it (single ra
 - **Tuning** that GL adds on top of OpenWrt: zram swap (`/etc/init.d/zram`), IRQ and packet steering (`irq-smp-affinity`, `set-irq-affinity`, hotplug `20-smp-packet-steering`, `99-wireguard-irq`, `99-ovpn-irq`, `99-tethering-irq`), MediaTek hardware NAT (`mtk-hwnat-post`, `01-mtk-acceleration`), a USB 3 switch-off (`usb3_disable`, `check_usb3.sh`), a TX power setup (`gl-txpower-init`), random BSSIDs (`03_gl_random-bssid`), IPv6 off by default (`99-disable-ipv6.conf`), a crash log (`gl_crash_log`, `kmod-mtdoops`).
 - The script `/etc/init.d/sysctl` is 114 bytes longer than OpenWrt 22.03's, which sets `vm.min_free_kbytes` to 16 MB on a 128 MB board. The official firmware file shows why: see below.
 
-## What could come to TravelWrt
+## What came to TravelWrt
 
-Measured against what this image has. Each would be an issue of its own, written from scratch, generic for every user, and off by default where it changes behaviour.
+What became of each idea since the analysis. Everything was written from scratch, generic for every user, and is off by default where it changes behaviour.
 
-| GL's idea | Here now | Assessment |
-|---|---|---|
-| zram swap: compressed swap in RAM | none | **worth testing** ([#200](../../../issues/200)) with [#198](../../../issues/198): OpenWrt has `zram-swap`; more usable memory for little CPU |
-| Traffic per device (`mpflow_statistics`) | dashboard per uplink | **candidate** ([#201](../../../issues/201)): byte counters per MAC with nftables, shown on *Devices*; no kernel module needed |
-| Random BSSID of the router's own Wi-Fi | fixed BSSID | **candidate, privacy** ([#202](../../../issues/202)): a travel router with a fixed address can be recognised from place to place |
-| Wi-Fi on/off as a function of the slide switch | guest Wi-Fi, uplink, LEDs, VPN | **candidate, small** ([#203](../../../issues/203)): one more choice for **Function** |
-| USB 3 off to protect 2.4 GHz | none | **worth testing** ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)): USB 3 is known to disturb 2.4 GHz, and here the Wi-Fi uplink runs on 2.4 GHz; an option, measured with a stick plugged in |
-| IRQ and packet steering for WireGuard | OpenWrt's default | **worth measuring** ([#204](../../../issues/204)): tunnel throughput with OpenWrt's `packet_steering` and IRQ affinity on the four threads of the MT7621 |
-| Hardware NAT (MediaTek PPE) | off | **worth measuring** ([#205](../../../issues/205)): OpenWrt's `flow_offloading_hw`; has to work with the kill switch, the VPN exceptions and mwan3 first |
-| DDNS for the WireGuard server | an address typed in | candidate ([#206](../../../issues/206)): OpenWrt's `ddns-scripts`, a field on the WireGuard server card |
-| Crash log in the `log` partition | none | later ([openwrt-mango2 #9](https://github.com/AIMutant/openwrt-mango2/issues/9)): needs the partition writable in the device tree, a change to openwrt-mango2 |
-| OpenVPN client (`ovpn-dco`) | WireGuard only | later ([#207](../../../issues/207)): many providers offer only OpenVPN; RAM and size to be checked |
-| Internet times per device (parental control) | block by hand, schedule for Wi-Fi | candidate ([#208](../../../issues/208)): the schedule for single devices |
-| USB stick as network share (`ksmbd`) | none | optional package, not built in ([#209](../../../issues/209)) |
-| IPv6 off by default | OpenWrt's default (on) | no: OpenWrt's IPv6 works; the kill switch covers IPv6 |
-| GL's cloud, `rtty`, P2P daemon, GoodPAS, `fullconenat`, `mptun` | – | no: GL services, or kernel parts that OpenWrt does not have |
-| Tailscale, `dnscrypt-proxy`, `dnsproxy` | left out | no: Go binaries of 12–19 MB each; for Tailscale see [7. Packages](07-packages.md) |
+| GL's idea | In TravelWrt |
+|---|---|
+| zram swap: compressed swap in RAM | **in**, on ([#200](../../../issues/200)), with the smaller memory reserve ([#198](../../../issues/198)) |
+| Traffic per device (`mpflow_statistics`) | **in** ([#201](../../../issues/201)): *Down / up* on [Devices](17-more-functions.md#devices), with OpenWrt's `nlbwmon` |
+| Random BSSID of the router's own Wi-Fi | **in**, off ([#202](../../../issues/202)): [Address of my Wi-Fi](17-more-functions.md#address-of-my-wi-fi) |
+| Wi-Fi on/off as a function of the slide switch | **in** ([#203](../../../issues/203)): [functions of the switch](08-slide-switch.md#other-functions-of-the-switch) |
+| USB 3 off to protect 2.4 GHz | **in**, off: [USB port](17-more-functions.md#usb-port); the interference itself is still to be measured ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)) |
+| DDNS for the WireGuard server | **in**, off ([#206](../../../issues/206)): [Dynamic DNS](17-more-functions.md#dynamic-dns) |
+| Internet times per device (parental control) | **in**, off ([#208](../../../issues/208)): [Devices](17-more-functions.md#devices) |
+| USB stick as network share (`ksmbd`) | optional package ([#209](../../../issues/209)): [how](07-packages.md#optional-share-a-usb-stick-in-your-network-ksmbd) |
+| IRQ and packet steering for WireGuard | measured, OpenWrt's default stays ([#204](../../../issues/204)) |
+| Hardware NAT (MediaTek PPE) | measured, stays off ([#205](../../../issues/205)) |
+| OpenVPN client (`ovpn-dco`) | not planned ([#207](../../../issues/207)): [why](07-packages.md#not-built-in-openvpn) |
+| Crash log in the `log` partition | open ([openwrt-mango2 #9](https://github.com/AIMutant/openwrt-mango2/issues/9)): in RAM instead of the flash, which also catches a kernel panic |
+| IPv6 off by default | no: OpenWrt's IPv6 works; the kill switch covers IPv6 |
+| GL's cloud, `rtty`, P2P daemon, GoodPAS, `fullconenat`, `mptun` | no: GL services, or kernel parts that OpenWrt does not have |
+| Tailscale, `dnscrypt-proxy`, `dnsproxy` | no: Go binaries of 12–19 MB each; for Tailscale see [7. Packages](07-packages.md) |
 
 ## GL's official firmware file
 
@@ -110,4 +110,4 @@ Read locally, never copied; what the scripts do, in our words:
 5. **Compared** with OpenWrt 22.03.4's `base-files`, with OpenWrt's MT7615 firmware files and with this image.
 6. **The firmware file:** checked against GL's SHA256, the tar listed before unpacking (no absolute paths), `unsquashfs` on `root`; scripts only read, nothing run.
 
-Open: the comparison with a running Mango 2 on this image (IRQs, offloading, memory).
+The comparison with a running Mango 2 on this image (packet steering, offloading, memory) is in [0. Changes to OpenWrt](00-changes-from-openwrt.md#default-settings-that-differ-from-openwrt).

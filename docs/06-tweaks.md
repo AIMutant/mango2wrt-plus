@@ -1,14 +1,19 @@
 # 6. First steps and tweaks
 
-Everything this image adds to OpenWrt, each with where to find it and its default, and the page that explains it: what it does, where it is, the default and how to change it, side effects and limits, how to undo it, the issue. The complete list of changes, also the hidden ones (drivers, default settings): [0. Changes to OpenWrt](00-changes-from-openwrt.md). Names of menu items follow LuCI in OpenWrt 25.12. Settings of your own are kept in [`/etc/config/mg1300`](../rootfs/etc/config/mg1300) and survive updates. Every page as a picture, with what each button does and what is behind it: [20. Every page explained](20-screens.md).
+What to do first after the flash, and every function this image adds to OpenWrt: where to find it, its default, and the page that explains it. The complete list of changes, also the hidden ones (drivers, default settings): [0. Changes to OpenWrt](00-changes-from-openwrt.md). Names of menu items follow LuCI in OpenWrt 25.12. Settings of your own are kept in [`/etc/config/mg1300`](../rootfs/etc/config/mg1300) and survive updates. Every page as a picture, with what each button does and what is behind it: [20. Every page explained](20-screens.md).
 
 ## First things after the flash
 
-- **TravelWrt ➔ My Wi-Fi** ([#70](../../../issues/70)) sets the Wi-Fi: name, password, WPA2/WPA3 and country, both bands on. After a flash, while the router has no admin password, it asks for that too, so both are set in one step: a Wi-Fi of your own never runs without an admin password, and the first Wi-Fi does not end before yours exists. Later the admin password and the time zone are on **TravelWrt ➔ More functions ➔ Router**, both set at once. The country list is the one of the Wi-Fi driver; the page suggests the country already set, else the one of the browser's language, and otherwise asks. An empty password field keeps the current password, except the public password of the first Wi-Fi after a flash (`mango2setup`), which the page does not accept; the WPA3 box shows the current setting and applies also when the password stays. The dashboard shows a card *Finish setup* with a button to *My Wi-Fi* as long as the admin password or the Wi-Fi password is missing. **Save** keeps the Wi-Fi change under *Unsaved changes*; **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back by itself. These two pages replace the earlier setup assistant *Basics*; its address opens *My Wi-Fi*.
+- **TravelWrt ➔ My Wi-Fi** ([#70](../../../issues/70)) sets the Wi-Fi: name, password, WPA2/WPA3 and country, both bands on.
+  - After a flash, while the router has no admin password, the page asks for that too. Both are set in one step: a Wi-Fi of your own never runs without an admin password, and the first Wi-Fi does not end before yours exists.
+  - The country list is the one of the Wi-Fi driver. The page suggests the country already set, else the one of the browser's language, and otherwise asks.
+  - An empty password field keeps the current password. The public password of the first Wi-Fi after a flash (`mango2setup`) is not accepted. The WPA3 box also applies when the password stays.
+  - **Save** keeps the change under *Unsaved changes*; **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back by itself.
+- **TravelWrt ➔ More functions ➔ Router** changes the admin password and the time zone later; both are set at once.
+- The dashboard shows the card *Finish setup* with a button to *My Wi-Fi* as long as the admin password or the Wi-Fi password is missing.
 - Add your SSH public key under **System ➔ Administration**; afterwards you can switch off password login for SSH.
 - Host name and more under **System ➔ System**, the Wi-Fi in detail under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.
 - Make a settings backup: `sysupgrade -b /tmp/backup.tar.gz`, copy it off the router.
-
 
 ## All functions
 
@@ -16,10 +21,10 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 |---|---|---|---|
 | Start page with tiles and Wi-Fi QR code, easy and advanced view | **TravelWrt ➔ Start** after the login | on | [16. Start page](16-control-room-theme.md#start-page) |
 | Control Room theme (dark, light, mono) | **System ➔ System ➔ Language and Style** | on | [16. Control Room theme](16-control-room-theme.md) |
-| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | **Status ➔ Overview** | on | [16. Dashboard](16-control-room-theme.md#dashboard) |
+| Dashboard cards *Uplinks*, *VPN*, *Finish setup* | **Dashboard** | on | [16. Dashboard](16-control-room-theme.md#dashboard) |
 | My Wi-Fi (with the admin password after a flash), admin password and time zone; first Wi-Fi after a flash | **TravelWrt ➔ My Wi-Fi**, **TravelWrt ➔ More functions ➔ Router** | on | [above](#first-things-after-the-flash), [Flash](03-flash.md#first-flash-from-gls-firmware) |
 | VPN setup from a WireGuard configuration (pasted text or `.conf` file) | **TravelWrt ➔ VPN ➔ Configuration** | – | [8. VPN setup](08-slide-switch.md#vpn-setup) |
-| Slide switch: VPN, guest Wi-Fi, Wi-Fi uplink or LEDs | **TravelWrt ➔ VPN ➔ Slide switch** | VPN | [8. Slide switch](08-slide-switch.md) |
+| Slide switch: VPN, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink or LEDs | **TravelWrt ➔ VPN ➔ Slide switch** | VPN | [8. Slide switch](08-slide-switch.md) |
 | Kill switch, hotel login (by hand or by itself) | **TravelWrt ➔ VPN ➔ Slide switch**, start page | on, by itself off | [8. Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS with the VPN, internal domains | **TravelWrt ➔ VPN ➔ Configuration** | on | [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | Wi-Fi uplink with Travelmate, login pages | **TravelWrt ➔ Wi-Fi uplink** | on | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
@@ -33,7 +38,7 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 | Diagnose | **TravelWrt ➔ Diagnose** | – | [17. Diagnose](17-more-functions.md#diagnose) |
 | Encrypted DNS | **Services ➔ HTTPS DNS Proxy** | off | [17. Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | Ad blocking | `mg1300-adblock on` | off | [17. Ad blocking](17-more-functions.md#ad-blocking) |
-| Capture hotspot | **TravelWrt ➔ Capture** | off | [14. Sniffing](14-sniffing.md) |
+| Capture hotspot | **TravelWrt ➔ Capture** | off | [14. Capture](14-sniffing.md) |
 | Online upgrade, update hint on the start page | **System ➔ Updates** | off until switched on | [10. Online upgrade](10-online-upgrade.md) |
 | More TX power | `/etc/modules.d` | off | [9. TX power](09-tx-power.md) |
 | Settings from GL's firmware | `mg1300-config-import` | – | [13. Config migration](13-config-migration.md) |
@@ -46,11 +51,9 @@ Everything this image adds to OpenWrt, each with where to find it and its defaul
 - Additional files to keep: add one path per line to `/etc/sysupgrade.conf`.
 - `iperf3` and `htop` are installed for measurements.
 
-
 ## Packages that are not in the image
 
 `apk update && apk add <package>` works while you have an uplink. Such packages are lost on the next new image (not with `apk upgrade`); for permanent ones add the name to `configs/packages.txt` and build again. Kernel modules come from OpenWrt's kernel module feed, which fits this kernel and which the router already knows ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)). Left out on purpose because of the 128 MB RAM: SQM/CAKE, Tailscale, AdGuard Home.
-
 
 ## Updating
 

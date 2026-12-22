@@ -19,10 +19,10 @@ Look at **TravelWrt ➔ Wi-Fi uplink ➔ Options**: with *Switch to a better sav
 Enable the radios under **Network ➔ Wireless** and set a name and a password.
 
 **Can I use GL's admin interface on OpenWrt?**
-No. It is GL's own product, tied to closed components of their firmware (login service, RPC modules, the cloud client) and built for OpenWrt 22.03. It cannot simply be copied to a newer release, and nothing in the firmware gives a license to copy and redistribute it. LuCI is the interface here; Travelmate, WireGuard and tethering are covered in [tweaks](06-tweaks.md).
+No. It is GL's own product, tied to closed components of their firmware (login service, RPC modules, the cloud client) and built for OpenWrt 22.03. It cannot simply be copied to a newer release, and nothing in the firmware gives a license to copy and redistribute it. LuCI is the interface here; every function with its page: [6. First steps and tweaks](06-tweaks.md).
 
 **Can I restore the settings backup from GL's firmware?**
-No, never. It would break the OpenWrt configuration. Set things up again; the WireGuard keys and peers you can enter by hand in LuCI.
+No, never. It would break the OpenWrt configuration. Take over Wi-Fi, WireGuard and LAN settings with [`mg1300-config-export` and `mg1300-config-import`](13-config-migration.md) instead.
 
 **Is it safe against the GL.iNet vulnerabilities (GoodCloud and so on)?**
 GL's cloud client and its services are not part of this image. That is a property of the design, not a guarantee: the image is built from OpenWrt 25.12 sources and nothing here has had a security audit. Keep the system updated, set a root password, do not expose SSH/LuCI to the internet.
@@ -39,6 +39,9 @@ After a new image, packages you installed with `apk` yourself are gone; the imag
 
 **`apk upgrade` updated the functions, but the online upgrade still offers a release.**
 The online upgrade compares the image, not the packages: it offers releases of openwrt-mango2 (`…-mango2.N`), the packages have releases of TravelWrt (`…-mg1300.N`). The offered image brings the OpenWrt base of that release with the TravelWrt packages of its time; flashing it is optional unless its release notes name a fix of the base, and `apk upgrade` afterwards brings newer packages.
+
+**`apk upgrade` installed packages with other names.**
+From v25.12.7-mg1300.3 on the packages are named after TravelWrt: `mango2-travel` is `travelwrt`, `mango2-plus` is `travelwrt-mango2`, and so on. The earlier names stay as empty packages. Do not just delete them, install the new name first ([how](18-packages-in-detail.md#earlier-package-names)).
 
 **`apk update` reports an error for `aimutant.github.io`.**
 The feeds of this image (`/etc/apk/repositories.d/mango2-plus.list`, `mango2.list`) are on GitHub Pages; without an uplink or with a portal not logged in, apk cannot reach them. Log in first. A feed of a release that was replaced returns 404: update the image.
@@ -62,7 +65,7 @@ Before the login, a ping to the internet fails; that is normal for these network
 For the details, Travelmate's debug log: `uci set travelmate.global.trm_debug=1; uci commit travelmate; /etc/init.d/travelmate restart`, then `logread -e trm-` shows every access point it heard, with its quality and the minimum (`quality(min/scan)`). The quality is `2 × (dBm + 100)` percent.
 
 **The slide switch does nothing.**
-Set up the VPN first: **TravelWrt ➔ VPN ➔ Configuration** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. Both are [still being verified](../../../issues/6).
+Set up the VPN first: **TravelWrt ➔ VPN ➔ Configuration** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. The defaults fit the Mango 2 ([#6](../../../issues/6)).
 
 **The tunnel does not start although the switch is on.**
 The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first (see above). `mg1300-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.

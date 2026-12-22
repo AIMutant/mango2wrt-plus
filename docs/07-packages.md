@@ -15,7 +15,7 @@ Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router p
 | Ad blocking (off by default) | `adblock-fast`, `luci-app-adblock-fast` |
 | Memory | `zram-swap` (pulls in `kmod-zram`): compressed swap in RAM, see [changes](00-changes-from-openwrt.md#default-settings-that-differ-from-openwrt) |
 
-Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home (the lighter `adblock-fast` is in, switched off, see [Tweaks](17-more-functions.md#ad-blocking)). Add them to the list, or install them with `apk` on the router, if you want them. For Tailscale on this board: OpenWrt's package (`apk add tailscale`) works but is slow, Go has only generic encryption code for this processor; [mipsle-chacha](https://github.com/dilorenzo1987/mipsle-chacha-public) is an outside project that speeds it up for the Mango 2 (about twice the throughput through a relay, own builds of the community "tiny" `tailscaled`). It was made on GL's firmware and is not tested with this image; mind the RAM. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
+Left out on purpose because the board has 128 MB RAM: SQM/CAKE, Tailscale and AdGuard Home (the lighter `adblock-fast` is in, switched off, see [Ad blocking](17-more-functions.md#ad-blocking)). Add them to the list, or install them with `apk` on the router, if you want them. For Tailscale on this board: OpenWrt's package (`apk add tailscale`) works but is slow, Go has only generic encryption code for this processor; [mipsle-chacha](https://github.com/dilorenzo1987/mipsle-chacha-public) is an outside project that speeds it up for the Mango 2 (about twice the throughput through a relay, own builds of the community "tiny" `tailscaled`). It was made on GL's firmware and is not tested with this image; mind the RAM. The iPhone packages are the heaviest part: `usbmuxd` pulls in `libopenssl`, `libimobiledevice` and `usbutils`; delete the last three lines of that block if you do not need them.
 
 On an installed system the same set is installed with `apk add <package>`, but packages added that way are lost on the next firmware upgrade, which is the reason for building them in.
 
@@ -32,6 +32,8 @@ So a new version of these packages needs no new image:
 ```sh
 # apk update && apk upgrade
 ```
+
+The packages had other names up to v25.12.7-mg1300.2; `apk upgrade` moves a router over ([earlier names](18-packages-in-detail.md#earlier-package-names)).
 
 A new image is still needed for a new OpenWrt release or kernel; the online upgrade ([10. Online upgrade](10-online-upgrade.md)) does that.
 
@@ -67,4 +69,4 @@ The VPN of this image is WireGuard; an OpenVPN client is not integrated and not 
 
 ## Optional: capture and analysis set
 
-`configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools`, `nlbwmon` and nothing more for USB storage (its drivers are in the default image). They are not in the default image. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.
+`configs/packages-sniffer.txt` lists extra packages for using the router as a capture hotspot: `nmap`, `iftop`, `mtr`, `bmon`, `aircrack-ng`, `tcpreplay`, `conntrack-tools` and `nlbwmon` (this one is in the image already, for the Devices page). The others are not in the default image; the drivers for USB storage are. Install them with `apk add` or build with both files, see the header of the file. Size and RAM use of the full set are not measured. Capture only on networks and devices you own or may test.

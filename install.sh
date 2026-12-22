@@ -84,7 +84,7 @@ if [ "$mg1300" != 1 ]; then
 	say "  Not a GL-MG1300: everything but the online upgrade of the Mango 2 images is offered."
 	case $board in
 		glinet,*) say "  The slide switch (BTN_0 on GL.iNet routers) controls the VPN as on the Mango 2." ;;
-		*) say "  The switch function starts off here; choose one under Travel > VPN switch if your router has a switch." ;;
+		*) say "  The switch function starts off here; choose one under TravelWrt > VPN > Slide switch if your router has a switch." ;;
 	esac
 elif [ "$mango2" != 1 ]; then
 	say "  No feed of openwrt-mango2 found: kernel modules (USB tethering, USB storage) may not install."
@@ -227,7 +227,7 @@ fi
 if [ "$LAN8" = 1 ]; then
 	say "LAN address"
 	if [ "$DRY" = 1 ] || command -v mg1300-lan >/dev/null 2>&1; then
-		run mg1300-lan address 192.168.8.1 || { say "  LAN address not changed (see above); change it later under System > Setup."; LAN8=0; }
+		run mg1300-lan address 192.168.8.1 || { say "  LAN address not changed (see above); change it later under TravelWrt > More functions > Address range."; LAN8=0; }
 	else
 		say "  mg1300-lan is not installed (start page and functions not chosen): LAN address not changed."
 		LAN8=0

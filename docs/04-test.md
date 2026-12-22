@@ -30,7 +30,7 @@ These tests were run on GL's firmware first and confirmed on this image ([#6](..
 
 What to look at:
 
-- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/mg1300` accordingly, see [tweaks](08-slide-switch.md#vpn-setup).
+- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/mg1300` accordingly, see [8. Slide switch](08-slide-switch.md).
 - **Reset button:** a short press must not reboot unexpectedly in normal use; a long press at boot is OpenWrt's failsafe (see [flash](03-flash.md#openwrts-own-failsafe-mode)). `events` shows whether presses arrive.
 - **GPIO 15 (`usb-control`):** run `mg1300-hwtest gpio` with nothing plugged in, with a phone, and with a power-hungry device. The level and `logread -e mg1300-usb` lines tell what it reacts to.
 - **LEDs:** `white:system` is used for the tunnel state, `blue:run` for boot and running.
@@ -62,18 +62,18 @@ Throughput against GL's firmware ([#9](../../../issues/9), measured and closed):
 | 5 GHz, channel 36, VHT80, single runs | 207 to 408 Mbit/s | 374 to 675 Mbit/s |
 | 5 GHz, `-P 4` down / up | 514 / 348 Mbit/s | 673 / 677 Mbit/s, link rate 867 Mbit/s |
 
-No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt default (17 and 18 dBm). The 5 GHz single runs vary a lot, so repeat them and use `-P 4`. Post your own numbers in the issue; distance, band and channel width change the result a lot, so write them down.
+No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt default (17 and 18 dBm). The 5 GHz single runs vary a lot, so repeat them and use `-P 4`. Post your own numbers in a [hardware test report](../../../issues/new?template=hardware_test.yml); distance, band and channel width change the result a lot, so write them down.
 
 ## 4.4 Uplinks
 
 - **Wired WAN:** plug the internet cable into the WAN port; `ping -c3 1.1.1.1` and `nslookup openwrt.org` on the router.
-- **Phone tethering (Android):** USB tethering on, cable into the router's USB port, then `ip -br addr show usb0` shows an address. iPhone: see [tweaks](19-internet.md#usb-tethering).
-- **Wi-Fi uplink:** Travelmate, see [tweaks](19-internet.md#travelmate-hotel-and-airport-wi-fi).
+- **Phone tethering (Android):** USB tethering on, cable into the router's USB port, then `ip -br addr show usb0` shows an address. iPhone: see [19. USB tethering](19-internet.md#usb-tethering).
+- **Wi-Fi uplink:** Travelmate, see [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi).
 - **USB port power:** with a USB stick plugged in, `mg1300-usb-power cycle 3`: the stick disappears from `lsusb` and `dmesg` shows it again after a few seconds; `mg1300-usb-power status` says `on` afterwards.
 
 ## 4.5 Slide switch and WireGuard
 
-With a WireGuard interface called `wg0` configured (see [tweaks](08-slide-switch.md#vpn-setup)):
+With a WireGuard interface called `wg0` configured (see [8. VPN setup](08-slide-switch.md#vpn-setup)):
 
 ```sh
 # mg1300-switch status
@@ -100,8 +100,8 @@ After the update, `mg1300-selftest` must still work, and files in `/root` and th
 # apk update && apk upgrade -s                                       # what an upgrade would change
 ```
 
-Expected: the packages with the version of the release (for example `25.12.7.1`), the feeds of openwrt-mango2 and of TravelWrt, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
+Expected: the packages with the version of the release (for example `25.12.7.3`), the feeds of openwrt-mango2 and of TravelWrt, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
 
 ## Report
 
-Post results that differ from the reference values in a [hardware test report](../../../issues/new?template=hardware_test.yml), and field results in [#80](../../../issues/80). Black out serial numbers and real MAC addresses if the repository is public.
+Post results that differ from the reference values in a [hardware test report](../../../issues/new?template=hardware_test.yml), and field results in [#80](../../../issues/80). Remove serial numbers, real MAC addresses and network names first: the repository is public.

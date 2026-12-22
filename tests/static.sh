@@ -51,6 +51,10 @@ else
 	echo "skip markdown links (python3 not installed)"
 fi
 
+# menu names of earlier releases (the menu is TravelWrt; Setup, Basics and VPN switch are gone)
+old=$(grep -rnE '(^|[^A-Za-z])Travel (>|➔) |System (>|➔) (Setup|Slide switch)|VPN switch"' "$ROOT/install.sh" "$ROOT/rootfs" "$ROOT/packages" "$ROOT/docs" "$ROOT/README.md")
+[ -z "$old" ] && ok "no menu names of earlier releases" || fail "menu names of earlier releases: $old"
+
 # package list: every line is a name, '-name' or comment; the packages we depend on are in it
 PK=$ROOT/configs/packages.txt
 bad=$(grep -v -E '^[[:space:]]*(#.*)?$|^-?[a-z0-9][a-z0-9.+_-]*([[:space:]]+#.*)?$' "$PK")

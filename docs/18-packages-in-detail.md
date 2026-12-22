@@ -7,7 +7,7 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 
 | Package | Repository | In short | Needs | Other routers |
 |---|---|---|---|---|
-| [`travelwrt`](#travelwrt) | TravelWrt | the travel router functions, `mg1300-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft | yes |
+| [`travelwrt`](#travelwrt) | TravelWrt | the travel router functions, `mg1300-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft, nlbwmon | yes |
 | [`luci-app-travelwrt`](#luci-app-travelwrt) | TravelWrt | start page, easy view, the pages for the functions | travelwrt, LuCI | yes |
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | TravelWrt | the Control Room theme | LuCI | yes |
 | [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
@@ -18,7 +18,7 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 | [`mango2-release`](#mango2-release) | openwrt-mango2 | where the online upgrade of openwrt-mango2 looks | gl-upgrade | no |
 | [`mango2-feed`](#mango2-feed) | openwrt-mango2 | the package feed of openwrt-mango2 and OpenWrt's kernel module feed | – | no |
 
-Every package of TravelWrt is installed with `apk add <name>` once its feed is on the router (the [installer](03-flash.md#way-a-the-installer) adds it), and removed with `apk del <name>`; packages that were installed only as its dependencies go with it, those you installed by name stay. Settings you changed stay in `/etc/config` after a removal; apk keeps a changed configuration file as `*.apk-new` on an upgrade.
+Every package of TravelWrt is installed with `apk add <name>` once its feed is on the router (the [installer](03-flash.md#way-a-the-installer) adds it), and removed with `apk del <name>`. apk then also removes what was installed only as a dependency of it, and keeps a package that another one needs: with `travelwrt-mango2` installed (the TravelWrt image, or *everything* in the installer) the single packages cannot be removed on their own. To keep a dependency, install it by name first (`apk add travelwrt`). Settings you changed stay in `/etc/config` after a removal; apk keeps a changed configuration file as `*.apk-new` on an upgrade.
 
 ### Earlier package names
 
@@ -44,7 +44,7 @@ The [installer](03-flash.md#way-a-the-installer) does all of this by itself.
 
 The functions of a travel router as shell scripts, init scripts and first-boot settings. No page of its own: [`luci-app-travelwrt`](#luci-app-travelwrt) is the user interface, the commands work without it.
 
-**What it sets up at the install** (first-boot scripts in `/etc/uci-defaults`, each runs once and only adds what is missing):
+**What it sets up at the install** (first-boot scripts in `/etc/uci-defaults`, they run at the install and at every upgrade, and only add what is missing):
 
 | Script | What |
 |---|---|
@@ -53,8 +53,9 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `41-mg1300-usbmuxd` | switches on the service `mg1300-usbmuxd` (usbmuxd only while an Apple device is plugged in), also on an upgrade by `apk upgrade` |
 | `42-mg1300-travelmate` | Travelmate on: uplinks on the 2.4 GHz radio (5 GHz stays for your own Wi-Fi), login page detection on, no open networks joined by itself, its own internet check off (it would drop a hotel network before the login) |
 | `44-mg1300-dns` | the DNS settings for the tunnel ([DNS](08-slide-switch.md#dns-while-the-tunnel-is-up)) |
-| `45-mg1300-wan-metric`, `46-mg1300-failover` | route metrics: cable before Wi-Fi uplink before phone; mwan3 failover between them |
+| `45-mg1300-wan-metric`, `46-mg1300-failover` | route metrics: cable (10) before phone (20) before Wi-Fi uplink (30); mwan3 failover between them |
 | `50-mg1300-switch` | the slide switch: what it does by default (on GL.iNet routers the VPN, elsewhere nothing) |
+| `51-mg1300-hw` | looks for a slide switch, LEDs and a USB 3 port ([parts of this router](17-more-functions.md#parts-of-this-router)) |
 | `52-mg1300-leds` | the [LEDs by state](17-more-functions.md#leds), on for the GL-MG1300, off on other routers |
 | `95-mg1300-adblock` | adblock-fast prepared but off |
 | `/etc/board.d/98-mg1300-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
@@ -71,8 +72,8 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-vpn` | VPN setup from a WireGuard configuration (text or `.conf` file) | [8. VPN setup](08-slide-switch.md#vpn-setup) |
 | `mg1300-dns` | DNS servers of uplink and tunnel | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | `mg1300-split` | VPN exceptions: devices and domains past the tunnel | [VPN exceptions](17-more-functions.md#vpn-exceptions) |
-| `mg1300-uplink` | Wi-Fi uplink: scan, connect, order, per-network settings | [6. Tweaks](06-tweaks.md), [per network](17-more-functions.md#per-wi-fi-network-more) |
-| `mg1300-failover` | cable, Wi-Fi uplink, phone: which one is used | [6. Tweaks](06-tweaks.md) |
+| `mg1300-uplink` | Wi-Fi uplink: scan, connect, order, per-network settings | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](19-internet.md#per-wi-fi-network-more) |
+| `mg1300-failover` | cable, phone, Wi-Fi uplink: which one is used | [19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
 | `mg1300-clients` | devices: names, block | [Devices](17-more-functions.md#devices) |
 | `mg1300-guest` | guest Wi-Fi with its own network and QR code | [Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
 | `mg1300-schedule` | Wi-Fi, guest Wi-Fi, LEDs off and on at fixed times, restart | [Schedule](17-more-functions.md#schedule) |
@@ -83,13 +84,15 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-ddns` | Dynamic DNS for it, with the optional `ddns-scripts` | [Dynamic DNS](17-more-functions.md#dynamic-dns) |
 | `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |
 | `mg1300-adblock` | adblock-fast on and off | [ad blocking](17-more-functions.md#ad-blocking) |
+| `mg1300-path` | network map, trace route, public address | [Network map](17-more-functions.md#network-map) |
+| `mg1300-hw` | parts of the router: slide switch, LEDs, USB 3 port | [Parts of this router](17-more-functions.md#parts-of-this-router) |
 | `mg1300-diagnose` | the way to the internet step by step | [Diagnose](17-more-functions.md#diagnose) |
-| `mg1300-setup` | backend of My Wi-Fi and of More functions ➔ Router | [6. Tweaks](06-tweaks.md) |
+| `mg1300-setup` | backend of My Wi-Fi and of More functions ➔ Router | [6. First things](06-tweaks.md#first-things-after-the-flash) |
 | `mg1300-config-export`, `mg1300-config-import` | move the settings of GL's firmware | [13. Config migration](13-config-migration.md) |
 
 **Settings:** `/etc/config/mg1300` (switch, failover, USB, LEDs, schedule, exceptions), kept across a flash with *Keep settings* (`/lib/upgrade/keep.d/mg1300`). `mg1300-selftest` (of openwrt-mango2) runs the checks in `/usr/share/mg1300/selftest.d` too.
 
-**Remove:** `apk del travelwrt` also removes the pages. Travelmate, mwan3 and WireGuard stay with your settings; the slide switch then does nothing.
+**Remove:** `apk del luci-app-travelwrt travelwrt`: the pages need it, so both go together, and with them Travelmate, mwan3 and the WireGuard tools, unless you installed those by name. Your settings stay in `/etc/config`.
 
 ## luci-app-travelwrt
 
@@ -102,9 +105,10 @@ The pages for everything in travelwrt, a start page and the dashboard cards.
 | My Wi-Fi: name, password, WPA3, country, random address | **TravelWrt ➔ My Wi-Fi** | ![My Wi-Fi](images/screens/wifi.png) [every point](20-screens.md#my-wi-fi) |
 | VPN configuration: paste the WireGuard configuration or pick the `.conf` file | **TravelWrt ➔ VPN ➔ Configuration** | ![VPN configuration](images/screens/vpn-config.png) [every point](20-screens.md#vpn-configuration) |
 | VPN status and slide switch: switch, hotel login; function of the slide switch, kill switch | **TravelWrt ➔ VPN** | ![VPN](images/screens/vpn.png) [every point](20-screens.md#vpn), [slide switch](20-screens.md#vpn-slide-switch) |
+| Network map: the way of the traffic, trace route, public address | **TravelWrt ➔ Network map** | ![Network map](images/screens/network.png) [every point](20-screens.md#network-map) |
 | Devices | **TravelWrt ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
 | Guest Wi-Fi | **TravelWrt ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
-| More functions: admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range | **TravelWrt ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
+| More functions: admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range, USB port | **TravelWrt ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
 | Diagnose | **TravelWrt ➔ Diagnose** | ![Diagnose](images/screens/diagnose.png) [every point](20-screens.md#diagnose) |
 | Dashboard cards: uplinks, VPN, finish setup | **Dashboard** (with `luci-mod-dashboard`) | ![Dashboard](images/screens/dashboard.png) [every point](20-screens.md#dashboard) |
 
@@ -112,7 +116,7 @@ All pages are in the dropdown **TravelWrt** ([the menu TravelWrt](16-control-roo
 
 **Behind the pages:** a ucode plugin of rpcd (`/usr/share/rpcd/ucode/mg1300`, object `mg1300-state`) that reads what the pages show when they open inside rpcd, rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of travelwrt for everything else, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 
-**Remove:** `apk del luci-app-travelwrt`; the functions keep running.
+**Remove:** `apk add travelwrt && apk del luci-app-travelwrt`; the functions keep running. Without the first command apk removes them too.
 
 ## luci-theme-controlroom
 
@@ -130,13 +134,17 @@ At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose
 
 `mg1300-sniffer`: records the traffic of your own network with tcpdump into RAM or onto a USB stick, or opens a monitor interface on a radio. Only for networks and devices you own or may test. Details, commands and limits: [14. Capture hotspot](14-sniffing.md).
 
-**Remove:** `apk del travelwrt-sniffer` (tcpdump and iw stay).
+**Remove:** `apk del luci-app-travelwrt-sniffer travelwrt-sniffer`; tcpdump and iw go too, unless you installed them by name.
 
 ## luci-app-travelwrt-sniffer
 
-The page **TravelWrt ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
+The page **TravelWrt ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band.
 
-**Remove:** `apk del luci-app-travelwrt-sniffer`.
+![Capture page](images/screens/capture.png)
+
+Every point of the page: [20. Capture](20-screens.md#capture).
+
+**Remove:** `apk add travelwrt-sniffer && apk del luci-app-travelwrt-sniffer` keeps the command.
 
 ## travelwrt-mango2
 
@@ -161,7 +169,7 @@ Part of openwrt-mango2 and of every image.
 
 ## gl-upgrade and luci-app-gl-upgrade
 
-The online upgrade: looks for a newer release on GitHub, downloads the image, checks checksum and `usign` signature and flashes it with your settings. Off until you switch it on. The page **System ➔ Updates**. No picture yet. Where it looks and with which key comes from [`mango2-release`](#mango2-release) or [`travelwrt-mango2`](#travelwrt-mango2). Details: [10. Online upgrade](10-online-upgrade.md).
+The online upgrade: looks for a newer release on GitHub, downloads the image, checks checksum and `usign` signature and flashes it with your settings. Off until you switch it on. The page is **System ➔ Updates** ([every point](20-screens.md#updates)). Where it looks and with which key comes from [`mango2-release`](#mango2-release) or [`travelwrt-mango2`](#travelwrt-mango2). Details: [10. Online upgrade](10-online-upgrade.md).
 
 ## mango2-release
 

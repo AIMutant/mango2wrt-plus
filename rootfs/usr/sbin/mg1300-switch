@@ -348,7 +348,7 @@ future() {
 
 cmd_event() {
 	# no slide switch in use (mg1300-hw): BTN_0 is another button, or switched off by hand
-	if [ "$(uci -q get mg1300.hw.switch)" = 0 ]; then logger -t mg1300-switch "BTN_0 $1 ignored: no slide switch in use (Travel > More functions > Router)"; exit 0; fi
+	if [ "$(uci -q get mg1300.hw.switch)" = 0 ]; then logger -t mg1300-switch "BTN_0 $1 ignored: no slide switch in use (TravelWrt > More functions > Router)"; exit 0; fi
 	mkdir -p "$STATE_DIR"
 	case "$1" in
 		pressed)  pos=$(position_from_raw on) ;;

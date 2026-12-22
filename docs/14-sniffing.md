@@ -2,7 +2,7 @@
 
 The router can record the traffic of the devices on its own Wi-Fi and, in monitor mode, the frames of a Wi-Fi channel. **Use it only on networks and devices you own or may test, with permission.** Recording other people's traffic is illegal in many countries.
 
-Nothing here is verified on a Mango 2 yet; the commands are standard OpenWrt tools. Please report results in an issue.
+Nothing here is verified on a Mango 2 yet; the commands are standard OpenWrt tools. Please report results in a [hardware test report](../../../issues/new?template=hardware_test.yml).
 
 ## 0. LuCI page
 
@@ -80,7 +80,7 @@ Notes: an extra monitor interface shares the radio with the access point, so it 
 # tcpreplay -i br-lan file.pcap
 ```
 
-For per-client totals over days use `nlbwmon` (`apk add nlbwmon luci-app-nlbwmon`).
+For totals per device see the column *Down / up* on **TravelWrt ➔ Devices**; it comes from `nlbwmon`, which is in the image. Its own pages: `apk add luci-app-nlbwmon`.
 
 ## 5. What survives a firmware update
 

@@ -14,7 +14,7 @@ define Package/luci-app-travelwrt-sniffer
 endef
 
 define Package/luci-app-travelwrt-sniffer/description
-  The page Travel > Capture: start and stop a capture, download it.
+  The page TravelWrt > Capture: start and stop a capture, download it.
 endef
 
 # on a running router (not in the ImageBuilder): LuCI and rpcd load the new pages, menus,

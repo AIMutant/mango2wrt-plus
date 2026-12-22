@@ -377,7 +377,7 @@ cmd_import() {
 	parse
 	[ -z "$ERR" ] || die "$ERR"
 	I=$(iface)
-	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under System > Slide switch)"
+	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under TravelWrt > VPN > Slide switch)"
 	delete_tunnel "$I"
 	write_tunnel "$I"
 	commit_reload

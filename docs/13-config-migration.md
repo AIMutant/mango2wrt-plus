@@ -16,7 +16,7 @@ Both are plain `sh` and need nothing but `uci`, `tar` and BusyBox.
 | host name, time zone | `system.@system[0]` |
 | DHCP range, lease time, static leases | `dhcp.lan`, `dhcp.lease_gl<N>` |
 | Wi-Fi name, key, encryption, hidden flag, 2.4 and 5 GHz | the default Wi-Fi sections, matched by band (the radio is looked up through its `band` option, whatever it is called: `radio_2g`/`radio_5g` in this image, `radio0`/`radio1` in older builds) |
-| the Wi-Fi network GL is connected to (repeater) | a [Travelmate](06-tweaks.md) uplink |
+| the Wi-Fi network GL is connected to (repeater) | a [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) uplink |
 | WireGuard client profiles (`/etc/config/wireguard`) | `wg0`, `wg1`, ... with `auto=0`, joined to the `wan` firewall zone; `wg0` is the one the [slide switch](08-slide-switch.md) controls. A tunnel of the same name, set up before on **TravelWrt ➔ VPN ➔ Configuration**, is replaced with its peers, not merged ([#137](../../../issues/137)) |
 | SSH public keys | appended to `/etc/dropbear/authorized_keys` |
 | LAN address | only with `--lan` (both GL and this image use `192.168.8.1` by default; changing it ends your SSH session; written as address/prefix, because OpenWrt 25.12 treats a bare address as /32) |
@@ -26,15 +26,15 @@ Not carried over, only listed in `report.txt` and kept as copies in `raw/` for l
 ## 1. Export on GL's firmware
 
 ```sh
-# scp mg1300-config-export root@192.168.8.1:/tmp/
-# ssh root@192.168.8.1
+$ scp -O mg1300-config-export root@192.168.8.1:/tmp/
+$ ssh root@192.168.8.1
 # sh /tmp/mg1300-config-export
 ```
 
 If you have not flashed yet, copy the script from this repository (`rootfs/usr/sbin/mg1300-config-export`). Then copy the archive to your computer and remove it from the router:
 
 ```sh
-$ scp root@192.168.8.1:/tmp/gl-config-export-*.tar.gz .
+$ scp -O "root@192.168.8.1:/tmp/gl-config-export-*.tar.gz" .
 ```
 
 The archive holds Wi-Fi keys and WireGuard private keys. Keep it private and do not attach it to an issue.
@@ -42,7 +42,7 @@ The archive holds Wi-Fi keys and WireGuard private keys. Keep it private and do 
 ## 2. Import on this image
 
 ```sh
-$ scp gl-config-export-*.tar.gz root@192.168.8.1:/tmp/
+$ scp -O gl-config-export-*.tar.gz root@192.168.8.1:/tmp/
 # mg1300-config-import /tmp/gl-config-export-*.tar.gz
 ```
 

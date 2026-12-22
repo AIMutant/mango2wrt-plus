@@ -10,7 +10,7 @@
 'require mg1300.links as links';
 
 /*
- * Travel ➔ VPN (#232): one page in three parts, Status, Configuration and Slide switch (the page VPN
+ * TravelWrt ➔ VPN (#232): one page in three parts, Status, Configuration and Slide switch (the page VPN
  * switch before; its address opens that part).
  *
  * Configuration (#78): paste or upload the WireGuard configuration of a VPN provider (a .conf file

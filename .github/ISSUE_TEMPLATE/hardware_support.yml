@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         The travel functions look for a slide switch, LEDs and a USB 3 port once, after the install
-        (Travel ➔ More functions ➔ Router shows what was found). If your router has one that was not
+        (TravelWrt ➔ More functions ➔ Router shows what was found). If your router has one that was not
         found, or a part is found that is not there, tell us here. Please remove MAC addresses, serial
         numbers and other personal data from what you paste.
   - type: input

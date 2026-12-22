@@ -24,7 +24,7 @@ Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kil
 
 <br>
 
-<img src="docs/images/tour.gif" alt="Tour through every page of the menu Travel: start page, Wi-Fi uplink, VPN, slide switch, devices, network map, guest Wi-Fi, my Wi-Fi, more functions, diagnose, capture, updates" width="960">
+<img src="docs/images/tour.gif" alt="Tour through every page of the menu TravelWrt: start page, Wi-Fi uplink, VPN, slide switch, devices, network map, guest Wi-Fi, my Wi-Fi, more functions, diagnose, capture, updates" width="960">
 
 </div>
 
@@ -63,7 +63,7 @@ Pick the way that fits your router.
 2. **Download** `mango2-travelwrt.bin` of the [newest release of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) and check its signature: [how](docs/02-download.md).
 3. **Flash** it from GL's web interface or the U-Boot recovery page: [step by step](docs/03-flash.md).
 4. **Connect** to the Wi-Fi `Mango2-XXXX` (password `mango2setup`, for the first 15 minutes) or a cable, and open `http://192.168.8.1`.
-5. **Set up** the admin password and your Wi-Fi in one step under *Travel ➔ My Wi-Fi*. Then check the system over SSH:
+5. **Set up** the admin password and your Wi-Fi in one step under *TravelWrt ➔ My Wi-Fi*. Then check the system over SSH:
 
    ```sh
    mg1300-selftest
@@ -84,7 +84,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 | What changes | How |
 |---|---|
 | this project's functions and pages | `apk update && apk upgrade`, no new image needed |
-| OpenWrt release or kernel | online upgrade under *Travel ➔ Updates*, or flash a new image with *Keep settings* |
+| OpenWrt release or kernel | online upgrade under *TravelWrt ➔ Updates*, or flash a new image with *Keep settings* |
 
 [Which one when](docs/03-flash.md#two-kinds-of-update) · [online upgrade](docs/10-online-upgrade.md) · [which boxes to tick when flashing](docs/03-flash.md#updating-an-installed-system)
 

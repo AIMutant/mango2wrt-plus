@@ -6,7 +6,7 @@
 'require mg1300.toggle as toggle';
 'require mg1300.links as links';
 
-/* Travel ➔ Guest Wi-Fi (#162) */
+/* TravelWrt ➔ Guest Wi-Fi (#162) */
 
 return view.extend({
 	handleSaveApply: null,

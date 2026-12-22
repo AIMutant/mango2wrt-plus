@@ -3,9 +3,10 @@
 'require ui';
 
 /*
- * Menu of the easy view (#72, #183): the dropdown Travel with the pages that matter on the road
+ * Menu of the easy view (#72, #183): the dropdown TravelWrt with the pages that matter on the road
  * (Start first), the dashboard, and the switch to the advanced view with the full LuCI menu.
  * This only changes what the menu shows; every page stays reachable by its address.
+ * The advanced view (menu-mg1300-advanced) takes the same groups for its dropdown TravelWrt.
  */
 
 /* in groups (#232): a group head is a string, the pages below it are [path, title] */
@@ -30,6 +31,8 @@ const DASHBOARD = 'admin/dashboard';
 
 return baseclass.extend({
 	__init__() {
+		/* loaded by the advanced menu for its groups only */
+		if (document.documentElement.getAttribute('data-mg1300-mode') === 'advanced') return;
 		ui.menu.load().then(tree => this.render(tree));
 	},
 
@@ -45,21 +48,30 @@ return baseclass.extend({
 		return here === path || here.indexOf(path + '/') === 0;
 	},
 
+	/* the pages this router has (Capture comes with its own package), a head only above some */
+	travel(tree) {
+		return TRAVEL.filter(e => typeof e === 'string' || this.lookup(tree, e[0]))
+			.filter((e, i, l) => typeof e !== 'string' || (l[i + 1] && typeof l[i + 1] !== 'string'));
+	},
+	/* the VPN page also answers for the old VPN switch page */
+	here(path) { return this.isHere(path) || (path === 'admin/travel/vpn' && this.isHere('admin/travel/vpn-switch')); },
+	/* the entries of the dropdown: group heads and pages */
+	entries(items) {
+		return items.map(e => typeof e === 'string'
+			? E('li', { 'class': 'mg1300-menu-head', 'role': 'presentation' }, [e])
+			: E('li', { 'class': this.here(e[0]) ? 'active' : '' }, [E('a', { 'href': L.url(e[0]) }, [e[1]])]));
+	},
+
 	render(tree) {
 		const ul = document.querySelector('#topmenu');
 		if (!ul) return;
-		/* the pages this router has (Capture comes with its own package), a head only above some */
-		const items = TRAVEL.filter(e => typeof e === 'string' || this.lookup(tree, e[0]))
-			.filter((e, i, l) => typeof e !== 'string' || (l[i + 1] && typeof l[i + 1] !== 'string'));
+		const items = this.travel(tree);
 		const pages = items.filter(e => typeof e !== 'string');
 		if (pages.length) {
-			const sub = E('ul', { 'class': 'dropdown-menu' }, items.map(e => typeof e === 'string'
-				? E('li', { 'class': 'mg1300-menu-head', 'role': 'presentation' }, [e])
-				/* the VPN page also answers for the old VPN switch page */
-				: E('li', { 'class': (this.isHere(e[0]) || (e[0] === 'admin/travel/vpn' && this.isHere('admin/travel/vpn-switch'))) ? 'active' : '' }, [E('a', { 'href': L.url(e[0]) }, [e[1]])])));
-			const here = pages.some(([path]) => this.isHere(path) || (path === 'admin/travel/vpn' && this.isHere('admin/travel/vpn-switch')));
+			const sub = E('ul', { 'class': 'dropdown-menu' }, this.entries(items));
+			const here = pages.some(([path]) => this.here(path));
 			ul.appendChild(E('li', { 'class': 'dropdown' + (here ? ' active' : '') }, [
-				E('a', { 'class': 'menu', 'href': '#', 'click': ev => ev.preventDefault() }, [_('Travel')]), sub]));
+				E('a', { 'class': 'menu', 'href': '#', 'click': ev => ev.preventDefault() }, ['TravelWrt']), sub]));
 		}
 		if (this.lookup(tree, DASHBOARD))
 			ul.appendChild(E('li', { 'class': this.isHere(DASHBOARD) ? 'active' : '' }, [E('a', { 'href': L.url(DASHBOARD) }, [_('Dashboard')])]));

@@ -7,7 +7,7 @@
 'require mg1300.links as links';
 'require mg1300.toggle as toggle';
 
-/* Travel ➔ More functions: the router's admin password and time zone (from the setup assistant),
+/* TravelWrt ➔ More functions: the router's admin password and time zone (from the setup assistant),
    schedule (#164), LEDs by state (#172), VPN exceptions (#166), WireGuard server (#168), the
    router's address range (#169), the WAN socket (#165) and the USB port's speed (openwrt-mango2 #8).
    The own Wi-Fi's address (#202) is on My Wi-Fi now. */

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# The tour of the README (docs/images/tour.gif) from the screenshots: every page of the menu Travel
+# The tour of the README (docs/images/tour.gif) from the screenshots: every page of the menu TravelWrt
 # in the wide format, each with a caption that says what it does for you, 960x600, 3.5 s each.
 # usage: tour.py <screens dir> <out.gif>
 import os, sys

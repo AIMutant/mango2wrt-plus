@@ -9,7 +9,7 @@
 'require mg1300.tools as tools';
 
 /*
- * Travel ➔ Wi-Fi uplink (#68): connect the router to a hotel, airport or phone Wi-Fi with a few
+ * TravelWrt ➔ Wi-Fi uplink (#68): connect the router to a hotel, airport or phone Wi-Fi with a few
  * taps. Travelmate does the work; its own pages (Services ➔ Travelmate) stay for the details.
  */
 

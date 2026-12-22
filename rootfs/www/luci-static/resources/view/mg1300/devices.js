@@ -7,7 +7,7 @@
 'require mg1300.vpnstate as vs';
 'require mg1300.toggle as toggle';
 
-/* Travel ➔ Devices (#160): who is connected, names of one's own, internet on or off, past the
+/* TravelWrt ➔ Devices (#160): who is connected, names of one's own, internet on or off, past the
    VPN (#166), internet times per device (#208), and the traffic of each device (#201). */
 
 /* the same units as the VPN pages (MB, GB; #230) */

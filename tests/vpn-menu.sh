@@ -1,5 +1,5 @@
 #!/bin/sh
-# One VPN page in three parts and the Travel menu in groups (#232), the menu button on a phone (#233).
+# One VPN page in three parts and the TravelWrt menu in groups (#232), the menu button on a phone (#233).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 R=$ROOT/rootfs/www/luci-static/resources
 V=$R/view/mg1300/vpn.js

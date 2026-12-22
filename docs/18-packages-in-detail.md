@@ -11,7 +11,7 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 | [`luci-app-mango2`](#luci-app-mango2) | TravelWrt | start page, easy view, the pages for the functions | mango2-travel, LuCI | yes |
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | TravelWrt | the Control Room theme | LuCI | yes |
 | [`mango2-sniffer`](#mango2-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
-| [`luci-app-mango2-sniffer`](#luci-app-mango2-sniffer) | TravelWrt | the page **Travel ➔ Capture** | mango2-sniffer, LuCI | yes |
+| [`luci-app-mango2-sniffer`](#luci-app-mango2-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | mango2-sniffer, LuCI | yes |
 | [`mango2-plus`](#mango2-plus) | TravelWrt | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
 | [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
 | [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
@@ -78,17 +78,17 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 | Page | Menu | Picture |
 |---|---|---|
 | Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page](images/screens/start.png) [every point](20-screens.md#start) |
-| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **Travel ➔ Wi-Fi uplink** | ![Wi-Fi uplink](images/screens/uplink.png) [every point](20-screens.md#wi-fi-uplink) |
-| My Wi-Fi: name, password, WPA3, country, random address | **Travel ➔ My Wi-Fi** | ![My Wi-Fi](images/screens/wifi.png) [every point](20-screens.md#my-wi-fi) |
-| VPN configuration: paste the WireGuard configuration or pick the `.conf` file | **Travel ➔ VPN ➔ Configuration** | ![VPN configuration](images/screens/vpn-config.png) [every point](20-screens.md#vpn-configuration) |
-| VPN status and slide switch: switch, hotel login; function of the slide switch, kill switch | **Travel ➔ VPN** | ![VPN](images/screens/vpn.png) [every point](20-screens.md#vpn), [slide switch](20-screens.md#vpn-slide-switch) |
-| Devices | **Travel ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
-| Guest Wi-Fi | **Travel ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
-| More functions: admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range | **Travel ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
-| Diagnose | **Travel ➔ Diagnose** | ![Diagnose](images/screens/diagnose.png) [every point](20-screens.md#diagnose) |
+| Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **TravelWrt ➔ Wi-Fi uplink** | ![Wi-Fi uplink](images/screens/uplink.png) [every point](20-screens.md#wi-fi-uplink) |
+| My Wi-Fi: name, password, WPA3, country, random address | **TravelWrt ➔ My Wi-Fi** | ![My Wi-Fi](images/screens/wifi.png) [every point](20-screens.md#my-wi-fi) |
+| VPN configuration: paste the WireGuard configuration or pick the `.conf` file | **TravelWrt ➔ VPN ➔ Configuration** | ![VPN configuration](images/screens/vpn-config.png) [every point](20-screens.md#vpn-configuration) |
+| VPN status and slide switch: switch, hotel login; function of the slide switch, kill switch | **TravelWrt ➔ VPN** | ![VPN](images/screens/vpn.png) [every point](20-screens.md#vpn), [slide switch](20-screens.md#vpn-slide-switch) |
+| Devices | **TravelWrt ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
+| Guest Wi-Fi | **TravelWrt ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
+| More functions: admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range | **TravelWrt ➔ More functions** | ![More functions](images/screens/more.png) [every point](20-screens.md#more-functions) |
+| Diagnose | **TravelWrt ➔ Diagnose** | ![Diagnose](images/screens/diagnose.png) [every point](20-screens.md#diagnose) |
 | Dashboard cards: uplinks, VPN, finish setup | **Dashboard** (with `luci-mod-dashboard`) | ![Dashboard](images/screens/dashboard.png) [every point](20-screens.md#dashboard) |
 
-All pages are in the dropdown **Travel** ([the menu Travel](16-control-room-theme.md#the-menu-travel)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
+All pages are in the dropdown **TravelWrt** ([the menu TravelWrt](16-control-room-theme.md#the-menu-travelwrt)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
 **Behind the pages:** rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 
@@ -114,7 +114,7 @@ At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose
 
 ## luci-app-mango2-sniffer
 
-The page **Travel ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
+The page **TravelWrt ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
 
 **Remove:** `apk del luci-app-mango2-sniffer`.
 

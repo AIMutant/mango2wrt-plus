@@ -34,7 +34,10 @@ AUTO=${MG1300_RESOLV_AUTO:-/tmp/resolv.conf.d/resolv.conf.auto}
 OUT=${MG1300_RESOLV_OUT:-/tmp/resolv.conf.d/resolv.conf.mg1300}
 SERVERS=${MG1300_SERVERS_OUT:-/tmp/resolv.conf.d/mg1300.servers}
 STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
-HUP=${MG1300_DNSMASQ_HUP:-killall -HUP dnsmasq}
+# Signal through procd, to dnsmasq only. "killall -HUP dnsmasq" also hit a running /etc/init.d/dnsmasq
+# (the script has the same name) and ended it before it saved the DHCP range: no addresses for clients.
+HUP=${MG1300_DNSMASQ_HUP:-dnsmasq_hup}
+dnsmasq_hup() { ubus call service signal '{"name":"dnsmasq","signal":1}'; }
 
 cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
 

@@ -124,4 +124,9 @@ uci set mg1300.switch.action=none; sync
 eq "$(cat "$T/servers")" "" "switch without tunnel: empty"
 [ -x "$ROOT/rootfs/etc/init.d/mg1300-dns" ] && grep -q '^START=18' "$ROOT/rootfs/etc/init.d/mg1300-dns" && ok "files written at boot before dnsmasq (S19)" || fail "boot script"
 
+# without the stand-in: procd is asked, which signals the service and not its init script
+mkdir -p "$T/bin"; printf '#!/bin/sh\necho "$*" >>%s\n' "$T/ubus" >"$T/bin/ubus"; chmod +x "$T/bin/ubus"
+echo stale >"$T/servers"; ( unset MG1300_DNSMASQ_HUP; PATH=$T/bin:$PATH; export PATH; sync )
+grep -qxF 'call service signal {"name":"dnsmasq","signal":1}' "$T/ubus" 2>/dev/null && ok "signal goes through procd" || fail "signal through procd: $(cat "$T/ubus" 2>/dev/null)"
+
 exit $FAIL

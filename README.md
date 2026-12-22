@@ -178,7 +178,7 @@ All pages: [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release: v25.12.7-mg1300.3** on OpenWrt 25.12.7. Running on a real GL-MG1300 every day.
+**Release: v25.12.7-mg1300.4** on OpenWrt 25.12.7. Running on a real GL-MG1300 every day.
 
 Verified on hardware: boot, both radios, slide switch, LEDs and reset button; WireGuard on the switch; Wi-Fi uplink with Travelmate on both bands and behind a real captive portal; throughput as GL's firmware on 2.4 GHz and faster on 5 GHz; USB storage; online upgrade and `apk upgrade` with settings kept. The full list, and what changed in each release: **[CHANGELOG.md](CHANGELOG.md)**.
 

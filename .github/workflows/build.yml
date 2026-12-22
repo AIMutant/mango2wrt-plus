@@ -220,9 +220,8 @@ jobs:
           cp rootfs/etc/apk/keys/mango2wrt-plus.pem "$d/mango2wrt-plus.pem"
           # the installer, for routers with openwrt-mango2 (docs/03-flash.md); it picks the feed itself
           cp install.sh "$d/install.sh"
-          { printf '# TravelWrt package feed\n\nKey: [mango2wrt-plus.pem](mango2wrt-plus.pem)\n\n'
-            for f in "$d"/*/packages.adb; do s=${f%/packages.adb}; s=${s##*/}; printf -- '- OpenWrt %s: [%s/packages.adb](%s/packages.adb)\n' "$s" "$s" "$s"; done
-          } > "$d/index.md"
+          # the start page; .nojekyll: HTML, not Markdown
+          sh scripts/pages-index.sh "$d"
           cd "$d"
           git add -A
           # a re-run with the same packages has nothing to commit

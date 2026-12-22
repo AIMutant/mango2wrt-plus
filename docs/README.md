@@ -54,7 +54,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 
 - Commands starting with `$` run on your computer, commands starting with `#` on the router (SSH as `root`).
 - The router answers on `192.168.8.1`, as on GL's firmware; with openwrt-mango2 alone it is OpenWrt's `192.168.1.1`.
-- Menu paths are written **Travel ➔ My Wi-Fi**: the menu *Travel* of the easy view, then the page.
+- Menu paths are written **TravelWrt ➔ My Wi-Fi**: the menu *Travel* of the easy view, then the page.
 - **Not verified on hardware** marks what follows documentation or analysis but has not been tried on a Mango 2 yet. If you try it, please report the result in the matching [issue](../../../issues).
 
 The numbers of the pages (`00` to `21`) stay as they are, so links from issues and elsewhere keep working.

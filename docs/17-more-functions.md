@@ -4,9 +4,9 @@ What came with rc16. Everything on this page is **off until you switch it on**, 
 
 ## Devices
 
-> **Where:** **Travel ➔ Devices** · **Default:** on (list); names and blocks only when you set them · **Undo:** remove the name or the block · **Issue:** [#160](../../../issues/160)
+> **Where:** **TravelWrt ➔ Devices** · **Default:** on (list); names and blocks only when you set them · **Undo:** remove the name or the block · **Issue:** [#160](../../../issues/160)
 
-**Travel ➔ Devices** ([#160](../../../issues/160)) shows who is connected right now: Wi-Fi devices from the access points' station lists, wired ones when they answer. A DHCP lease alone does not count, it lasts for hours after a device has left. The start page counts the same way. Per device:
+**TravelWrt ➔ Devices** ([#160](../../../issues/160)) shows who is connected right now: Wi-Fi devices from the access points' station lists, wired ones when they answer. A DHCP lease alone does not count, it lasts for hours after a device has left. The start page counts the same way. Per device:
 
 A row opens the panel of that device, beside the list or below it on a phone ([#233](../../../issues/233)):
 
@@ -24,7 +24,7 @@ Every point of the page: [20. Devices](20-screens.md#devices).
 
 ## Network map
 
-> **Where:** **Travel ➔ Network map** · **Default:** on (shows only); the trace route and the public address run only on their buttons · **Undo:** – · **Shell:** `mg1300-path`
+> **Where:** **TravelWrt ➔ Network map** · **Default:** on (shows only); the trace route and the public address run only on their buttons · **Undo:** – · **Shell:** `mg1300-path`
 
 The way of your devices' traffic, as a chain from top to bottom: **devices** ➔ **this router** (its own networks, LAN and guest) ➔ the **uplink** in use (Wi-Fi, cable or phone; for a Wi-Fi uplink the network's name and signal; address, gateway and DNS of that network, and the state of the other uplinks) ➔ the **VPN** (state, last handshake, tunnel address, server, the VPN's DNS and internal domains, the kill switch, and whether the uplink's own network goes through the VPN) ➔ the **internet**. Below it every connected device with its way out: *through the VPN*, *directly (exception)*, *blocked* or *directly, VPN off*. The page reads only what the router knows anyway and asks nobody outside; it is updated every 10 seconds.
 
@@ -41,9 +41,9 @@ Every point of the page: [20. Network map](20-screens.md#network-map).
 
 ## Guest Wi-Fi
 
-> **Where:** **Travel ➔ Guest Wi-Fi** · **Default:** off · **Undo:** its switch on the page · **Issue:** [#162](../../../issues/162)
+> **Where:** **TravelWrt ➔ Guest Wi-Fi** · **Default:** off · **Undo:** its switch on the page · **Issue:** [#162](../../../issues/162)
 
-**Travel ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Reach the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
+**TravelWrt ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Reach the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
 
 ![Guest Wi-Fi page](images/screens/guest.png)
 
@@ -51,19 +51,19 @@ Every point of the page: [20. Guest Wi-Fi](20-screens.md#guest-wi-fi).
 
 ## More functions
 
-All on **Travel ➔ More functions**; every point of the page with a picture: [20. More functions](20-screens.md#more-functions).
+All on **TravelWrt ➔ More functions**; every point of the page with a picture: [20. More functions](20-screens.md#more-functions).
 
 ![More functions page](images/screens/more.png)
 
 ### Router
 
-> **Where:** **Travel ➔ More functions ➔ Router** · **Default:** no admin password after a flash; the time zone UTC
+> **Where:** **TravelWrt ➔ More functions ➔ Router** · **Default:** no admin password after a flash; the time zone UTC
 
 The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. **Save** sets both at once: neither can cut the browser off, so there is no rollback. After a flash, while no admin password is set, the card points to *My Wi-Fi*, which asks for it together with the Wi-Fi: set alone, the admin password would end the first Wi-Fi at the next start, before a Wi-Fi of your own exists. The time zone is only sent when you changed it.
 
 #### Parts of this router
 
-> **Where:** **Travel ➔ More functions ➔ Router ➔ Parts of this router** · **Default:** as found after the install · **Undo:** the switch of the part, or `mg1300-hw detect force`
+> **Where:** **TravelWrt ➔ More functions ➔ Router ➔ Parts of this router** · **Default:** as found after the install · **Undo:** the switch of the part, or `mg1300-hw detect force`
 
 Not every travel router has a slide switch, LEDs that can show a state, or a USB 3 port. After the install, and once after every update for a part not set yet, `mg1300-hw detect` looks for them and keeps what it found in `/etc/config/mg1300` (section `hw`):
 
@@ -77,7 +77,7 @@ A choice made here stays through updates. If the finding is wrong, switch the pa
 
 ### Schedule
 
-> **Where:** **Travel ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
+> **Where:** **TravelWrt ➔ More functions ➔ Schedule** · **Default:** off · **Undo:** switch it off there · **Issue:** [#164](../../../issues/164)
 
 Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the router ([#164](../../../issues/164)); times for single devices are on [Devices](#devices). The days are the ones on which it goes off; it is on again at the next "on" time, also if that is the next morning.
 
@@ -90,7 +90,7 @@ The times are in `/etc/crontabs/root`, marked `# mg1300-schedule`; other lines t
 
 ### LEDs
 
-> **Where:** **Travel ➔ More functions ➔ LEDs** · **Default:** on for the GL-MG1300, off elsewhere · **Undo:** switch it off there (OpenWrt's LED settings apply again) · **Issue:** [#172](../../../issues/172)
+> **Where:** **TravelWrt ➔ More functions ➔ LEDs** · **Default:** on for the GL-MG1300, off elsewhere · **Undo:** switch it off there (OpenWrt's LED settings apply again) · **Issue:** [#172](../../../issues/172)
 
 **LEDs by state** ([#172](../../../issues/172)): what the two LEDs show, chosen per state. On the GL-MG1300 (LED 1 blue, LED 2 white, single colours) it is on with these looks:
 
@@ -105,7 +105,7 @@ A server that stops answering shows after about 3 to 5 minutes (the last handsha
 
 ### VPN exceptions
 
-> **Where:** **Travel ➔ More functions ➔ VPN exceptions**, **Travel ➔ Devices ➔ Past the VPN** · **Default:** off · **Undo:** empty the list · **Issue:** [#166](../../../issues/166)
+> **Where:** **TravelWrt ➔ More functions ➔ VPN exceptions**, **TravelWrt ➔ Devices ➔ Past the VPN** · **Default:** off · **Undo:** empty the list · **Issue:** [#166](../../../issues/166)
 
 Domains, and everything below them, or whole devices (**Devices ➔ Past the VPN**) go out directly although the VPN is on ([#166](../../../issues/166)). The kill switch lets exactly these through and nothing else.
 
@@ -120,11 +120,11 @@ Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the pac
 
 The network the router itself is in (the hotel's, a phone's, or your home network when you test at home) is a special case: mwan3 sends traffic to a network the router is directly connected to past its rules, so without more a device with the VPN on went there directly, and with the kill switch on it did not get there at all, even when that network is the one behind the VPN (at home, with the VPN to home). Since this release that network goes **through the VPN** like everything else while the VPN is wanted: a rule (`ip rule` priority 801, before mwan3's) sends what the router's own networks send there to routing table 211, which holds only the tunnel. With the tunnel down that table is empty and the kill switch decides as before. While the kill switch is open for the [hotel login](08-slide-switch.md#kill-switch-and-hotel-login) the rule is gone, so the login page in that network is reached directly. With the kill switch switched off the rule applies only while the tunnel answers (a handshake within the last 3 minutes): before that, a login page in that network is reached directly, as without the VPN. The rule follows the uplink: a new network, a new rule, within 3 seconds. An uplink network that covers one of the router's own networks (a hotel network `10.0.0.0/8` around the tunnel's address, a `192.168.0.0/16` around the LAN) gets no rule: it would catch them too.
 
-**Reach the uplink's network directly** (switch under **VPN exceptions**, off by default): devices reach that network directly, past the VPN, and the kill switch lets exactly that network through, e.g. for a printer or a TV in a holiday flat. Shell: `mg1300-split uplink direct` (`vpn` for the default), `mg1300.switch.uplink_net`. IPv4 only; IPv6 to that network goes through the VPN or the kill switch as before. **Travel ➔ Network map** shows which applies.
+**Reach the uplink's network directly** (switch under **VPN exceptions**, off by default): devices reach that network directly, past the VPN, and the kill switch lets exactly that network through, e.g. for a printer or a TV in a holiday flat. Shell: `mg1300-split uplink direct` (`vpn` for the default), `mg1300.switch.uplink_net`. IPv4 only; IPv6 to that network goes through the VPN or the kill switch as before. **TravelWrt ➔ Network map** shows which applies.
 
 ### WireGuard server
 
-> **Where:** **Travel ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
+> **Where:** **TravelWrt ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
 
 Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn its switch on and press *Save and turn on*, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
 
@@ -132,7 +132,7 @@ The internet connection has to let the packets in: a public IPv4 address, or a p
 
 ### Dynamic DNS
 
-> **Where:** **Travel ➔ More functions ➔ Dynamic DNS** · **Default:** off, the package is not in the image · **Undo:** switch it off there · **Issue:** [#206](../../../issues/206)
+> **Where:** **TravelWrt ➔ More functions ➔ Dynamic DNS** · **Default:** off, the package is not in the image · **Undo:** switch it off there · **Issue:** [#206](../../../issues/206)
 
 A name that follows the router's address from outside when it changes, so that the devices of the [WireGuard server](#wireguard-server) find home ([#206](../../../issues/206)). It uses OpenWrt's `ddns-scripts`, which is not in the image: `apk update && apk add ddns-scripts` (about 90 KB; the certificates for https, `ca-bundle`, are in the image). You need an account with a provider.
 
@@ -148,7 +148,7 @@ Tested on a Mango 2 with an update URL of a test server in the LAN: the update a
 
 ### Address range and WAN socket
 
-> **Where:** **Travel ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
+> **Where:** **TravelWrt ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
 
 When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). **Save** keeps the new address in *Unsaved changes*; **Save & Apply** applies it ([#235](../../../issues/235)), after a question and without rollback: the page at the old address could never confirm the new one, so a rollback would always take it back. Moving the guest Wi-Fi to a free range is applied with rollback. After the change all devices get new addresses (DHCP restarts, the Wi-Fi reconnects; `/etc/init.d/mg1300-apply` does this also after a change under **Network ➔ Interfaces** and after a rollback), and the pages are at the new address.
 
@@ -156,21 +156,21 @@ When the network the router connects to uses the router's own range (192.168.8.x
 
 ### Address of my Wi-Fi
 
-> **Where:** **Travel ➔ My Wi-Fi ➔ Address of my Wi-Fi** · **Default:** off (the factory address) · **Undo:** **Back to the factory address** · **Issue:** [#202](../../../issues/202)
+> **Where:** **TravelWrt ➔ My Wi-Fi ➔ Address of my Wi-Fi** · **Default:** off (the factory address) · **Undo:** **Back to the factory address** · **Issue:** [#202](../../../issues/202)
 
 Every Wi-Fi sends its address (BSSID). A travel router that keeps the factory address can be recognised by anyone who logs Wi-Fi networks, from hotel to hotel. **Use random addresses** gives each access point of the own and the guest Wi-Fi a random, locally administered address. It is made once and kept over restarts until **Make new addresses**; devices that know the Wi-Fi connect as before (they go by name and password). A guest Wi-Fi set up later gets one too; an address set by hand in `/etc/config/wireless` is left alone. The Wi-Fi restarts for each change. The Wi-Fi uplink has a setting of its own: [Per Wi-Fi network](#per-wi-fi-network-more). On the command line: `mg1300-wifi status`, `mg1300-wifi bssid on|new|off`.
 
 ### USB port
 
-> **Where:** **Travel ➔ More functions ➔ USB port** (only on routers with a USB 3 port) · **Default:** USB 3 · **Undo:** **Allow USB 3 again** · **Issue:** [openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)
+> **Where:** **TravelWrt ➔ More functions ➔ USB port** (only on routers with a USB 3 port) · **Default:** USB 3 · **Undo:** **Allow USB 3 again** · **Issue:** [openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)
 
 USB 3 sends broadband noise around 2.4 GHz, and on the Mango 2 the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. **USB 2.0 only** disables the ports of the USB 3 root hub in sysfs, so a device comes up over the USB 2.0 wires: quiet, and slower (about 35 MB/s). Tethering by USB is not affected, phones use USB 2.0 anyway. A USB 3 disk that is mounted has to be unmounted first (**System ➔ Mount Points**); at boot the setting comes before the disks are mounted, and is skipped when one is mounted already (extroot). The setting holds over restarts (`/etc/init.d/mg1300-usb`). Back to USB 3, a device that is plugged in has to be plugged in anew. On the command line: `mg1300-usb status`, `mg1300-usb speed usb2|usb3`.
 
 ## Diagnose
 
-> **Where:** **Travel ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)
+> **Where:** **TravelWrt ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)
 
-**Travel ➔ Diagnose** ([#170](../../../issues/170)), also linked on the start page when there is no internet: checks the connection, the address range, DNS, login page, internet, clock, VPN and kill switch and names the first problem in one sentence. It changes nothing. The report to copy holds no names, addresses or keys. Shell: `mg1300-diagnose`.
+**TravelWrt ➔ Diagnose** ([#170](../../../issues/170)), also linked on the start page when there is no internet: checks the connection, the address range, DNS, login page, internet, clock, VPN and kill switch and names the first problem in one sentence. It changes nothing. The report to copy holds no names, addresses or keys. Shell: `mg1300-diagnose`.
 
 ![Diagnose page after Check now](images/screens/diagnose.png)
 

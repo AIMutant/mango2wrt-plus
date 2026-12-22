@@ -47,17 +47,18 @@ What it looks like:
 
 ## Easy view and advanced view
 
-The theme starts in the **easy view**, a short menu: **Travel**, a dropdown with the pages that matter on the road in groups ([#232](../../../issues/232)): Start · *Internet*: Wi-Fi uplink, Diagnose · *My network*: My Wi-Fi, Guest Wi-Fi, Devices · *VPN*: VPN · *System*: More functions, Updates, Capture, **Dashboard** (LuCI's dashboard with the cards of this image) and **Advanced view**, which shows the full LuCI menu; there **Easy view** in the top bar goes back. After the login the router opens *Travel ➔ Start*. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72), [#183](../../../issues/183)). Other themes always show the full menu.
+The theme starts in the **easy view**, a short menu: **TravelWrt**, a dropdown with the pages that matter on the road in groups ([#232](../../../issues/232)): Start · *Internet*: Wi-Fi uplink, Diagnose · *My network*: Network map, My Wi-Fi, Guest Wi-Fi, Devices · *VPN*: VPN · *System*: More functions, Updates, Capture, **Dashboard** (LuCI's dashboard with the cards of this image) and **Advanced view**, which shows the full LuCI menu; there **Easy view** in the top bar goes back. After the login the router opens *TravelWrt ➔ Start*. Each browser remembers its choice. This changes only the menu; every page stays reachable by its address, and the password protects the router as before ([#72](../../../issues/72), [#183](../../../issues/183)). Other themes always show the full menu.
 
-### The menu Travel
+### The menu TravelWrt
 
-In both views, and with every other theme, all pages of TravelWrt are in **one dropdown, Travel**, the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
+In both views, and with every other theme, all pages of TravelWrt are in **one dropdown, TravelWrt** (called *Travel* up to rc7), the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
 
-| Travel ➔ | What | Package |
+| TravelWrt ➔ | What | Package |
 |---|---|---|
 | Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router, diagnose | `luci-app-mango2` |
 | *Internet:* Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
 | *Internet:* Diagnose | where the internet hangs | `luci-app-mango2` |
+| *My network:* Network map | the way of the traffic, each device's way out, trace route | `luci-app-mango2` |
 | *My network:* My Wi-Fi | name, password, WPA3, country, random address | `luci-app-mango2` |
 | *My network:* Guest Wi-Fi | guest network with QR code | `luci-app-mango2` |
 | *My network:* Devices | who is connected, names, internet on and off | `luci-app-mango2` |
@@ -66,17 +67,19 @@ In both views, and with every other theme, all pages of TravelWrt are in **one d
 | *System:* Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
 | *System:* Capture | packet capture | `luci-app-mango2-sniffer` |
 
-The group heads are drawn by this theme from the list in `menu-mg1300-easy.js`; the paths do not change, and other themes show the same pages as a plain list in this order (the `order` of `menu.d`). The old address of *VPN switch* (`admin/travel/vpn-switch`) opens *VPN ➔ Slide switch*. On a phone (narrower than 600 px) the top bar of the easy view is one button **Menu** that opens the whole menu as a list ([#233](../../../issues/233)); the advanced view keeps LuCI's menu.
+The group heads are drawn by this theme from the list in `menu-mg1300-easy.js`, in the easy and in the advanced view (`menu-mg1300-advanced.js` draws LuCI's full menu with `menu-bootstrap` and puts the same groups into the dropdown; pages of other packages under `admin/travel` follow under *More*). The paths do not change (`admin/travel/…`), and other themes show the same pages as a plain list in this order (the `order` of `menu.d`).
+
+**Its place in the advanced view:** first by default. The last entry of the dropdown, **Move TravelWrt to the end**, puts it after LuCI's menus (Status, System, Services, Network), and **Move TravelWrt to the front** back. Each browser remembers it (`localStorage`, like the view); the easy view always has it first. The old address of *VPN switch* (`admin/travel/vpn-switch`) opens *VPN ➔ Slide switch*. On a phone (narrower than 600 px) the top bar of the easy view is one button **Menu** that opens the whole menu as a list ([#233](../../../issues/233)); the advanced view keeps LuCI's menu.
 
 LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ Travelmate**, **Network ➔ MultiWAN Manager** and so on). The pages used to be spread over Status, System, Network and Services; their old addresses (`admin/network/mg1300-uplink` and so on) still work and lead to the new place, so bookmarks keep working. Installed alone, only the pages that are there show up in it.
 
-| Easy view: the menu Travel | Advanced view: full LuCI menu |
+| Easy view: the menu TravelWrt | Advanced view: full LuCI menu |
 |---|---|
-| ![Start page in the easy view with the menu Travel opened](images/screens/menu.png) | ![Advanced view with the menu Travel opened](images/screens/advanced.png) |
+| ![Start page in the easy view with the menu TravelWrt opened](images/screens/menu.png) | ![Advanced view with the menu TravelWrt opened](images/screens/advanced.png) |
 
 ## Start page
 
-> **Where:** **Travel ➔ Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-mango2` can only be removed on its own where `mango2-plus` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
+> **Where:** **TravelWrt ➔ Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-mango2` can only be removed on its own where `mango2-plus` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
 
 After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
 

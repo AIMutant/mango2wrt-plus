@@ -7,7 +7,7 @@
 'require mg1300.toggle as toggle';
 
 /*
- * Travel ➔ My network ➔ My Wi-Fi: name, password, WPA3 and country of the router's own Wi-Fi, and
+ * TravelWrt ➔ My network ➔ My Wi-Fi: name, password, WPA3 and country of the router's own Wi-Fi, and
  * the address it sends (random BSSID, #202). It was part of the setup assistant (#70, Basics); the
  * admin password and the time zone are under More functions ➔ Router now, except after a flash:
  * while the router has none, the admin password is asked here, so that both are set in one step

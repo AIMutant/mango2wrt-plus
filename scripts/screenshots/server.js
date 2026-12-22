@@ -102,7 +102,7 @@ function page(reqpath, q) {
 (function() {
 	var easy = ${JSON.stringify(mode)} !== 'advanced';
 	document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
-	L.require(easy ? 'menu-mg1300-easy' : 'menu-bootstrap');
+	L.require(easy ? 'menu-mg1300-easy' : 'menu-mg1300-advanced');
 	var a = document.getElementById('mg1300-mode');
 	if (!a || easy) return;
 	a.textContent = 'Easy view'; a.title = 'Show only the main pages'; a.style.display = '';

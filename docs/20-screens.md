@@ -11,9 +11,9 @@ Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) 
 
 ## The menu
 
-![The menu Travel opened](images/screens/menu.png)
+![The menu TravelWrt opened](images/screens/menu.png)
 
-The easy view has four entries: **Travel**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-mango2*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
+The easy view has four entries: **TravelWrt**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-mango2*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
 
 ## Start
 
@@ -21,7 +21,7 @@ The easy view has four entries: **Travel**, a dropdown with all pages of this im
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Travel**: every page of this image, the same in the easy and the advanced view | `menu.d` of `luci-app-mango2`, `luci-app-mango2-sniffer`, `luci-app-gl-upgrade` |
+| 1 | **TravelWrt**: every page of this image, the same in the easy and the advanced view | `menu.d` of `luci-app-mango2`, `luci-app-mango2-sniffer`, `luci-app-gl-upgrade` |
 | 2 | **Dashboard**: LuCI's dashboard with the cards of this image | `luci-mod-dashboard`, [Dashboard](#dashboard) |
 | 3 | **Advanced view**: the full LuCI menu | the theme's header (`header.ut`), stored in the browser |
 | 4 | **Internet**: which way the router is online, with signal, address, gateway, DNS and the device (`2g-sta0` is the Wi-Fi uplink on 2.4 GHz); *Other Wi-Fi* leads to the Wi-Fi uplink | `mg1300-uplink status`, netifd (`network.interface dump`); without internet a link to [Diagnose](#diagnose) |
@@ -279,9 +279,9 @@ While the password or the Wi-Fi is missing, a card *Finish setup* comes first. D
 
 ## Advanced view, themes, phone
 
-![Advanced view with the menu Travel opened](images/screens/advanced.png)
+![Advanced view with the menu TravelWrt opened](images/screens/advanced.png)
 
-The advanced view: the whole LuCI menu (Status, System, Services, Network), with **Travel** as its first entry; **Easy view** goes back. Same router, same password, only the menu differs.
+The advanced view: the whole LuCI menu (Status, System, Services, Network), with **TravelWrt** as its first entry, in the same groups as in the easy view; its last entry **Move TravelWrt to the end** puts it after LuCI's menus (kept in this browser). **Easy view** goes back. Same router, same password, only the menu differs.
 
 | Light | Mono |
 |---|---|

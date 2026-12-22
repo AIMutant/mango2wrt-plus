@@ -5,7 +5,7 @@
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 
-/* Travel ➔ Network map: the way of the devices' traffic, from the own networks through the
+/* TravelWrt ➔ Network map: the way of the devices' traffic, from the own networks through the
    uplink and the VPN to the internet. What the router knows anyway is shown at once and kept up
    to date; what sends packets out (trace route, the public address) only runs on a button. */
 

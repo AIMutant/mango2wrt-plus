@@ -38,7 +38,7 @@
 				try { mode = window.localStorage.getItem('mg1300-mode') || 'easy'; } catch (e) {}
 				var easy = (mode !== 'advanced');
 				document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
-				L.require(easy ? 'menu-mg1300-easy' : 'menu-bootstrap');
+				L.require(easy ? 'menu-mg1300-easy' : 'menu-mg1300-advanced');
 				var a = document.getElementById('mg1300-mode');
 				/* the easy menu has its own entry "Advanced view"; the button leads back from the full menu */
 				if (!a || easy) return;

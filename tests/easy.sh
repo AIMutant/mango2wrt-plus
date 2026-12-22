@@ -8,7 +8,7 @@ fail() { echo "FAIL $1"; FAIL=1; }
 
 U=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom
 R=$ROOT/rootfs/www/luci-static/resources
-grep -q 'L.require(easy ? .menu-mg1300-easy. : .menu-bootstrap.)' "$U/footer.ut" && ok "footer loads the easy or the full menu" || fail "footer loads the easy or the full menu"
+grep -q 'L.require(easy ? .menu-mg1300-easy. : .menu-mg1300-advanced.)' "$U/footer.ut" && grep -q "'require menu-bootstrap'" "$R/menu-mg1300-advanced.js" && ok "footer loads the easy or the full menu" || fail "footer loads the easy or the full menu"
 grep -q "localStorage.getItem('mg1300-mode') || 'easy'" "$U/footer.ut" && ok "easy view by default, remembered per browser" || fail "easy view by default"
 grep -q 'id="mg1300-mode"' "$U/header.ut" && ok "header has the view switch" || fail "header has the view switch"
 grep -q "sprintf('%J'" "$U/footer.ut" && ok "texts in the footer script are JSON-quoted" || fail "texts in the footer script are JSON-quoted"
@@ -54,8 +54,8 @@ sys.exit(bad)
 PY
 [ $? -eq 0 ] || FAIL=1
 
-# the dropdown Travel: every page of these packages under admin/travel, the old addresses lead there
-python3 - "$ROOT" <<'PY' && ok "menu Travel: all pages in it, old addresses are hidden aliases to it" || fail "menu Travel"
+# the dropdown TravelWrt: every page of these packages under admin/travel, the old addresses lead there
+python3 - "$ROOT" <<'PY' && ok "menu TravelWrt: all pages in it, old addresses are hidden aliases to it" || fail "menu TravelWrt"
 import json, glob, sys
 root = sys.argv[1]
 menu = {}
@@ -71,7 +71,7 @@ for f in files:
             node = dict(node, **{k: v for k, v in menu[path].items() if k == "order"})
         menu[path] = node
 t = menu["admin/travel"]
-assert t["title"] == "Travel" and t["action"]["type"] == "firstchild"
+assert t["title"] == "TravelWrt" and t["action"]["type"] == "firstchild"
 assert t["order"] == 0, "Travel is the first menu, in place of Start"
 assert menu["admin/travel/home"]["title"] == "Start", "Start is the first entry of the dropdown"
 assert "title" not in menu["admin/home"] and menu["admin/home"]["action"] == {"type": "alias", "path": "admin/travel/home"}, "old start address leads there"

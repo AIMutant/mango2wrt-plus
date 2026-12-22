@@ -1,6 +1,6 @@
 {
 	"admin/travel": {
-		"title": "Travel",
+		"title": "TravelWrt",
 		"action": {
 			"type": "firstchild"
 		}

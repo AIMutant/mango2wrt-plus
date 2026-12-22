@@ -200,7 +200,7 @@ return view.extend({
 	loadRouter() {
 		/* the version of this image's packages: after "apk upgrade" newer than the image (#230) */
 		return Promise.all([L.resolveDefault(callUpgrade(), {}), L.resolveDefault(callInfo(), {}),
-			L.resolveDefault(fs.read('/usr/share/mango2wrt-plus/luci-app-mango2.version'), '')]);
+			L.resolveDefault(fs.read('/usr/share/mango2wrt-plus/luci-app-travelwrt.version'), '')]);
 	},
 
 	load() {
@@ -444,7 +444,7 @@ return view.extend({
 				E('a', { 'href': '#', 'click': ev => {
 					ev.preventDefault();
 					setMode('advanced');
-					/* the dashboard comes with mango2-plus; without it LuCI's status page */
+					/* the dashboard comes with travelwrt-mango2; without it LuCI's status page */
 					ui.menu.load().then(tree => {
 						const dash = tree && tree.children && tree.children.admin && tree.children.admin.children && tree.children.admin.children.dashboard;
 						location.href = L.url(dash ? 'admin/dashboard' : 'admin/status/overview');

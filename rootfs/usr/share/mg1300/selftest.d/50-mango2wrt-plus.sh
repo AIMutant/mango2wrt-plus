@@ -11,7 +11,7 @@ else
 	warn "apk not found, package checks skipped"
 fi
 
-# memory of the GL-MG1300 (mango2-plus, #198, #200): the smaller kernel reserve and zram swap
+# memory of the GL-MG1300 (travelwrt-mango2, #198, #200): the smaller kernel reserve and zram swap
 if [ -f /etc/sysctl.d/20-mg1300-memory.conf ]; then
 	mf=$(cat /proc/sys/vm/min_free_kbytes 2>/dev/null)
 	want=$(sed -n 's/^vm.min_free_kbytes *= *\([0-9]*\).*/\1/p' /etc/sysctl.d/20-mg1300-memory.conf)

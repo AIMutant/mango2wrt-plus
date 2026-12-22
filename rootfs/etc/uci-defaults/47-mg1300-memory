@@ -1,7 +1,7 @@
 #!/bin/sh
 # #198, #200: the memory reserve of /etc/sysctl.d/20-mg1300-memory.conf now, not only after the
 # next boot; zram swap (package zram-swap) switched on once: who turned it off keeps it off over
-# later upgrades (this script runs again with every new mango2-plus).
+# later upgrades (this script runs again with every new travelwrt-mango2).
 sysctl -q -p /etc/sysctl.d/20-mg1300-memory.conf >/dev/null 2>&1
 if [ -x /etc/init.d/zram ] && [ "$(uci -q get mg1300.memory.zram_done)" != 1 ]; then
 	/etc/init.d/zram enable

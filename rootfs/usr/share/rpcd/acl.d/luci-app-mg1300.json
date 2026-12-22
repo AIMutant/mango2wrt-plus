@@ -140,7 +140,7 @@
 				"/var/run/mwan3track/*/STATUS": [
 					"read"
 				],
-				"/usr/share/mango2wrt-plus/luci-app-mango2.version": [
+				"/usr/share/mango2wrt-plus/luci-app-travelwrt.version": [
 					"read"
 				]
 			},

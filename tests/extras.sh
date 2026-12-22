@@ -435,7 +435,7 @@ has "$(cat "$T/log")" "dnsinit restart" "rollback: the devices follow back"
 ) > "$T/tz.out" 2>&1
 has "$(cat "$T/tz.out")" same "time zone unchanged: cron left alone"
 has "$(cat "$T/tz.out")" "cron restart" "time zone changed: cron restarts"
-grep -q "procd_add_reload_trigger network system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/mango2-travel/files.list" && ok "mg1300-apply follows network and system, in mango2-travel" || fail "mg1300-apply trigger or package"
+grep -q "procd_add_reload_trigger network system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network and system, in travelwrt" || fail "mg1300-apply trigger or package"
 
 # ---- WireGuard server (#168) ----
 W() { sh "$S/mg1300-wgserver" "$@"; }

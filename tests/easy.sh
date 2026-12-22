@@ -62,7 +62,7 @@ menu = {}
 files = glob.glob(root + "/rootfs/usr/share/luci/menu.d/*.json")
 for f in files:
     for path, node in json.load(open(f)).items():
-        # a node in two files must be the same (LuCI merges them); only luci-app-mango2, which has
+        # a node in two files must be the same (LuCI merges them); only luci-app-travelwrt, which has
         # the start page, puts Travel first: the capture page alone must not become the landing page
         if path in menu:
             a, b = dict(menu[path]), dict(node)

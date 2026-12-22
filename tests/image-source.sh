@@ -30,5 +30,5 @@ eq "$(cat "$T/version")" 'v25.12.7-mango2.1' "an image of openwrt-mango2 keeps i
 echo 'test-abc1234' > "$T/version"; sh "$D"
 eq "$(cat "$T/version")" 'test-abc1234' "a test build keeps its version"
 rm -f "$T/conf" "$T/local" "$T/version"; sh "$D" && ok "nothing there: nothing to do" || fail "nothing there"
-grep -qx 'etc/uci-defaults/49-mg1300-image-source' "$ROOT/packages/mango2-plus/files.list" && ok "packaged in mango2-plus" || fail "packaged"
+grep -qx 'etc/uci-defaults/49-mg1300-image-source' "$ROOT/packages/travelwrt-mango2/files.list" && ok "packaged in travelwrt-mango2" || fail "packaged"
 exit $FAIL

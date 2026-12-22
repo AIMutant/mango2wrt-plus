@@ -95,7 +95,7 @@ After the update, `mg1300-selftest` must still work, and files in `/root` and th
 ## 4.7 Packages and feeds
 
 ```sh
-# apk list -I 'mango2*' 'luci-app-mango2*' luci-theme-controlroom   # this image's packages and versions
+# apk list -I 'travelwrt*' 'luci-app-travelwrt*' luci-theme-controlroom 'mango2*'   # this image's packages and versions
 # cat /etc/apk/repositories.d/*.list                                 # the feeds
 # apk update && apk upgrade -s                                       # what an upgrade would change
 ```

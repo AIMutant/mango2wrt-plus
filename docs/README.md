@@ -57,7 +57,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 | **TravelWrt** | this project: the travel-router functions and pages, as apk packages |
 | **the TravelWrt image** | `mango2-travelwrt.bin`: OpenWrt for the Mango 2 with all of TravelWrt built in, from the releases of openwrt-mango2 |
 | **openwrt-mango2** | plain OpenWrt for the Mango 2 (`mango2-openwrt.bin`), the base of the TravelWrt image |
-| `mango2-plus`, `mango2-travel`, `luci-app-mango2`, … | the package names; they stay as they are, so `apk upgrade` keeps working |
+| `travelwrt`, `luci-app-travelwrt`, `luci-theme-controlroom`, `travelwrt-sniffer`, `luci-app-travelwrt-sniffer`, `travelwrt-mango2` | the packages ([in detail](18-packages-in-detail.md)); up to v25.12.7-mg1300.2 called `mango2-travel`, `luci-app-mango2`, `mango2-sniffer`, `luci-app-mango2-sniffer` and `mango2-plus`, which stay as empty transition packages so that `apk upgrade` moves a router over |
 | `mg1300-*` | the commands on the router |
 | *mango2wrt-plus*, *Mango2 Wrt+* | the earlier name of TravelWrt (until rc4); still in a few file names on the router, such as `/etc/apk/keys/mango2wrt-plus.pem` and `/usr/share/mango2wrt-plus/` |
 

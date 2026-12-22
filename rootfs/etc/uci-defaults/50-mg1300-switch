@@ -1,5 +1,5 @@
 #!/bin/sh
-# Slide switch and tunnel LED. Runs on the first boot of the image and when mango2-travel is
+# Slide switch and tunnel LED. Runs on the first boot of the image and when travelwrt is
 # installed with apk, also on other routers than the GL-MG1300.
 #
 # The switch: GL.iNet travel routers report their slide switch as BTN_0 (/etc/rc.button/BTN_0).

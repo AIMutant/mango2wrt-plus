@@ -1,0 +1,1 @@
+mango2-sniffer is now called travelwrt-sniffer; this empty package only moves routers over to it with apk upgrade.

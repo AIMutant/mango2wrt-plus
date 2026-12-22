@@ -31,8 +31,8 @@ PY
 
 # rpcd answers one call at a time: an object it serves itself would never answer the plugin
 if grep -nE "ubus\.call\('(iwinfo|luci|luci-rpc|file|uci|session|rpc-sys)'" "$P"; then fail "calls an object of rpcd itself"; else ok "no call of an object rpcd serves itself"; fi
-grep -q '^usr/share/rpcd/ucode/mg1300$' "$ROOT/packages/luci-app-mango2/files.list" && ok "packaged with luci-app-mango2" || fail "not packaged"
-grep -q 'rpcd-mod-ucode' "$ROOT/packages/luci-app-mango2/Makefile" && ok "depends on rpcd-mod-ucode" || fail "dependency rpcd-mod-ucode"
+grep -q '^usr/share/rpcd/ucode/mg1300$' "$ROOT/packages/luci-app-travelwrt/files.list" && ok "packaged with luci-app-travelwrt" || fail "not packaged"
+grep -q 'rpcd-mod-ucode' "$ROOT/packages/luci-app-travelwrt/Makefile" && ok "depends on rpcd-mod-ucode" || fail "dependency rpcd-mod-ucode"
 
 if command -v ucode >/dev/null 2>&1; then
 	ucode -c -o /dev/null "$P" && ok "ucode compiles it" || fail "ucode compile"

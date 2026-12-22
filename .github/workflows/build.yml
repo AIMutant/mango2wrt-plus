@@ -197,7 +197,7 @@ jobs:
       # The packages of this release on the feed (branch gh-pages, GitHub Pages), where routers
       # find them with "apk upgrade": https://aimutant.github.io/travelwrt/<series>/packages.adb.
       # One folder per OpenWrt series, always the packages of the newest release; release candidates
-      # in <series>-rc, where only routers with a release candidate look (packages/mango2-plus).
+      # in <series>-rc, where only routers with a release candidate look (packages/travelwrt-mango2).
       - name: Put the packages on the feed
         if: steps.ref.outputs.tag != ''
         env:

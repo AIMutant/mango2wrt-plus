@@ -1,0 +1,1 @@
+luci-app-mango2-sniffer is now called luci-app-travelwrt-sniffer; this empty package only moves routers over to it with apk upgrade.

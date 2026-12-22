@@ -7,12 +7,12 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 
 | Package | Repository | In short | Needs | Other routers |
 |---|---|---|---|---|
-| [`mango2-travel`](#mango2-travel) | TravelWrt | the travel router functions, `mg1300-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft | yes |
-| [`luci-app-mango2`](#luci-app-mango2) | TravelWrt | start page, easy view, the pages for the functions | mango2-travel, LuCI | yes |
+| [`travelwrt`](#travelwrt) | TravelWrt | the travel router functions, `mg1300-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft | yes |
+| [`luci-app-travelwrt`](#luci-app-travelwrt) | TravelWrt | start page, easy view, the pages for the functions | travelwrt, LuCI | yes |
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | TravelWrt | the Control Room theme | LuCI | yes |
-| [`mango2-sniffer`](#mango2-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
-| [`luci-app-mango2-sniffer`](#luci-app-mango2-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | mango2-sniffer, LuCI | yes |
-| [`mango2-plus`](#mango2-plus) | TravelWrt | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
+| [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
+| [`luci-app-travelwrt-sniffer`](#luci-app-travelwrt-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | travelwrt-sniffer, LuCI | yes |
+| [`travelwrt-mango2`](#travelwrt-mango2) | TravelWrt | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
 | [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
 | [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
 | [`mango2-release`](#mango2-release) | openwrt-mango2 | where the online upgrade of openwrt-mango2 looks | gl-upgrade | no |
@@ -20,9 +20,9 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 
 Every package of TravelWrt is installed with `apk add <name>` once its feed is on the router (the [installer](03-flash.md#way-a-the-installer) adds it), and removed with `apk del <name>`. Settings you changed stay in `/etc/config` after a removal; apk keeps a changed configuration file as `*.apk-new` on an upgrade.
 
-## mango2-travel
+## travelwrt
 
-The functions of a travel router as shell scripts, init scripts and first-boot settings. No page of its own: [`luci-app-mango2`](#luci-app-mango2) is the user interface, the commands work without it.
+The functions of a travel router as shell scripts, init scripts and first-boot settings. No page of its own: [`luci-app-travelwrt`](#luci-app-travelwrt) is the user interface, the commands work without it.
 
 **What it sets up at the install** (first-boot scripts in `/etc/uci-defaults`, each runs once and only adds what is missing):
 
@@ -69,11 +69,11 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 
 **Settings:** `/etc/config/mg1300` (switch, failover, USB, LEDs, schedule, exceptions), kept across a flash with *Keep settings* (`/lib/upgrade/keep.d/mg1300`). `mg1300-selftest` (of openwrt-mango2) runs the checks in `/usr/share/mg1300/selftest.d` too.
 
-**Remove:** `apk del mango2-travel` also removes the pages. Travelmate, mwan3 and WireGuard stay with your settings; the slide switch then does nothing.
+**Remove:** `apk del travelwrt` also removes the pages. Travelmate, mwan3 and WireGuard stay with your settings; the slide switch then does nothing.
 
-## luci-app-mango2
+## luci-app-travelwrt
 
-The pages for everything in mango2-travel, a start page and the dashboard cards.
+The pages for everything in travelwrt, a start page and the dashboard cards.
 
 | Page | Menu | Picture |
 |---|---|---|
@@ -90,9 +90,9 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 
 All pages are in the dropdown **TravelWrt** ([the menu TravelWrt](16-control-room-theme.md#the-menu-travelwrt)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
-**Behind the pages:** a ucode plugin of rpcd (`/usr/share/rpcd/ucode/mg1300`, object `mg1300-state`) that reads what the pages show when they open inside rpcd, rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel for everything else, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
+**Behind the pages:** a ucode plugin of rpcd (`/usr/share/rpcd/ucode/mg1300`, object `mg1300-state`) that reads what the pages show when they open inside rpcd, rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of travelwrt for everything else, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 
-**Remove:** `apk del luci-app-mango2`; the functions keep running.
+**Remove:** `apk del luci-app-travelwrt`; the functions keep running.
 
 ## luci-theme-controlroom
 
@@ -106,19 +106,19 @@ At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose
 
 **Remove:** choose another theme first, then `apk del luci-theme-controlroom`.
 
-## mango2-sniffer
+## travelwrt-sniffer
 
 `mg1300-sniffer`: records the traffic of your own network with tcpdump into RAM or onto a USB stick, or opens a monitor interface on a radio. Only for networks and devices you own or may test. Details, commands and limits: [14. Capture hotspot](14-sniffing.md).
 
-**Remove:** `apk del mango2-sniffer` (tcpdump and iw stay).
+**Remove:** `apk del travelwrt-sniffer` (tcpdump and iw stay).
 
-## luci-app-mango2-sniffer
+## luci-app-travelwrt-sniffer
 
 The page **TravelWrt ➔ Capture**: a new recording (interface `br-lan` for what your devices send, or the Wi-Fi monitor interface; RAM or USB stick; file size, number of files as a ring, stop after minutes, a tcpdump filter), start and stop, the list of recordings to download or delete, and the networks per channel of each band. No picture yet.
 
-**Remove:** `apk del luci-app-mango2-sniffer`.
+**Remove:** `apk del luci-app-travelwrt-sniffer`.
 
-## mango2-plus
+## travelwrt-mango2
 
 For the GL-MG1300 only. Pulls in all packages above and what a travel router needs from OpenWrt's feeds: `luci-app-travelmate`, `luci-app-mwan3`, `luci-proto-wireguard`, `luci-mod-dashboard`, `luci-theme-footstrap`, `https-dns-proxy` with its page (off), `adblock-fast` with its page (off), and `mango2-tools`, `gl-upgrade`, `luci-app-gl-upgrade` of openwrt-mango2.
 
@@ -129,23 +129,23 @@ It replaces `mango2-release` of openwrt-mango2 (they conflict): it brings the ke
 - after a fresh flash it sends the first Wi-Fi `Mango2-XXXX` (password `mango2setup`) for 15 minutes after each start, so that the router can be set up without a cable, until *My Wi-Fi* sets a password of your own (`mg1300-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
 - while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and on the start page (tile *Router*) (`mg1300-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
 
-The TravelWrt image is openwrt-mango2 with `mango2-plus` installed. **Remove:** `apk del mango2-plus` removes only this package (the others stay, installed as its dependencies: `apk del` them one by one); put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.
+The TravelWrt image is openwrt-mango2 with `travelwrt-mango2` installed. **Remove:** `apk del travelwrt-mango2` removes only this package (the others stay, installed as its dependencies: `apk del` them one by one); put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.
 
 ## mango2-tools
 
 Part of openwrt-mango2 and of every image.
 
-- `mg1300-selftest`: checks the image on the router (radios, partitions, LEDs, switch, settings of mango2-travel if installed): [4. Test it](04-test.md).
+- `mg1300-selftest`: checks the image on the router (radios, partitions, LEDs, switch, settings of travelwrt if installed): [4. Test it](04-test.md).
 - `mg1300-hwtest [gpio|leds|events]`: hardware checks (GPIO lines of switch, reset and USB power, the LEDs one by one, the events of buttons and switch), with output to paste into a hardware report.
 - `mg1300-usb-power`: the power of the USB port on and off (GPIO 12), for a stuck modem or stick.
 
 ## gl-upgrade and luci-app-gl-upgrade
 
-The online upgrade: looks for a newer release on GitHub, downloads the image, checks checksum and `usign` signature and flashes it with your settings. Off until you switch it on. The page **System ➔ Updates**. No picture yet. Where it looks and with which key comes from [`mango2-release`](#mango2-release) or [`mango2-plus`](#mango2-plus). Details: [10. Online upgrade](10-online-upgrade.md).
+The online upgrade: looks for a newer release on GitHub, downloads the image, checks checksum and `usign` signature and flashes it with your settings. Off until you switch it on. The page **System ➔ Updates**. No picture yet. Where it looks and with which key comes from [`mango2-release`](#mango2-release) or [`travelwrt-mango2`](#travelwrt-mango2). Details: [10. Online upgrade](10-online-upgrade.md).
 
 ## mango2-release
 
-Part of openwrt-mango2: the online upgrade looks at the releases of openwrt-mango2 and checks them with its key `mango2.pub`. `mango2-plus` takes its place.
+Part of openwrt-mango2: the online upgrade looks at the releases of openwrt-mango2 and checks them with its key `mango2.pub`. `travelwrt-mango2` takes its place.
 
 ## mango2-feed
 

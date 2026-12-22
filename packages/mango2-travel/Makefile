@@ -4,26 +4,19 @@ PKG_NAME:=mango2-travel
 include ../plus.mk
 include $(INCLUDE_DIR)/package.mk
 
+# Renamed to travelwrt in v25.12.7-mg1300.3: this empty package depends on the new one, so that
+# "apk upgrade" moves a router that has the old name over to it. Drop it with the next series.
 define Package/mango2-travel
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=Travel router functions of TravelWrt (any router with OpenWrt 25.12)
-  DEPENDS:=+travelmate +mwan3 +wireguard-tools +iptables-nft +nlbwmon
+  TITLE:=Transition package: now travelwrt
+  DEPENDS:=+travelwrt
   PKGARCH:=all
 endef
 
 define Package/mango2-travel/description
-  Slide switch with WireGuard, kill switch, hotel login, VPN DNS, VPN
-  exceptions, Wi-Fi uplink with Travelmate, failover with mwan3, guest
-  Wi-Fi, devices, schedule, WireGuard server, diagnose, GL.iNet settings
-  import, and the defaults of a travel router (LAN 192.168.8.1, radio
-  names, uplink metrics). The commands are mg1300-*. VPN exceptions by
-  domain need dnsmasq-full instead of dnsmasq.
-endef
-
-define Package/mango2-travel/conffiles
-/etc/config/mg1300
-/etc/sysctl.d/21-mg1300-nlbwmon.conf
+  mango2-travel is now called travelwrt. This empty package pulls in travelwrt, so
+  apk upgrade moves routers over; it can be removed afterwards.
 endef
 
 define Build/Compile

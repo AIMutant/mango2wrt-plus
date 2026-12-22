@@ -6,7 +6,7 @@ The default web interface theme of this image: a calm "control room" look on top
 
 > The pictures on this page are taken from the real pages with made-up data, not on a router ([how](12-building-ci-tests.md#screenshots)); only the login is still a mock-up. Every page with numbers and what is behind each point: [20. Every page explained](20-screens.md).
 
-The theme is the package `luci-theme-controlroom` on this repository's [package feed](07-packages.md#the-packages-of-this-image-and-apk-upgrade). It needs only LuCI, so it can be installed on its own, also on a router with [openwrt-mango2](03-flash.md#way-a-the-installer) (the installer offers it, on [other routers](03-flash.md#on-other-travel-routers) with OpenWrt 25.12 too); the easy view with the start page needs `luci-app-mango2` as well.
+The theme is the package `luci-theme-controlroom` on this repository's [package feed](07-packages.md#the-packages-of-this-image-and-apk-upgrade). It needs only LuCI, so it can be installed on its own, also on a router with [openwrt-mango2](03-flash.md#way-a-the-installer) (the installer offers it, on [other routers](03-flash.md#on-other-travel-routers) with OpenWrt 25.12 too); the easy view with the start page needs `luci-app-travelwrt` as well.
 
 ## Variants
 
@@ -55,17 +55,17 @@ In both views, and with every other theme, all pages of TravelWrt are in **one d
 
 | TravelWrt ➔ | What | Package |
 |---|---|---|
-| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router, diagnose | `luci-app-mango2` |
-| *Internet:* Wi-Fi uplink | scan, connect, saved networks | `luci-app-mango2` |
-| *Internet:* Diagnose | where the internet hangs | `luci-app-mango2` |
-| *My network:* Network map | the way of the traffic, each device's way out, trace route | `luci-app-mango2` |
-| *My network:* My Wi-Fi | name, password, WPA3, country, random address | `luci-app-mango2` |
-| *My network:* Guest Wi-Fi | guest network with QR code | `luci-app-mango2` |
-| *My network:* Devices | who is connected, names, internet on and off | `luci-app-mango2` |
-| *VPN:* VPN | three parts: *Status* (switch, hotel login), *Configuration* (the WireGuard configuration), *Slide switch* (function, kill switch; interface and waiting times under *Expert*) | `luci-app-mango2` |
-| *System:* More functions | admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-mango2` |
+| Start | tiles for internet, VPN, Wi-Fi with QR code, devices, router, diagnose | `luci-app-travelwrt` |
+| *Internet:* Wi-Fi uplink | scan, connect, saved networks | `luci-app-travelwrt` |
+| *Internet:* Diagnose | where the internet hangs | `luci-app-travelwrt` |
+| *My network:* Network map | the way of the traffic, each device's way out, trace route | `luci-app-travelwrt` |
+| *My network:* My Wi-Fi | name, password, WPA3, country, random address | `luci-app-travelwrt` |
+| *My network:* Guest Wi-Fi | guest network with QR code | `luci-app-travelwrt` |
+| *My network:* Devices | who is connected, names, internet on and off | `luci-app-travelwrt` |
+| *VPN:* VPN | three parts: *Status* (switch, hotel login), *Configuration* (the WireGuard configuration), *Slide switch* (function, kill switch; interface and waiting times under *Expert*) | `luci-app-travelwrt` |
+| *System:* More functions | admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-travelwrt` |
 | *System:* Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
-| *System:* Capture | packet capture | `luci-app-mango2-sniffer` |
+| *System:* Capture | packet capture | `luci-app-travelwrt-sniffer` |
 
 The group heads are drawn by this theme from the list in `menu-mg1300-easy.js`, in the easy and in the advanced view (`menu-mg1300-advanced.js` draws LuCI's full menu with `menu-bootstrap` and puts the same groups into the dropdown; pages of other packages under `admin/travel` follow under *More*). The paths do not change (`admin/travel/…`), and other themes show the same pages as a plain list in this order (the `order` of `menu.d`).
 
@@ -79,7 +79,7 @@ LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ T
 
 ## Start page
 
-> **Where:** **TravelWrt ➔ Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-mango2` can only be removed on its own where `mango2-plus` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
+> **Where:** **TravelWrt ➔ Start** after the login · **Default:** on with this theme · **Undo:** another theme (full menu, LuCI's status page first); `luci-app-travelwrt` can only be removed on its own where `travelwrt-mango2` is not installed · **Issue:** [#72](../../../issues/72), [#147](../../../issues/147)
 
 After the login the router opens **Start**: big tiles for the internet (which way, or why not, with a button to connect to a Wi-Fi), the VPN (protected or not, hotel login), your own Wi-Fi (name, password on request, and a **QR code** the phone camera can scan to join), the connected devices, and updates and restart. Meant for everyone who just wants internet on the road.
 
@@ -107,7 +107,7 @@ Pictures: [below](#start).
 
 ## Dashboard
 
-> **Where:** **Status ➔ Overview** · **Default:** on · **Undo:** use **Status ➔ Overview** of another theme's menu or ignore it; `luci-mod-dashboard` is part of `mango2-plus` and stays while that is installed · **Issue:** [#65](../../../issues/65), [#69](../../../issues/69), [#70](../../../issues/70)
+> **Where:** **Status ➔ Overview** · **Default:** on · **Undo:** use **Status ➔ Overview** of another theme's menu or ignore it; `luci-mod-dashboard` is part of `travelwrt-mango2` and stays while that is installed · **Issue:** [#65](../../../issues/65), [#69](../../../issues/69), [#70](../../../issues/70)
 
 The Control Room theme is the default on a fresh install; Footstrap and Bootstrap are installed too. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic, and three cards of this image:
 - *Uplinks*: which way the traffic leaves the router, the state of every uplink (internet ok or not, from the failover), and buttons to the pages Wi-Fi uplink and failover.

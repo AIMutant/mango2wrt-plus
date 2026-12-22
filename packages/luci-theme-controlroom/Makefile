@@ -15,7 +15,7 @@ endef
 
 define Package/luci-theme-controlroom/description
   A LuCI theme in four variants (follows the browser, dark, light, mono).
-  With luci-app-mango2 its menu starts in an easy view with the main pages;
+  With luci-app-travelwrt its menu starts in an easy view with the main pages;
   the full LuCI menu is one click away.
 endef
 

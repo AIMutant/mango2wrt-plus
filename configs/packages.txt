@@ -3,7 +3,7 @@
 #   - a leading '-' removes a package that is selected by default
 # openwrt-mango2 hands the list to its ImageBuilder when it makes the TravelWrt image
 # (mango2/travelwrt.sh there: make image PACKAGES=...), together with LuCI, curl, full wpad-mbedtls,
-# its own packages and mango2-plus. install.sh
+# its own packages and travelwrt-mango2. install.sh
 # offers the tethering, storage and tool groups to routers with openwrt-mango2.
 
 # Wi-Fi uplink manager with captive portal detection and VPN hook

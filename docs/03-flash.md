@@ -65,7 +65,7 @@ After the flash of openwrt-mango2: open `http://192.168.1.1`, set a root passwor
 
 It asks, one question at a time (Enter takes the answer in capitals):
 
-1. **Everything of TravelWrt?** (`mango2-plus`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade to the TravelWrt images.) If not: start page and functions, theme, capture page, one by one.
+1. **Everything of TravelWrt?** (`travelwrt-mango2`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade to the TravelWrt images.) If not: start page and functions, theme, capture page, one by one.
 2. **USB tethering**, **USB storage**, **tools**: the extras of the TravelWrt image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
 3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
 4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.
@@ -76,7 +76,7 @@ What happens at the install: the first-boot scripts of the packages run once and
 
 ### On other travel routers
 
-The functions are shell scripts, LuCI pages and settings, not tied to the Mango 2: the installer runs on any router with OpenWrt 25.12 (and `apk`), for example a GL.iNet Beryl AX or Slate, and offers the same as on the Mango 2 except the online upgrade, which flashes images of the Mango 2 (`mango2-plus`). That router keeps its own way of updates (OpenWrt's images for it, `apk upgrade` for these packages). Differences:
+The functions are shell scripts, LuCI pages and settings, not tied to the Mango 2: the installer runs on any router with OpenWrt 25.12 (and `apk`), for example a GL.iNet Beryl AX or Slate, and offers the same as on the Mango 2 except the online upgrade, which flashes images of the Mango 2 (`travelwrt-mango2`). That router keeps its own way of updates (OpenWrt's images for it, `apk upgrade` for these packages). Differences:
 
 - **Slide switch:** GL.iNet routers report their switch as `BTN_0`, as the Mango 2 does, so it controls the VPN the same way. On other devices `BTN_0` may be another button: there the switch starts with no function; choose one under **TravelWrt ➔ VPN ➔ Slide switch** if your router has a switch.
 - **LEDs:** the [LEDs by state](17-more-functions.md#leds) start switched off: choose which LEDs are 1 and 2 under **TravelWrt ➔ More functions ➔ LEDs** and switch them on.
@@ -86,7 +86,7 @@ The functions are shell scripts, LuCI pages and settings, not tied to the Mango 
 
 Not tested on another router yet; reports are welcome ([hardware test report](../../../issues/new?template=hardware_test.yml)).
 
-By hand, without the script: the key and the feed as above, then `apk update`, `apk del mango2-release && apk add mango2-plus` (or single packages such as `luci-theme-controlroom`).
+By hand, without the script: the key and the feed as above, then `apk update`, `apk del mango2-release && apk add travelwrt-mango2` (or single packages such as `luci-theme-controlroom`).
 
 ## Updating an installed system
 
@@ -99,7 +99,7 @@ By hand, without the script: the key and the feed as above, then `apk update`, `
 | Settings | kept | kept with *Keep settings* |
 | Extra packages you installed | kept | gone, [install them again](14-sniffing.md#5-what-survives-a-firmware-update) |
 
-Both are safe to use side by side. The online upgrade compares the image's version; the tile **Router** on the start page shows the packages' (and the image's when they differ); `apk list -I mango2-plus` shows the version of the packages. After `apk upgrade` the online upgrade may still offer the release of the same number: flashing it changes nothing in the functions but brings its base (the openwrt-mango2 release it is built on).
+Both are safe to use side by side. The online upgrade compares the image's version; the tile **Router** on the start page shows the packages' (and the image's when they differ); `apk list -I travelwrt-mango2` shows the version of the packages. After `apk upgrade` the online upgrade may still offer the release of the same number: flashing it changes nothing in the functions but brings its base (the openwrt-mango2 release it is built on).
 
 ### A new image
 

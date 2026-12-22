@@ -55,6 +55,10 @@ fi
 old=$(grep -rnE '(^|[^A-Za-z])Travel (>|➔) |System (>|➔) (Setup|Slide switch)|VPN switch"' "$ROOT/install.sh" "$ROOT/rootfs" "$ROOT/packages" "$ROOT/docs" "$ROOT/README.md")
 [ -z "$old" ] && ok "no menu names of earlier releases" || fail "menu names of earlier releases: $old"
 
+# a signal by name also hits a running init script of that name and ends it: ask procd instead
+byname=$(grep -rnE '^[^#]*(killall|pkill)[^#]* dnsmasq' "$ROOT/rootfs" "$ROOT/packages")
+[ -z "$byname" ] && ok "dnsmasq is not signalled by name" || fail "dnsmasq signalled by name: $byname"
+
 # package list: every line is a name, '-name' or comment; the packages we depend on are in it
 PK=$ROOT/configs/packages.txt
 bad=$(grep -v -E '^[[:space:]]*(#.*)?$|^-?[a-z0-9][a-z0-9.+_-]*([[:space:]]+#.*)?$' "$PK")

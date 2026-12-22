@@ -32,6 +32,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### Fixed
 
+- After a restart (also after an update or a flash) the router sometimes gave out no IP addresses; devices showed an "IP configuration failure". Telling dnsmasq to reread its servers also ended its own start script before the address range was saved.
 - Installer, log messages and the descriptions of the access rights name the menu as it is now (*TravelWrt*, not *Travel*, *VPN switch* or *Setup*).
 - Docs checked against the current state: what `apk del` really removes, the failover order in the package overview, the ideas from GL's firmware that are in by now, build and test details, links to closed issues.
 

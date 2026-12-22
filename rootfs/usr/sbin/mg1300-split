@@ -36,7 +36,10 @@ KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 WG=${MG1300_WG:-wg}
 FAILOVER=${MG1300_FAILOVER_BIN:-/usr/sbin/mg1300-failover}
 DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
-HUP=${MG1300_DNSMASQ_HUP:-killall -HUP dnsmasq}
+# Signal through procd, to dnsmasq only. "killall -HUP dnsmasq" also hit a running /etc/init.d/dnsmasq
+# (the script has the same name) and ended it before it saved the DHCP range: no addresses for clients.
+HUP=${MG1300_DNSMASQ_HUP:-dnsmasq_hup}
+dnsmasq_hup() { ubus call service signal '{"name":"dnsmasq","signal":1}'; }
 STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
 APPLIED=$STATE_DIR/split.nft
 TABLE=mg1300_split

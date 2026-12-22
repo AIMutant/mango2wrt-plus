@@ -13,7 +13,7 @@ From GL's firmware to a working travel router.
 | 1 | [Back up the old firmware](01-backup.md) | MTD dump; the `factory` partition with the Wi-Fi calibration cannot be recreated |
 | 2 | [Get the new firmware](02-download.md) | `mango2-travelwrt.bin` or `mango2-openwrt.bin` from the releases of openwrt-mango2; checksum and signature |
 | 3 | [Flash it](03-flash.md) | from GL's firmware or U-Boot, the first Wi-Fi without a cable, the installer, updates, going back |
-| 4 | [Test it](04-test.md) | `mg1300-selftest`, `mg1300-hwtest` |
+| 4 | [Test it](04-test.md) | `mg1300-selftest`, `mg1300-hwtest`; [speed, load, memory and temperature](04-test.md#48-load-memory-and-temperature) |
 | 5 | [First steps and tweaks](06-tweaks.md) | admin password and Wi-Fi after the flash; every function with where it is, its default and its page |
 
 Stuck? [FAQ and troubleshooting](05-faq.md).

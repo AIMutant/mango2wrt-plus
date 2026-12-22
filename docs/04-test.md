@@ -102,6 +102,52 @@ After the update, `mg1300-selftest` must still work, and files in `/root` and th
 
 Expected: the packages with the version of the release (for example `25.12.7.3`), the feeds of openwrt-mango2 and of TravelWrt, and `apk update` without errors while the uplink is up ([packages](07-packages.md#the-packages-of-this-image-and-apk-upgrade)).
 
+## 4.8 Load, memory and temperature
+
+What the router does under load, measured once on a Mango 2 with the TravelWrt image (openwrt-mango2 v25.12.7-mango2.1, TravelWrt 25.12.7.3). The setup was the one of a hotel room: the router connected to an existing 2.4 GHz network (HT20, signal -45 dBm, link rate 144 Mbit/s) and offering its own networks on both bands.
+
+| Situation | CPU, all threads | Busiest thread | Available RAM | Radio chip | Speed |
+|---|---|---|---|---|---|
+| Idle | 3 % | not measured | 52 to 54 MB | 48 °C | |
+| Download from the internet | 40 to 44 % | 69 to 73 % | 52 to 53 MB | 48 to 52 °C | 86 to 93 Mbit/s |
+| The same through WireGuard | 77 % | 88 % | 52 MB | 52 °C | 90 Mbit/s |
+| Wi-Fi uplink alone, sending | 18 % | not measured | 53 MB | 48 to 52 °C | 106 Mbit/s |
+| Wi-Fi uplink alone, receiving | 34 % | not measured | 53 MB | 48 to 52 °C | 100 Mbit/s |
+| All four threads busy for 5 minutes | 99 % | not measured | 53 MB | at most 52 °C | |
+
+RAM is `MemAvailable` out of 116 MB. Ping to `1.1.1.1` while this ran, average and highest value:
+
+| Situation | Average | Highest |
+|---|---|---|
+| Idle | 13 to 16 ms | 27 ms |
+| Download | 20 to 28 ms | 44 ms |
+| Download through WireGuard | 38 ms | 94 ms |
+| All threads busy | 15 ms | 30 ms |
+
+No packet was lost in the runs that counted losses (the downloads), and the kernel log showed no out-of-memory or crash messages.
+
+How to read this:
+
+- **The Wi-Fi uplink was the limit,** not the processor, with and without the VPN. A hotel network is usually slower than this.
+- **The VPN costs processor time,** not speed at this rate: the CPU load almost doubles. A much faster uplink would reach the limit of the processor with the VPN first.
+- **The VPN server was close:** it sat behind the same internet connection as the Wi-Fi uplink. Over a distant server the speed is bounded by that server's upload and the way to it.
+- **Uplink on 2.4 GHz:** connect your own devices to the router's 5 GHz network, so that the two paths do not share one radio.
+
+Not measured: traffic of devices behind the router (none was connected, the router downloaded by itself), several devices at once, the temperature of the processor or the case (the board has no sensor for the processor), the room temperature, and runs over hours.
+
+To repeat it:
+
+```sh
+# cat /sys/class/hwmon/hwmon0/temp1_input    # radio chip, in thousandths of a degree
+# cat /proc/loadavg; grep MemAvailable /proc/meminfo
+# iperf3 -c SERVER -t 45                     # SERVER: a computer in the uplink network; -R for receiving
+# curl -o /dev/null -w '%{speed_download}\n' http://SERVER/FILE    # a large file, in bytes per second
+# mg1300-switch override on                  # VPN on without the slide switch
+# mg1300-switch override clear               # back to the position of the switch
+```
+
+Downloads with `https` that the router runs itself are slower (12 to 79 Mbit/s here, depending on the server), because one thread decrypts them. Devices behind the router decrypt their own traffic.
+
 ## Report
 
 Post results that differ from the reference values in a [hardware test report](../../../issues/new?template=hardware_test.yml), and field results in [#80](../../../issues/80). Remove serial numbers, real MAC addresses and network names first: the repository is public.

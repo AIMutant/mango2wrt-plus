@@ -31,6 +31,7 @@ The final release of the series: `v25.12.7-mg1300.1-rc8` and the changes below, 
 - **The other calls of a page run side by side:** LuCI put all calls of a page into one request, which the router answered one after the other; the calls of the TravelWrt pages now go out on their own.
 - **Less work in the background:** the switch daemon (`mg1300-switch`) ran ten scripts every 3 s, about 100 programs a second, even with nothing to do. Now it looks every 3 s only at what it depends on, without starting a program, and works at once when the slide switch moves, an interface or a setting changes, or the hotel login is open; otherwise every 15 s with the VPN on and every 60 s with it off. The router idles at about half the CPU load.
 - **Faster shell commands:** JSON strings, addresses and the Wi-Fi sections without extra programs, the status of an interface straight from netifd; `mg1300-uplink status` reads the settings in one pass (2.5 s down to 0.45 s).
+- **Docs reviewed page by page** for the final release ([#265](../../pull/265)): no notes left from the release candidates, "not verified on hardware" only where it still is (USB tethering among them), the same title scheme and *Where · Default · Undo* card on every page, the online upgrade and TX power pages rewritten, and a table of the project's names in the [docs index](docs/README.md#names).
 - Tests: a flaky step of `tests/uplink.sh` fixed (a reconnect in the background wrote the test's database while the next step read it).
 
 ## v25.12.7-mg1300.1-rc8

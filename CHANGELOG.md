@@ -26,6 +26,10 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+### New
+
+- With the next release of openwrt-mango2 the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.
+
 ### Fixed
 
 - Installer, log messages and the descriptions of the access rights name the menu as it is now (*TravelWrt*, not *Travel*, *VPN switch* or *Setup*).

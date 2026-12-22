@@ -25,6 +25,11 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+### Fixed
+
+- Installer, log messages and the descriptions of the access rights name the menu as it is now (*TravelWrt*, not *Travel*, *VPN switch* or *Setup*).
+- Docs checked against the current state: what `apk del` really removes, the failover order in the package overview, the ideas from GL's firmware that are in by now, build and test details, links to closed issues.
+
 ## v25.12.7-mg1300.3
 
 ### Changed

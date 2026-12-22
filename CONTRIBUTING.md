@@ -6,7 +6,7 @@ Thanks for helping. The most useful contribution is a **test result from a real 
 
 1. Install TravelWrt as described in [docs/02-download.md](docs/02-download.md) and [docs/03-flash.md](docs/03-flash.md).
 2. Run `mg1300-selftest` on the router (see [docs/04-test.md](docs/04-test.md)).
-3. Pick an [open test issue](../../issues) (for example [#7](../../issues/7) switch and WireGuard, [#8](../../issues/8) USB power, [#27](../../issues/27) capture page, [#29](../../issues/29) theme, [#36](../../issues/36) ad blocking) or open a "Hardware test report".
+3. Pick a point of the [field test (#80)](../../issues/80) or an [open test issue](../../issues) (for example [#174](../../issues/174), several access points with one name), or open a "Hardware test report".
 4. Redact serial numbers, real MAC addresses, passwords and WireGuard keys before you paste anything.
 
 ## Code and documentation

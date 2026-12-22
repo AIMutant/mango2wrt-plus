@@ -40,7 +40,7 @@ What it looks like:
 
   A row of a list that does one thing is itself the button (the scan list of the Wi-Fi uplink). On hover a filled button gets an outline; the text never loses its ground ([#113](../../../issues/113)). The screenshot tool checks the rule: two main buttons in one card make `scripts/screenshots/run.sh` fail.
 - **Switches** ([#228](../../../issues/228)), all the same size, for what is on or off and acts at once: the VPN, the guest Wi-Fi, a saved Wi-Fi network, the options of the Wi-Fi uplink and the cards of *More functions*. A card whose settings are needed first (LEDs, a schedule line, WireGuard server, dynamic DNS) opens them when turned on, and their **Save and turn on** turns it on: the switch says "on" only once it is. Off acts at once. Choices of several things and options inside a form with *Save* stay checkboxes (weekdays, *Show password*). A switch is a checkbox with `role="switch"` (`mg1300/toggle.js`): screen readers say "switch, on", Tab and Space work; while the router has not answered it is disabled, on an error it goes back. The theme draws it with CSS only (off in the line colour, on in orange, filled black or white in mono); Bootstrap and other themes keep the checkbox.
-- **Save, then Save & Apply** ([#235](../../../issues/235)) for settings that can cut the browser off: the router's address range, the WAN socket as LAN socket, and the Wi-Fi of *My Wi-Fi*. They wait in the LuCI session (*Unsaved changes* at the top, *Revert* drops them) until **Save & Apply**, which is LuCI's apply with rollback: if the browser cannot reach the router again within 90 seconds, the router takes the change back by itself. A switch (the WAN socket) applies at once, with the same rollback. The router's own address is applied without rollback (the page at the old address can never confirm it). LuCI applies all changes of the session together: when others are waiting too, the page names them and asks first. On an upgrade `/etc/uci-defaults/49-mg1300-apply` switches on `mg1300-apply`. Everything else acts at once (switches, actions) or is saved with **Save** (schedule, LED looks, VPN exceptions, dynamic DNS, uplink options): nothing there can lock you out. On the shell the `mg1300-*` commands still commit at once.
+- **Save, then Save & Apply** ([#235](../../../issues/235)) for settings that can cut the browser off: the router's address range, the WAN socket as LAN socket, and the Wi-Fi of *My Wi-Fi*. They wait in the LuCI session (*Unsaved changes* at the top, *Revert* drops them) until **Save & Apply**, which is LuCI's apply with rollback: if the browser cannot reach the router again within 90 seconds, the router takes the change back by itself. A switch (the WAN socket) applies at once, with the same rollback. The router's own address is applied without rollback (the page at the old address can never confirm it). LuCI applies all changes of the session together: when others are waiting too, the page names them and asks first. Everything else acts at once (switches, actions) or is saved with **Save** (schedule, LED looks, VPN exceptions, dynamic DNS, uplink options): nothing there can lock you out. On the shell the `mg1300-*` commands still commit at once.
 - **Blinking:** one beat, 500 ms on and 500 ms off, never faster. Nothing blinks when the device asks for less motion ([#107](../../../issues/107)).
 - **Header:** a thin accent line under it.
 - **Footer:** as in OpenWrt: *Powered by LuCI … / openwrt-mango2 v… (based on OpenWrt …)*, each linked; on plain OpenWrt (add-on only) OpenWrt's own line. The release of the add-on packages and the update hint are on the start page ([details](10-online-upgrade.md#update-hint), [#234](../../../issues/234)).
@@ -63,7 +63,7 @@ In both views, and with every other theme, all pages of TravelWrt are in **one d
 | *My network:* Guest Wi-Fi | guest network with QR code | `luci-app-travelwrt` |
 | *My network:* Devices | who is connected, names, internet on and off | `luci-app-travelwrt` |
 | *VPN:* VPN | three parts: *Status* (switch, hotel login), *Configuration* (the WireGuard configuration), *Slide switch* (function, kill switch; interface and waiting times under *Expert*) | `luci-app-travelwrt` |
-| *System:* More functions | admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, address range | `luci-app-travelwrt` |
+| *System:* More functions | admin password and time zone, schedule, LEDs, VPN exceptions, WireGuard server, dynamic DNS, address range, USB port | `luci-app-travelwrt` |
 | *System:* Updates | the online upgrade (also under **System ➔ Updates**) | `luci-app-gl-upgrade` |
 | *System:* Capture | packet capture | `luci-app-travelwrt-sniffer` |
 
@@ -89,7 +89,7 @@ The title of a tile leads to the page behind it ([#147](../../../issues/147)):
 |---|---|---|
 | Internet | the way out, address, gateway, DNS, for Wi-Fi the signal and band, since when, and which other uplinks are ready | Wi-Fi uplink, or the interfaces for cable and USB |
 | VPN | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head | VPN; *Kill switch* leads to VPN ➔ Slide switch |
-| My Wi-Fi | name, security, channels, QR code | Setup |
+| My Wi-Fi | name, security, channels, QR code | My Wi-Fi |
 | Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
 | Router | version, *Update available*, last update check, time since the start | Updates |
 | Diagnose | what to do when something does not work | Diagnose |
@@ -104,10 +104,9 @@ The menu: [easy view and advanced view](#easy-view-and-advanced-view).
 
 Pictures: [below](#start).
 
-
 ## Dashboard
 
-> **Where:** **Status ➔ Overview** · **Default:** on · **Undo:** use **Status ➔ Overview** of another theme's menu or ignore it; `luci-mod-dashboard` is part of `travelwrt-mango2` and stays while that is installed · **Issue:** [#65](../../../issues/65), [#69](../../../issues/69), [#70](../../../issues/70)
+> **Where:** **Dashboard** in the menu · **Default:** on · **Undo:** – (it only shows); `luci-mod-dashboard` is part of `travelwrt-mango2` and stays while that is installed · **Issue:** [#65](../../../issues/65), [#69](../../../issues/69), [#70](../../../issues/70)
 
 The Control Room theme is the default on a fresh install; Footstrap and Bootstrap are installed too. Switch with **System ➔ System ➔ Language and Style**, colours and dark mode under **System ➔ Footstrap**. The dashboard (`luci-mod-dashboard`) shows clients and traffic, and three cards of this image:
 - *Uplinks*: which way the traffic leaves the router, the state of every uplink (internet ok or not, from the failover), and buttons to the pages Wi-Fi uplink and failover.
@@ -117,7 +116,6 @@ The Control Room theme is the default on a fresh install; Footstrap and Bootstra
 ![Dashboard with the cards VPN and Uplinks](images/screens/dashboard.png)
 
 What each card shows and what is behind it: [20. Dashboard](20-screens.md#dashboard). The dashboard's idea and package choice follow [this r/GlInet post](https://www.reddit.com/r/GlInet/comments/1yellws/moving_from_glinet_firmware_to_vanilla_openwrt/) about the GL-MT3000. An upgrade keeps your theme.
-
 
 ## The pages, one by one
 
@@ -137,7 +135,7 @@ The first page after the login. It has big tiles for the internet (which way, or
 |---|---|
 | ![Start page](images/screens/start.png) | ![Start page on a phone](images/screens/start-phone.png) ![The menu on a phone](images/screens/menu-phone.png) |
 
-In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. The grey tiles need image rc7 or later ([#97](../../../issues/97)). Mono works in dark and light mode, like the other variants.
+In mono, the edge of a tile shows the state instead of a colour: solid for ok, dashed for a warning, thick for a problem, dotted for information. Mono works in dark and light mode, like the other variants.
 
 | Light | Mono |
 |---|---|

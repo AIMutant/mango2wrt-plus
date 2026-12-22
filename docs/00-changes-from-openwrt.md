@@ -25,7 +25,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 |---|---|---|---|
 | LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **TravelWrt ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-socket) |
 | First Wi-Fi `Mango2-XXXX` (password `mango2setup`) on 2.4 GHz for 15 minutes after a fresh flash, until a Wi-Fi password of your own is set; OpenWrt starts with Wi-Fi off (only `travelwrt-mango2`, the TravelWrt image) | on | set a Wi-Fi password of your own (**TravelWrt ➔ My Wi-Fi**), or `/usr/libexec/mg1300-first-wifi off` | [Flash](03-flash.md#first-flash-from-gls-firmware) |
-| Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1`; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` instead of `phy0-ap0`… (on a router being set up; by hand on one in use, [#193](../../../issues/193)) | on | rename them in `/etc/config/wireless` (and in every setting that points to them); `uci set wireless.radio_2g.ifname_prefix='phy0-'` (`radio_5g`: `phy1-`) for the old interface names | [Tweaks](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
+| Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1`; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` instead of `phy0-ap0`… (on a router being set up; by hand on one in use, [#193](../../../issues/193)) | on | rename them in `/etc/config/wireless` (and in every setting that points to them); `uci set wireless.radio_2g.ifname_prefix='phy0-'` (`radio_5g`: `phy1-`) for the old interface names | [Limits and names](19-internet.md#limits) |
 | Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
 | `usbmuxd` (iPhone tethering) not at boot, only while an Apple device is plugged in (about 2 MB of RAM) | on | `uci set mg1300.usb.usbmuxd_on_demand=0; uci commit mg1300; /etc/init.d/usbmuxd enable; /etc/init.d/usbmuxd start` | [USB tethering](19-internet.md#usb-tethering) |
 | Interface `tether_usb` for USB tethering (Android) in the `wan` zone | on | delete the interface under **Network ➔ Interfaces** | [USB tethering](07-packages.md#usb-tethering) |
@@ -63,7 +63,7 @@ They run in the background. Each one does nothing until it is used or switched o
 
 | Service | What it does | Default | Switch off | Details |
 |---|---|---|---|---|
-| Slide switch (`mg1300-switch`) | turns the WireGuard tunnel on and off; also guest Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **TravelWrt ➔ VPN ➔ Slide switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
+| Slide switch (`mg1300-switch`) | turns the WireGuard tunnel on and off; also guest Wi-Fi, own Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **TravelWrt ➔ VPN ➔ Slide switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
 | Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **TravelWrt ➔ VPN ➔ Slide switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
 | Hotel login | opens the kill switch for 5 minutes for a login page; by itself if you want | button; by itself off | – | [Hotel login](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS (`mg1300-dns`) | picks the DNS servers for uplink and tunnel | on | `mg1300.switch.vpn_dns=0` | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
@@ -84,7 +84,7 @@ All of them are in one dropdown, **TravelWrt**, the first entry of the menu: in 
 | Network map | the way of the traffic: uplink, VPN, each device; trace route and public address on a button | [17. Network map](17-more-functions.md#network-map) |
 | Devices, Guest Wi-Fi, More functions, Diagnose | – | [17. More functions](17-more-functions.md) |
 | Updates | release check, download, flash | [10. Online upgrade](10-online-upgrade.md) |
-| Capture | `tcpdump` from the browser | [14. Sniffing](14-sniffing.md) |
+| Capture | `tcpdump` from the browser | [14. Capture](14-sniffing.md) |
 | Dashboard cards *Uplinks*, *VPN*, *Finish setup* | – | [Theme and dashboard](16-control-room-theme.md#dashboard) |
 
 ## Shell tools

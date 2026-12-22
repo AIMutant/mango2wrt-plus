@@ -115,7 +115,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 | **WireGuard and kill switch** | the slide switch turns the tunnel on and off; the LEDs show its state; DNS follows the tunnel ([details](docs/08-slide-switch.md)) |
 | **Your Wi-Fi** | name, password, WPA3 and country on one page, applied with LuCI's rollback; a random address (BSSID) so the router cannot be followed from place to place ([details](docs/20-screens.md#my-wi-fi)) |
 | **Guest Wi-Fi** | a separate network with its own QR code ([details](docs/17-more-functions.md#guest-wi-fi)) |
-| **More functions** | schedules for Wi-Fi, LEDs and restarts, VPN exceptions by device or domain, a WireGuard server with dynamic DNS, LEDs by state ([details](docs/17-more-functions.md)) |
+| **More functions** | schedules for Wi-Fi, LEDs, single devices and restarts, VPN exceptions by device or domain, a WireGuard server with dynamic DNS, LEDs by state ([details](docs/17-more-functions.md)) |
 | **Diagnose** | checks the way to the internet step by step and says where it hangs ([details](docs/17-more-functions.md#diagnose)) |
 | **Safe changes** | risky settings wait for *Save & Apply* and come back by themselves if the router is no longer reachable ([details](docs/16-control-room-theme.md)) |
 | **Control Room theme** | dark, light and mono; an easy view for the road and the full LuCI menu one click away; works on a phone ([details](docs/16-control-room-theme.md)) |
@@ -138,7 +138,7 @@ Most functions are **off until you switch them on**. The image changes a few def
   - [`travelwrt-sniffer`](docs/18-packages-in-detail.md#travelwrt-sniffer): the capture helper
   - [`luci-app-travelwrt-sniffer`](docs/18-packages-in-detail.md#luci-app-travelwrt-sniffer): the capture page
   - [`travelwrt-mango2`](docs/18-packages-in-detail.md#travelwrt-mango2): installs all of the above
-- **Built and tested in CI.** More than 1,800 shell tests run on every pull request; packages and images are built reproducibly with GitHub Actions; the feed is signed, the images with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
+- **Built and tested in CI.** More than 1,900 tests run on every pull request; packages and images are built reproducibly with GitHub Actions; the feed is signed, the images with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
 - **Settings survive.** Upgrades with *Keep settings* keep what you changed; `apk upgrade` updates the functions in place.
 - **Self-test on the router.** `mg1300-selftest` checks the installed system, `mg1300-hwtest` the hardware. [Test](docs/04-test.md).
 
@@ -182,7 +182,7 @@ All pages: [`docs/README.md`](docs/README.md).
 
 Verified on hardware: boot, both radios, slide switch, LEDs and reset button; WireGuard on the switch; Wi-Fi uplink with Travelmate on both bands and behind a real captive portal; throughput as GL's firmware on 2.4 GHz and faster on 5 GHz; USB storage; online upgrade and `apk upgrade` with settings kept. The full list, and what changed in each release: **[CHANGELOG.md](CHANGELOG.md)**.
 
-Still open on hardware, and reports are welcome: the [field test (#80)](../../issues/80) with captive portals, kill switch, failover and the newer functions, USB tethering, and a second Wi-Fi network with the same name ([#174](../../issues/174)). All open work is in the [issue tracker](../../issues).
+Still open on hardware, and reports are welcome: the [field test (#80)](../../issues/80) with captive portals, kill switch, failover and the newer functions, USB tethering, and connecting to one of several access points with the same name ([#174](../../issues/174); the scan tells them apart on the router). All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

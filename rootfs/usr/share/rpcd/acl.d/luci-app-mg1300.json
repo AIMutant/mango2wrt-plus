@@ -1,6 +1,6 @@
 {
 	"luci-app-mg1300-uplink": {
-		"description": "Travel > Wi-Fi uplink (#68)",
+		"description": "TravelWrt > Wi-Fi uplink (#68)",
 		"read": {
 			"ubus": {
 				"mg1300-uplink": [
@@ -33,7 +33,7 @@
 		}
 	},
 	"luci-app-mg1300-switch": {
-		"description": "Travel > VPN, part Slide switch, and the dashboard card VPN (#69, #67, #232)",
+		"description": "TravelWrt > VPN, part Slide switch, and the dashboard card VPN (#69, #67, #232)",
 		"read": {
 			"ubus": {
 				"mg1300": [
@@ -63,7 +63,7 @@
 		}
 	},
 	"luci-app-mg1300-setup": {
-		"description": "Travel > My Wi-Fi and the dashboard card Finish setup (#70, #202, #235)",
+		"description": "TravelWrt > My Wi-Fi and the dashboard card Finish setup (#70, #202, #235)",
 		"read": {
 			"ubus": {
 				"mg1300-setup": [
@@ -161,7 +161,7 @@
 		}
 	},
 	"luci-app-mg1300-vpn": {
-		"description": "Travel > VPN, part Configuration: import a WireGuard configuration (#78, #232)",
+		"description": "TravelWrt > VPN, part Configuration: import a WireGuard configuration (#78, #232)",
 		"read": {
 			"ubus": {
 				"mg1300-vpn": [
@@ -196,7 +196,7 @@
 		}
 	},
 	"luci-app-mg1300-devices": {
-		"description": "Travel > Devices (#160, #166)",
+		"description": "TravelWrt > Devices (#160, #166)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -220,7 +220,7 @@
 		}
 	},
 	"luci-app-mg1300-network": {
-		"description": "Travel > Network map: the way of the traffic, trace route, public address",
+		"description": "TravelWrt > Network map: the way of the traffic, trace route, public address",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -243,7 +243,7 @@
 		}
 	},
 	"luci-app-mg1300-guest": {
-		"description": "Travel > Guest Wi-Fi (#162)",
+		"description": "TravelWrt > Guest Wi-Fi (#162)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -261,7 +261,7 @@
 		}
 	},
 	"luci-app-mg1300-extras": {
-		"description": "Travel > More functions: router (admin password, time zone), schedule, LEDs, VPN exceptions, WireGuard server, address range and WAN socket, USB (#164, #165, #166, #168, #169, #172)",
+		"description": "TravelWrt > More functions: router (admin password, time zone), schedule, LEDs, VPN exceptions, WireGuard server, address range and WAN socket, USB (#164, #165, #166, #168, #169, #172)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
@@ -321,7 +321,7 @@
 		}
 	},
 	"luci-app-mg1300-diagnose": {
-		"description": "Travel > Diagnose (#170)",
+		"description": "TravelWrt > Diagnose (#170)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [

@@ -6,7 +6,7 @@ The slide switch controls a tunnel, by default the interface `wg0`. On other rou
 
 | Option | Meaning |
 |---|---|
-| `action` | `wireguard`, `guest`, `uplink`, `leds` or `none`, see [other functions](#other-functions-of-the-switch) |
+| `action` | `wireguard`, `guest`, `wifi`, `uplink`, `leds` or `none`, see [other functions](#other-functions-of-the-switch) |
 | `vpn` | `on` or `off`: whether the VPN is wanted while the switch has another function; set by the buttons |
 | `auto_login`, `auto_login_minutes` | `1`: open the kill switch by itself at a login page, for at most this many minutes (default `0` and `10`) |
 | `interface` | netifd interface that the switch controls |
@@ -42,7 +42,7 @@ On this image debugfs shows the switch the same way (`mg1300-switch status`: `gp
 
 > **Where:** **TravelWrt ➔ VPN ➔ Configuration** (start page: *Set up VPN*) · **Default:** no VPN · **Undo:** **Delete** on the page · **Issue:** [#78](../../../issues/78), [#114](../../../issues/114)
 
-The easy way: **TravelWrt ➔ VPN ➔ Configuration** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. **Edit** loads the VPN that is set up as such a text, to change the server, the port, the allowed networks and so on; the private and preshared keys show as `(unchanged)` and never leave the router, and stay as they are unless you put a new key in their place ([#118](../../../issues/118)). Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](08-slide-switch.md#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
+The easy way: **TravelWrt ➔ VPN ➔ Configuration** (also on the start page: *Set up VPN*). Paste the WireGuard configuration of your VPN provider, the text that starts with `[Interface]`, or pick the `.conf` file. **Check** shows what would be set up, **Save** creates `wg0` for the slide switch: auto off, one peer section per `[Peer]` with *Route Allowed IPs*, in the `wan` zone. **Edit** loads the VPN that is set up as such a text, to change the server, the port, the allowed networks and so on; the private and preshared keys show as `(unchanged)` and never leave the router, and stay as they are unless you put a new key in their place ([#118](../../../issues/118)). Domains in the `DNS =` line become internal domains: their names resolve to the private addresses of the network behind the VPN ([details](#internal-domains-of-the-vpn)). Keys stay on the router. Lines like `PostUp` are ignored; nothing from the file is run ([#78](../../../issues/78)).
 
 ![VPN page, part Configuration, with a VPN set up](images/screens/vpn-config.png)
 
@@ -103,7 +103,7 @@ Off for good: **TravelWrt ➔ VPN ➔ Slide switch ➔ Kill switch**, or `uci se
 
 ### DNS while the VPN is not up
 
-While the switch is on, the kill switch holds and the tunnel is not up, the devices' DNS questions stay in the router too ([#132](../../../issues/132)): it has no general DNS server then. Only the names the router itself needs are still asked at the uplink's DNS: the VPN servers, the time servers the check for a login page, and domains that go [past the VPN](17-more-functions.md#vpn-exceptions).
+While the switch is on, the kill switch holds and the tunnel is not up, the devices' DNS questions stay in the router too ([#132](../../../issues/132)): it has no general DNS server then. Only the names the router itself needs are still asked at the uplink's DNS: the VPN servers, the time servers, the check for a login page, and domains that go [past the VPN](17-more-functions.md#vpn-exceptions).
 
 ## On and off without the slide switch
 

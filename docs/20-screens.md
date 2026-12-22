@@ -3,7 +3,7 @@
 Each page of the image as a picture with numbers, and below it what every numbered point does and what is behind it: the command it runs on the router, the setting it writes, the service it touches. The details, defaults and limits are on the page linked in each section; the complete list of changes is [0. Changes to OpenWrt](00-changes-from-openwrt.md).
 
 > [!NOTE]
-> **About the pictures.** They are taken with headless Chromium from the real pages of this repository and the real LuCI of the image (`scripts/screenshots`, [12. Screenshots](12-building-ci-tests.md#screenshots)), with a stand-in for the router that answers with made-up data: documentation addresses (`198.51.100.x`, `10.20.30.x`, `2001:db8::`), names like *Hotel Example* and `vpn.example.net`, MAC addresses `02:00:00:00:00:xx`. No real network, name, address or key. They are not taken on a router: what a page shows depends on the router's state, the pictures show one state. Pictures from real hardware: [#175](../../../issues/175).
+> **About the pictures.** They are taken with headless Chromium from the real pages of this repository and the real LuCI of the image (`scripts/screenshots`, [12. Screenshots](12-building-ci-tests.md#screenshots)), with a stand-in for the router that answers with made-up data: documentation addresses (`198.51.100.x`, `10.20.30.x`, `2001:db8::`), names like *Hotel Example* and `vpn.example.net`, MAC addresses `02:00:00:00:00:xx`. No real network, name, address or key. They are not taken on a router: what a page shows depends on the router's state, the pictures show one state.
 
 **How the pages talk to the router:** what a page shows when it opens (VPN, uplink, devices, network map) is read inside rpcd by a ucode plugin (`/usr/share/rpcd/ucode/mg1300`, ubus object `mg1300-state`), the way LuCI reads its own data: no program is started for it, so the pages open quickly on the router's slow CPU. Everything else goes through small rpcd plugins (`/usr/libexec/rpcd/mg1300`, `mg1300-tools`, `mg1300-uplink`, `mg1300-vpn`, `mg1300-setup`, `mg1300-sniffer`) that call one of the `mg1300-*` commands in `/usr/sbin`. The same commands work on the shell (`mg1300-uplink status`, `mg1300-clients list`, `mg1300-path status` give what the ucode plugin gives), so everything a page can do can also be done over SSH. An ACL allows exactly these calls; a LuCI user without the right of a page does not see it. Settings of the image are in `/etc/config/mg1300`, the rest in OpenWrt's own files (`wireless`, `network`, `firewall`, `travelmate`, `dhcp`), and survive updates.
 
@@ -13,7 +13,7 @@ Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) 
 
 ![The menu TravelWrt opened](images/screens/menu.png)
 
-The easy view has four entries: **TravelWrt**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-travelwrt*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
+The easy view has four entries: **TravelWrt**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-mg1300*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
 
 ## Start
 
@@ -71,7 +71,7 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
 | 6 | **Save** keeps the change under *Unsaved changes*; **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi`: from LuCI into the session's staging area |
 | 7 | **Address of my Wi-Fi**: the address (BSSID) the access points send ([#202](../../../issues/202)) | `mg1300-wifi` |
-| 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones | `mg1300-wifi random on\|off\|new` |
+| 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones | `mg1300-wifi bssid on\|off\|new` |
 
 After a flash, while the router has no admin password, the page asks for it first, above the Wi-Fi: both are set in one step, the admin password at once (`mg1300-setup wifi` refuses a Wi-Fi without one). While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button to this page. Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
 
@@ -239,7 +239,7 @@ From the package `luci-app-travelwrt-sniffer`, command `mg1300-sniffer`. Only fo
 | 7 | **Wi-Fi monitor interface**: `mon0` on a radio, chosen from the radios of the router (`phy0`, `phy1`) | `mg1300-sniffer monitor-add PHY CHANNEL`, `monitor-del` |
 | 8 | **Recordings**: download and delete | `mg1300-sniffer list`, `delete` |
 
-Details: [14. Sniffing](14-sniffing.md).
+Details: [14. Capture](14-sniffing.md).
 
 ## Updates
 

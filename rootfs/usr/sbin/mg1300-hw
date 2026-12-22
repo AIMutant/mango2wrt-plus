@@ -2,7 +2,7 @@
 # Which parts of the router the travel functions use, found once and kept in /etc/config/mg1300
 # (section hw): the slide switch, LEDs and a USB 3 port. Not every travel router has them. What
 # is not found stays hidden on the pages, which say so and how to ask for support; each part can
-# be switched on or off by hand when the finding is wrong (Travel > More functions > Router).
+# be switched on or off by hand when the finding is wrong (TravelWrt > More functions > Router).
 #
 #   mg1300-hw detect          first boot and install: look, and set what is not set yet
 #   mg1300-hw detect force    look again and set all three to what is found

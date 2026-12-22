@@ -12,6 +12,6 @@ Include the release version, what you found and how to reproduce it. Do not incl
 
 ## Scope
 
-In scope: the scripts and configuration in this repository (`rootfs/`, `files/`, `package/`, the CI workflows, the release and online-upgrade logic).
+In scope: the scripts and configuration in this repository (`rootfs/`, `packages/`, `install.sh`, `build.sh`, the CI workflows, the package feed and its signing). The images, the online upgrade (`gl-upgrade`) and the device support are in [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/security).
 
 Out of scope: vulnerabilities in OpenWrt, the Linux kernel or packages themselves; report those upstream.

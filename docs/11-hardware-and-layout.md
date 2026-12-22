@@ -13,7 +13,7 @@ Every partition on the NOR is marked read-only in the device tree. The image onl
 
 | Device | Link | How it relates |
 |---|---|---|
-| **Mango 2 (GL-MG1300)**, this board | [GL.iNet product page](https://www.gl-inet.com/products/gl-mg1300), [GL.iNet user guide](https://docs.gl-inet.com/router/en/4/user_guide/gl-mg1300/) | I found no page for it in the OpenWrt Table of Hardware yet; this repository carries the device support. |
+| **Mango 2 (GL-MG1300)**, this board | [GL.iNet product page](https://www.gl-inet.com/products/gl-mg1300), [GL.iNet user guide](https://docs.gl-inet.com/router/en/4/user_guide/gl-mg1300/) | No page in the OpenWrt Table of Hardware yet; [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) carries the device support. |
 | **Beryl (GL-MT1300)** | [OpenWrt Table of Hardware: GL-MT1300 v1](https://openwrt.org/toh/gl.inet/gl-mt1300_v1) | Same MT7621A SoC and MT7615 radio, officially supported by OpenWrt. The Mango 2's factory data layout follows it; the flash differs (Beryl: 32 MB NOR, Mango 2: 2 MB NOR plus 128 MB NAND). |
 | **Mango (GL-MT300N-V2)** | [OpenWrt Table of Hardware: GL-MT300N V2](https://openwrt.org/toh/gl.inet/gl-mt300n_v2) | The older Mango that the Mango 2 replaces. Different hardware (MT7628, 2.4 GHz only, 100 Mbit/s Ethernet), so its images do not fit. |
 | **Beryl AX (GL-MT3000)** | [OpenWrt Table of Hardware: GL-MT3000](https://openwrt.org/toh/gl.inet/gl-mt3000) | A different platform (MT7981B), mentioned because it is the usual example of running vanilla OpenWrt on a GL.iNet travel router. |
@@ -23,14 +23,14 @@ Do not flash images of these devices on the Mango 2.
 
 ## Comparison with GL.iNet's upstream device tree
 
-GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://github.com/openwrt/openwrt/pull/24886) (compared at commit `e507084`, open, targets OpenWrt `main` with kernel 6.18). Our `files/mt7621_glinet_gl-mg1300.dts` agrees with it on the parts that decide whether the board works, and differs in the details below. Nothing here was tried on hardware.
+GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://github.com/openwrt/openwrt/pull/24886) (compared at commit `e507084`, open, targets OpenWrt `main` with kernel 6.18). The device tree of openwrt-mango2 ([`mt7621_glinet_gl-mg1300.dts`](https://github.com/AIMutant/openwrt-mango2/blob/main/target/linux/ramips/dts/mt7621_glinet_gl-mg1300.dts)) agrees with it on the parts that decide whether the board works, and differs in the details below. Nothing here was tried on hardware.
 
-| Item | This repository | GL.iNet PR | Note |
+| Item | openwrt-mango2 | GL.iNet PR | Note |
 |---|---|---|---|
 | Compatible, LEDs, reset and switch key (GPIO 14, 13, 18, 16) | same | same | – |
 | MAC layout (base at `factory` 0x4000: WAN +0, LAN +1, 2.4 GHz +2, 5 GHz +3) | same | same | confirms the revert of the 5 GHz MAC change (#15, #22) |
 | NOR layout (u-boot, u-boot-env, factory, log, CFG) and NAND `ubi` | same | same | UBI `reg` is `0x8000000` here, `0x0 0x0` there; both mean the whole chip |
-| USB power, GPIO 12 | `gpio-export` named `usb_power`, starts high (was a `gpio-hog` up to rc2) | `gpio-export` named `usb_power`, starts high | same as upstream; `mg1300-usb-power off/on/cycle` switches the port ([#26](../../../issues/26)) |
+| USB power, GPIO 12 | `gpio-export` named `usb_power`, starts high | `gpio-export` named `usb_power`, starts high | same as upstream; `mg1300-usb-power off/on/cycle` switches the port ([#26](../../../issues/26)) |
 | `usb-control` input, GPIO 15 | logged as `BTN_1`; on GL's firmware it signals "device plugged in" (#8) | not described | only here |
 | SPI-NOR clock | 25 MHz, `num-cs = <2>` | 50 MHz, no `num-cs` | 25 MHz is the conservative value; 50 MHz should be tested before adopting |
 | `log` and `CFG` partitions | read-only | writable | read-only protects GL's data in `CFG` |
@@ -38,7 +38,7 @@ GL.iNet submitted its own support to OpenWrt as [openwrt/openwrt#24886](https://
 | Kernel patch for the EON EN25QE16A NOR chip | none | adds a named entry for the chip | the flash is read through its JEDEC/SFDP data without it; not checked whether 6.12 needs the patch |
 | Wi-Fi chip name | MT7615E | "MT7615D" | the same `mt7615e` driver either way |
 
-Open follow-ups are in [#11](../../../issues/11) and [#26](../../../issues/26).
+The follow-ups from this comparison are done ([#26](../../../issues/26)).
 
 What the boot loader and GL's firmware contain, read from the dumps: [21. GL.iNet's firmware, looked at from the dumps](21-stock-firmware-analysis.md).
 
@@ -64,7 +64,8 @@ This repository, **TravelWrt**, holds only the travel-router functions, as apk p
 | `luci-app-travelwrt` | start page, easy view, all pages of this image, dashboard cards |
 | `luci-theme-controlroom` | the theme |
 | `travelwrt-sniffer`, `luci-app-travelwrt-sniffer` | the capture helper and its page |
-| `travelwrt-mango2` | GL-MG1300 only: pulls in all of the above, the travel-router package set and the online upgrade (`gl-upgrade`, its daily check and status card); points the online upgrade and apk to this repository's releases and feed, with their keys (instead of `mango2-release`) |
+| `mango2-travel`, `luci-app-mango2`, `mango2-sniffer`, `luci-app-mango2-sniffer`, `mango2-plus` | empty transition packages with the [earlier names](18-packages-in-detail.md#earlier-package-names) |
+| `travelwrt-mango2` | GL-MG1300 only: pulls in all of the above, the travel-router package set and the online upgrade (`gl-upgrade`, its check every 6 hours and its status card); points the online upgrade to the TravelWrt images of openwrt-mango2 and apk to this repository's feed, with their keys (instead of `mango2-release`) |
 
 The files stay in one tree, `rootfs/`, as they are on the router (the tests use it); `packages/<name>/files.list` says which paths each package installs, and `tests/packages.sh` checks that every file is in exactly one package. `packages/plus.mk` gives them their version from the release tag (`v25.12.7-mg1300.1` becomes `25.12.7.1`, `v25.12.7-mg1300.2-rc1` becomes `25.12.7.2_rc1`, so apk upgrades in the right order, also across OpenWrt releases).
 

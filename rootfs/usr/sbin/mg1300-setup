@@ -28,7 +28,7 @@ PASSWD=${MG1300_PASSWD_BIN:-passwd}
 CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
-js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+js() { case $1 in *[\\\"]*|*[![:print:]]*) printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')" ;; *) printf '"%s"' "$1" ;; esac; }
 tf() { [ "$1" = 1 ] && echo true || echo false; }
 # staged in the LuCI session of the caller (#235), as in /usr/share/mg1300/lib.sh
 stage_dir() {

@@ -8,17 +8,21 @@
 /* Calls of the pages Devices, Guest Wi-Fi, More functions and Diagnose (ubus object
    "mg1300-tools"), and what these pages share. */
 
-const call = (method, params) => rpc.declare({ object: 'mg1300-tools', method: method, params: params, expect: { '': {} } });
+/* nobatch (#263): LuCI would put all calls of a page into one request, which the router answers one
+   after the other; on their own they run side by side, on the router's four threads */
+const call = (method, params) => rpc.declare({ nobatch: true, object: 'mg1300-tools', method: method, params: params, expect: { '': {} } });
+/* read inside rpcd by its ucode plugin (/usr/share/rpcd/ucode/mg1300), as LuCI reads its own data */
+const state = method => rpc.declare({ object: 'mg1300-state', method: method, expect: { '': {} } });
 
 return baseclass.extend({
-	clients: call('clients'),
+	clients: state('clients'),
 	clientName: call('client_name', ['mac', 'name']),
 	clientBlock: call('client_block', ['mac', 'on']),
 	exceptions: call('exceptions'),
 	exceptionDevice: call('exception_device', ['mac', 'on']),
 	exceptionDomains: call('exception_domains', ['domains']),
 	exceptionUplink: call('exception_uplink', ['way']),
-	path: call('path'),
+	path: state('path'),
 	pathTrace: call('path_trace', ['target', 'way']),
 	pathPublicip: call('path_publicip', ['way']),
 	guest: call('guest'),

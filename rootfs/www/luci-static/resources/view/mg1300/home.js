@@ -21,7 +21,7 @@
  * claim only what the router knows (#146).
  */
 
-const callUplink = rpc.declare({ object: 'mg1300-uplink', method: 'status', expect: { '': {} } });
+const callUplink = rpc.declare({ object: 'mg1300-state', method: 'uplink', expect: { '': {} } });
 const callUpgrade = rpc.declare({ object: 'gl-upgrade', method: 'status', expect: { '': {} } });
 const callInfo = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
 const callReboot = rpc.declare({ object: 'system', method: 'reboot', expect: { result: 0 } });

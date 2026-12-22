@@ -13,20 +13,20 @@
  * taps. Travelmate does the work; its own pages (Services ➔ Travelmate) stay for the details.
  */
 
-const callStatus = rpc.declare({ object: 'mg1300-uplink', method: 'status', expect: { '': {} } });
-const callScan = rpc.declare({ object: 'mg1300-uplink', method: 'scan', expect: { '': {} } });
-const callAdd = rpc.declare({ object: 'mg1300-uplink', method: 'add', params: ['ssid', 'security', 'band', 'key', 'bssid'], expect: { '': {} } });
-const callRemove = rpc.declare({ object: 'mg1300-uplink', method: 'remove', params: ['id'], expect: { '': {} } });
-const callMove = rpc.declare({ object: 'mg1300-uplink', method: 'move', params: ['id', 'dir'], expect: { '': {} } });
-const callEnable = rpc.declare({ object: 'mg1300-uplink', method: 'enable', params: ['id', 'on'], expect: { '': {} } });
-const callConnect = rpc.declare({ object: 'mg1300-uplink', method: 'connect', params: ['id'], expect: { '': {} } });
-const callProactive = rpc.declare({ object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
-const callBand5 = rpc.declare({ object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
-const callMinSignal = rpc.declare({ object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
+const callStatus = rpc.declare({ object: 'mg1300-state', method: 'uplink', expect: { '': {} } });
+const callScan = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'scan', expect: { '': {} } });
+const callAdd = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'add', params: ['ssid', 'security', 'band', 'key', 'bssid'], expect: { '': {} } });
+const callRemove = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'remove', params: ['id'], expect: { '': {} } });
+const callMove = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'move', params: ['id', 'dir'], expect: { '': {} } });
+const callEnable = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'enable', params: ['id', 'on'], expect: { '': {} } });
+const callConnect = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'connect', params: ['id'], expect: { '': {} } });
+const callProactive = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
+const callBand5 = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
+const callMinSignal = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
 
-const callMac = rpc.declare({ object: 'mg1300-uplink', method: 'mac', params: ['id', 'mac'], expect: { '': {} } });
-const callPin = rpc.declare({ object: 'mg1300-uplink', method: 'pin', params: ['id', 'bssid'], expect: { '': {} } });
-const callAutologin = rpc.declare({ object: 'mg1300-uplink', method: 'autologin', params: ['id', 'on'], expect: { '': {} } });
+const callMac = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'mac', params: ['id', 'mac'], expect: { '': {} } });
+const callPin = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'pin', params: ['id', 'bssid'], expect: { '': {} } });
+const callAutologin = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'autologin', params: ['id', 'on'], expect: { '': {} } });
 
 const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
 /* joined without a password: open, and OWE (encrypted, but no password) */

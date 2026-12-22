@@ -37,6 +37,13 @@ OVERRIDE=$STATE_DIR/override
 SLIDE=$STATE_DIR/slide
 MODE=$STATE_DIR/mode
 LAST_MSG=$STATE_DIR/last
+CHECKED=$STATE_DIR/checked   # touched at each pass of the loop
+DIRTY=$STATE_DIR/dirty       # set by /etc/hotplug.d/iface/27-mg1300-switch: a pass at once
+KS_OPEN=$STATE_DIR/killswitch-open
+UCI_DIR=${MG1300_UCI_DIR:-/etc/config}
+WATCHED="$DIRTY $STATE $OVERRIDE $SLIDE ${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}
+	${MG1300_TRM_RUNTIME:-/var/run/travelmate/travelmate.runtime.json}
+	$UCI_DIR/mg1300 $UCI_DIR/network $UCI_DIR/wireless $UCI_DIR/travelmate $UCI_DIR/firewall $UCI_DIR/dhcp"
 TIME_VALID=${MG1300_TIME_VALID:-/var/state/mg1300-time-valid}   # written by /etc/hotplug.d/ntp/30-mg1300-switch
 UPLINK_SINCE=$STATE_DIR/uplink-since
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}   # #67
@@ -281,19 +288,39 @@ cmd_watch() {
 		pos=$(position_from_gpio)
 		[ -n "$pos" ] && echo "$pos" > "$STATE" && log "boot: switch reads $pos"
 	fi
+	local n=0
 	while :; do
-		sync_mode
-		disable_auto "$(cfg interface wg0)"
-		ensure_metric "$(cfg interface wg0)"
-		reconcile
-		[ -x "$CLIENTS" ] && "$CLIENTS" ensure
-		[ -x "$SPLIT" ] && "$SPLIT" apply
-		killswitch
-		[ -x "$KILLSWITCH" ] && "$KILLSWITCH" auto
-		dnssync
-		[ -x "$LEDS_BIN" ] && "$LEDS_BIN" apply
+		if due "$n"; then
+			touch "$CHECKED"; rm -f "$DIRTY"; n=0
+			sync_mode
+			disable_auto "$(cfg interface wg0)"
+			ensure_metric "$(cfg interface wg0)"
+			reconcile
+			[ -x "$CLIENTS" ] && "$CLIENTS" ensure
+			[ -x "$SPLIT" ] && "$SPLIT" apply
+			killswitch
+			[ -x "$KILLSWITCH" ] && "$KILLSWITCH" auto
+			dnssync
+			[ -x "$LEDS_BIN" ] && "$LEDS_BIN" apply
+		fi
+		n=$((n + 1))
 		sleep 3
 	done
+}
+
+# A pass of the loop starts ten scripts; every 3 s that kept the slow CPU busy all the time (#263).
+# Now every 3 s only a look at what the pass depends on, without starting a program: a pass runs
+# at once when something changed (an interface: hotplug sets $DIRTY; a setting; the switch; the
+# hotel login; Travelmate's state, where a login page shows), every 3 s while the hotel login is
+# open, and otherwise every 15 s while the VPN is on (handshake, LEDs), every 60 s while off.
+due() { # ticks since the last pass
+	local f
+	[ -f "$CHECKED" ] || return 0
+	[ -f "$KS_OPEN" ] && return 0
+	for f in $WATCHED; do
+		[ -e "$f" ] && ! [ "$CHECKED" -nt "$f" ] && return 0
+	done
+	if [ "$(cat "$STATE" 2>/dev/null)" = on ]; then [ "$1" -ge 5 ]; else [ "$1" -ge 20 ]; fi
 }
 
 cmd_event() {

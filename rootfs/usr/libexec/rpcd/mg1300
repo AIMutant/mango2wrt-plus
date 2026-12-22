@@ -10,7 +10,7 @@ SWITCH=${MG1300_SWITCH_BIN:-/usr/sbin/mg1300-switch}
 arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
 cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
 # JSON string: backslash, quote and control characters
-js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+js() { case $1 in *[\\\"]*|*[![:print:]]*) printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')" ;; *) printf '"%s"' "$1" ;; esac; }
 num() { case $1 in ''|*[!0-9]*) echo "${2:-0}" ;; *) echo "$1" ;; esac; }
 
 # servers of the tunnel, and whether all IPv4 and IPv6 traffic goes through it (#146, #147)

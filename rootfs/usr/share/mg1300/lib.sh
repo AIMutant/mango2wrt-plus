@@ -1,7 +1,13 @@
 # shellcheck shell=sh
 # Shared by the mg1300-* scripts of rc16 and later: JSON output, checks, addresses.
 
-js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+# plain text needs no other program (each one costs the router about 8 ms)
+js() {
+	case $1 in
+		*[\\\"]*|*[![:print:]]*) printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')" ;;
+		*) printf '"%s"' "$1" ;;
+	esac
+}
 # text with its line breaks
 jtext() { printf '"%s"' "$(printf '%s\n' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\011\013-\037' | awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }')"; }
 tf() { [ "$1" = 1 ] && echo true || echo false; }
@@ -28,7 +34,9 @@ ucs() {
 	fi
 }
 get() { ucs get "$1"; }
-jf() { printf '%s' "$1" | jsonfilter -e "$2" 2>/dev/null | head -n 1; }
+NL='
+'
+jf() { local v; [ -n "$1" ] || return 0; v=$(jsonfilter -s "$1" -e "$2" 2>/dev/null) || return 0; printf '%s\n' "${v%%"$NL"*}"; }
 uptime_s() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
 
 is_flag() { case $1 in 0|1) ;; *) die "0 or 1" ;; esac; }
@@ -36,9 +44,13 @@ is_mac() { printf '%s' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'; }
 lower() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
 # no leading zeros: the system does not take them as an address
 is_ip4() {
-	printf '%s' "$1" | grep -Eqx '((0|[1-9][0-9]{0,2})\.){3}(0|[1-9][0-9]{0,2})' || return 1
-	local IFS=. o
-	for o in $1; do [ "$o" -le 255 ] || return 1; done
+	local IFS=. o n=0
+	case $1 in *[!0-9.]*|.*|*.|*..*) return 1 ;; esac
+	for o in $1; do
+		case $o in 0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]) [ "$o" -le 255 ] || return 1 ;; *) return 1 ;; esac
+		n=$((n + 1))
+	done
+	[ $n = 4 ]
 }
 is_domain() {
 	[ "${#1}" -le 253 ] || return 1
@@ -47,7 +59,11 @@ is_domain() {
 
 # address -> number; octets with leading zeros would be octal, so they are stripped
 ip2n() {
-	printf '%s\n' "$1" | awk -F. '{ printf "%.0f\n", $1 * 16777216 + $2 * 65536 + $3 * 256 + $4 }'
+	local IFS=. a b c d
+	# shellcheck disable=SC2086 # split at the dots
+	set -- $1
+	a=${1#"${1%%[!0]*}"}; b=${2#"${2%%[!0]*}"}; c=${3#"${3%%[!0]*}"}; d=${4#"${4%%[!0]*}"}
+	echo $(( ${a:-0} * 16777216 + ${b:-0} * 65536 + ${c:-0} * 256 + ${d:-0} ))
 }
 # do two networks (address/prefix) overlap?
 overlap() {
@@ -118,13 +134,24 @@ forward_to_vpn() { # zone
 	uci set "firewall.$1_vpn=forwarding"; uci set "firewall.$1_vpn.src=$1"; uci set "firewall.$1_vpn.dest=$z"
 }
 
-# access points of one of our networks (lan, guest): section names
-aps_of() {
-	local s
-	for s in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"); do
-		[ "$(get "wireless.$s.mode")" = ap ] && [ "$(get "wireless.$s.network")" = "$1" ] && echo "$s"
-	done
+# wifi-iface sections of a mode in one of our networks, in order: one pass over the settings, as
+# a uci call per section and option took the router about a second (#263)
+ifaces_of() { # mode network
+	ucs show wireless 2>/dev/null | awk -v want="$1" -v net="$2" '
+		function val(v) { if (v ~ /^\047/) { v = substr(v, 2, length(v) - 2); gsub(/\047 \047/, " ", v) } return v }
+		{ i = index($0, "="); k = substr($0, 10, i - 10); v = val(substr($0, i + 1)) }
+		k !~ /\./ { if (v == "wifi-iface") o[++n] = k; next }
+		{ j = index(k, "."); s = substr(k, 1, j - 1); opt = substr(k, j + 1); if (opt == "mode" || opt == "network") w[s, opt] = v }
+		END { for (i = 1; i <= n; i++) if (w[o[i], "mode"] == want && w[o[i], "network"] == net) print o[i] }'
 }
+# access points of one of our networks (lan, guest): section names
+aps_of() { ifaces_of ap "$1"; }
+
+# the status of an interface straight from netifd: /sbin/ifstatus is a script that asks ubus
+# twice (a stand-in of the tests comes first in PATH and is kept)
+if [ "$(command -v ifstatus)" = /sbin/ifstatus ] && command -v ubus >/dev/null; then
+	ifstatus() { ubus call "network.interface.$1" status 2>/dev/null; }
+fi
 
 # work that cuts the connection of whoever asked for it: after the answer has gone out
 later() {

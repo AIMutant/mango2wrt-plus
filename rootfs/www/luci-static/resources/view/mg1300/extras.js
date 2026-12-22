@@ -12,8 +12,8 @@
    router's address range (#169), the WAN socket (#165) and the USB port's speed (openwrt-mango2 #8).
    The own Wi-Fi's address (#202) is on My Wi-Fi now. */
 
-const callSetupState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
-const callSystem = rpc.declare({ object: 'mg1300-setup', method: 'system', params: ['password', 'zonename', 'timezone'], expect: { '': {} } });
+const callSetupState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callSystem = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'system', params: ['password', 'zonename', 'timezone'], expect: { '': {} } });
 const callTimezones = rpc.declare({ object: 'luci', method: 'getTimezones', expect: { '': {} } });
 
 const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _('Fri')], [6, _('Sat')], [0, _('Sun')]];

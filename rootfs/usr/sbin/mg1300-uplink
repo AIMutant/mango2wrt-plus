@@ -34,25 +34,21 @@ WIFI=${MG1300_WIFI:-wifi}
 CONNECT_LOCK=${MG1300_CONNECT_LOCK:-/var/lock/mg1300-uplink.lock}
 NSLOOKUP=${MG1300_NSLOOKUP:-nslookup}
 
-die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
-js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
-tf() { [ "$1" = 1 ] && echo true || echo false; }
-get() { uci -q get "$1"; }
+# js, tf, die, get (with uci_cache), jf
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
 trm_iface() { local v; v=$(get travelmate.global.trm_iface); echo "${v:-trm_wwan}"; }
 
 # radio of a band: the wifi-device with that band option
-radio_of() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.band='$1'$/\1/p" | head -n 1; }
+radio_of() { # band [uci show wireless]
+	{ if [ -n "$2" ]; then printf '%s\n' "$2"; else uci -q show wireless; fi; } |
+		sed -n "s/^wireless\.\([^.=]*\)\.band='$1'$/\1/p" | head -n 1
+}
 
 # all wireless sections, in order; the stations of the uplink among them
 sections() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"; }
-stations() {
-	local s net
-	net=$(trm_iface)
-	for s in $(sections); do
-		[ "$(get "wireless.$s.mode")" = sta ] && [ "$(get "wireless.$s.network")" = "$net" ] && echo "$s"
-	done
-}
+stations() { ifaces_of sta "$(trm_iface)"; }
 is_station() { stations | grep -qx "$1"; }
 valid_id() { case $1 in ''|*[!A-Za-z0-9_]*) return 1 ;; esac; is_station "$1"; }
 
@@ -143,34 +139,59 @@ $(printf '%s' "$s6" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null)"
 		"${sig:-null}" "$freq" "$(js "$band")" "$ch" "${rate:-null}"
 }
 
+# the known networks as JSON, in one pass over the settings (#263: a uci call per value took the
+# router seconds): uci show wireless, a line "--", uci show travelmate
+known_json() { # network current-radio current-ssid
+	awk -v net="$1" -v cr="$2" -v cs="$3" -v click="$CLICK" '
+		function val(v) {
+			if (v !~ /^\047/) return v
+			v = substr(v, 2, length(v) - 2); gsub(/\047 \047/, " ", v); gsub(/\047\\\047\047/, "\047", v); return v
+		}
+		function js(v) { gsub(/\\/, "\\\\&", v); gsub(/"/, "\\\\&", v); gsub(/[\001-\037]/, "", v); return "\"" v "\"" }
+		$0 == "--" { trm = 1; next }
+		{
+			i = index($0, "="); k = substr($0, 1, i - 1); v = val(substr($0, i + 1))
+			n = split(k, p, ".")
+			if (n == 2) { if (trm) { if (v == "uplink") up[++nu] = p[2] } else if (v == "wifi-iface") ifc[++ni] = p[2]; next }
+			if (n == 3) { if (trm) T[p[2], p[3]] = v; else W[p[2], p[3]] = v }
+		}
+		END {
+			out = ""
+			for (i = 1; i <= ni; i++) {
+				s = ifc[i]
+				if (W[s, "mode"] != "sta" || W[s, "network"] != net) continue
+				ssid = W[s, "ssid"]; dev = W[s, "device"]; enc = W[s, "encryption"]
+				en = 1; mac = ""; auto = 0
+				for (j = 1; j <= nu; j++) {
+					u = up[j]
+					if (T[u, "device"] != dev || T[u, "ssid"] != ssid) continue
+					if (T[u, "enabled"] == "0") en = 0
+					mac = T[u, "macaddr"]; if (T[u, "script"] == click) auto = 1
+				}
+				act = (cs != "" && ssid == cs && dev == cr)
+				out = out (out == "" ? "" : ",") sprintf("{\"id\":%s,\"ssid\":%s,\"band\":%s,\"encryption\":%s,\"enabled\":%s,\"active\":%s,\"mac\":%s,\"pin\":%s,\"autologin\":%s}",
+					js(s), js(ssid), js(W[dev, "band"]), js(enc == "" ? "none" : enc), en ? "true" : "false", act ? "true" : "false",
+					js(mac), js(W[s, "bssid_whitelist"]), auto ? "true" : "false")
+			}
+			printf "%s", out
+		}'
+}
+
 cmd_status() {
-	local st sid ssid dev band enc en active first=1 cur_radio cur_ssid r5 mac auto
+	local st sid cur_radio cur_ssid r5 w
+	w=$(uci -q show wireless)
 	st=$(rt travelmate_status)
 	sid=$(rt station_id)
 	cur_radio=${sid%%/*}; cur_ssid=${sid#*/}; cur_ssid=${cur_ssid%/*}
 	case $st in connected*) ;; *) cur_ssid="" ;; esac
 	[ "$cur_ssid" = "-" ] && cur_ssid=""
-	r5=$(radio_of 5g)
+	r5=$(radio_of 5g "$w")
 	printf '{"enabled":%s,"proactive":%s,"band5":%s,"min_signal":%s,"min_signal_default":%s,"status":%s,"ssid":%s,"radio_2g":%s,"radio_5g":%s,"known":[' \
 		"$(tf "$(get travelmate.global.trm_enabled)")" "$(tf "$(get travelmate.global.trm_proactive)")" \
 		"$(case " $(get travelmate.global.trm_radio) " in "  ") echo true ;; *" $r5 "*) [ -n "$r5" ] && echo true || echo false ;; *) echo false ;; esac)" \
 		"$(min_dbm "$(min_quality)")" "$(min_dbm $TRM_MINQ_DEFAULT)" \
-		"$(js "$st")" "$(js "$cur_ssid")" "$(js "$(radio_of 2g)")" "$(js "$r5")"
-	for s in $(stations); do
-		ssid=$(get "wireless.$s.ssid"); dev=$(get "wireless.$s.device")
-		band=$(get "wireless.$dev.band"); enc=$(get "wireless.$s.encryption")
-		en=1; mac=""; auto=0
-		for t in $(trm_of "$dev" "$ssid"); do
-			[ "$(get "travelmate.$t.enabled")" = 0 ] && en=0
-			mac=$(get "travelmate.$t.macaddr"); [ "$(get "travelmate.$t.script")" = "$CLICK" ] && auto=1
-		done
-		active=0; [ -n "$cur_ssid" ] && [ "$ssid" = "$cur_ssid" ] && [ "$dev" = "$cur_radio" ] && active=1
-		[ $first = 1 ] || printf ','
-		first=0
-		printf '{"id":%s,"ssid":%s,"band":%s,"encryption":%s,"enabled":%s,"active":%s,"mac":%s,"pin":%s,"autologin":%s}' \
-			"$(js "$s")" "$(js "$ssid")" "$(js "$band")" "$(js "${enc:-none}")" "$(tf $en)" "$(tf $active)" \
-			"$(js "$mac")" "$(js "$(get "wireless.$s.bssid_whitelist")")" "$(tf $auto)"
-	done
+		"$(js "$st")" "$(js "$cur_ssid")" "$(js "$(radio_of 2g "$w")")" "$(js "$r5")"
+	{ printf '%s\n--\n' "$w"; uci -q show travelmate; } | known_json "$(trm_iface)" "$cur_radio" "$cur_ssid"
 	printf ']'
 	case $st in connected*) link_json ;; esac
 	printf '}\n'

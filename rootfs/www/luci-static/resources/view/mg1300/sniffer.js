@@ -4,18 +4,18 @@
 'require ui';
 'require poll';
 
-var callScan = rpc.declare({ object: 'mg1300-sniffer', method: 'scan', expect: {} });
-var callStatus = rpc.declare({ object: 'mg1300-sniffer', method: 'status', expect: {} });
-var callIfaces = rpc.declare({ object: 'mg1300-sniffer', method: 'ifaces', expect: {} });
-var callFiles = rpc.declare({ object: 'mg1300-sniffer', method: 'files', expect: {} });
-var callStart = rpc.declare({ object: 'mg1300-sniffer', method: 'start',
+var callScan = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'scan', expect: {} });
+var callStatus = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'status', expect: {} });
+var callIfaces = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'ifaces', expect: {} });
+var callFiles = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'files', expect: {} });
+var callStart = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'start',
 	params: [ 'iface', 'dir', 'size', 'files', 'duration', 'filter' ], expect: {} });
-var callStop = rpc.declare({ object: 'mg1300-sniffer', method: 'stop', expect: {} });
-var callRemove = rpc.declare({ object: 'mg1300-sniffer', method: 'remove',
+var callStop = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'stop', expect: {} });
+var callRemove = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'remove',
 	params: [ 'dir', 'name' ], expect: {} });
-var callMonAdd = rpc.declare({ object: 'mg1300-sniffer', method: 'monitor_add',
+var callMonAdd = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'monitor_add',
 	params: [ 'phy', 'channel' ], expect: {} });
-var callMonDel = rpc.declare({ object: 'mg1300-sniffer', method: 'monitor_del', expect: {} });
+var callMonDel = rpc.declare({ nobatch: true, object: 'mg1300-sniffer', method: 'monitor_del', expect: {} });
 
 function fmtSize(n) {
 	if (n > 1048576) return (n / 1048576).toFixed(1) + ' MB';

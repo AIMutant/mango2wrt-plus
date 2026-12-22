@@ -1,0 +1,534 @@
+// rpcd ucode plugin: ubus object "mg1300-state", what the pages show on every load (#263).
+// The same answers as "mg1300 vpn" and "mg1300-uplink status", but read inside rpcd the way
+// LuCI's own plugins do: uci, files and ubus directly, without a shell that starts a program for
+// every value (on the router's slow CPU that took up to seconds). Only wg, nft, iw, ip, brctl and
+// nlbw are asked as programs, one call each. Everything that changes something stays in the shell
+// plugins. Never call an object rpcd itself serves (iwinfo, luci, file, uci, session): rpcd would
+// wait for its own answer until the timeout.
+//
+//   vpn      slide switch, tunnel and kill switch at a glance (as "mg1300 vpn")
+//   uplink   Travelmate, the connected network, known networks (as "mg1300-uplink status")
+//   clients  the devices, connected ones first (as "mg1300-clients list")
+//   path     the way of the devices' traffic: own networks, uplink, VPN (as "mg1300-path status")
+
+'use strict';
+
+import { readfile, readlink, lsdir, popen, access, stat } from 'fs';
+import { cursor } from 'uci';
+import { connect } from 'ubus';
+import * as nl80211 from 'nl80211';
+
+const STATE_DIR = '/var/run/mg1300-switch';
+const TRM_RUNTIME = '/var/run/travelmate/travelmate.runtime.json';
+const CLICK = '/etc/travelmate/mg1300-click.login';
+const TRM_MINQ_DEFAULT = 35;
+
+// a file's text without the line break at its end, as $(cat FILE); null without the file
+function cat(path) {
+	const s = readfile(path);
+	return (s == null) ? null : rtrim(s, '\n');
+}
+
+function uptime() {
+	return int(split(readfile('/proc/uptime') ?? '0', '.')[0]);
+}
+
+// what a program prints; the name is checked by the caller, arguments are fixed words
+function run(cmd) {
+	const p = popen(cmd + ' 2>/dev/null', 'r');
+	if (!p) return '';
+	const out = p.read('all') ?? '';
+	p.close();
+	return out;
+}
+
+// a uci value as "uci get" prints it: a list joined by spaces
+function val(v) {
+	return (type(v) == 'array') ? join(' ', v) : v;
+}
+
+function lc_(m) { return lc(m ?? ''); }
+function basename_(p) { return (p == null) ? '' : replace(p, /^.*\//, ''); }
+
+function ifstatus(ubus, iface) {
+	return ubus.call(`network.interface.${iface}`, 'status') ?? {};
+}
+
+// as "mg1300-killswitch status json"
+function killswitch(u, cfg, position) {
+	const active = () => system('nft list table inet mg1300_killswitch >/dev/null 2>&1') == 0;
+	// a VPN import deletes the tunnel before it writes it again: while the network configuration
+	// has changes not committed yet, a block stays (#136)
+	const set_up = () => u.get('network', cfg('interface', 'wg0'), 'proto') == 'wireguard' ||
+		((stat('/tmp/.uci/network')?.size ?? 0) > 0 && active());
+	const managed = cfg('action', 'wireguard') == 'wireguard' || cfg('vpn', '') in ['on', 'off'];
+	const enabled = cfg('killswitch', '1') == '1';
+	const tunnel = set_up();
+	const until = int(cat(`${STATE_DIR}/killswitch-open`) ?? '0');
+	let left = until - uptime();
+	if (!(left > 0)) left = 0;
+	let state;
+	if (!(enabled && managed && tunnel && position == 'on')) state = 'off';
+	else if (left > 0) state = 'open';
+	else if (active()) state = 'blocking';
+	else state = 'pending';
+	return { state: state, open_left: left, enabled: enabled, tunnel: tunnel };
+}
+
+function vpn() {
+	const u = cursor(), ubus = connect();
+	const cfg = (o, d) => val(u.get('mg1300', 'switch', o)) ?? d;
+	const iface = cfg('interface', 'wg0');
+	const st = ifstatus(ubus, iface);
+	const dev = st.l3_device ?? '';
+	let age = -1, rx = 0, tx = 0;
+
+	if (dev != '' && match(dev, /^[A-Za-z0-9_.-]+$/) && access('/usr/bin/wg')) {
+		// newest handshake and the sum of the traffic over all peers; the first line of the dump
+		// is the interface itself (its keys stay here, nothing of it is passed on)
+		let hs = 0;
+		const lines = split(trim(run(`wg show ${dev} dump`)), '\n');
+		for (let i = 1; i < length(lines); i++) {
+			const f = split(lines[i], '\t');
+			if (length(f) < 7) continue;
+			const h = int(f[4]);
+			if (h > hs) hs = h;
+			rx += int(f[5]);
+			tx += int(f[6]);
+		}
+		if (hs > 0) age = time() - hs;
+	}
+
+	// servers of the tunnel, and whether all IPv4 and IPv6 traffic goes through it (#146, #147)
+	let server = [], all4 = false, all6 = false;
+	u.foreach('network', `wireguard_${iface}`, s => {
+		if (s.disabled == '1') return;
+		if (s.endpoint_host) push(server, s.endpoint_host);
+		if (s.route_allowed_ips != '1') return;
+		const n = ' ' + join(' ', split(val(s.allowed_ips) ?? '', /[ ,\n]+/)) + ' ';
+		const has = x => index(n, ` ${x} `) >= 0;
+		if (has('0.0.0.0/0') || (has('0.0.0.0/1') && has('128.0.0.0/1'))) all4 = true;
+		if (has('::/0') || (has('::/1') && has('8000::/1'))) all6 = true;
+	});
+
+	const action = cfg('action', 'wireguard');
+	const position = cat(`${STATE_DIR}/position`) ?? 'unknown';
+	const real = cat(`${STATE_DIR}/override`);
+	// another function of the switch (#161): where it stands is in "slide", "position" is the VPN
+	const slide = (action == 'wireguard') ? null : (cat(`${STATE_DIR}/slide`) ?? 'unknown');
+
+	return {
+		action: action,
+		vpn: cfg('vpn', ''),
+		interface: iface,
+		configured: (u.get('network', iface, 'proto') ?? '') != '',
+		position: position,
+		up: st.up == true,
+		pending: st.pending == true,
+		device: dev,
+		handshake_age: age,
+		rx_bytes: rx,
+		tx_bytes: tx,
+		note: cat(`${STATE_DIR}/last`) ?? '',
+		override: (real ?? '') != '',
+		switch: slide || real || position,
+		server: join(', ', server),
+		all_ipv4: all4,
+		all_ipv6: all6,
+		killswitch: killswitch(u, cfg, position),
+		has_switch: u.get('mg1300', 'hw', 'switch') != '0'
+	};
+}
+
+// the connected uplink in detail (#131), as in mg1300-uplink: nothing while it is down
+function link(ubus, net) {
+	const st = ifstatus(ubus, net);
+	if (st.up != true) return null;
+	const dev = st.l3_device ?? '';
+	const ip = map(st['ipv4-address'] ?? [], a => `${a.address}/${a.mask}`);
+	let ip6 = map(st['ipv6-address'] ?? [], a => a.address);
+	let dns = [ ...(st['dns-server'] ?? []) ];
+	// IPv6 comes from the DHCPv6 interface netifd adds by itself: <iface>_6
+	for (let x in [`${net}_6`, `${net}6`]) {
+		const s6 = ifstatus(ubus, x);
+		if (s6.up != true) continue;
+		push(ip6, ...map(s6['ipv6-address'] ?? [], a => a.address));
+		push(dns, ...(s6['dns-server'] ?? []));
+	}
+	const uniq = l => { const seen = {}, r = []; for (let v in l) if (v != null && v != '' && !seen[v]) { seen[v] = true; push(r, v); } return r; };
+	let gw = '';
+	for (let r in (st.route ?? [])) if (r.target == '0.0.0.0') { gw = r.nexthop ?? ''; break; }
+	let sig = null, freq = 0, rate = null;
+	if (match(dev, /^[A-Za-z0-9_.-]+$/)) {
+		for (let line in split(run(`iw dev ${dev} link`), '\n')) {
+			const f = split(trim(line), /[ \t]+/);
+			if (f[0] == 'signal:' && sig == null) sig = f[1];
+			else if (f[0] == 'freq:' && !freq) freq = int(split(f[1] ?? '', '.')[0]);
+			else if (f[0] == 'tx' && f[1] == 'bitrate:' && rate == null) rate = f[2];
+		}
+	}
+	// strict numbers only, as the shell version
+	sig = match(sig ?? '', /^-?[0-9]{1,3}$/) ? int(sig) : null;
+	rate = match(rate ?? '', /^[0-9]{1,5}(\.[0-9]{1,2})?$/) ? +rate : null;
+	if (!(freq > 0)) freq = 0;
+	let band = '', ch = 0;
+	if (freq == 0) { }
+	else if (freq < 3000) { band = '2.4'; ch = (freq == 2484) ? 14 : int((freq - 2407) / 5); }
+	else if (freq < 5900) { band = '5'; ch = int((freq - 5000) / 5); }
+	else { band = '6'; ch = int((freq - 5950) / 5); }
+	return {
+		ip: join(' ', ip), ip6: join(' ', uniq(ip6)), gateway: gw, dns: join(' ', uniq(dns)),
+		device: dev, uptime: int(st.uptime ?? 0), signal: sig, freq: freq, band: band, channel: ch,
+		bitrate: rate
+	};
+}
+
+function uplink() {
+	const u = cursor(), ubus = connect();
+	const get = (c, s, o) => val(u.get(c, s, o));
+	const rtdata = json(readfile(TRM_RUNTIME) ?? 'null');
+	const rt = f => {
+		const v = rtdata?.data?.[f] ?? rtdata?.[f];
+		return (v == null) ? '' : `${v}`;
+	};
+	const radio_of = band => {
+		let r = null;
+		u.foreach('wireless', 'wifi-device', s => { if (r == null && s.band == band) r = s['.name']; });
+		return r ?? '';
+	};
+	const tf = v => v == '1';
+
+	const st = rt('travelmate_status'), sid = rt('station_id');
+	const connected = substr(st, 0, 9) == 'connected';
+	const p = split(sid, '/');
+	const cur_radio = p[0];
+	let cur_ssid = (length(p) > 1) ? join('/', slice(p, 1, length(p) > 2 ? -1 : length(p))) : sid;
+	if (!connected || cur_ssid == '-') cur_ssid = '';
+	const r5 = radio_of('5g');
+	const radios = get('travelmate', 'global', 'trm_radio') ?? '';
+	let q = get('travelmate', 'global', 'trm_minquality');
+	q = match(q ?? '', /^[0-9]+$/) ? int(q) : TRM_MINQ_DEFAULT;
+	const dbm = x => int((x + 1) / 2) - 100;
+	const net = get('travelmate', 'global', 'trm_iface') || 'trm_wwan';
+
+	// the stations of the uplink, in order, and what Travelmate keeps for each
+	const ups = [];
+	u.foreach('travelmate', 'uplink', s => { push(ups, s); });
+	const known = [];
+	u.foreach('wireless', 'wifi-iface', s => {
+		if (s.mode != 'sta' || val(s.network) != net) return;
+		const ssid = s.ssid ?? '', dev = s.device ?? '';
+		let en = true, mac = '', auto = false;
+		for (let t in ups) {
+			if ((t.device ?? '') != dev || (t.ssid ?? '') != ssid) continue;
+			if (t.enabled == '0') en = false;
+			mac = t.macaddr ?? '';
+			if (t.script == CLICK) auto = true;
+		}
+		push(known, {
+			id: s['.name'], ssid: ssid, band: get('wireless', dev, 'band') ?? '',
+			encryption: s.encryption || 'none', enabled: en,
+			active: cur_ssid != '' && ssid == cur_ssid && dev == cur_radio,
+			mac: mac, pin: val(s.bssid_whitelist) ?? '', autologin: auto
+		});
+	});
+
+	const out = {
+		enabled: tf(get('travelmate', 'global', 'trm_enabled')),
+		proactive: tf(get('travelmate', 'global', 'trm_proactive')),
+		band5: radios == '' || (r5 != '' && index(` ${radios} `, ` ${r5} `) >= 0),
+		min_signal: dbm(q),
+		min_signal_default: dbm(TRM_MINQ_DEFAULT),
+		status: st,
+		ssid: cur_ssid,
+		radio_2g: radio_of('2g'),
+		radio_5g: r5,
+		known: known
+	};
+	if (connected) {
+		const l = link(ubus, net);
+		if (l) out.link = l;
+	}
+	return out;
+}
+
+// address/prefix of an own network, as own_net in /usr/share/mg1300/lib.sh
+const MASKS = { '255.255.0.0': 16, '255.0.0.0': 8, '255.255.254.0': 23, '255.255.252.0': 22,
+	'255.255.255.128': 25, '255.255.255.192': 26 };
+function own_net(u, n) {
+	let a = split(val(u.get('network', n, 'ipaddr')) ?? '', ' ')[0];
+	if (!a) a = split(val(u.get('network', n, 'addresses')) ?? '', ' ')[0];
+	if (!a) return null;
+	if (index(a, '/') >= 0) return a;
+	return `${a}/${MASKS[u.get('network', n, 'netmask')] ?? 24}`;
+}
+function ip2n(a) {
+	const o = split(a, '.');
+	return ((int(o[0]) * 256 + int(o[1])) * 256 + int(o[2])) * 256 + int(o[3]);
+}
+function is_ip4(a) {
+	if (!match(a ?? '', /^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$/)) return false;
+	for (let o in split(a, '.')) if (int(o) > 255) return false;
+	return true;
+}
+function overlap(x, y) {
+	const px = int(split(x, '/')[1]), py = int(split(y, '/')[1]);
+	const p = (px < py) ? px : py;
+	return (ip2n(split(x, '/')[0]) >> (32 - p)) == (ip2n(split(y, '/')[0]) >> (32 - p));
+}
+function uplinks(u) {
+	return split(val(u.get('mg1300', 'failover', 'uplinks')) || 'wan tether_usb trm_wwan', /[ \t\n]+/);
+}
+function gateway(st) {
+	for (let r in (st.route ?? [])) if (r.target == '0.0.0.0') return r.nexthop ?? '';
+	return '';
+}
+
+// as "mg1300-split status" (#97 and the uplink's own network, #258)
+function split_status(u, ubus) {
+	const vi = val(u.get('mg1300', 'switch', 'interface')) || 'wg0';
+	const own = filter(map(['lan', 'guest', 'wgs0', vi], n => own_net(u, n)), x => x);
+	const nets = {};
+	for (let up in uplinks(u)) {
+		const st = ifstatus(ubus, up);
+		if (st.up != true) continue;
+		const a = st['ipv4-address']?.[0];
+		if (!is_ip4(a?.address) || a?.mask == null) continue;
+		const an = `${a.address}/${a.mask}`;
+		if (length(filter(own, o => overlap(an, o)))) continue;
+		const p = int(a.mask), size = 1 << (32 - p);
+		const n = int(ip2n(a.address) / size) * size;
+		nets[sprintf('%d.%d.%d.%d/%d', (n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255, p)] = true;
+	}
+	const listv = o => filter(split(val(u.get('mg1300', 'split', o)) ?? '', /[ \t\n]+/), x => x != '');
+	return {
+		devices: filter(listv('mac'), m => match(m, /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/)),
+		domains: listv('domain'),
+		active: access(`${STATE_DIR}/split.nft`) == true,
+		uplink_net: (u.get('mg1300', 'switch', 'uplink_net') == 'direct') ? 'direct' : 'vpn',
+		uplink_nets: sort(keys(nets)),
+		uplink_vpn: access(`${STATE_DIR}/uplink.rules`) == true
+	};
+}
+
+function path() {
+	const u = cursor(), ubus = connect();
+	const kind = i => ({ wan: 'cable', tether_usb: 'phone', trm_wwan: 'wifi' })[i] ?? 'other';
+	const words = v => filter(split(val(v) ?? '', /[ \t\n]+/), x => x != '');
+	const vi = val(u.get('mg1300', 'switch', 'interface')) || 'wg0';
+
+	// the uplink in use: the first that mwan3 calls online, else the first that is up (failover best)
+	let best = null;
+	for (let pass = 1; pass <= 2 && !best; pass++)
+		for (let i in uplinks(u)) {
+			if (pass == 1 && cat(`/var/run/mwan3track/${i}/STATUS`) != 'online') continue;
+			const st = ifstatus(ubus, i);
+			if (st.up != true || !st.l3_device) continue;
+			best = i;
+			break;
+		}
+
+	const own = [];
+	for (let n in ['lan', 'guest']) {
+		if (u.get('network', n) != 'interface') continue;
+		if (n == 'guest' && u.get('network', n, 'disabled') == '1') continue;
+		push(own, { name: n, device: ifstatus(ubus, n).l3_device || u.get('network', n, 'device') || '', net: own_net(u, n) ?? '' });
+	}
+
+	let uplink = null;
+	if (best) {
+		const st = ifstatus(ubus, best), dev = st.l3_device ?? '';
+		const a = st['ipv4-address']?.[0];
+		let ssid = '', sig = null;
+		if (best == 'trm_wwan' && dev && match(dev, /^[A-Za-z0-9_.-]+$/))
+			for (let line in split(run(`iw dev ${dev} link`), '\n')) {
+				const t = ltrim(line);
+				if (substr(t, 0, 6) == 'SSID: ' && ssid == '') ssid = substr(t, 6);
+				const m = match(t, /^signal: (-?[0-9]*)/);
+				if (m && sig == null) sig = m[1];
+			}
+		uplink = {
+			interface: best, kind: kind(best), device: dev, address: a ? `${a.address}/${a.mask}` : '',
+			gateway: gateway(st), dns: st['dns-server'] ?? [], ssid: ssid,
+			signal: match(sig ?? '', /^-?[0-9]+$/) ? int(sig) : null
+		};
+	}
+
+	const others = [];
+	for (let i in uplinks(u)) {
+		if (i == best) continue;
+		const st = ubus.call(`network.interface.${i}`, 'status');
+		if (st == null) continue;
+		push(others, { interface: i, kind: kind(i), up: st.up == true });
+	}
+
+	const vs = ifstatus(ubus, vi), vdev = vs.l3_device || vi;
+	let age = null;
+	if (vs.up == true && match(vdev, /^[A-Za-z0-9_.-]+$/)) {
+		let hs = 0;
+		for (let line in split(run(`wg show ${vdev} latest-handshakes`), '\n')) {
+			const h = int(split(trim(line), /[ \t]+/)[1] ?? 0);
+			if (h > hs) hs = h;
+		}
+		if (hs > 0) age = time() - hs;
+	}
+	let host = '';
+	u.foreach('network', `wireguard_${vi}`, s => { if (host == '' && s.endpoint_host) host = s.endpoint_host; return false; });
+	const cfg = (o, d) => val(u.get('mg1300', 'switch', o)) ?? d;
+	const position = cat(`${STATE_DIR}/position`);
+	const url = val(u.get('mg1300', 'defaults', 'ipcheck_url')) || 'https://api.ipify.org';
+
+	return {
+		ipcheck: split(url, '/')[2] ?? '',
+		own: own, uplink: uplink, others: others,
+		vpn: {
+			configured: u.get('network', vi, 'proto') == 'wireguard',
+			wanted: position == 'on',
+			up: vs.up == true,
+			device: vdev,
+			address: split(val(u.get('network', vi, 'addresses')) ?? '', ' ')[0] ?? '',
+			endpoint: host,
+			handshake_age: age,
+			dns: words(u.get('network', vi, 'dns')),
+			domains: words(u.get('mg1300', 'switch', 'vpn_domains'))
+		},
+		killswitch: killswitch(u, cfg, position ?? 'unknown').state,
+		split: split_status(u, ubus)
+	};
+}
+
+// as "mg1300-clients list" (#160, #201): leases, the access points' stations (iwinfo, inside
+// rpcd), the bridges' neighbours and ports, nlbwmon's traffic and the names of one's own, merged.
+// Connected: a station of an access point, or a wired device that answers the neighbour check.
+function clients() {
+	const u = cursor(), ubus = connect();
+	const order = [], seen = {}, d = {};
+	const see = m => { if (!seen[m]) { seen[m] = true; push(order, m); d[m] = {}; } return d[m]; };
+	const lc = m => lc_(m);
+
+	// our own bridges: device -> network
+	const br = {};
+	for (let n in ['lan', 'guest']) {
+		const dev = ifstatus(ubus, n).l3_device ?? u.get('network', n, 'device');
+		if (dev) br[dev] = n;
+	}
+
+	for (let line in split(readfile('/tmp/dhcp.leases') ?? '', '\n')) {
+		const f = split(line, ' ');
+		if (length(f) < 4 || f[1] == '') continue;
+		const x = see(lc(f[1]));
+		x.ip = f[2];
+		if (f[3] != '*') x.host = f[3];
+	}
+
+	// access points that are up (netifd), their frequency (hostapd) and stations (the kernel, as
+	// "iw station dump"). Never iwinfo here: it lives in rpcd itself, which waits for this answer
+	const aps = {};
+	for (let radio, r in (ubus.call('network.wireless', 'status') ?? {})) {
+		for (let w in (r.interfaces ?? [])) {
+			const i = w.ifname;
+			if (w.config?.mode != 'ap' || !i) continue;
+			const n = br[basename_(readlink(`/sys/class/net/${i}/master`))];
+			if (!n) continue;
+			const freq = ubus.call(`hostapd.${i}`, 'get_clients')?.freq;
+			if (!freq) continue;
+			aps[i] = true;
+			const band = (freq < 3000) ? '2.4' : '5';
+			for (let st in (nl80211.request(nl80211.const.NL80211_CMD_GET_STATION, nl80211.const.NLM_F_DUMP, { dev: i }) ?? [])) {
+				const x = see(lc(st.mac));
+				x.sta = true; x.sig = st.sta_info?.signal; x.band = band; x.net = n;
+			}
+		}
+	}
+
+	const port = {}, at = {};
+	let stale = [];
+	const neigh = split(run('ip -4 neigh show'), '\n');
+	for (let dev, n in br) {
+		for (let line in neigh) {
+			const f = split(trim(line), /[ \t]+/);
+			if (f[1] != 'dev' || f[2] != dev || f[3] != 'lladdr') continue;
+			const st = f[length(f) - 1];
+			if (st == 'STALE' && length(stale) < 20) push(stale, [lc(f[4]), f[0]]);
+			if (st == 'FAILED' || st == 'INCOMPLETE') continue;
+			const x = see(lc(f[4]));
+			if (x.ip == null || st == 'REACHABLE') x.ip = f[0];
+			x.st = st; x.net = n;
+		}
+		// port of the bridge a device was last seen on: somebody who just left the Wi-Fi still
+		// answers the neighbour check for a moment and is not a wired device
+		for (let i in (lsdir(`/sys/class/net/${dev}/brif`) ?? [])) {
+			const no = readfile(`/sys/class/net/${dev}/brif/${i}/port_no`);
+			if (no != null) port[int(trim(no), 16)] = i;
+		}
+		if (match(dev, /^[A-Za-z0-9_.-]+$/))
+			for (let line in split(run(`brctl showmacs ${dev}`), '\n')) {
+				const f = split(trim(line), /[ \t]+/);
+				if (f[2] == 'no') at[lc(f[1])] = int(f[0]);
+			}
+	}
+
+	// traffic: nlbw's columns by name, a row per MAC address; it answers only while nlbwmon runs
+	const tr = json(run('nlbw -c json -g mac') || 'null');
+	const traffic = {};
+	if (type(tr?.columns) == 'array') {
+		const col = {};
+		for (let i = 0; i < length(tr.columns); i++) col[tr.columns[i]] = i;
+		for (let r in (tr.data ?? []))
+			traffic[lc(r[col.mac])] = [ r[col.rx_bytes], r[col.tx_bytes] ];
+	}
+
+	u.foreach('mg1300', 'client', s => {
+		if (!s.mac) return;
+		const x = see(lc(s.mac));
+		x.blocked = s.blocked == '1';
+		x.own = replace(s.name ?? '', /[\x00-\x1f]/g, '');
+	});
+
+	// a quiet wired device is "STALE": ask it, the next list knows
+	for (let q in stale)
+		if (!d[q[0]]?.sta && match(q[1], /^[0-9.]+$/)) system(`ping -c 1 -W 1 ${q[1]} >/dev/null 2>&1 </dev/null &`);
+
+	let since = null;
+	if (tr != null) {
+		since = uptime();
+		if (access('/var/state/mg1300-time-valid')) {
+			const t = localtime();
+			const m = time() - timelocal({ year: t.year, mon: t.mon, mday: 1, hour: 0, min: 0, sec: 0 });
+			if (m > 0 && m < since) since = m;
+		}
+	}
+
+	const list = [];
+	let total = 0;
+	for (let pass = 1; pass <= 2; pass++)
+		for (let m in order) {
+			const x = d[m];
+			const up = x.sta || (x.st in ['REACHABLE', 'DELAY', 'PROBE', 'PERMANENT'] && !(at[m] != null && aps[port[at[m]]]));
+			if (!!up != (pass == 1)) continue;
+			if (up) total++;
+			const num = v => (type(v) == 'int' && v >= 0) ? v : 0;
+			push(list, {
+				mac: m, name: x.own || x.host || '', own_name: x.own ?? '', host: x.host ?? '', ip: x.ip ?? '',
+				connected: !!up, via: x.sta ? `${x.band} GHz` : (up ? 'cable' : ''),
+				signal: (type(x.sig) == 'int') ? x.sig : null, network: x.net ?? '', blocked: !!x.blocked,
+				rx: num(traffic[m]?.[0]), tx: num(traffic[m]?.[1])
+			});
+		}
+	return { clients: list, connected: total, traffic_since: since };
+}
+
+// rpcd keeps the plugin loaded: an error becomes an answer, not a crash
+const guard = fn => function() {
+	try { return fn(); }
+	catch (e) { return { error: `${e}` }; }
+};
+
+return {
+	'mg1300-state': {
+		vpn: { call: guard(vpn) },
+		uplink: { call: guard(uplink) },
+		clients: { call: guard(clients) },
+		path: { call: guard(path) }
+	}
+};

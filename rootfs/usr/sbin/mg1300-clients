@@ -6,7 +6,7 @@
 #   mg1300-clients name MAC [NAME]   a name of one's own; empty: the one the device sends
 #   mg1300-clients block MAC 0|1     no internet for this device (it still reaches the router)
 #   mg1300-clients ensure            the same, only when they are missing (a firewall restart
-#                                    deletes every table); every few seconds by mg1300-switch
+#                                    deletes every table); by mg1300-switch, at least every 60 s
 #   mg1300-clients apply             load the block rules (at boot, by mg1300-switch)
 #
 # Traffic (#201) comes from OpenWrt's nlbwmon, by MAC address: what went through the router's
@@ -46,13 +46,14 @@ nets() {
 
 # lines for the merge: L lease, N neighbour, S station, P bridge port, C setting
 facts() {
-	local d n i f s m p
+	local d n i f s m p br
+	br=$(nets)
 	while read -r _ m p n _; do [ -n "$m" ] && printf 'L %s %s %s\n' "$m" "$p" "$n"; done < "$LEASES" 2>/dev/null
 	"$IW" dev 2>/dev/null | awk '$1 == "Interface" { i = $2; t = ""; } $1 == "type" { t = $2 }
 		$1 == "channel" && t == "AP" { f = $3; sub(/\(/, "", f); print i, (f < 3000 ? "2.4" : "5") }' |
 	while read -r i f; do
 		d=$(readlink "$SYSNET/$i/master" 2>/dev/null); d=${d##*/}
-		n=$(nets | awk -v d="$d" '$1 == d { print $2; exit }')
+		n=$(printf '%s\n' "$br" | awk -v d="$d" '$1 == d { print $2; exit }')
 		[ -n "$n" ] || continue
 		echo "A $i"
 		"$IW" dev "$i" station dump 2>/dev/null | awk -v f="$f" -v n="$n" '

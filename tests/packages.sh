@@ -40,9 +40,18 @@ for d in "$ROOT"/packages/*/; do
 	{ [ -f "$m" ] && [ -f "$d/files.list" ] && grep -q "^PKG_NAME:=$n\$" "$m" && grep -q '^include \.\./plus\.mk$' "$m" \
 		&& grep -q "BuildPackage,$n))" "$m" && grep -q 'PKGARCH:=all' "$m"; } && ok "package $n" || fail "package $n"
 done
-grep -q 'CONFLICTS:=mango2-release' "$ROOT/packages/mango2-plus/Makefile" && ok "mango2-plus replaces mango2-release" || fail "mango2-plus CONFLICTS"
-for p in mango2-travel luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer; do
-	grep -q "+$p" "$ROOT/packages/mango2-plus/Makefile" && ok "mango2-plus pulls in $p" || fail "mango2-plus pulls in $p"
+grep -q 'CONFLICTS:=mango2-release' "$ROOT/packages/travelwrt-mango2/Makefile" && ok "travelwrt-mango2 replaces mango2-release" || fail "travelwrt-mango2 CONFLICTS"
+for p in travelwrt luci-app-travelwrt luci-theme-controlroom luci-app-travelwrt-sniffer; do
+	grep -q "+$p" "$ROOT/packages/travelwrt-mango2/Makefile" && ok "travelwrt-mango2 pulls in $p" || fail "travelwrt-mango2 pulls in $p"
+done
+
+# the transition packages: each pulls in its new name, and says how to remove it safely
+for m in mango2-travel=travelwrt luci-app-mango2=luci-app-travelwrt mango2-sniffer=travelwrt-sniffer luci-app-mango2-sniffer=luci-app-travelwrt-sniffer mango2-plus=travelwrt-mango2; do
+	o=${m%%=*}; n=${m#*=}; f=$ROOT/packages/$o/Makefile
+	grep -qE "DEPENDS:=(.* )?\+$n( |\$)" "$f" && grep -q "apk add $n && apk del $o" "$f" && grep -q "$m" "$ROOT/install.sh" && ok "transition $o -> $n" || fail "transition $o -> $n"
+done
+for s in mg1300-switch mg1300-dns mg1300-schedule; do
+	grep -q "^for s in .*$s" "$ROOT/packages/travelwrt/Makefile" && ok "$s: stays off over the renaming" || fail "$s: stays off over the renaming"
 done
 
 # the version of the packages comes from the release tag: the sed script of plus.mk, run here
@@ -55,7 +64,7 @@ v() { printf '%s' "$1" | sed -En "$SED"; }
 [ "$(v v25.12.7-mg1300.1)" = 25.12.7.1 ] && ok "next OpenWrt release: 25.12.7.1, above 25.12.6.3" || fail "next OpenWrt release ($(v v25.12.7-mg1300.1))"
 [ -z "$(v main)" ] && grep -q '^  PKG_VERSION:=0$' "$ROOT/packages/plus.mk" && ok "test build: version 0" || fail "test build: version 0"
 [ "$(cat "$ROOT/rootfs/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/travelwrt/25.12/packages.adb" ] && ok "feed of the packages" || fail "feed of the packages"
-grep -q "findstring _rc,\$(PKG_VERSION)" "$ROOT/packages/mango2-plus/Makefile" && grep -q "s|/packages.adb|-rc/packages.adb|" "$ROOT/packages/mango2-plus/Makefile" && ! grep -q "findstring _rc.*,.*,.*,.*," "$ROOT/packages/mango2-plus/Makefile" \
+grep -q "findstring _rc,\$(PKG_VERSION)" "$ROOT/packages/travelwrt-mango2/Makefile" && grep -q "s|/packages.adb|-rc/packages.adb|" "$ROOT/packages/travelwrt-mango2/Makefile" && ! grep -q "findstring _rc.*,.*,.*,.*," "$ROOT/packages/travelwrt-mango2/Makefile" \
 	&& ok "release candidates use the feed of release candidates" || fail "release candidates: own feed"
 o=$(echo "https://aimutant.github.io/travelwrt/25.12/packages.adb" | sed 's|/packages.adb|-rc/packages.adb|')
 [ "$o" = "https://aimutant.github.io/travelwrt/25.12-rc/packages.adb" ] && ok "feed of release candidates: 25.12-rc" || fail "feed of release candidates ($o)"

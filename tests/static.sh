@@ -59,7 +59,7 @@ for p in travelmate luci-app-travelmate wireguard-tools luci-proto-wireguard scr
 	grep -q -E "^$p([[:space:]]|\$)" "$PK" && ok "package $p listed" || fail "package $p missing"
 done
 
-# the packages with OpenWrt's SDK of a release; the image (openwrt-mango2) puts mango2-plus in, its
+# the packages with OpenWrt's SDK of a release; the image (openwrt-mango2) puts travelwrt-mango2 in, its
 # release source out: our own online upgrade settings (images of openwrt-mango2, its key)
 grep -Eq '^OPENWRT_REF=\$\{OPENWRT_REF:-v[0-9]+\.[0-9]+\.[0-9]+\}$' "$ROOT/build.sh" && ok "build.sh pinned to an OpenWrt release" || fail "build.sh not pinned to an OpenWrt release"
 ! grep -q 'MANGO2_RELEASE\|make image' "$ROOT/build.sh" && ok "build.sh: packages only" || fail "build.sh still builds an image"

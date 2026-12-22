@@ -126,7 +126,7 @@ eq "$(get wireless.default_radio_2g.ssid)" Mango2 "no MAC: Mango2"
 
 # the package carries it
 for f in etc/uci-defaults/15-mg1300-first-wifi etc/init.d/mg1300-first-wifi usr/libexec/mg1300-first-wifi; do
-	grep -qx "$f" "$ROOT/packages/mango2-plus/files.list" && ok "mango2-plus: $f" || fail "mango2-plus: $f"
+	grep -qx "$f" "$ROOT/packages/travelwrt-mango2/files.list" && ok "travelwrt-mango2: $f" || fail "travelwrt-mango2: $f"
 done
 
 exit $FAIL

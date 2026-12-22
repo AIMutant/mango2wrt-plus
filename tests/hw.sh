@@ -102,6 +102,6 @@ V=$ROOT/rootfs/www/luci-static/resources/view/mg1300
 grep -q "_('Settings') : label" "$V/vpn.js" && ok "VPN: the part Slide switch is called Settings without a switch" || fail "VPN part"
 grep -q "this.hw.leds ? this.leds(d)" "$V/extras.js" && grep -q "this.hw.usb3 ? this.usb(u)" "$V/extras.js" && ok "More functions: LEDs and USB only when in use" || fail "More functions cards"
 grep -q "hardware_support.yml" "$V/extras.js" && [ -f "$ROOT/.github/ISSUE_TEMPLATE/hardware_support.yml" ] && ok "a part not found: link to the support request" || fail "support link"
-grep -qx "usr/sbin/mg1300-hw" "$ROOT/packages/mango2-travel/files.list" && grep -qx "etc/uci-defaults/51-mg1300-hw" "$ROOT/packages/mango2-travel/files.list" && ok "packaged" || fail "packaged"
+grep -qx "usr/sbin/mg1300-hw" "$ROOT/packages/travelwrt/files.list" && grep -qx "etc/uci-defaults/51-mg1300-hw" "$ROOT/packages/travelwrt/files.list" && ok "packaged" || fail "packaged"
 
 exit $FAIL

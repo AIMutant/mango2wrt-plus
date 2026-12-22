@@ -59,14 +59,14 @@ k=$(sed -n "/^KEY='/,/'\$/p" "$S" | sed "s/^KEY='//; s/'\$//")
 R=$(root glinet,gl-mg1300 25.12.6 1)
 INSTALLED="dnsmasq mango2-release" go "$R" "" -y; rc=$?
 [ $rc = 0 ] && ok "-y runs" || { fail "-y runs ($rc)"; cat "$T/out"; }
-grep -q "^apk del mango2-release$" "$T/log" && ok "mango2-release removed before mango2-plus" || fail "mango2-release removed"
-grep -q "^apk add mango2-plus kmod-usb-net-rndis.* kmod-usb-storage .*screen iperf3 htop nano$" "$T/log" && ok "everything with the extras of the image" || fail "packages: $(grep 'apk add' "$T/log")"
+grep -q "^apk del mango2-release$" "$T/log" && ok "mango2-release removed before travelwrt-mango2" || fail "mango2-release removed"
+grep -q "^apk add travelwrt-mango2 kmod-usb-net-rndis.* kmod-usb-storage .*screen iperf3 htop nano$" "$T/log" && ok "everything with the extras of the image" || fail "packages: $(grep 'apk add' "$T/log")"
 grep -q "^apk del dnsmasq$" "$T/log" && grep -q "^apk add dnsmasq-full$" "$T/log" && ok "dnsmasq swapped" || fail "dnsmasq swap"
 [ "$(cat "$R/tmp/resolv.conf")" = "nameserver 192.0.2.53" ] && ok "name lookups to the uplink while dnsmasq is swapped" || fail "resolv.conf during the swap"
 [ "$(cat "$R/etc/apk/repositories.d/mango2-plus.list")" = "https://aimutant.github.io/travelwrt/25.12/packages.adb" ] && ok "feed of the releases" || fail "feed list"
 cmp -s "$R/etc/apk/keys/mango2wrt-plus.pem" "$ROOT/rootfs/etc/apk/keys/mango2wrt-plus.pem" && ok "key written" || fail "key written"
 ! grep -q "uci set" "$T/log" && ok "LAN address untouched by default" || fail "LAN changed by default"
-n1=$(grep -n "^apk update" "$T/log" | cut -d: -f1); n2=$(grep -n "^apk add mango2-plus" "$T/log" | cut -d: -f1)
+n1=$(grep -n "^apk update" "$T/log" | cut -d: -f1); n2=$(grep -n "^apk add travelwrt-mango2" "$T/log" | cut -d: -f1)
 [ -n "$n1" ] && [ -n "$n2" ] && [ "$n1" -lt "$n2" ] && ok "apk update before apk add" || fail "order update/add"
 
 # -r: feed of release candidates
@@ -95,7 +95,7 @@ y
 y
 "
 grep -q "^apk add luci-theme-controlroom$" "$T/log" && ok "answers: only the theme" || fail "answers: $(grep 'apk add' "$T/log")"
-! grep -q "mango2-release" "$T/log" && ok "mango2-release kept without mango2-plus" || fail "mango2-release touched"
+! grep -q "mango2-release" "$T/log" && ok "mango2-release kept without travelwrt-mango2" || fail "mango2-release touched"
 grep -q "^mg1300-lan address 192.168.8.1$" "$T/log" && ok "LAN address on request, through mg1300-lan (checks the uplink range)" || fail "LAN on request"
 ! grep -q "uci set" "$T/log" && ok "no plain uci set of the LAN address" || fail "plain uci for the LAN"
 grep -q "online upgrade stays with openwrt-mango2" "$T/out" && ok "warning: images of openwrt-mango2 do not have the packages" || fail "warning missing"
@@ -114,12 +114,12 @@ n
 # -n: dry run writes nothing, runs no apk add
 R=$(root glinet,gl-mg1300 25.12.6 1)
 INSTALLED="dnsmasq" go "$R" "" -y -n
-[ ! -e "$R/etc/apk/keys/mango2wrt-plus.pem" ] && ! grep -v "^apk info" "$T/log" | grep -q "^apk " && grep -q "> apk add mango2-plus" "$T/out" && ok "-n: only printed" || fail "-n: $(cat "$T/log")"
+[ ! -e "$R/etc/apk/keys/mango2wrt-plus.pem" ] && ! grep -v "^apk info" "$T/log" | grep -q "^apk " && grep -q "> apk add travelwrt-mango2" "$T/out" && ok "-n: only printed" || fail "-n: $(cat "$T/log")"
 
-# another travel router: everything but mango2-plus (online upgrade of the Mango 2 images)
+# another travel router: everything but travelwrt-mango2 (online upgrade of the Mango 2 images)
 R=$(root glinet,gl-mt3000 25.12.6 0)
 INSTALLED="dnsmasq" go "$R" "" -y
-grep -q "^apk add luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer .*kmod-usb-net-rndis" "$T/log" && ! grep -q "mango2-plus\|mango2-release" "$T/log" && ok "other router: everything but the online upgrade" || fail "other router: $(grep 'apk add' "$T/log")"
+grep -q "^apk add luci-app-travelwrt luci-theme-controlroom luci-app-travelwrt-sniffer .*kmod-usb-net-rndis" "$T/log" && ! grep -q "travelwrt-mango2\|mango2-release" "$T/log" && ok "other router: everything but the online upgrade" || fail "other router: $(grep 'apk add' "$T/log")"
 grep -q "slide switch (BTN_0 on GL.iNet routers)" "$T/out" && ok "other GL.iNet router: note on the slide switch" || fail "GL.iNet switch note"
 ! grep -q "online upgrade stays with openwrt-mango2" "$T/out" && ok "other router: no note on openwrt-mango2" || fail "openwrt-mango2 note on another router"
 R=$(root example,router 25.12.6 0)
@@ -144,12 +144,12 @@ go "$T/nothing" "" -y; [ $? != 0 ] && ok "no OpenWrt refused" || fail "no OpenWr
 # the packages first, then dnsmasq (the downloads need it)
 R=$(root glinet,gl-mg1300 25.12.6 1)
 INSTALLED="dnsmasq" go "$R" "" -y
-a=$(grep -n "^apk add mango2-plus" "$T/log" | cut -d: -f1); b=$(grep -n "^apk del dnsmasq$" "$T/log" | cut -d: -f1)
+a=$(grep -n "^apk add travelwrt-mango2" "$T/log" | cut -d: -f1); b=$(grep -n "^apk del dnsmasq$" "$T/log" | cut -d: -f1)
 [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] && ok "packages before the dnsmasq swap" || fail "order packages/dnsmasq"
 
 # apk add fails after mango2-release was removed: it comes back, the message says what changed
 R=$(root glinet,gl-mg1300 25.12.6 1)
-APK_FAIL=mango2-plus INSTALLED="dnsmasq mango2-release" go "$R" "" -y; rc=$?
+APK_FAIL=travelwrt-mango2 INSTALLED="dnsmasq mango2-release" go "$R" "" -y; rc=$?
 [ $rc != 0 ] && grep -q "^apk add mango2-release$" "$T/log" && grep -q "Changed so far: feed and key added, mango2-release removed and put back" "$T/out" && ! grep -q "^apk del dnsmasq" "$T/log" \
 	&& ok "apk add fails: release source back, dnsmasq untouched, the message says what changed" || fail "apk add failure ($rc): $(cat "$T/out" | tail -2)"
 
@@ -170,14 +170,23 @@ APK_FAIL=dnsmasq-full INSTALLED="dnsmasq" go "$R" "" -y; rc=$?
 [ $rc != 0 ] && grep -q "^apk add dnsmasq$" "$T/log" && grep -q "Changed so far: feed and key added, packages installed" "$T/out" && ok "dnsmasq-full fails: dnsmasq back, the message says what changed" || fail "dnsmasq-full failure ($rc)"
 
 # the package names of the script exist: ours or in configs/packages.txt
-for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S"; echo mango2-plus); do
+for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S"; echo travelwrt-mango2); do
 	[ -d "$ROOT/packages/$p" ] || grep -qx "$p\( .*\)\{0,1\}" "$ROOT/configs/packages.txt" || { fail "install.sh names $p, which is not in packages/ or configs/packages.txt"; }
 done
 ok "package names of the script checked"
 g=$(sed -n 's/^GENERIC_ALL="\(.*\)"$/\1/p' "$S" | tr ' ' '\n' | sort)
-d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/mango2-plus/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|mango2-travel\|zram-swap' | sort)
-[ -n "$g" ] && [ "$g" = "$d" ] && ok "everything on other routers = mango2-plus without the Mango 2 parts" || fail "GENERIC_ALL and mango2-plus differ: $(echo $g) / $(echo $d)"
+d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/travelwrt-mango2/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|travelwrt\|zram-swap' | sort)
+[ -n "$g" ] && [ "$g" = "$d" ] && ok "everything on other routers = travelwrt-mango2 without the Mango 2 parts" || fail "GENERIC_ALL and travelwrt-mango2 differ: $(echo $g) / $(echo $d)"
 grep -q "install.sh" "$ROOT/.github/workflows/build.yml" && ok "workflow puts install.sh on the feed" || fail "install.sh not on the feed"
+# packages with the names up to v25.12.7-mg1300.2: updated, new names installed, old ones removed, in this order
+R=$(root glinet,gl-mg1300 25.12.7 1)
+INSTALLED="dnsmasq-full mango2-travel luci-app-mango2 mango2-plus" go "$R" "" -y; rc=$?
+u=$(grep -n "^apk add -u mango2-travel luci-app-mango2 mango2-plus$" "$T/log" | cut -d: -f1)
+n=$(grep -n "^apk add travelwrt luci-app-travelwrt travelwrt-mango2$" "$T/log" | cut -d: -f1)
+d=$(grep -n "^apk del mango2-travel luci-app-mango2 mango2-plus$" "$T/log" | cut -d: -f1)
+[ $rc = 0 ] && [ -n "$u" ] && [ -n "$n" ] && [ -n "$d" ] && [ "$u" -lt "$n" ] && [ "$n" -lt "$d" ] && ok "earlier names: updated, new names installed, then removed" || fail "earlier names ($rc): $(cat "$T/log")"
+APK_FAIL=luci-app-travelwrt INSTALLED="dnsmasq-full luci-app-mango2" go "$(root glinet,gl-mg1300 25.12.7 1)" "" -y; rc=$?
+[ $rc != 0 ] && ! grep -q "^apk del" "$T/log" && ok "new names do not install: the old ones stay" || fail "new names do not install ($rc)"
 # no root password: nothing happens
 R=$(root glinet,gl-mg1300 25.12.6 1)
 echo 'root::0:0:99999:7:::' > "$R/etc/shadow"

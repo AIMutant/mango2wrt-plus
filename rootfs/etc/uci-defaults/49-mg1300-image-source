@@ -12,12 +12,12 @@ for f in "${GL_UPGRADE_CONF:-/etc/gl-upgrade.conf}" "${GL_UPGRADE_LOCAL:-/etc/gl
 	sed -i -E \
 		-e 's#(RELEASES_API_URL=")https://api\.github\.com/repos/AIMutant/(travelwrt|mango2wrt-plus)"#\1https://api.github.com/repos/AIMutant/openwrt-mango2"#' \
 		-e 's#(IMAGE_ASSET_NAME=")openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade\.bin"#\1mango2-travelwrt.bin"#' "$f"
-	logger -t mango2-plus "online upgrade: images from openwrt-mango2 ($f)" 2>/dev/null
+	logger -t travelwrt-mango2 "online upgrade: images from openwrt-mango2 ($f)" 2>/dev/null
 done
 V=${MG1300_VERSION_FILE:-/etc/mg1300_version}
 if [ -f "$V" ] && head -n 1 "$V" | grep -Eq '^v[0-9.]+-mg1300\.[0-9]+(-rc[0-9]+)?$'; then
 	new=$(head -n 1 "$V" | sed -E 's/-mg1300\.[0-9]+/-mango2.0/')
-	logger -t mango2-plus "image version $(head -n 1 "$V") is now $new: older than every image of openwrt-mango2" 2>/dev/null
+	logger -t travelwrt-mango2 "image version $(head -n 1 "$V") is now $new: older than every image of openwrt-mango2" 2>/dev/null
 	printf '%s\n' "$new" > "$V"
 fi
 exit 0

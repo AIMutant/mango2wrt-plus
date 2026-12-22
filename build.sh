@@ -88,8 +88,8 @@ done
 APK_HOST=staging_dir/host/bin/apk
 if [ -x "$APK_HOST" ]; then
 	for d in travelmate mwan3 wireguard-tools; do
-		"$APK_HOST" adbdump "$FEED"/mango2-travel-[0-9]*.apk 2>/dev/null | grep -qw -- "$d" \
-			|| { echo "mango2-travel does not depend on $d: dependencies got lost" >&2; exit 1; }
+		"$APK_HOST" adbdump "$FEED"/travelwrt-[0-9]*.apk 2>/dev/null | grep -qw -- "$d" \
+			|| { echo "travelwrt does not depend on $d: dependencies got lost" >&2; exit 1; }
 	done
 fi
 rm -rf "$OUT/feed"; mkdir -p "$OUT/feed"

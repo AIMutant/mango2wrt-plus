@@ -11,7 +11,7 @@ fail() { echo "FAIL $1"; FAIL=1; }
 
 grep -q "\['status', _('Status')\], \['config', _('Configuration')\], \['switch', _('Slide switch')\]" "$V" && grep -q "'role': 'tablist'" "$V" && ok "VPN: one page, parts Status, Configuration, Slide switch" || fail "VPN parts"
 grep -q "vpn-switch" "$V" && grep -q "if (!st.configured) return 'config';" "$V" && ok "VPN: the old address opens Slide switch, nothing set up opens Configuration" || fail "VPN first part"
-[ ! -e "$R/view/mg1300/switch.js" ] && ! grep -q "view/mg1300/switch.js" "$ROOT/packages/luci-app-mango2/files.list" && ok "VPN switch is no page of its own any more" || fail "switch.js still there"
+[ ! -e "$R/view/mg1300/switch.js" ] && ! grep -q "view/mg1300/switch.js" "$ROOT/packages/luci-app-travelwrt/files.list" && ok "VPN switch is no page of its own any more" || fail "switch.js still there"
 grep -q "'class': 'mg1300-expert'" "$R/mg1300/vpnswitch.js" && ok "Slide switch: interface, uplink check, waiting times under Expert" || fail "expert fold"
 if grep -rn "L.url('admin/travel/vpn-switch')" "$R/view" "$M" >/dev/null; then fail "a page still links the old VPN switch address"; else ok "no page links the old VPN switch address"; fi
 

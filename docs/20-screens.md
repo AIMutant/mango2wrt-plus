@@ -13,7 +13,7 @@ Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) 
 
 ![The menu TravelWrt opened](images/screens/menu.png)
 
-The easy view has four entries: **TravelWrt**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-mango2*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
+The easy view has four entries: **TravelWrt**, a dropdown with all pages of this image, **Dashboard**, **Advanced view** and **Log out**. The menu comes from the menu files of the packages (`/usr/share/luci/menu.d/luci-app-travelwrt*.json` and the others); the theme only shows fewer of them. Which view a browser shows is kept in that browser (`localStorage`), not on the router. Details: [16. Easy view and advanced view](16-control-room-theme.md#easy-view-and-advanced-view).
 
 ## Start
 
@@ -21,7 +21,7 @@ The easy view has four entries: **TravelWrt**, a dropdown with all pages of this
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **TravelWrt**: every page of this image, the same in the easy and the advanced view | `menu.d` of `luci-app-mango2`, `luci-app-mango2-sniffer`, `luci-app-gl-upgrade` |
+| 1 | **TravelWrt**: every page of this image, the same in the easy and the advanced view | `menu.d` of `luci-app-travelwrt`, `luci-app-travelwrt-sniffer`, `luci-app-gl-upgrade` |
 | 2 | **Dashboard**: LuCI's dashboard with the cards of this image | `luci-mod-dashboard`, [Dashboard](#dashboard) |
 | 3 | **Advanced view**: the full LuCI menu | the theme's header (`header.ut`), stored in the browser |
 | 4 | **Internet**: which way the router is online, with signal, address, gateway, DNS and the device (`2g-sta0` is the Wi-Fi uplink on 2.4 GHz); *Other Wi-Fi* leads to the Wi-Fi uplink | `mg1300-uplink status`, netifd (`network.interface dump`); without internet a link to [Diagnose](#diagnose) |
@@ -226,7 +226,7 @@ Details: [17. Diagnose](17-more-functions.md#diagnose).
 
 ![Capture with numbers](images/screens/capture-marked.png)
 
-From the package `luci-app-mango2-sniffer`, command `mg1300-sniffer`. Only for your own network or with permission.
+From the package `luci-app-travelwrt-sniffer`, command `mg1300-sniffer`. Only for your own network or with permission.
 
 | # | What | Behind it |
 |---|---|---|

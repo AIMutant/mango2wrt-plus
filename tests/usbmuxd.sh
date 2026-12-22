@@ -68,6 +68,6 @@ export MG1300_USBMUXD_ONDEMAND_INIT=$T/ondemand ON=$T/on
 eq "$(cat "$LOG")" "enable" "uci-defaults: the boot service is switched on, once"
 grep -q "option usbmuxd_on_demand '1'" "$ROOT/rootfs/etc/config/mg1300" && ok "default on" || fail "default on"
 for f in etc/init.d/mg1300-usbmuxd etc/uci-defaults/41-mg1300-usbmuxd etc/hotplug.d/usb/39-mg1300-usbmuxd; do
-	grep -qx "$f" "$ROOT/packages/mango2-travel/files.list" && ok "mango2-travel: $f" || fail "mango2-travel: $f"
+	grep -qx "$f" "$ROOT/packages/travelwrt/files.list" && ok "travelwrt: $f" || fail "travelwrt: $f"
 done
 exit $FAIL

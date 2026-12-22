@@ -4,25 +4,23 @@ PKG_NAME:=mango2-plus
 include ../plus.mk
 include $(INCLUDE_DIR)/package.mk
 
+# Renamed to travelwrt-mango2 in v25.12.7-mg1300.3: this empty package depends on the new one, so that
+# "apk upgrade" moves a router that has the old name over to it. It also depends on the other old
+# names it pulled in before: apk then upgrades them to their empty versions instead of removing
+# them, and the remove script of the old version (it stops and disables the services, which now
+# belong to the new package) does not run. Drop them all together with the next series.
 define Package/mango2-plus
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=TravelWrt for the GL-MG1300: everything, with the online upgrade of its images
-  DEPENDS:=+mango2-tools +gl-upgrade +luci-app-gl-upgrade +mango2-travel +luci-app-mango2 +luci-theme-controlroom +luci-app-mango2-sniffer +luci-app-travelmate +luci-app-mwan3 +luci-proto-wireguard +luci-mod-dashboard +luci-theme-footstrap +https-dns-proxy +luci-app-https-dns-proxy +adblock-fast +luci-app-adblock-fast +zram-swap
+  TITLE:=Transition package: now travelwrt-mango2
+  DEPENDS:=+travelwrt-mango2 +mango2-travel +luci-app-mango2 +mango2-sniffer +luci-app-mango2-sniffer
   PKGARCH:=all
-  CONFLICTS:=mango2-release
 endef
 
 define Package/mango2-plus/description
-  For the GL-MG1300 (Mango 2) with openwrt-mango2: pulls in all packages of
-  TravelWrt and points the online upgrade and apk to its releases and
-  package feed (with their keys). Instead of mango2-release of openwrt-mango2.
-  Other routers install the single packages (luci-app-mango2 and so on).
-endef
-
-define Package/mango2-plus/conffiles
-/etc/gl-upgrade.conf
-/etc/sysctl.d/20-mg1300-memory.conf
+  mango2-plus is now called travelwrt-mango2. This empty package pulls in travelwrt-mango2, so
+  apk upgrade moves routers over. Do not remove it on its own: apk would remove travelwrt-mango2
+  with it. First install the new name: apk add travelwrt-mango2 && apk del mango2-plus
 endef
 
 define Build/Compile
@@ -30,8 +28,6 @@ endef
 
 define Package/mango2-plus/install
 	$(call Plus/InstallList,$(1))
-	# release candidates take their packages from the feed of release candidates, never the other way
-	$(if $(findstring _rc,$(PKG_VERSION)),sed -i 's|/packages.adb|-rc/packages.adb|' $(1)/etc/apk/repositories.d/mango2-plus.list)
 endef
 
 $(eval $(call BuildPackage,mango2-plus))

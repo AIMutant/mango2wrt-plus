@@ -113,8 +113,8 @@ PKGS=
 add() { PKGS="$PKGS $*"; }
 ALL=0 SWAP_DNS=0 LAN8=0
 
-# what mango2-plus brings besides the online upgrade of the GL-MG1300 (packages/mango2-plus/Makefile)
-GENERIC_ALL="luci-app-mango2 luci-theme-controlroom luci-app-mango2-sniffer luci-app-travelmate luci-app-mwan3 luci-proto-wireguard luci-mod-dashboard luci-theme-footstrap https-dns-proxy luci-app-https-dns-proxy adblock-fast luci-app-adblock-fast"
+# what travelwrt-mango2 brings besides the online upgrade of the GL-MG1300 (packages/travelwrt-mango2/Makefile)
+GENERIC_ALL="luci-app-travelwrt luci-theme-controlroom luci-app-travelwrt-sniffer luci-app-travelmate luci-app-mwan3 luci-proto-wireguard luci-mod-dashboard luci-theme-footstrap https-dns-proxy luci-app-https-dns-proxy adblock-fast luci-app-adblock-fast"
 if [ "$mg1300" = 1 ]; then
 	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from TravelWrt)?"
 else
@@ -123,11 +123,11 @@ fi
 if ask "$q" y; then
 	ALL=1
 	# shellcheck disable=SC2086 # a list of package names
-	if [ "$mg1300" = 1 ]; then add mango2-plus; else add $GENERIC_ALL; fi
+	if [ "$mg1300" = 1 ]; then add travelwrt-mango2; else add $GENERIC_ALL; fi
 else
-	ask "  Start page, easy view and the travel-router functions (luci-app-mango2)?" y && add luci-app-mango2
+	ask "  Start page, easy view and the travel-router functions (luci-app-travelwrt)?" y && add luci-app-travelwrt
 	ask "  Control Room theme?" y && add luci-theme-controlroom
-	ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-mango2-sniffer
+	ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-travelwrt-sniffer
 fi
 ask "USB tethering (Android, iPhone)?" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
 ask "USB storage (stick, SSD: ext4, FAT, exFAT)?" y && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
@@ -172,7 +172,25 @@ DONE="feed and key added"
 # ---- packages --------------------------------------------------------------------------------
 if [ -n "$PKGS" ]; then
 	say "Packages"
-	# mango2-plus brings its own release source instead of the one of openwrt-mango2 (they conflict);
+	# packages with the names up to v25.12.7-mg1300.2 own the same files: they become the empty
+	# transition packages first, their new names are installed, then the old ones can go
+	OLD='' NEW=''
+	for m in mango2-travel=travelwrt luci-app-mango2=luci-app-travelwrt mango2-sniffer=travelwrt-sniffer \
+		luci-app-mango2-sniffer=luci-app-travelwrt-sniffer mango2-plus=travelwrt-mango2; do
+		apk info -e "${m%%=*}" >/dev/null 2>&1 || continue
+		OLD="$OLD ${m%%=*}"; NEW="$NEW ${m#*=}"
+	done
+	if [ -n "$OLD" ]; then
+		say "  Packages with their earlier names found: moving them to the new names"
+		# shellcheck disable=SC2086 # lists of package names
+		run apk add -u $OLD || die "the earlier packages could not be updated. Changed so far: $DONE. Run the script again when the uplink works."
+		# shellcheck disable=SC2086
+		run apk add $NEW || die "the new names of the packages did not install. Changed so far: $DONE, earlier packages updated. Run the script again when the uplink works."
+		# shellcheck disable=SC2086
+		run apk del $OLD || say "  The empty packages with the earlier names stay; they do no harm."
+		DONE="$DONE, packages moved to their new names"
+	fi
+	# travelwrt-mango2 brings its own release source instead of the one of openwrt-mango2 (they conflict);
 	# if the packages do not install, the old one comes back
 	released=0
 	if [ "$ALL" = 1 ] && [ "$mg1300" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
@@ -204,7 +222,7 @@ if [ "$SWAP_DNS" = 1 ]; then
 fi
 
 # ---- LAN address -----------------------------------------------------------------------------
-# with mg1300-lan (mango2-travel): it refuses a range that the uplink or another network uses (#169)
+# with mg1300-lan (travelwrt): it refuses a range that the uplink or another network uses (#169)
 # and sets the netmask; without it, nothing is changed
 if [ "$LAN8" = 1 ]; then
 	say "LAN address"

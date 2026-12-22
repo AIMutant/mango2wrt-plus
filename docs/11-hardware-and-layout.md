@@ -60,16 +60,16 @@ This repository, **TravelWrt**, holds only the travel-router functions, as apk p
 
 | Package | What |
 |---|---|
-| `mango2-travel` | the services and commands (`mg1300-*`), first-boot defaults, `/etc/config/mg1300`; on any router with OpenWrt 25.12 |
-| `luci-app-mango2` | start page, easy view, all pages of this image, dashboard cards |
+| `travelwrt` | the services and commands (`mg1300-*`), first-boot defaults, `/etc/config/mg1300`; on any router with OpenWrt 25.12 |
+| `luci-app-travelwrt` | start page, easy view, all pages of this image, dashboard cards |
 | `luci-theme-controlroom` | the theme |
-| `mango2-sniffer`, `luci-app-mango2-sniffer` | the capture helper and its page |
-| `mango2-plus` | GL-MG1300 only: pulls in all of the above, the travel-router package set and the online upgrade (`gl-upgrade`, its daily check and status card); points the online upgrade and apk to this repository's releases and feed, with their keys (instead of `mango2-release`) |
+| `travelwrt-sniffer`, `luci-app-travelwrt-sniffer` | the capture helper and its page |
+| `travelwrt-mango2` | GL-MG1300 only: pulls in all of the above, the travel-router package set and the online upgrade (`gl-upgrade`, its daily check and status card); points the online upgrade and apk to this repository's releases and feed, with their keys (instead of `mango2-release`) |
 
 The files stay in one tree, `rootfs/`, as they are on the router (the tests use it); `packages/<name>/files.list` says which paths each package installs, and `tests/packages.sh` checks that every file is in exactly one package. `packages/plus.mk` gives them their version from the release tag (`v25.12.7-mg1300.1` becomes `25.12.7.1`, `v25.12.7-mg1300.2-rc1` becomes `25.12.7.2_rc1`, so apk upgrades in the right order, also across OpenWrt releases).
 
 `install.sh` is the installer for routers with openwrt-mango2 ([way A](03-flash.md#way-a-the-installer)); every release copies it to the feed, `tests/install.sh` runs it against a fake root.
 
-`build.sh` downloads OpenWrt's SDK of the release in `OPENWRT_REF` (checked against OpenWrt's `sha256sums`) and builds the packages with it: they hold only files, so any SDK of the release fits. No OpenWrt build, a few minutes. The images are made by openwrt-mango2 (`mango2/travelwrt.sh` there) with the ImageBuilder of its own build: `configs/packages.txt` and `configs/modules.txt` of this repository, `mango2-plus` in place of `mango2-release`; packages that openwrt-mango2 does not carry come from the official OpenWrt feeds of the same release, TravelWrt's from its feed. A fix to the device support goes to openwrt-mango2.
+`build.sh` downloads OpenWrt's SDK of the release in `OPENWRT_REF` (checked against OpenWrt's `sha256sums`) and builds the packages with it: they hold only files, so any SDK of the release fits. No OpenWrt build, a few minutes. The images are made by openwrt-mango2 (`mango2/travelwrt.sh` there) with the ImageBuilder of its own build: `configs/packages.txt` and `configs/modules.txt` of this repository, `travelwrt-mango2` in place of `mango2-release`; packages that openwrt-mango2 does not carry come from the official OpenWrt feeds of the same release, TravelWrt's from its feed. A fix to the device support goes to openwrt-mango2.
 
 `scripts/collect-dumps.sh` pulls the board details off a running unit over SSH and only reads from it. The text dumps get committed (with unit MACs and SSIDs sanitized); the raw partitions go in `dumps/mtd/`, which is ignored because the `factory` partition holds the MAC addresses and radio calibration. Keep a copy of `dumps/mtd/` somewhere safe before flashing anything, since nothing else can replace it.

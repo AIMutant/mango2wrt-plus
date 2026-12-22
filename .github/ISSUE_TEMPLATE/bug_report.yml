@@ -13,7 +13,7 @@ body:
     id: packages
     attributes:
       label: Versions of the packages (if you ran apk upgrade)
-      description: Output of `apk list -I 'mango2*' 'luci-app-mango2*' luci-theme-controlroom`
+      description: Output of `apk list -I 'travelwrt*' 'luci-app-travelwrt*' luci-theme-controlroom 'mango2*'`
   - type: textarea
     id: what
     attributes:

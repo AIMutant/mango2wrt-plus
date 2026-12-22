@@ -20,5 +20,5 @@ sh "$D"
 eq "$(cat "$T/list")" 'https://example.net/feed/packages.adb' "another feed: untouched"
 rm -f "$T/list"; sh "$D" && ok "no list: nothing to do" || fail "no list"
 grep -q 'aimutant.github.io/travelwrt/' "$ROOT/rootfs/etc/apk/repositories.d/mango2-plus.list" && ok "the image's list: the new address" || fail "the image's list"
-grep -qx "etc/uci-defaults/05-mg1300-feed-address" "$ROOT/packages/mango2-travel/files.list" && ok "packaged in mango2-travel" || fail "packaged"
+grep -qx "etc/uci-defaults/05-mg1300-feed-address" "$ROOT/packages/travelwrt/files.list" && ok "packaged in travelwrt" || fail "packaged"
 exit $FAIL

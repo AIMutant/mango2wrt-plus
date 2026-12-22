@@ -132,12 +132,12 @@ Most functions are **off until you switch them on**. The image changes a few def
 
 - **Stock OpenWrt 25.12.7**, pinned. Kernel modules from OpenWrt's own feeds fit, `apk` installs from upstream as usual.
 - **Six apk packages**, each described in [the packages in detail](docs/18-packages-in-detail.md):
-  - [`mango2-travel`](docs/18-packages-in-detail.md#mango2-travel): services, commands and defaults
-  - [`luci-app-mango2`](docs/18-packages-in-detail.md#luci-app-mango2): the pages
+  - [`travelwrt`](docs/18-packages-in-detail.md#travelwrt): services, commands and defaults
+  - [`luci-app-travelwrt`](docs/18-packages-in-detail.md#luci-app-travelwrt): the pages
   - [`luci-theme-controlroom`](docs/18-packages-in-detail.md#luci-theme-controlroom): the Control Room theme in three variants, dark, light and mono, or following the browser
-  - [`mango2-sniffer`](docs/18-packages-in-detail.md#mango2-sniffer): the capture helper
-  - [`luci-app-mango2-sniffer`](docs/18-packages-in-detail.md#luci-app-mango2-sniffer): the capture page
-  - [`mango2-plus`](docs/18-packages-in-detail.md#mango2-plus): installs all of the above
+  - [`travelwrt-sniffer`](docs/18-packages-in-detail.md#travelwrt-sniffer): the capture helper
+  - [`luci-app-travelwrt-sniffer`](docs/18-packages-in-detail.md#luci-app-travelwrt-sniffer): the capture page
+  - [`travelwrt-mango2`](docs/18-packages-in-detail.md#travelwrt-mango2): installs all of the above
 - **Built and tested in CI.** More than 1,800 shell tests run on every pull request; packages and images are built reproducibly with GitHub Actions; the feed is signed, the images with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
 - **Settings survive.** Upgrades with *Keep settings* keep what you changed; `apk upgrade` updates the functions in place.
 - **Self-test on the router.** `mg1300-selftest` checks the installed system, `mg1300-hwtest` the hardware. [Test](docs/04-test.md).

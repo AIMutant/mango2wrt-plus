@@ -79,7 +79,7 @@ return baseclass.extend({
 		ul.appendChild(E('li', {}, [E('a', { 'href': '#', 'title': _('Show the full menu'), 'click': ev => {
 			ev.preventDefault();
 			try { window.localStorage.setItem('mg1300-mode', 'advanced'); } catch (e) {}
-			/* the dashboard comes with mango2-plus; without it LuCI's status page */
+			/* the dashboard comes with travelwrt-mango2; without it LuCI's status page */
 			location.href = L.url(this.lookup(tree, DASHBOARD) ? DASHBOARD : 'admin/status/overview');
 		} }, [_('Advanced view')])]));
 		if (this.lookup(tree, 'admin/logout'))

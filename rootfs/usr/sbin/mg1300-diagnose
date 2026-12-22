@@ -95,7 +95,7 @@ fi
 
 first=${firstbad:-${firstwarn:-Everything works.}}
 # the release of the packages (also after "apk upgrade"), else the image's
-ver=$(cat /usr/share/mango2wrt-plus/mango2-travel.version 2>/dev/null) || ver=$(cat /etc/mg1300_version 2>/dev/null)
+ver=$(cat /usr/share/mango2wrt-plus/travelwrt.version 2>/dev/null) || ver=$(cat /etc/mg1300_version 2>/dev/null)
 report="TravelWrt $(printf '%s\n' "$ver" | head -n 1 | tr -cd 'A-Za-z0-9.-' | cut -c1-40)
 uplink kind: $(kind "${up:-none}")$report
 uptime: $(($(uptime_s) / 60)) min, free RAM: $(($(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0) / 1024)) MB"

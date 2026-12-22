@@ -33,6 +33,6 @@ for g, confs in (("luci-app-mg1300-setup", ["wireless", "system"]), ("luci-app-m
     assert a[g]["read"]["file"]["/usr/libexec/luci-peeraddr"] == ["exec"], g
 PY
 U=$ROOT/rootfs/etc/uci-defaults/49-mg1300-apply
-grep -q '"$INITD" enable' "$U" && grep -qx "etc/uci-defaults/49-mg1300-apply" "$ROOT/packages/mango2-travel/files.list" && ok "mg1300-apply enabled also on an upgrade (uci-defaults)" || fail "mg1300-apply on upgrade"
+grep -q '"$INITD" enable' "$U" && grep -qx "etc/uci-defaults/49-mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply enabled also on an upgrade (uci-defaults)" || fail "mg1300-apply on upgrade"
 grep -L 'MG1300_STAGE' "$ROOT"/rootfs/usr/libexec/rpcd/mg1300 "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-uplink "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-vpn | wc -l | grep -qx 3 && ok "other plugins act at once" || fail "other plugins stage"
 exit $FAIL

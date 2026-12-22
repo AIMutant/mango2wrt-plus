@@ -4,7 +4,7 @@
 # start (S94): takes it out of the boot again, also after an install or reinstall of usbmuxd turned
 # it back on, and runs it only when an Apple device is plugged in already (its hotplug event may
 # have come before procd could start services). mg1300.usb.usbmuxd_on_demand 0: leaves it alone.
-# Stop (also when mango2-travel is removed) gives usbmuxd its start at boot back.
+# Stop (also when travelwrt is removed) gives usbmuxd its start at boot back.
 # shellcheck disable=SC2034 # read by /etc/rc.common
 START=99
 
@@ -27,7 +27,7 @@ start() {
 	return 0
 }
 
-# a stop (by hand, or when mango2-travel is removed) gives usbmuxd its start at boot back
+# a stop (by hand, or when travelwrt is removed) gives usbmuxd its start at boot back
 stop() {
 	[ -x "$USBMUXD" ] || return 0
 	[ "$(uci -q get mg1300.usb.usbmuxd_on_demand)" = 0 ] && return 0

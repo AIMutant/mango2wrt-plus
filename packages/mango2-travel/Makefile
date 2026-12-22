@@ -5,7 +5,10 @@ include ../plus.mk
 include $(INCLUDE_DIR)/package.mk
 
 # Renamed to travelwrt in v25.12.7-mg1300.3: this empty package depends on the new one, so that
-# "apk upgrade" moves a router that has the old name over to it. Drop it with the next series.
+# "apk upgrade" moves a router that has the old name over to it. It also depends on the other old
+# names it pulled in before: apk then upgrades them to their empty versions instead of removing
+# them, and the remove script of the old version (it stops and disables the services, which now
+# belong to the new package) does not run. Drop them all together with the next series.
 define Package/mango2-travel
   SECTION:=utils
   CATEGORY:=Utilities

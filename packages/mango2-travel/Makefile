@@ -19,7 +19,8 @@ endef
 
 define Package/mango2-travel/description
   mango2-travel is now called travelwrt. This empty package pulls in travelwrt, so
-  apk upgrade moves routers over; it can be removed afterwards.
+  apk upgrade moves routers over. Do not remove it on its own: apk would remove travelwrt
+  with it. First install the new name: apk add travelwrt && apk del mango2-travel
 endef
 
 define Build/Compile

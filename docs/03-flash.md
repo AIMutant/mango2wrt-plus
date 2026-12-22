@@ -86,7 +86,7 @@ The functions are shell scripts, LuCI pages and settings, not tied to the Mango 
 
 Not tested on another router yet; reports are welcome ([hardware test report](../../../issues/new?template=hardware_test.yml)).
 
-By hand, without the script: the key and the feed as above, then `apk update`, `apk del mango2-release && apk add travelwrt-mango2` (or single packages such as `luci-theme-controlroom`).
+By hand, without the script: the key and the feed as above, then `apk update`, `apk del mango2-release && apk add travelwrt-mango2` (or single packages such as `luci-theme-controlroom`). On a router with TravelWrt up to v25.12.7-mg1300.2, run `apk upgrade` first: the packages had [other names](18-packages-in-detail.md#earlier-package-names) then.
 
 ## Updating an installed system
 

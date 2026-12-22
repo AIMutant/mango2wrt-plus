@@ -45,6 +45,15 @@ for p in travelwrt luci-app-travelwrt luci-theme-controlroom luci-app-travelwrt-
 	grep -q "+$p" "$ROOT/packages/travelwrt-mango2/Makefile" && ok "travelwrt-mango2 pulls in $p" || fail "travelwrt-mango2 pulls in $p"
 done
 
+# the transition packages: each pulls in its new name, and says how to remove it safely
+for m in mango2-travel=travelwrt luci-app-mango2=luci-app-travelwrt mango2-sniffer=travelwrt-sniffer luci-app-mango2-sniffer=luci-app-travelwrt-sniffer mango2-plus=travelwrt-mango2; do
+	o=${m%%=*}; n=${m#*=}; f=$ROOT/packages/$o/Makefile
+	grep -qE "DEPENDS:=(.* )?\+$n( |\$)" "$f" && grep -q "apk add $n && apk del $o" "$f" && grep -q "$m" "$ROOT/install.sh" && ok "transition $o -> $n" || fail "transition $o -> $n"
+done
+for s in mg1300-switch mg1300-dns mg1300-schedule; do
+	grep -q "^for s in .*$s" "$ROOT/packages/travelwrt/Makefile" && ok "$s: stays off over the renaming" || fail "$s: stays off over the renaming"
+done
+
 # the version of the packages comes from the release tag: the sed script of plus.mk, run here
 # without make ($$ in make is $); apk orders rc before final and 25.12.7.1 after 25.12.6.3
 SED=$(sed -n "s/^PKG_VERSION:=\$(shell printf '%s' '\$(MANGO2_PLUS_VERSION)' | sed -En '\(.*\)')\$/\1/p" "$ROOT/packages/plus.mk" | sed 's/\$\$/$/g')

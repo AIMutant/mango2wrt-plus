@@ -19,7 +19,8 @@ endef
 
 define Package/mango2-sniffer/description
   mango2-sniffer is now called travelwrt-sniffer. This empty package pulls in travelwrt-sniffer, so
-  apk upgrade moves routers over; it can be removed afterwards.
+  apk upgrade moves routers over. Do not remove it on its own: apk would remove travelwrt-sniffer
+  with it. First install the new name: apk add travelwrt-sniffer && apk del mango2-sniffer
 endef
 
 define Build/Compile

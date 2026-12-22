@@ -172,6 +172,24 @@ DONE="feed and key added"
 # ---- packages --------------------------------------------------------------------------------
 if [ -n "$PKGS" ]; then
 	say "Packages"
+	# packages with the names up to v25.12.7-mg1300.2 own the same files: they become the empty
+	# transition packages first, their new names are installed, then the old ones can go
+	OLD='' NEW=''
+	for m in mango2-travel=travelwrt luci-app-mango2=luci-app-travelwrt mango2-sniffer=travelwrt-sniffer \
+		luci-app-mango2-sniffer=luci-app-travelwrt-sniffer mango2-plus=travelwrt-mango2; do
+		apk info -e "${m%%=*}" >/dev/null 2>&1 || continue
+		OLD="$OLD ${m%%=*}"; NEW="$NEW ${m#*=}"
+	done
+	if [ -n "$OLD" ]; then
+		say "  Packages with their earlier names found: moving them to the new names"
+		# shellcheck disable=SC2086 # lists of package names
+		run apk add -u $OLD || die "the earlier packages could not be updated. Changed so far: $DONE. Run the script again when the uplink works."
+		# shellcheck disable=SC2086
+		run apk add $NEW || die "the new names of the packages did not install. Changed so far: $DONE, earlier packages updated. Run the script again when the uplink works."
+		# shellcheck disable=SC2086
+		run apk del $OLD || say "  The empty packages with the earlier names stay; they do no harm."
+		DONE="$DONE, packages moved to their new names"
+	fi
 	# travelwrt-mango2 brings its own release source instead of the one of openwrt-mango2 (they conflict);
 	# if the packages do not install, the old one comes back
 	released=0

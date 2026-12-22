@@ -26,6 +26,34 @@ define Package/travelwrt/conffiles
 /etc/sysctl.d/21-mg1300-nlbwmon.conf
 endef
 
+# The move from mango2-travel (up to v25.12.7-mg1300.2) is a fresh install for apk, and OpenWrt's
+# package script then switches every service on. Services that were switched off by hand stay off:
+# noted before, switched off again after. mg1300-apply, -usb and -usbmuxd are not in the list, their
+# uci-defaults switch them on at every upgrade on purpose.
+define Package/travelwrt/preinst
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT}" ] || exit 0
+rm -f /tmp/travelwrt.services-off
+[ -f /lib/apk/packages/mango2-travel.list ] || exit 0
+for s in mg1300-switch mg1300-dns mg1300-schedule; do
+	[ -x "/etc/init.d/$$s" ] || continue
+	"/etc/init.d/$$s" enabled || echo "$$s" >> /tmp/travelwrt.services-off
+done
+exit 0
+endef
+
+define Package/travelwrt/postinst
+#!/bin/sh
+[ -z "$${IPKG_INSTROOT}" ] || exit 0
+[ -f /tmp/travelwrt.services-off ] || exit 0
+while read -r s; do
+	"/etc/init.d/$$s" stop
+	"/etc/init.d/$$s" disable
+done < /tmp/travelwrt.services-off
+rm -f /tmp/travelwrt.services-off
+exit 0
+endef
+
 define Build/Compile
 endef
 

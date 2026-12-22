@@ -19,7 +19,8 @@ endef
 
 define Package/luci-app-mango2-sniffer/description
   luci-app-mango2-sniffer is now called luci-app-travelwrt-sniffer. This empty package pulls in luci-app-travelwrt-sniffer, so
-  apk upgrade moves routers over; it can be removed afterwards.
+  apk upgrade moves routers over. Do not remove it on its own: apk would remove luci-app-travelwrt-sniffer
+  with it. First install the new name: apk add luci-app-travelwrt-sniffer && apk del luci-app-mango2-sniffer
 endef
 
 define Build/Compile

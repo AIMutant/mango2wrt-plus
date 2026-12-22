@@ -178,6 +178,15 @@ g=$(sed -n 's/^GENERIC_ALL="\(.*\)"$/\1/p' "$S" | tr ' ' '\n' | sort)
 d=$(sed -n 's/^  DEPENDS:=//p' "$ROOT/packages/travelwrt-mango2/Makefile" | tr ' ' '\n' | sed 's/^+//' | grep -vx 'mango2-tools\|gl-upgrade\|luci-app-gl-upgrade\|travelwrt\|zram-swap' | sort)
 [ -n "$g" ] && [ "$g" = "$d" ] && ok "everything on other routers = travelwrt-mango2 without the Mango 2 parts" || fail "GENERIC_ALL and travelwrt-mango2 differ: $(echo $g) / $(echo $d)"
 grep -q "install.sh" "$ROOT/.github/workflows/build.yml" && ok "workflow puts install.sh on the feed" || fail "install.sh not on the feed"
+# packages with the names up to v25.12.7-mg1300.2: updated, new names installed, old ones removed, in this order
+R=$(root glinet,gl-mg1300 25.12.7 1)
+INSTALLED="dnsmasq-full mango2-travel luci-app-mango2 mango2-plus" go "$R" "" -y; rc=$?
+u=$(grep -n "^apk add -u mango2-travel luci-app-mango2 mango2-plus$" "$T/log" | cut -d: -f1)
+n=$(grep -n "^apk add travelwrt luci-app-travelwrt travelwrt-mango2$" "$T/log" | cut -d: -f1)
+d=$(grep -n "^apk del mango2-travel luci-app-mango2 mango2-plus$" "$T/log" | cut -d: -f1)
+[ $rc = 0 ] && [ -n "$u" ] && [ -n "$n" ] && [ -n "$d" ] && [ "$u" -lt "$n" ] && [ "$n" -lt "$d" ] && ok "earlier names: updated, new names installed, then removed" || fail "earlier names ($rc): $(cat "$T/log")"
+APK_FAIL=luci-app-travelwrt INSTALLED="dnsmasq-full luci-app-mango2" go "$(root glinet,gl-mg1300 25.12.7 1)" "" -y; rc=$?
+[ $rc != 0 ] && ! grep -q "^apk del" "$T/log" && ok "new names do not install: the old ones stay" || fail "new names do not install ($rc)"
 # no root password: nothing happens
 R=$(root glinet,gl-mg1300 25.12.6 1)
 echo 'root::0:0:99999:7:::' > "$R/etc/shadow"

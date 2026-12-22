@@ -1,53 +1,53 @@
-# In-Firmware OTA Upgrades (`gl-upgrade`)
+# 10. Online upgrade
 
-> **Switched off by default.** `gl-upgrade` and the LuCI **Updates** page read the GitHub releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases), which carry the TravelWrt image (`RELEASES_API_URL` in `/etc/gl-upgrade.conf`) without logging in; the repository is public, so this works. The image ships with `ONLINE_UPGRADE="0"` so that a fresh router does not contact GitHub on its own: `gl-upgrade check` and the page then say that online upgrade is switched off, `download` and `flash` refuse, and nothing is sent to the network. To use it, switch it on: in LuCI under **System ➔ Updates** with the button **Switch on online upgrade** (and **Switch off online upgrade** to undo it), or on the router with `gl-upgrade enable` and `gl-upgrade disable`. The choice is stored in `/etc/gl-upgrade.local`, which is kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. Otherwise use [the manual update](03-flash.md#updating-an-installed-system). Only releases that are not pre-releases are offered ("latest"), release candidates (`-rc`) never are. Every release is signed, see [Signed releases](#signed-releases).
+> **Where:** **System ➔ Updates**, the tile **Router** on the start page, `gl-upgrade` on the shell · **Default:** off · **Undo:** **Switch off online upgrade** on that page, or `gl-upgrade disable` · **Issue:** [#4](../../../issues/4), [#88](../../../issues/88), [#128](../../../issues/128)
 
-The online upgrade flashes a **new image**. New versions of this image's functions also arrive without one, with `apk update && apk upgrade` from the package feed of TravelWrt ([two kinds of update](03-flash.md#two-kinds-of-update)).
+The online upgrade flashes a **new image** from the releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases): it downloads it, checks the signature and the checksum, and flashes it with *Keep settings*. The TravelWrt image takes `mango2-travelwrt.bin`, plain openwrt-mango2 takes `mango2-openwrt.bin`. New versions of the TravelWrt functions need no new image: they come with `apk update && apk upgrade` ([two kinds of update](03-flash.md#two-kinds-of-update)).
 
-The TravelWrt image (`mango2-travelwrt.bin`, made by openwrt-mango2) includes `/usr/sbin/gl-upgrade`; `mango2-plus` sets it to take `mango2-travelwrt.bin`, plain openwrt-mango2 takes `mango2-openwrt.bin`. Commands:
+## Switch it on
 
-```sh
-# Check current version and compare against the latest release
-gl-upgrade check
+It is off in the image, so that a fresh router does not contact GitHub by itself. While it is off, the page and `gl-upgrade check` say so, `download` and `flash` refuse, and nothing goes out to the network.
 
-# Download, verify SHA256 checksum & image compatibility, then flash (preserving config)
-gl-upgrade flash
+- In LuCI: **System ➔ Updates ➔ Switch on online upgrade** (and **Switch off online upgrade** to undo it).
+- On the shell: `gl-upgrade enable`, `gl-upgrade disable`.
 
-# Flash clean / factory reset (do not preserve config)
-gl-upgrade flash -n
+The choice is stored in `/etc/gl-upgrade.local` and kept across upgrades; `/etc/gl-upgrade.conf` belongs to the image and keeps the default. GitHub needs no login for this: the repository is public. Without the online upgrade, update by hand: [3. Flash](03-flash.md#updating-an-installed-system).
 
-# Non-interactive upgrade (ideal for automation or remote scripts)
-gl-upgrade flash -y
-
-# Download and verify image only without flashing
-gl-upgrade download
-```
-
-`gl-upgrade` performs safety pre-flight checks:
-- Verifies board identity matches `glinet,gl-mg1300` before writing to flash.
-- Checks that `/tmp` has at least 25 MB free RAM.
-- Verifies image SHA256 integrity against `sha256sums`.
-- If a public key lies in `/etc/gl-upgrade.d/`, checks `sha256sums.sig` against it first and refuses to continue without a valid signature.
-- Validates the image using `sysupgrade -T` prior to flashing.
-
-# LuCI Web Interface Upgrade
-
-Firmware images include a native LuCI web application for browser-based OTA updates:
-- **Status Dashboard (`Status ➔ Overview`)**: Adds a firmware card displaying current version, online status badge, and a shortcut link.
-- **Dedicated Upgrade View (`System ➔ Updates`)**:
-  - Displays device information, installed version, latest release version, and publish date.
-  - **[ Check for updates ]**: Queries the releases API from `RELEASES_API_URL` via RPCD (`/usr/libexec/rpcd/gl-upgrade`); works only for a public repository, see above.
-  - **[ Upgrade firmware ]**: 1-click download, SHA256 verification, and sysupgrade with a "Keep settings" toggle and automatic browser reconnection after reboot.
-  - Links to the release notes, the files of the release and `sha256sums`, and to **Backup / Flash Firmware** for a backup or for flashing by hand ([#128](../../../issues/128)).
-- **Manual Upload (`System ➔ Backup / Flash Firmware`)**: Once on this image, you can also upload `mango2-travelwrt.bin` manually under **Flash new firmware image** with "Keep settings" checked.
+## The page
 
 ![Updates page](images/screens/updates.png)
 
+- Shows the router, the installed version, the newest release and its date.
+- **Check for updates** asks GitHub for the newest release (through the rpcd plugin `/usr/libexec/rpcd/gl-upgrade`).
+- **Upgrade firmware** downloads, checks and flashes it, with or without *Keep settings*, and reconnects the browser after the restart.
+- Links to the release notes, the files of the release and `sha256sums`, and to **System ➔ Backup / Flash Firmware** for a backup or a flash by hand ([#128](../../../issues/128)).
+- The dashboard (**Status ➔ Overview**) has a card with the installed version and a link to this page.
+
 Every point of the page: [20. Updates](20-screens.md#updates).
+
+## On the shell
+
+| Command | What it does |
+|---|---|
+| `gl-upgrade check` | compares the installed version with the newest release |
+| `gl-upgrade download` | downloads and checks the image, does not flash it |
+| `gl-upgrade flash` | downloads, checks and flashes it, settings kept |
+| `gl-upgrade flash -n` | the same without keeping the settings (fresh start) |
+| `gl-upgrade flash -y` | asks no questions, for scripts |
+| `gl-upgrade flash --tag <release>` | a release by its name, for example `v25.12.7-mango2.1` |
+| `gl-upgrade channel stable\|prerelease\|auto` | which releases are accepted, [below](#which-releases-are-accepted) |
+
+Before it writes anything, `gl-upgrade` checks:
+
+1. the board is `glinet,gl-mg1300`;
+2. `/tmp` has at least 25 MB free;
+3. the signature of `sha256sums`, if a key is in `/etc/gl-upgrade.d/` ([signed releases](#signed-releases));
+4. the checksum of the image against `sha256sums`;
+5. the image itself, with `sysupgrade -T`.
 
 ## Update hint
 
-The tile **Router** on the start page (**TravelWrt ➔ Start**) shows the release of the installed packages, and the image's below it when `apk upgrade` made them newer. While a newer release is known it says **Update available** with the new version, and its button **Updates** (then orange) leads to **System ➔ Updates**; a release the packages have already is not announced. Until [#234](../../../issues/234) the footer did this; it now names only LuCI and the base, as OpenWrt's footer does. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
+The tile **Router** on the start page (**TravelWrt ➔ Start**) shows the release of the installed packages, and the image's below it when `apk upgrade` made them newer. While a newer release is known it says **Update available** with the new version, and its button **Updates** (then orange) leads to **System ➔ Updates**; a release the packages have already is not announced. The router knows about a newer release after **Check** on that page. While the online upgrade is switched on, a cron job (`/usr/libexec/mg1300-update-check`, every 6 hours) also checks on its own. Switched off, it does nothing, and the router does not contact GitHub ([#88](../../../issues/88)).
 
 ## Signed releases
 
@@ -57,7 +57,7 @@ How it works: the build of openwrt-mango2 signs `sha256sums` with `usign` (`sha2
 
 | Image has a key in `/etc/gl-upgrade.d/` | Release has a valid `sha256sums.sig` | Result |
 |---|---|---|
-| no | any | warning, checksum check only (as before) |
+| no | any | warning, checksum check only |
 | yes | yes | flashed after the checksum check |
 | yes | no or wrong key | refused, nothing is flashed |
 

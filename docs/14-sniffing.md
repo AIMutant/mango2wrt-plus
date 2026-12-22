@@ -1,4 +1,4 @@
-# 14. Capture hotspot: sniffing with the Mango 2
+# 14. Capture
 
 The router can record the traffic of the devices on its own Wi-Fi and, in monitor mode, the frames of a Wi-Fi channel. **Use it only on networks and devices you own or may test, with permission.** Recording other people's traffic is illegal in many countries.
 
@@ -103,7 +103,3 @@ Not verified on hardware: that `apk add` with the old `world` list works on the 
 ```
 
 Check what a backup would contain: `sysupgrade -l`.
-
-## Wiki
-
-This page is converted into a wiki page by `scripts/docs-to-wiki.py`, see [chapter 12](12-building-ci-tests.md).

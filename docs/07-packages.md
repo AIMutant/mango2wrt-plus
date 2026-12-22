@@ -1,4 +1,4 @@
-# Packages in the image
+# 7. Packages
 
 Besides LuCI, curl and full `wpad-mbedtls`, the image contains a travel-router package set that is read from `configs/packages.txt` (one package per line, `#` for comments, a leading `-` removes a package). openwrt-mango2 hands it to its ImageBuilder when it makes the TravelWrt image (`mango2/travelwrt.sh`), which stops with an error if a listed package does not exist. Changing the file changes the next image; merges start no build by themselves. On a router with openwrt-mango2 the [installer](03-flash.md#way-a-the-installer) offers the tethering, storage and tool groups of this list.
 
@@ -35,7 +35,7 @@ So a new version of these packages needs no new image:
 
 A new image is still needed for a new OpenWrt release or kernel; the online upgrade ([10. Online upgrade](10-online-upgrade.md)) does that.
 
-On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) the [installer](03-flash.md#way-a-the-installer) adds the feed and its key and installs what you choose; it also swaps `dnsmasq` for `dnsmasq-full` if you want the VPN exceptions by domain. Not tested on hardware yet.
+On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) the [installer](03-flash.md#way-a-the-installer) adds the feed and its key and installs what you choose; it also swaps `dnsmasq` for `dnsmasq-full` if you want the VPN exceptions by domain.
 
 ## USB tethering
 
@@ -45,7 +45,7 @@ On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) th
 - **iPhone:** unlock the phone, tap *Trust*, then pair it with `idevicepair pair`; `usbmuxd` is not started at boot but when an Apple device is plugged in, and stopped when the last one is gone (it needs about 2 MB of RAM); back to the start at boot: `uci set mg1300.usb.usbmuxd_on_demand=0; uci commit mg1300; /etc/init.d/usbmuxd enable; /etc/init.d/usbmuxd start`. The network device gets a different name than `usb0`; look it up with `ip -br link` and add a DHCP interface for it in LuCI under **Network ➔ Interfaces**, in the `wan` zone.
 - **Other adapters** (CDC NCM, USB Ethernet) need the same: an interface with the right device name in the `wan` zone.
 
-The package set, the first-boot script and the tethering steps are not tested on hardware yet. The three iPhone steps in particular follow the documentation of the packages and have not been tried here.
+*Not verified on hardware:* tethering with a phone. The iPhone steps in particular follow the documentation of the packages and have not been tried here; reports are welcome.
 
 ## Optional: share a USB stick in your network (ksmbd)
 

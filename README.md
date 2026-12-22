@@ -8,7 +8,7 @@
 
 Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kill switch · guest Wi-Fi · failover: on current OpenWrt 25.12, with every line of it open source.
 
-[![Release](https://img.shields.io/github/v/release/AIMutant/travelwrt?display_name=tag&sort=semver&include_prereleases)](https://github.com/AIMutant/travelwrt/releases)
+[![Release](https://img.shields.io/github/v/release/AIMutant/travelwrt?display_name=tag&sort=semver)](https://github.com/AIMutant/travelwrt/releases)
 [![Build](https://github.com/AIMutant/travelwrt/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/travelwrt/actions/workflows/build.yml)
 [![Tests](https://github.com/AIMutant/travelwrt/actions/workflows/test.yml/badge.svg)](https://github.com/AIMutant/travelwrt/actions/workflows/test.yml)
 [![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12.7-00b5e2)](https://openwrt.org/)
@@ -27,9 +27,6 @@ Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kil
 <img src="docs/images/tour.gif" alt="Tour through every page of the menu TravelWrt: start page, Wi-Fi uplink, VPN, slide switch, devices, network map, guest Wi-Fi, my Wi-Fi, more functions, diagnose, capture, updates" width="960">
 
 </div>
-
-> [!IMPORTANT]
-> **Release candidate.** The current builds are release candidates and go through a [field test on real hardware](../../issues/80) before the final release. Reports from your router are very welcome.
 
 ## Introduction
 
@@ -152,11 +149,11 @@ All pages: [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release: v25.12.7-mg1300.1** on OpenWrt 25.12.7. Running on a real GL-MG1300 every day; the [field test checklist (#80)](../../issues/80) is still open.
+**Release: v25.12.7-mg1300.1** on OpenWrt 25.12.7. Running on a real GL-MG1300 every day.
 
-Verified on hardware: boot, both radios, slide switch, LEDs and reset button; WireGuard on the switch; Wi-Fi uplink with Travelmate on both bands and behind a real captive portal; throughput as GL's firmware on 2.4 GHz and faster on 5 GHz; USB storage and tethering; online upgrade and `apk upgrade` with settings kept. The full list, and what changed in each release: **[CHANGELOG.md](CHANGELOG.md)**.
+Verified on hardware: boot, both radios, slide switch, LEDs and reset button; WireGuard on the switch; Wi-Fi uplink with Travelmate on both bands and behind a real captive portal; throughput as GL's firmware on 2.4 GHz and faster on 5 GHz; USB storage; online upgrade and `apk upgrade` with settings kept. The full list, and what changed in each release: **[CHANGELOG.md](CHANGELOG.md)**.
 
-Still open on hardware: the [field test (#80)](../../issues/80) and a second Wi-Fi network with the same name ([#174](../../issues/174)). All open work is in the [issue tracker](../../issues).
+Still open on hardware, and reports are welcome: the [field test (#80)](../../issues/80) with captive portals, kill switch, failover and the newer functions, USB tethering, and a second Wi-Fi network with the same name ([#174](../../issues/174)). All open work is in the [issue tracker](../../issues).
 
 ## Contributing
 

@@ -51,7 +51,7 @@ The theme starts in the **easy view**, a short menu: **TravelWrt**, a dropdown w
 
 ### The menu TravelWrt
 
-In both views, and with every other theme, all pages of TravelWrt are in **one dropdown, TravelWrt** (called *Travel* up to rc7), the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
+In both views, and with every other theme, all pages of TravelWrt are in **one dropdown, TravelWrt**, the first entry of the menu ([#183](../../../issues/183)); after the login the router opens its first page, *Start*:
 
 | TravelWrt ➔ | What | Package |
 |---|---|---|

@@ -1,4 +1,4 @@
-# Hardware, related devices and layout of this repository
+# 11. Hardware and repository layout
 
 ## The board
 
@@ -54,7 +54,7 @@ This image switches GPIO 12 on at boot and leaves it on; it does not switch it b
 
 ## Layout
 
-The device support lives in **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**: the OpenWrt source tree of the release with the commits the Mango 2 needs (image definition, device tree, the board.json backport, the mt76 patches) and its packages `mango2-tools` (`mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power`), `gl-upgrade` with its LuCI page, `mango2-feed` and `mango2-release`. Every release of it carries the image, an **SDK**, an **ImageBuilder** and a package feed with every kernel module.
+The device support lives in **[openwrt-mango2](https://github.com/AIMutant/openwrt-mango2)**: the OpenWrt source tree of the release with the commits the Mango 2 needs (image definition, device tree, the board.json backport, the mt76 patches) and its packages `mango2-tools` (`mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power`), `gl-upgrade` with its LuCI page, `mango2-feed` and `mango2-release`. Every release of it carries both images (plain and TravelWrt) and a small package feed; kernel modules come from OpenWrt's own feed.
 
 This repository, **TravelWrt**, holds only the travel-router functions, as apk packages:
 
@@ -66,7 +66,7 @@ This repository, **TravelWrt**, holds only the travel-router functions, as apk p
 | `mango2-sniffer`, `luci-app-mango2-sniffer` | the capture helper and its page |
 | `mango2-plus` | GL-MG1300 only: pulls in all of the above, the travel-router package set and the online upgrade (`gl-upgrade`, its daily check and status card); points the online upgrade and apk to this repository's releases and feed, with their keys (instead of `mango2-release`) |
 
-The files stay in one tree, `rootfs/`, as they are on the router (the tests use it); `packages/<name>/files.list` says which paths each package installs, and `tests/packages.sh` checks that every file is in exactly one package. `packages/plus.mk` gives them their version from the release tag (`v25.12.6-mg1300.2-rc18` becomes `25.12.6.2_rc18`, so apk upgrades in the right order, also across OpenWrt releases).
+The files stay in one tree, `rootfs/`, as they are on the router (the tests use it); `packages/<name>/files.list` says which paths each package installs, and `tests/packages.sh` checks that every file is in exactly one package. `packages/plus.mk` gives them their version from the release tag (`v25.12.7-mg1300.1` becomes `25.12.7.1`, `v25.12.7-mg1300.2-rc1` becomes `25.12.7.2_rc1`, so apk upgrades in the right order, also across OpenWrt releases).
 
 `install.sh` is the installer for routers with openwrt-mango2 ([way A](03-flash.md#way-a-the-installer)); every release copies it to the feed, `tests/install.sh` runs it against a fake root.
 

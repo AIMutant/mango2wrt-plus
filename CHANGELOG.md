@@ -20,6 +20,7 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 - [x] Online upgrade with *Keep Settings* from v25.12.6-mg1300.2-rc23 to v25.12.7-mg1300.1-rc1: settings kept, LuCI pages right without clearing the browser cache ([#173](../../issues/173)), `mg1300-selftest` without a warning
 - [x] `apk upgrade` from rc2 to rc3 on the router: all six packages updated in place, settings kept, `mg1300-selftest` without a warning
 - [x] Memory: about 50 MB available with zram swap ([#198](../../issues/198), [#200](../../issues/200)); traffic per device within 2 % of what was sent ([#201](../../issues/201)); LEDs by state with real state detection ([#172](../../issues/172))
+- [x] Under load: about 90 Mbit/s over a 2.4 GHz uplink with and without WireGuard, 52 MB of RAM available, radio chip at most 52 °C ([load, memory and temperature](docs/04-test.md#48-load-memory-and-temperature))
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 

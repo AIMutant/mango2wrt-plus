@@ -39,7 +39,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `95-mg1300-adblock` | adblock-fast prepared but off |
 | `/etc/board.d/98-mg1300-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
 
-**Services** (`/etc/init.d`): `mg1300-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `mg1300.usb.usbmuxd_on_demand 0` leaves it alone), `mg1300-switch` (watches the switch every 3 s, keeps the tunnel, the kill switch, the DNS and the LEDs as they should be), `mg1300-dns`, `mg1300-schedule`, `mg1300-usb` (early in the boot: the USB port at USB 2.0 if chosen), `mg1300-apply` (no daemon: procd calls it after a change of `network` or `system`, also after LuCI's *Save & Apply* and its rollback; the devices get new addresses when the address range changed, cron follows a new time zone, [#235](../../../issues/235)).
+**Services** (`/etc/init.d`): `mg1300-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `mg1300.usb.usbmuxd_on_demand 0` leaves it alone), `mg1300-switch` (keeps the tunnel, the kill switch, the DNS and the LEDs as they should be: at once when the switch moves, an interface or a setting changes or the firewall restarts, else every 15 s with the VPN on and every 60 s with it off; every 3 s while the hotel login is open), `mg1300-dns`, `mg1300-schedule`, `mg1300-usb` (early in the boot: the USB port at USB 2.0 if chosen), `mg1300-apply` (no daemon: procd calls it after a change of `network` or `system`, also after LuCI's *Save & Apply* and its rollback; the devices get new addresses when the address range changed, cron follows a new time zone, [#235](../../../issues/235)).
 
 **Commands** (`/usr/sbin`, each with `status` for a JSON overview; most pages call them):
 
@@ -90,7 +90,7 @@ The pages for everything in mango2-travel, a start page and the dashboard cards.
 
 All pages are in the dropdown **TravelWrt** ([the menu TravelWrt](16-control-room-theme.md#the-menu-travelwrt)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
-**Behind the pages:** rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
+**Behind the pages:** a ucode plugin of rpcd (`/usr/share/rpcd/ucode/mg1300`, object `mg1300-state`) that reads what the pages show when they open inside rpcd, rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of mango2-travel for everything else, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 
 **Remove:** `apk del luci-app-mango2`; the functions keep running.
 

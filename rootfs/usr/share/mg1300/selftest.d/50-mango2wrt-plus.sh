@@ -24,6 +24,16 @@ fi
 # slide switch service and upgrade keep list
 if pgrep -f 'mg1300-switch watch' >/dev/null 2>&1; then ok "mg1300-switch is running"; else warn "mg1300-switch is not running"; fi
 if [ -f /lib/upgrade/keep.d/mg1300 ]; then ok "upgrade keep list present"; else warn "no /lib/upgrade/keep.d/mg1300"; fi
+# what the pages show on every load, read inside rpcd (#263): the ucode plugin answers
+if [ -f /usr/share/rpcd/ucode/mg1300 ] && have ubus; then
+	for m in vpn uplink clients path; do
+		case $(ubus -t 5 call mg1300-state "$m" 2>/dev/null) in
+			'{'*'"error"'*) fail "rpcd mg1300-state $m: an error (logread -e rpcd)" ;;
+			'{'*) ok "rpcd mg1300-state $m" ;;
+			*) fail "rpcd mg1300-state $m does not answer: /etc/init.d/rpcd restart" ;;
+		esac
+	done
+fi
 # uplink failover (#63): mwan3 watches the uplinks; switched off on purpose with mg1300-failover off
 if [ "$(uci -q get mg1300.failover.enabled)" = 0 ]; then
 	ok "failover switched off (mg1300-failover on)"

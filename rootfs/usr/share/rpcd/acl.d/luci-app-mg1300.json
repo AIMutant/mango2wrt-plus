@@ -8,7 +8,8 @@
 					"scan",
 					"portal"
 				],
-				"mg1300-tools": [
+				"mg1300-state": [
+					"uplink",
 					"clients"
 				]
 			}
@@ -40,6 +41,9 @@
 				],
 				"mg1300-tools": [
 					"hw"
+				],
+				"mg1300-state": [
+					"vpn"
 				]
 			},
 			"uci": [
@@ -123,9 +127,13 @@
 					"info"
 				],
 				"mg1300-tools": [
-					"clients",
 					"lan",
 					"hw"
+				],
+				"mg1300-state": [
+					"vpn",
+					"uplink",
+					"clients"
 				]
 			},
 			"file": {
@@ -165,6 +173,9 @@
 				],
 				"mg1300-tools": [
 					"hw"
+				],
+				"mg1300-state": [
+					"vpn"
 				]
 			}
 		},
@@ -189,9 +200,11 @@
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
-					"clients",
 					"exceptions",
 					"schedule"
+				],
+				"mg1300-state": [
+					"clients"
 				]
 			}
 		},
@@ -211,9 +224,11 @@
 		"read": {
 			"ubus": {
 				"mg1300-tools": [
-					"path",
-					"clients",
 					"exceptions"
+				],
+				"mg1300-state": [
+					"clients",
+					"path"
 				]
 			}
 		},

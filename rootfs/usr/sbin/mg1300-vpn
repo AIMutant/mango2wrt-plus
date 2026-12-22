@@ -35,7 +35,7 @@ DNSSYNC=${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}
 IFUP=${MG1300_IFUP:-ifup}
 POSITION=${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position
 
-js() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')"; }
+js() { case $1 in *[\\\"]*|*[![:print:]]*) printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')" ;; *) printf '"%s"' "$1" ;; esac; }
 jarr() { local s='' x; for x in "$@"; do s="$s${s:+,}$(js "$x")"; done; printf '[%s]' "$s"; }
 die() { printf '{"ok":false,"error":%s}\n' "$(js "$*")"; exit 1; }
 get() { uci -q get "$1"; }

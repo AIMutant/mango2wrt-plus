@@ -9,7 +9,7 @@
  * login page in the redirect; then the link goes there directly.
  */
 
-const callPortal = rpc.declare({ object: 'mg1300-uplink', method: 'portal', expect: { '': {} } });
+const callPortal = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'portal', expect: { '': {} } });
 const ANY_PAGE = 'http://neverssl.com/';
 const KEEP = 30000;
 

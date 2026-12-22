@@ -10,9 +10,9 @@
  * off without the slide switch (#127).
  */
 
-const callVpn = rpc.declare({ object: 'mg1300', method: 'vpn', expect: { '': {} } });
-const callKill = rpc.declare({ object: 'mg1300', method: 'killswitch', params: ['action', 'minutes'], expect: { '': {} } });
-const callOverride = rpc.declare({ object: 'mg1300', method: 'override', params: ['state'], expect: { '': {} } });
+const callVpn = rpc.declare({ object: 'mg1300-state', method: 'vpn', expect: { '': {} } });
+const callKill = rpc.declare({ nobatch: true, object: 'mg1300', method: 'killswitch', params: ['action', 'minutes'], expect: { '': {} } });
+const callOverride = rpc.declare({ nobatch: true, object: 'mg1300', method: 'override', params: ['state'], expect: { '': {} } });
 
 /* WireGuard repeats its handshake about every two minutes while there is traffic; an older one
    means an idle tunnel or a server that does not answer any more */

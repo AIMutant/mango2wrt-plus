@@ -4,6 +4,7 @@ etc/uci-defaults/46-mg1300-nlbwmon
 etc/config/mg1300
 etc/hotplug.d/iface/25-mg1300-failover
 etc/hotplug.d/iface/26-mg1300-dns
+etc/hotplug.d/iface/27-mg1300-switch
 etc/hotplug.d/ntp/30-mg1300-switch
 etc/hotplug.d/ntp/40-mg1300-schedule
 etc/init.d/mg1300-dns

@@ -61,7 +61,7 @@ grep -q '^# mg1300-dns:' "$T/out" && ok "file says why" || fail "file says why"
 
 # wiring
 grep -q 'mg1300-dns sync' "$ROOT/rootfs/etc/hotplug.d/iface/26-mg1300-dns" && ok "hotplug: every interface change" || fail "hotplug"
-grep -q '^		dnssync$' "$ROOT/rootfs/usr/sbin/mg1300-switch" && ok "switch daemon: every loop" || fail "switch daemon loop"
+grep -q '^			dnssync$' "$ROOT/rootfs/usr/sbin/mg1300-switch" && ok "switch daemon: every pass of the loop" || fail "switch daemon loop"
 grep -q 'resolv.conf.mg1300' "$ROOT/rootfs/etc/uci-defaults/44-mg1300-dns" && ok "dnsmasq pointed at the file" || fail "dnsmasq resolvfile"
 
 # hotel login open (#136): the uplinks' DNS also with the tunnel up, back after the window

@@ -15,7 +15,11 @@ cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
 printf '#!/bin/sh\necho "travelmate $1" >> "$UCI_LOG"\n' > "$T/trm"
 printf '#!/bin/sh\necho "{\\"networks\\":[]}"\n' > "$T/sniffer"
 chmod +x "$T/bin/"* "$T/trm" "$T/sniffer"
+export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log
+# the reconnect after remove/move runs in the background and writes the database: its own lock and
+# Wi-Fi stand-in from the start, and wait for it before the next step reads (a flaky run, #263)
+export MG1300_WIFI=$T/wifi MG1300_CONNECT_LOCK=$T/lock
 export MG1300_TRM_INITD=$T/trm MG1300_SNIFFER_BIN=$T/sniffer MG1300_TRM_RUNTIME=$T/runtime.json MG1300_UPLINK_BIN=$BIN
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
@@ -140,6 +144,7 @@ out=$(sh "$BIN" remove default_radio_2g); echo "$out" | grep -q error && ok "an 
 out=$(sh "$BIN" remove 'x;reboot'); echo "$out" | grep -q error && ok "odd id refused" || fail "odd id refused"
 
 # options
+sleep 0.3; flock -w 10 "$T/lock" true
 sh "$BIN" band5 1 >/dev/null; eq "$(get travelmate.global.trm_radio)" "radio_2g radio_5g" "5 GHz allowed"
 eq "$(sh "$BIN" status | J "d['band5']")" True "status: 5 GHz used"
 sh "$BIN" band5 0 >/dev/null; eq "$(get travelmate.global.trm_radio)" radio_2g "5 GHz off again"
@@ -162,7 +167,6 @@ sh "$BIN" minsignal default >/dev/null
 # connect (#151): Travelmate keeps a working connection, so it is dropped before another one is tried
 printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"; printf '#!/bin/sh\necho "{}"\n' > "$T/bin/ubus"
 chmod +x "$T/wifi" "$T/bin/ubus"
-export MG1300_WIFI=$T/wifi MG1300_CONNECT_LOCK=$T/lock
 cp "$UCI_DB" "$T/before"
 cat > "$UCI_DB" <<'DB'
 wireless.radio_2g=wifi-device

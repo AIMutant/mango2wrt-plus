@@ -9,7 +9,7 @@ define Package/luci-app-mango2
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
   TITLE:=Start page, easy view and pages of TravelWrt
-  DEPENDS:=+mango2-travel +luci-base +rpcd
+  DEPENDS:=+mango2-travel +luci-base +rpcd +rpcd-mod-ucode
   PKGARCH:=all
 endef
 

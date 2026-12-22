@@ -189,6 +189,12 @@ const CALLS = {
 	'file.exec': () => ({ code: 0, stdout: '', stderr: '' })
 };
 
+/* the ucode plugin of rpcd (#263) answers as the shell commands it stands for */
+CALLS['mg1300-state.vpn'] = CALLS['mg1300.vpn'];
+CALLS['mg1300-state.uplink'] = CALLS['mg1300-uplink.status'];
+CALLS['mg1300-state.clients'] = CALLS['mg1300-tools.clients'];
+CALLS['mg1300-state.path'] = CALLS['mg1300-tools.path'];
+
 module.exports = {
 	hostname, versions, UCI, clients, scan, board, info, now, CALLS,
 	call(obj, method, args) {

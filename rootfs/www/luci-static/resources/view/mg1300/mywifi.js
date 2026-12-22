@@ -16,8 +16,8 @@
  * the change comes back.
  */
 
-const callState = rpc.declare({ object: 'mg1300-setup', method: 'state', expect: { '': {} } });
-const callWifi = rpc.declare({ object: 'mg1300-setup', method: 'wifi', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'wpa3'], expect: { '': {} } });
+const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callWifi = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'wifi', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'wpa3'], expect: { '': {} } });
 
 /* the countries the Wi-Fi driver knows, with names, as LuCI's own Wi-Fi page uses them (#116) */
 const callCountries = rpc.declare({ object: 'iwinfo', method: 'countrylist', params: ['device'], expect: { results: [] } });

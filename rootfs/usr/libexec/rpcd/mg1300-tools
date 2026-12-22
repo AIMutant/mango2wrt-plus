@@ -9,14 +9,12 @@ case $1 in
 list)
 	cat <<'JSON'
 {
-	"clients": {},
 	"client_name": { "mac": "x", "name": "x" },
 	"client_block": { "mac": "x", "on": 1 },
 	"exceptions": {},
 	"exception_device": { "mac": "x", "on": 1 },
 	"exception_domains": { "domains": "x" },
 	"exception_uplink": { "way": "x" },
-	"path": {},
 	"path_trace": { "target": "x", "way": "x" },
 	"path_publicip": { "way": "x" },
 	"guest": {},
@@ -52,13 +50,11 @@ JSON
 call)
 	read -r input
 	case $2 in
-	clients) "$BIN/mg1300-clients" list ;;
 	client_name) "$BIN/mg1300-clients" name "$(arg mac)" "$(arg name)" ;;
 	client_block) "$BIN/mg1300-clients" block "$(arg mac)" "$(arg on)" ;;
 	exceptions) "$BIN/mg1300-split" status ;;
 	exception_device) "$BIN/mg1300-split" device "$(arg mac)" "$(arg on)" ;;
 	exception_uplink) "$BIN/mg1300-split" uplink "$(arg way)" ;;
-	path) "$BIN/mg1300-path" status ;;
 	path_trace) "$BIN/mg1300-path" trace "$(arg target)" "$(arg way)" ;;
 	path_publicip) "$BIN/mg1300-path" publicip "$(arg way)" ;;
 	exception_domains)

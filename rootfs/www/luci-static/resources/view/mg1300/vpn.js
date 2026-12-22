@@ -18,13 +18,13 @@
  * the tunnel the slide switch turns on and off. Keys are only sent to the router, never shown.
  */
 
-const callStatus = rpc.declare({ object: 'mg1300-vpn', method: 'status', expect: { '': {} } });
-const callCheck = rpc.declare({ object: 'mg1300-vpn', method: 'check', params: ['config'], expect: { '': {} } });
-const callImport = rpc.declare({ object: 'mg1300-vpn', method: 'import', params: ['config'], expect: { '': {} } });
-const callRemove = rpc.declare({ object: 'mg1300-vpn', method: 'remove', expect: { '': {} } });
-const callExport = rpc.declare({ object: 'mg1300-vpn', method: 'export', expect: { '': {} } });
-const callDomains = rpc.declare({ object: 'mg1300-vpn', method: 'domains', params: ['domains'], expect: { '': {} } });
-const callDirect = rpc.declare({ object: 'mg1300-vpn', method: 'direct', params: ['on'], expect: { '': {} } });
+const callStatus = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'status', expect: { '': {} } });
+const callCheck = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'check', params: ['config'], expect: { '': {} } });
+const callImport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'import', params: ['config'], expect: { '': {} } });
+const callRemove = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'remove', expect: { '': {} } });
+const callExport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'export', expect: { '': {} } });
+const callDomains = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'domains', params: ['domains'], expect: { '': {} } });
+const callDirect = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'direct', params: ['on'], expect: { '': {} } });
 
 function list(a) { return (a && a.length) ? a.join(', ') : '–'; }
 

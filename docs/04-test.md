@@ -18,6 +18,8 @@ It checks the board name, persistent storage, free flash and RAM, both radios, t
 
 The exit status is 1 if anything failed. Paste the output into the issue if you ask for help.
 
+**After a kernel crash** (from the next image release on): the router restarts by itself and keeps the kernel's last messages in `/sys/fs/pstore`, and the self-test says whether there is such a log. It lives in RAM, so pulling the power loses it. Where to read it and what to remove before posting it: [crash log](https://github.com/AIMutant/openwrt-mango2#crash-log).
+
 ## 4.2 Hardware checks: switch, reset button, LEDs, GPIO 15
 
 These tests were run on GL's firmware first and confirmed on this image ([#6](../../../issues/6), [#8](../../../issues/8)). The **reference values** are listed after the commands; compare your output with them.

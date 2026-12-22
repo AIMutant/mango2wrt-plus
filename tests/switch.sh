@@ -211,4 +211,22 @@ reset; touch "$T/wg_up"; fn 'cmd_event released'
 check "switch moved: Travelmate decides again" notcalled "ifdown wg0"
 mv "$T/uci.keep" "$T/uci.db"; rm -f "$T/wg_up" "$T/state/override"
 
+# the loop (#263): a pass only when due
+S=$T/state; mkdir -p "$S"; rm -f "$S/checked" "$S/killswitch-open" "$S/dirty"
+check "due: first tick after a start" fn 'due 0'
+echo off > "$S/position"; touch -d '-10 seconds' "$S/position"; touch "$S/checked"
+check "due: nothing changed, not yet" sh -c "! sh -c \". '$T/lib.sh'; due 1\""
+check "due: every 60 s with the VPN off" fn 'due 20'
+echo $((1 << 30)) > "$S/killswitch-open"
+check "due: hotel login open" fn 'due 1'
+check "due: open window kept" test -f "$S/killswitch-open"
+echo 1 > "$S/killswitch-open"
+check "due: ended hotel login, one pass" fn 'due 1'
+check "due: ended hotel login removed" test ! -f "$S/killswitch-open"
+touch "$S/dirty"
+check "due: hotplug marked a change" fn 'due 1'
+rm -f "$S/dirty"; touch -d '+1 hour' "$S/position"; touch "$S/checked"
+fn future; touch -d '+1 minute' "$T/later"
+check "due: a file from the future gets the time of now" test ! "$S/position" -nt "$T/later"
+
 exit $FAIL

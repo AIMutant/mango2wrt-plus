@@ -34,6 +34,13 @@ function uptime() {
 }
 
 // what a program prints; the name is checked by the caller, arguments are fixed words
+// a file being rewritten (Travelmate's runtime) or a cut-off output reads as nothing, not as an error
+function parse(text) {
+	if (!text)
+		return null;
+	try { return json(text); } catch (e) { return null; }
+}
+
 function run(cmd) {
 	const p = popen(cmd + ' 2>/dev/null', 'r');
 	if (!p) return '';
@@ -186,7 +193,7 @@ function link(ubus, net) {
 function uplink() {
 	const u = cursor(), ubus = connect();
 	const get = (c, s, o) => val(u.get(c, s, o));
-	const rtdata = json(readfile(TRM_RUNTIME) ?? 'null');
+	const rtdata = parse(readfile(TRM_RUNTIME));
 	const rt = f => {
 		const v = rtdata?.data?.[f] ?? rtdata?.[f];
 		return (v == null) ? '' : `${v}`;
@@ -469,7 +476,7 @@ function clients() {
 	}
 
 	// traffic: nlbw's columns by name, a row per MAC address; it answers only while nlbwmon runs
-	const tr = json(run('nlbw -c json -g mac') || 'null');
+	const tr = parse(run('nlbw -c json -g mac'));
 	const traffic = {};
 	if (type(tr?.columns) == 'array') {
 		const col = {};

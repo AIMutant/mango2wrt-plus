@@ -30,6 +30,8 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 - With the next release of openwrt-mango2 the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.
 
+## v25.12.7-mg1300.4
+
 ### Fixed
 
 - After a restart (also after an update or a flash) the router sometimes gave out no IP addresses; devices showed an "IP configuration failure". Telling dnsmasq to reread its servers also ended its own start script before the address range was saved.

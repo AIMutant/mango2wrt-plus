@@ -25,6 +25,8 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+## v25.12.7-mg1300.3
+
 ### Changed
 
 - **Package names without "mango2":** TravelWrt runs on any router with OpenWrt 25.12, so its packages are named after it: `mango2-travel` is now `travelwrt`, `luci-app-mango2` is `luci-app-travelwrt`, `mango2-sniffer` is `travelwrt-sniffer`, `luci-app-mango2-sniffer` is `luci-app-travelwrt-sniffer`, and `mango2-plus`, which stays for the GL-MG1300 only, is `travelwrt-mango2`. `luci-theme-controlroom` keeps its name. The old names remain for this series as empty packages that depend on the new ones, so `apk upgrade` moves a router over; commands (`mg1300-*`), settings, services switched off by hand and files on the router stay as they are. To remove an old name, install the new one first ([how](docs/18-packages-in-detail.md#earlier-package-names)); the installer does it by itself. If you changed `/etc/config/mg1300`, apk puts the package's default next to it as `mg1300.apk-new`, which can be deleted.

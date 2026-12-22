@@ -23,9 +23,9 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
-## v25.12.7-mg1300.1
+## v25.12.7-mg1300.2
 
-The final release of the series: `v25.12.7-mg1300.1-rc8` and the changes below, which make the pages open about three times as fast on the router's slow CPU ([#263](../../issues/263)).
+The pages open about three times as fast on the router's slow CPU ([#263](../../issues/263)), and the docs are reviewed page by page. Comes with `apk upgrade`; no new image needed.
 
 - **Pages read inside rpcd:** what the pages show when they open (VPN, Wi-Fi uplink, devices, network map) comes from a ucode plugin of rpcd (`/usr/share/rpcd/ucode/mg1300`, ubus object `mg1300-state`), the way LuCI reads its own data, instead of shell scripts that started a program for every value. Measured on the router: the uplink status 0.04 s instead of 2.5 s, the network map 0.08 s instead of 1.4 s, the device list 0.07 s instead of 0.6 s. The pages: network map 0.8 s instead of 3.5 s, Wi-Fi uplink 0.9 s instead of 3.5 s, devices 1.2 s instead of 2.6 s. The shell commands (`mg1300-uplink status`, `mg1300-clients list`, `mg1300-path status`) stay and give the same answers. `mg1300-selftest` checks that the plugin answers.
 - **The other calls of a page run side by side:** LuCI put all calls of a page into one request, which the router answered one after the other; the calls of the TravelWrt pages now go out on their own.
@@ -33,6 +33,10 @@ The final release of the series: `v25.12.7-mg1300.1-rc8` and the changes below, 
 - **Faster shell commands:** JSON strings, addresses and the Wi-Fi sections without extra programs, the status of an interface straight from netifd; `mg1300-uplink status` reads the settings in one pass (2.5 s down to 0.45 s).
 - **Docs reviewed page by page** for the final release ([#265](../../pull/265)): no notes left from the release candidates, "not verified on hardware" only where it still is (USB tethering among them), the same title scheme and *Where · Default · Undo* card on every page, the online upgrade and TX power pages rewritten, and a table of the project's names in the [docs index](docs/README.md#names).
 - Tests: a flaky step of `tests/uplink.sh` fixed (a reconnect in the background wrote the test's database while the next step read it).
+
+## v25.12.7-mg1300.1
+
+The final release of the series: the same packages as `v25.12.7-mg1300.1-rc8`, whose changes follow.
 
 ## v25.12.7-mg1300.1-rc8
 

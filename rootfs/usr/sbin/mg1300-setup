@@ -60,7 +60,9 @@ aps() {
 
 # the password of the first Wi-Fi (mg1300-first-wifi) is in the docs: it counts as no password
 public_key() {
-	[ "$(get "wireless.$1.mg1300_first")" = 1 ] && [ "$(get "wireless.$1.key")" = mango2setup ]
+	[ "$(get "wireless.$1.mg1300_first")" = 1 ] || return 1
+	case $(get "wireless.$1.key") in TravelWrt|mango2setup) return 0 ;; esac
+	return 1
 }
 
 password_set() {
@@ -118,7 +120,7 @@ check_wifi() { # ssid ssid5 country key
 		check_text "$4" "Wi-Fi password" 63
 		n=$(printf '%s' "$4" | wc -c)
 		[ "$n" -ge 8 ] || die "Wi-Fi password: 8 to 63 characters"
-		[ "$4" != mango2setup ] || die "Wi-Fi password: mango2setup is public, please choose one of your own"
+		case $4 in TravelWrt|mango2setup) die "Wi-Fi password: $4 is public, please choose one of your own" ;; esac
 	fi
 	case $3 in [A-Z][A-Z]) ;; *) die "country: two capital letters, for example DE" ;; esac
 	[ -n "$(aps)" ] || die "no access point in /etc/config/wireless"

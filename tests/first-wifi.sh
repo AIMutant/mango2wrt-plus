@@ -46,7 +46,7 @@ DB
 fresh
 sh "$BIN" setup
 eq "$(get wireless.default_radio_2g.ssid)" Mango2-A1B2 "name: Mango2 and the last four digits of the MAC"
-eq "$(get wireless.default_radio_2g.encryption) $(get wireless.default_radio_2g.key)" "psk2 mango2setup" "WPA2 with the password of the docs"
+eq "$(get wireless.default_radio_2g.encryption) $(get wireless.default_radio_2g.key)" "psk2 TravelWrt" "WPA2 with the password of the docs"
 eq "$(get wireless.radio_2g.disabled)$(get wireless.default_radio_2g.disabled)" 00 "2.4 GHz on"
 eq "$(get wireless.radio_5g.disabled)" 1 "5 GHz stays off"
 eq "$(get wireless.default_radio_2g.mg1300_first)" 1 "marked"
@@ -62,6 +62,15 @@ grep -q "wifi reload" "$UCI_LOG" && ok "Wi-Fi reloaded" || fail "Wi-Fi reloaded"
 sh "$BIN" boot
 eq "$(get wireless.default_radio_2g.disabled)" 0 "on again after a restart"
 grep -q "wifi reload" "$UCI_LOG" && ok "Wi-Fi reloaded at start" || fail "Wi-Fi reloaded at start"
+
+# updated with settings kept: the password of releases before is still a public one
+fresh
+sh "$BIN" setup
+uci set wireless.default_radio_2g.key=mango2setup
+sh "$BIN" expire
+eq "$(get wireless.default_radio_2g.disabled)" 1 "old public password: still off after 15 minutes"
+sh "$BIN" boot
+eq "$(get wireless.default_radio_2g.disabled)" 0 "old public password: on again after a restart"
 
 # a password of your own ends it: no switching off, no switching on
 uci set wireless.default_radio_2g.key=my-own-pass

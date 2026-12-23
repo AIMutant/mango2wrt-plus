@@ -30,13 +30,13 @@ $ ssh root@192.168.8.1
 | Setting | Value |
 |---|---|
 | Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
-| Password | `mango2setup` (WPA2) |
+| Password | `TravelWrt` (WPA2) |
 | Then | `http://192.168.8.1` ➔ **TravelWrt ➔ My Wi-Fi**: the admin password, Wi-Fi name, a Wi-Fi password of your own and the country in one step, *Save & Apply*; over Wi-Fi, connect again to the new name within 90 seconds, or the router takes the Wi-Fi settings back |
 
 > [!WARNING]
 > The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.
 
-So the first Wi-Fi is meant for the first minutes only: after 15 minutes it switches off, and after each restart it is on again for 15 minutes, until you give it a Wi-Fi password of your own (*My Wi-Fi* insists on one and does not take `mango2setup`); then it is your Wi-Fi and stays on. Once root has a password, a Wi-Fi still on the public password is switched off for good at the next restart. Ended by hand: `/usr/libexec/mg1300-first-wifi off`. It never appears after a flash with *Keep settings*, on openwrt-mango2 (plain OpenWrt: Wi-Fi off, cable) or with the installer (which needs a root password). Missed the 15 minutes: unplug and plug in again. If Wi-Fi is not visible later, enable it under **Network ➔ Wireless**.
+So the first Wi-Fi is meant for the first minutes only: after 15 minutes it switches off, and after each restart it is on again for 15 minutes, until you give it a Wi-Fi password of your own (*My Wi-Fi* insists on one and does not take `TravelWrt`, nor `mango2setup`, the password up to `v25.12.7-mg1300.4`); then it is your Wi-Fi and stays on. Once root has a password, a Wi-Fi still on the public password is switched off for good at the next restart. Ended by hand: `/usr/libexec/mg1300-first-wifi off`. It never appears after a flash with *Keep settings*, on openwrt-mango2 (plain OpenWrt: Wi-Fi off, cable) or with the installer (which needs a root password). Missed the 15 minutes: unplug and plug in again. If Wi-Fi is not visible later, enable it under **Network ➔ Wireless**.
 
 **LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. With the TravelWrt image the LEDs then show the [state](17-more-functions.md#leds): white blinking without internet, white on when online, blue once a VPN is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
 

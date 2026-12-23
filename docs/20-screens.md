@@ -66,7 +66,7 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 |---|---|---|
 | 1 | **Name** of the Wi-Fi | the access points in `/etc/config/wireless` |
 | 2 | **Same name on 2.4 and 5 GHz**: off shows a second field for 5 GHz | – |
-| 3 | **Password**: empty keeps it; after a flash the public password `mango2setup` is refused | `mg1300-setup wifi`, the password on stdin |
+| 3 | **Password**: empty keeps it; after a flash the public password `TravelWrt` is refused | `mg1300-setup wifi`, the password on stdin |
 | 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
 | 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
 | 6 | **Save** keeps the change under *Unsaved changes*; **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi`: from LuCI into the session's staging area |

@@ -141,6 +141,10 @@ uci set wireless.default_radio_2g.key=mango2setup
 uci set wireless.default_radio_2g.mg1300_first=1
 st=$(sh "$BIN" state)
 eq "$(echo "$st" | J "(d['wifi_on'], d['wifi_key'], d['complete'])")" "(True, False, False)" "first Wi-Fi: on, but no password of its own"
+uci set wireless.default_radio_2g.key=TravelWrt
+eq "$(sh "$BIN" state | J "d['wifi_key']")" "False" "first Wi-Fi: TravelWrt is no password of its own either"
+out=$(apply adminpw1 TravelWrt Travel "" DE Europe/Berlin CET 0)
+echo "$out" | grep -q "is public" && ok "TravelWrt is refused as a new password" || fail "TravelWrt is refused as a new password ($out)"
 out=$(apply adminpw1 "" Travel "" DE Europe/Berlin CET 0)
 echo "$out" | grep -q "password of its own" && ok "first Wi-Fi: keeping its password is refused" || fail "first Wi-Fi: keeping its password is refused ($out)"
 cp "$UCI_DB" "$T/before"

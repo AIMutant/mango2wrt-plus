@@ -2,7 +2,7 @@
 # First Wi-Fi of the TravelWrt image: after a fresh flash the router can be set up without a cable.
 #
 #   mg1300-first-wifi setup    first boot (uci-defaults): Mango2-XXXX on 2.4 GHz, WPA2, password
-#                              mango2setup; only while root has no password and no Wi-Fi is set up
+#                              TravelWrt; only while root has no password and no Wi-Fi is set up
 #   mg1300-first-wifi boot     at every start: on again for 15 minutes while it is unchanged and
 #                              root has no password; once root has one, off for good
 #   mg1300-first-wifi expire   after 15 minutes: off while it still has the password of the docs
@@ -13,7 +13,9 @@
 # your own; that ends it, as does a root password. A flash with "Keep settings" never gets it, nor
 # the installer (it needs a root password).
 # shellcheck source=/dev/null
-KEY=mango2setup
+KEY=TravelWrt
+# the one of releases before: a router updated with its settings kept may still have it
+OLD_KEY=mango2setup
 MINUTES=${MG1300_FIRST_MINUTES:-15}
 SHADOW=${MG1300_SHADOW:-/etc/shadow}
 WIFI=${MG1300_WIFI:-wifi}
@@ -27,7 +29,7 @@ root_pw() { awk -F: '$1 == "root" { exit ($2 == "" ? 1 : 0) }' "$SHADOW" 2>/dev/
 first_ap() {
 	local s
 	for s in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.mg1300_first='1'$/\1/p"); do
-		[ "$(get "wireless.$s.key")" = "$KEY" ] && { echo "$s"; return 0; }
+		case $(get "wireless.$s.key") in "$KEY"|"$OLD_KEY") echo "$s"; return 0 ;; esac
 	done
 	return 1
 }

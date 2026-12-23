@@ -1,0 +1,202 @@
+#!/bin/sh
+# All traffic of the devices through Tor (package travelwrt-tor). Off after the install.
+#
+#   mg1300-tor on PURPOSE   PURPOSE: hotel | ip | anonymity | censorship, the reason it is used
+#                           for; "mg1300-tor risks PURPOSE" says what Tor does not do for it
+#   mg1300-tor off          devices go out directly again
+#   mg1300-tor status [json]
+#   mg1300-tor newid        new circuits, so another exit address for new connections
+#   mg1300-tor risks [PURPOSE]
+#   mg1300-tor apply        block and redirect to match the settings (init script, kill switch)
+#   mg1300-tor torrc|rules  print what would be used
+#
+# While it is on, TCP and DNS of the devices go to Tor and everything else is rejected (UDP, IPv6,
+# ping): if Tor does not run, nothing goes past it. The router's own traffic (updates, time) stays
+# direct. With the VPN switched on, Tor itself may only leave through the tunnel.
+set -u
+
+TABLE=mg1300_tor
+NFT=${MG1300_NFT:-nft}
+STATE_DIR=${MG1300_STATE_DIR:-/var/run/mg1300-switch}
+RUN=${MG1300_TOR_RUN:-/var/run/mg1300-tor}
+DATA=${MG1300_TOR_DATA:-/srv/mg1300-tor}
+INITD=${MG1300_TOR_INITD:-/etc/init.d/mg1300-tor}
+DEVS=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
+TRANS=9040
+DNS=9053
+CONTROL=9051
+# addresses that are not on the internet: left alone here, so the forward chain rejects them
+PRIVATE="0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3"
+# Tor's own range for .onion names
+ONION=10.192.0.0/10
+
+log() { logger -t mg1300-tor "$*" 2>/dev/null; }
+cfg() { local v; v=$(uci -q get "mg1300.$1"); echo "${v:-$2}"; }
+enabled() { [ "$(cfg tor.enabled 0)" = 1 ]; }
+nftlist() { echo "$@" | awk '{ for (i = 1; i <= NF; i++) printf "%s\"%s\"", (i > 1 ? ", " : ""), $i }'; }
+
+# the devices of the own networks, as the kill switch knows them
+lan_devs() { local d; d=$("$DEVS" lan 2>/dev/null | tr -d '",'); echo "${d:-br-lan}"; }
+
+# the VPN is asked for: then Tor must not reach the internet around the tunnel
+tunnel() {
+	local i
+	i=$(cfg switch.interface wg0)
+	[ "$(uci -q get "network.$i.proto")" = wireguard ] || return 1
+	[ "$(cfg switch.action wireguard)" = wireguard ] || [ "$(cfg switch.vpn "")" = on ] || [ "$(cfg switch.vpn "")" = off ] || return 1
+	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] || return 1
+	echo "$i"
+}
+
+ruleset() {
+	local lan tun uid
+	lan=$(nftlist $(lan_devs))
+	cat <<NFT
+table inet $TABLE
+delete table inet $TABLE
+table inet $TABLE {
+	chain nat_tor {
+		type nat hook prerouting priority dstnat - 5; policy accept;
+		iifname { $lan } meta nfproto ipv4 udp dport 53 redirect to :$DNS
+		iifname { $lan } meta nfproto ipv4 tcp dport 53 redirect to :$DNS
+		iifname { $lan } ip daddr $ONION meta l4proto tcp redirect to :$TRANS
+		iifname { $lan } ip daddr { $PRIVATE } return
+		iifname { $lan } meta nfproto ipv4 meta l4proto tcp redirect to :$TRANS
+	}
+	chain input {
+		type filter hook input priority filter - 10; policy accept;
+		iifname { $lan } meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 counter reject
+	}
+	chain forward {
+		type filter hook forward priority filter - 10; policy accept;
+		iifname { $lan } oifname != { $lan } counter reject with icmpx type admin-prohibited
+	}
+NFT
+	if tun=$(tunnel) && uid=$(id -u tor 2>/dev/null); then
+		cat <<NFT
+	chain output {
+		type filter hook output priority filter - 10; policy accept;
+		meta skuid $uid oifname != { "lo", "$tun", $lan } counter reject
+	}
+NFT
+	fi
+	echo "}"
+}
+
+# the address of the router in each of the own networks
+addresses() {
+	local d a
+	for d in $(lan_devs); do
+		for a in $(ip -4 -o addr show dev "$d" 2>/dev/null | awk '{ sub("/.*", "", $4); print $4 }'); do echo "$a"; done
+	done
+}
+
+torrc() {
+	local a found=0
+	cat <<CONF
+User tor
+DataDirectory $DATA
+SocksPort 0
+ControlPort 127.0.0.1:$CONTROL
+CookieAuthentication 1
+CookieAuthFile $RUN/cookie
+VirtualAddrNetworkIPv4 $ONION
+AutomapHostsOnResolve 1
+Log notice syslog
+CONF
+	for a in $(addresses); do
+		echo "TransPort $a:$TRANS"
+		echo "DNSPort $a:$DNS"
+		found=1
+	done
+	[ "$found" = 1 ]
+}
+
+active() { "$NFT" list table inet "$TABLE" >/dev/null 2>&1; }
+
+cmd_apply() {
+	if ! enabled; then
+		if active; then "$NFT" delete table inet "$TABLE" && log "off: devices go out directly again"; fi
+		rm -f "$RUN/rules"
+		return 0
+	fi
+	mkdir -p "$RUN"
+	local rs
+	rs=$(ruleset)
+	if active && [ "$rs" = "$(cat "$RUN/rules" 2>/dev/null)" ]; then return 0; fi
+	if printf '%s\n' "$rs" | "$NFT" -f -; then
+		printf '%s\n' "$rs" > "$RUN/rules"
+		log "on: devices reach the internet only through Tor"
+	else
+		log "could not load the rules"
+		return 1
+	fi
+}
+
+control() { # command -> answer of Tor's control port
+	local cookie
+	[ -r "$RUN/cookie" ] || return 1
+	cookie=$(hexdump -ve '1/1 "%02x"' "$RUN/cookie")
+	printf 'AUTHENTICATE %s\r\n%s\r\nQUIT\r\n' "$cookie" "$1" | nc 127.0.0.1 "$CONTROL" 2>/dev/null
+}
+
+progress() { control "GETINFO status/bootstrap-phase" | sed -n 's/.*PROGRESS=\([0-9]*\).*/\1/p' | head -n 1; }
+
+risks() {
+	case $1 in
+		hotel) echo "The network you use cannot see which sites you visit. It does see that you use Tor, which may be forbidden there or draw attention." ;;
+		ip) echo "Websites see the address of a Tor exit, not yours. Cookies, logins and your browser still identify you." ;;
+		anonymity) echo "The router is not enough for this. Use Tor Browser on the device, with this switched off (no Tor over Tor): only the browser hides what makes it recognisable." ;;
+		censorship) echo "Without a bridge, Tor is recognisable and often blocked. In some countries using it is dangerous. Bridges are not supported yet." ;;
+		*) return 1 ;;
+	esac
+	echo "Always: the last Tor relay can read connections that are not encrypted; many sites and banks block Tor; video calls, games and other UDP do not work."
+}
+
+cmd_status() {
+	local on=false run=false rules=false tun=false p=0
+	enabled && on=true
+	active && rules=true
+	tunnel >/dev/null && tun=true
+	if pidof tor >/dev/null 2>&1; then run=true; p=$(progress); fi
+	if [ "${1:-}" = json ]; then
+		printf '{"enabled":%s,"running":%s,"bootstrap":%d,"blocking":%s,"vpn":%s,"purpose":"%s"}\n' "$on" "$run" "${p:-0}" "$rules" "$tun" "$(cfg tor.purpose '')"
+		return 0
+	fi
+	if [ "$on" = false ]; then echo "tor: off"; return 0; fi
+	echo "tor:      on ($(cfg tor.purpose '?'))"
+	echo "process:  $([ $run = true ] && echo "running, ${p:-0} % connected" || echo "not running (devices are blocked)")"
+	echo "rules:    $([ $rules = true ] && echo loaded || echo MISSING)"
+	echo "vpn:      $([ $tun = true ] && echo "Tor goes through the tunnel" || echo "not used")"
+}
+
+case ${1:-} in
+	on)
+		case ${2:-} in
+			hotel|ip|anonymity|censorship) ;;
+			*) echo "say what you use it for: mg1300-tor on hotel|ip|anonymity|censorship" >&2; exit 2 ;;
+		esac
+		risks "$2"
+		uci set mg1300.tor=tor
+		uci set mg1300.tor.enabled=1
+		uci set "mg1300.tor.purpose=$2"
+		uci commit mg1300
+		cmd_apply || exit 1   # block first, then start Tor
+		"$INITD" enable
+		"$INITD" restart >/dev/null 2>&1 ;;
+	off)
+		uci set mg1300.tor=tor
+		uci set mg1300.tor.enabled=0
+		uci commit mg1300
+		"$INITD" stop >/dev/null 2>&1
+		"$INITD" disable
+		cmd_apply ;;
+	apply) cmd_apply ;;
+	status) cmd_status "${2:-}" ;;
+	newid) control "SIGNAL NEWNYM" | grep -c '^250' | grep -qv '^[01]$' || { echo "Tor does not answer" >&2; exit 1; } ;;
+	risks)
+		if [ -n "${2:-}" ]; then risks "$2"; else for p in hotel ip anonymity censorship; do echo "$p: $(risks "$p" | head -n 1)"; done; fi ;;
+	torrc) torrc ;;
+	rules) ruleset ;;
+	*) echo "usage: mg1300-tor on PURPOSE|off|status [json]|newid|risks [PURPOSE]|apply|torrc|rules" >&2; exit 2 ;;
+esac

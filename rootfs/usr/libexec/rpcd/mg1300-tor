@@ -1,0 +1,20 @@
+#!/bin/sh
+# rpcd plugin: ubus object "mg1300-tor", thin wrapper around /usr/sbin/mg1300-tor
+BIN=${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}
+
+case $1 in
+list)
+	echo '{ "status": {}, "start": { "purpose": "x" }, "stop": {}, "newid": {} }'
+	;;
+call)
+	read -r input
+	case $2 in
+	status) "$BIN" status json; exit 0 ;;
+	start) "$BIN" on "$(jsonfilter -s "$input" -e '@.purpose' 2>/dev/null)" >/dev/null 2>&1 ;;
+	stop) "$BIN" off >/dev/null 2>&1 ;;
+	newid) "$BIN" newid >/dev/null 2>&1 ;;
+	*) echo '{"error":"Unsupported method"}'; exit 0 ;;
+	esac
+	if [ $? = 0 ]; then echo '{}'; else echo '{"error":"That did not work, see the system log (mg1300-tor)."}'; fi
+	;;
+esac

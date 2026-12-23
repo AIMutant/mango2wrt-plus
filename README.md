@@ -122,6 +122,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 | **Move from GL.iNet** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run first |
 | **Capture** | `tcpdump`, monitor mode and a capture page, for **your own** network ([details](docs/14-sniffing.md)) |
 | **USB** | phone tethering as an uplink, storage drivers built in, USB 2.0 mode against 2.4 GHz noise ([details](docs/07-packages.md)) |
+| **Tor** | optional package: all devices through the Tor network, everything else blocked; slow, with notes on the risks ([details](docs/22-tor.md)) |
 | **Optional** | ad blocking, encrypted DNS: installed, off by default ([details](docs/17-more-functions.md#ad-blocking)) |
 
 Most functions are **off until you switch them on**. The image changes a few defaults of OpenWrt, such as the LAN address `192.168.8.1` (as on GL's firmware): **[every change, its default and how to undo it](docs/00-changes-from-openwrt.md)**.
@@ -131,13 +132,14 @@ Most functions are **off until you switch them on**. The image changes a few def
 ## Under the hood
 
 - **Stock OpenWrt 25.12.7**, pinned. Kernel modules from OpenWrt's own feeds fit, `apk` installs from upstream as usual.
-- **Six apk packages**, each described in [the packages in detail](docs/18-packages-in-detail.md):
+- **Seven apk packages**, each described in [the packages in detail](docs/18-packages-in-detail.md):
   - [`travelwrt`](docs/18-packages-in-detail.md#travelwrt): services, commands and defaults
   - [`luci-app-travelwrt`](docs/18-packages-in-detail.md#luci-app-travelwrt): the pages
   - [`luci-theme-controlroom`](docs/18-packages-in-detail.md#luci-theme-controlroom): the Control Room theme in three variants, dark, light and mono, or following the browser
   - [`travelwrt-sniffer`](docs/18-packages-in-detail.md#travelwrt-sniffer): the capture helper
   - [`luci-app-travelwrt-sniffer`](docs/18-packages-in-detail.md#luci-app-travelwrt-sniffer): the capture page
   - [`travelwrt-mango2`](docs/18-packages-in-detail.md#travelwrt-mango2): installs all of the above
+  - [`travelwrt-tor`](docs/18-packages-in-detail.md#travelwrt-tor): optional, not in the image: Tor for all devices
 - **Built and tested in CI.** More than 1,900 tests run on every pull request; packages and images are built reproducibly with GitHub Actions; the feed is signed, the images with `usign`. [Building, CI and tests](docs/12-building-ci-tests.md).
 - **Settings survive.** Upgrades with *Keep settings* keep what you changed; `apk upgrade` updates the functions in place.
 - **Self-test on the router.** `mg1300-selftest` checks the installed system, `mg1300-hwtest` the hardware. [Test](docs/04-test.md).
@@ -164,6 +166,7 @@ Most functions are **off until you switch them on**. The image changes a few def
 - [Changes to OpenWrt](docs/00-changes-from-openwrt.md)
 - [Move GL.iNet settings](docs/13-config-migration.md)
 - [Capture](docs/14-sniffing.md)
+- [Tor](docs/22-tor.md)
 - [TX power](docs/09-tx-power.md)
 - [LTE modem](docs/15-lte-modem.md)
 

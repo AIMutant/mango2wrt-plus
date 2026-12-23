@@ -22,6 +22,7 @@ const TRAVEL = [
 	['admin/travel/devices', _('Devices')],
 	_('VPN'),
 	['admin/travel/vpn', _('VPN')],
+	['admin/travel/tor', _('Tor')],
 	_('System'),
 	['admin/travel/more', _('More functions')],
 	['admin/system/gl-upgrade', _('Updates')],

@@ -1,0 +1,15 @@
+{
+	"luci-app-mg1300-tor": {
+		"description": "Grant access to the Tor page (TravelWrt > Tor)",
+		"read": {
+			"ubus": {
+				"mg1300-tor": [ "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-tor": [ "start", "stop", "newid" ]
+			}
+		}
+	}
+}

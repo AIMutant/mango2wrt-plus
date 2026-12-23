@@ -236,7 +236,11 @@ cmd_status() {
 }
 
 case $1 in
-	apply) cmd_apply ;;
+	apply)
+		cmd_apply; rc=$?
+		# with Tor on, its way out follows the VPN switch too (package travelwrt-tor)
+		[ ! -x "${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}" ] || "${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}" apply
+		exit $rc ;;
 	open)
 		min=${2:-5}
 		case $min in ''|*[!0-9]*) echo "minutes: a number" >&2; exit 2 ;; esac

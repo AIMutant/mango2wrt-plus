@@ -1,0 +1,51 @@
+#!/bin/sh
+# Tests for mg1300-tunnel and the OpenVPN import, with stand-ins for uci and ifstatus
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+FAIL=0
+ok()   { echo "ok   $1"; }
+fail() { echo "FAIL $1"; FAIL=1; }
+has()  { printf '%s' "$1" | grep -qF -- "$2" && ok "$3" || fail "$3"; }
+mkdir -p "$T/bin" "$T/conf"; printf 'firewall.@zone[0].name=wan\n' > "$T/uci"
+cat > "$T/bin/uci" <<'X'
+#!/bin/sh
+[ "$1" = -q ] && shift
+case $1 in
+	get) v=$(grep -F "$2=" "$UCI" | tail -n 1); [ -n "$v" ] || exit 1; v=${v#"$2="}; [ -n "$v" ] || exit 1; echo "$v" ;;
+	set|add_list) echo "$2" >> "$UCI" ;;
+	delete) echo "$2=" >> "$UCI" ;;
+esac
+X
+printf '#!/bin/sh\n:\n' > "$T/bin/ifstatus"; printf '#!/bin/sh\n:\n' > "$T/bin/ifdown"; printf '#!/bin/sh\n:\n' > "$T/bin/jsonfilter"
+chmod +x "$T"/bin/*
+run() {
+	PATH=$T/bin:$PATH UCI=$T/uci MG1300_TUNNEL_LIB=$ROOT/rootfs/usr/lib/mg1300-tunnel MG1300_OVPN_DIR=$T/conf \
+		MG1300_TUNNEL_RELOAD=: MG1300_SWITCH_BIN=$T/none sh "$ROOT/rootfs/usr/sbin/mg1300-tunnel" "$@"
+}
+ovpn() { printf 'client\nremote vpn.example.net 1194 udp\n%s\n' "$1" > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn >/dev/null 2>&1; }
+
+has "$(run types | tr '\n' ' ')" "openconnect openvpn" "installed types"
+for bad in "up /bin/sh" "  --plugin x.so" '"up" /bin/sh' "script-security 2" "config /etc/shadow" "management 0.0.0.0 1" "<connection>
+up /x
+</connection>"; do
+	ovpn "$bad" && fail "refused: $bad" || ok "refused: $(echo "$bad" | head -n 1)"
+done
+[ ! -e "$T/conf/openvpn.conf" ] && ok "and nothing was stored" || fail "and nothing was stored"
+ovpn "<ca>
+up is only text in a certificate block
+</ca>" && ok "a normal client file is taken" || fail "a normal client file is taken"
+has "$(cat "$T/uci")" "network.ovpn0.proto=mg1300ovpn" "it is a network interface"
+has "$(cat "$T/uci")" "firewall.@zone[0].network=ovpn0" "in the zone wan"
+has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net" "the server's name is known for DNS"
+
+printf 'server=vpn.example.net\nusername=me\npassword=secret\nproto=evil\n' | run set openconnect >/dev/null
+has "$(cat "$T/uci")" "network.oc0.username=me" "OpenConnect is set up"
+grep -q '^network.oc0.proto=evil' "$T/uci" && fail "only the named keys are read" || ok "only the named keys are read"
+echo "server=-x;reboot" | run set openconnect >/dev/null 2>&1 && fail "a bad server name is refused" || ok "a bad server name is refused"
+has "$(run status json)" '"type":"openconnect","interface":"oc0","configured":true' "status as JSON"
+case $(run status json) in *secret*) fail "no password in the status" ;; *) ok "no password in the status" ;; esac
+run select openconnect
+has "$(cat "$T/uci")" "mg1300.switch.interface=oc0" "selected for the switch"
+run remove openconnect
+has "$(cat "$T/uci")" "mg1300.switch.interface=wg0" "removing the selected tunnel goes back to wg0"
+exit $FAIL

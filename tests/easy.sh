@@ -89,7 +89,7 @@ for path, node in menu.items():
         assert "title" not in node, path + ": an old address stays out of the menu"
         assert a["path"] in menu and menu[a["path"]]["action"]["type"] == "view", path + " leads nowhere"
         assert node["depends"] == menu[a["path"]]["depends"], path + ": same rights as the page"
-assert len(views) == 11, sorted(views)
+assert len(views) == 12, sorted(views)
 assert menu["admin/travel/vpn-switch"]["action"] == {"type": "alias", "path": "admin/travel/vpn"}, "the old VPN switch page opens the VPN page"
 assert menu["admin/travel/updates"]["action"] == {"type": "alias", "path": "admin/system/gl-upgrade"}
 PY

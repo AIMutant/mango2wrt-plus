@@ -3,6 +3,10 @@ usr/libexec/rpcd/mg1300-setup
 usr/libexec/rpcd/mg1300-tools
 usr/libexec/rpcd/mg1300-uplink
 usr/libexec/rpcd/mg1300-vpn
+usr/libexec/rpcd/mg1300-tunnel
+usr/share/rpcd/acl.d/luci-app-mg1300-tunnel.json
+usr/share/luci/menu.d/luci-app-mg1300-tunnel.json
+www/luci-static/resources/view/mg1300/tunnel.js
 usr/share/luci/menu.d/luci-app-mg1300.json
 usr/share/rpcd/acl.d/luci-app-mg1300.json
 usr/share/rpcd/ucode/mg1300

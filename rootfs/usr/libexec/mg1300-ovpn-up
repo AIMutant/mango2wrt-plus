@@ -1,0 +1,42 @@
+#!/bin/sh
+# OpenVPN is connected: hand the address, routes and DNS servers to netifd (mg1300ovpn.sh)
+. /lib/netifd/netifd-proto.sh
+
+mask2cidr() {
+	local n=0 o
+	for o in $(echo "$1" | tr . ' '); do
+		while [ "$o" -gt 0 ]; do n=$((n + (o & 1))); o=$((o >> 1)); done
+	done
+	echo $n
+}
+
+proto_init_update "$dev" 1
+[ -n "${ifconfig_local:-}" ] && proto_add_ipv4_address "$ifconfig_local" "$(mask2cidr "${ifconfig_netmask:-255.255.255.255}")" "" "${ifconfig_remote:-}"
+[ -n "${ifconfig_ipv6_local:-}" ] && proto_add_ipv6_address "$ifconfig_ipv6_local" "${ifconfig_ipv6_netbits:-64}"
+
+gw=${route_vpn_gateway:-${ifconfig_remote:-}}
+# "redirect-gateway": everything through the tunnel
+case " $(env | sed -n 's/^foreign_option_[0-9]*=//p' | tr '\n' ' ') ${redirect_gateway:-} " in *" 1 "*|*" def1 "*) all=1 ;; *) all= ;; esac
+[ -z "$all" ] || proto_add_ipv4_route 0.0.0.0 0 "$gw"
+i=1
+while eval "net=\${route_network_$i:-}"; [ -n "$net" ]; do
+	eval "mask=\${route_netmask_$i:-255.255.255.255} via=\${route_gateway_$i:-$gw}"
+	proto_add_ipv4_route "$net" "$(mask2cidr "$mask")" "$via"
+	i=$((i + 1))
+done
+i=1
+while eval "net=\${route_ipv6_network_$i:-}"; [ -n "$net" ]; do
+	proto_add_ipv6_route "${net%/*}" "${net#*/}"
+	i=$((i + 1))
+done
+i=1
+while eval "o=\${foreign_option_$i:-}"; [ -n "$o" ]; do
+	case $o in
+		"dhcp-option DNS "*) proto_add_dns_server "${o##* }" ;;
+		"dhcp-option DOMAIN"*) proto_add_dns_search "${o##* }" ;;
+	esac
+	i=$((i + 1))
+done
+# the server stays reachable beside the tunnel
+[ -z "${trusted_ip:-}" ] || proto_add_host_dependency "$INTERFACE" "$trusted_ip"
+proto_send_update "$INTERFACE"

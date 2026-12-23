@@ -32,12 +32,45 @@
 			]
 		}
 	},
-	"admin/travel/vpn": {
-		"title": "VPN",
-		"order": 60,
+	"admin/travel/tunnels": {
+		"title": "Tunnels",
+		"order": 20,
 		"action": {
 			"type": "view",
-			"path": "mg1300/vpn"
+			"path": "mg1300/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-vpn"
+			]
+		}
+	},
+	"admin/travel/vpn": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-vpn"
+			]
+		}
+	},
+	"admin/travel/tor": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-mg1300-vpn"
+			]
+		}
+	},
+	"admin/travel/tunnel": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
 		},
 		"depends": {
 			"acl": [
@@ -48,7 +81,7 @@
 	"admin/travel/vpn-switch": {
 		"action": {
 			"type": "alias",
-			"path": "admin/travel/vpn"
+			"path": "admin/travel/tunnels"
 		},
 		"depends": {
 			"acl": [
@@ -146,7 +179,7 @@
 	"admin/system/mg1300-vpn": {
 		"action": {
 			"type": "alias",
-			"path": "admin/travel/vpn"
+			"path": "admin/travel/tunnels"
 		},
 		"depends": {
 			"acl": [
@@ -157,7 +190,7 @@
 	"admin/system/mg1300-switch": {
 		"action": {
 			"type": "alias",
-			"path": "admin/travel/vpn"
+			"path": "admin/travel/tunnels"
 		},
 		"depends": {
 			"acl": [

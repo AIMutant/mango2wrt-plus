@@ -84,7 +84,7 @@ if [ "$mg1300" != 1 ]; then
 	say "  Not a GL-MG1300: everything but the online upgrade of the Mango 2 images is offered."
 	case $board in
 		glinet,*) say "  The slide switch (BTN_0 on GL.iNet routers) controls the VPN as on the Mango 2." ;;
-		*) say "  The switch function starts off here; choose one under TravelWrt > VPN > Slide switch if your router has a switch." ;;
+		*) say "  The switch function starts off here; choose one under TravelWrt > Tunnels > Switch & kill switch if your router has a switch." ;;
 	esac
 elif [ "$mango2" != 1 ]; then
 	say "  No feed of openwrt-mango2 found: kernel modules (USB tethering, USB storage) may not install."

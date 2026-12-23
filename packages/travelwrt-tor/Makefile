@@ -8,12 +8,12 @@ define Package/travelwrt-tor
   SECTION:=net
   CATEGORY:=Network
   TITLE:=Tor for all devices of TravelWrt, with its page
-  DEPENDS:=+travelwrt +tor +tor-geoip +curl +luci-base +rpcd
+  DEPENDS:=+travelwrt +luci-app-travelwrt +tor +tor-geoip +curl +luci-base +rpcd
   PKGARCH:=all
 endef
 
 define Package/travelwrt-tor/description
-  TravelWrt > Tor (mg1300-tor): TCP and DNS of the devices go through Tor,
+  TravelWrt > Tunnels, tab Tor (mg1300-tor): TCP and DNS of the devices go through Tor,
   everything else is blocked. Off after the install.
 endef
 

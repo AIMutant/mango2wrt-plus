@@ -69,7 +69,7 @@ In both views, and with every other theme, all pages of TravelWrt are in **one d
 
 The group heads are drawn by this theme from the list in `menu-mg1300-easy.js`, in the easy and in the advanced view (`menu-mg1300-advanced.js` draws LuCI's full menu with `menu-bootstrap` and puts the same groups into the dropdown; pages of other packages under `admin/travel` follow under *More*). The paths do not change (`admin/travel/…`), and other themes show the same pages as a plain list in this order (the `order` of `menu.d`).
 
-**Its place in the advanced view:** first by default. The last entry of the dropdown, **Move TravelWrt to the end**, puts it after LuCI's menus (Status, System, Services, Network), and **Move TravelWrt to the front** back. Each browser remembers it (`localStorage`, like the view); the easy view always has it first. The old address of *VPN switch* (`admin/travel/vpn-switch`) opens *VPN ➔ Slide switch*. On a phone (narrower than 600 px) the top bar of the easy view is one button **Menu** that opens the whole menu as a list ([#233](../../../issues/233)); the advanced view keeps LuCI's menu.
+**Its place in the advanced view:** first by default. The last entry of the dropdown, **Move TravelWrt to the end**, puts it after LuCI's menus (Status, System, Services, Network), and **Move TravelWrt to the front** back. Each browser remembers it (`localStorage`, like the view); the easy view always has it first. The old address of *VPN switch* (`admin/travel/vpn-switch`) opens *Tunnels ➔ Switch & kill switch*. On a phone (narrower than 600 px) the top bar of the easy view is one button **Menu** that opens the whole menu as a list ([#233](../../../issues/233)); the advanced view keeps LuCI's menu.
 
 LuCI's own pages stay where they are (**Network ➔ Wireless**, **Services ➔ Travelmate**, **Network ➔ MultiWAN Manager** and so on). The pages used to be spread over Status, System, Network and Services; their old addresses (`admin/network/mg1300-uplink` and so on) still work and lead to the new place, so bookmarks keep working. Installed alone, only the pages that are there show up in it.
 
@@ -88,7 +88,7 @@ The title of a tile leads to the page behind it ([#147](../../../issues/147)):
 | Tile | Shows | Leads to |
 |---|---|---|
 | Internet | the way out, address, gateway, DNS, for Wi-Fi the signal and band, since when, and which other uplinks are ready | Wi-Fi uplink, or the interfaces for cable and USB |
-| VPN | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head | VPN; *Kill switch* leads to VPN ➔ Slide switch |
+| Tunnels | state, server, last handshake, traffic, kill switch; hotel login; the switch *VPN on* in its head; the profiles shown on the start page, with on/off | Tunnels; *Kill switch* leads to Tunnels ➔ Switch & kill switch |
 | My Wi-Fi | name, security, channels, QR code | My Wi-Fi |
 | Devices | names and addresses of the devices that are connected now | Devices; *Traffic* leads to the dashboard |
 | Router | version, *Update available*, last update check, time since the start | Updates |
@@ -151,7 +151,7 @@ Saved networks in the order they are tried, networks in range, connect with one 
 
 Status with the switch *VPN on*; under *Configuration* paste the WireGuard configuration of your VPN provider or pick the `.conf` file, check it, save it ([details](08-slide-switch.md#vpn-setup)); under *Slide switch* what the switch on the side does.
 
-![VPN page, dark](images/screens/vpn.png)
+![Tunnels page, dark](images/screens/tunnels.png)
 
 ### My Wi-Fi
 

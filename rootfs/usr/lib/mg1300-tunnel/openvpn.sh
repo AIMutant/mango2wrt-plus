@@ -1,7 +1,7 @@
 # shellcheck shell=ash
 # OpenVPN: the .ovpn file is taken as it is, except for lines that would run programs
 # shellcheck disable=SC2034,SC2154 # read by mg1300-tunnel; V_* are set there
-IF=ovpn0
+PREFIX=ovpn
 PROTO=mg1300ovpn
 FIELDS="file username password"
 CONFDIR=${MG1300_OVPN_DIR:-/etc/mg1300-tunnel}
@@ -39,13 +39,13 @@ t_set() {
 			case " $BAD " in *" $word "*) echo "not allowed in the file: $word" >&2; return 1 ;; esac
 		done
 		mkdir -p "$CONFDIR" && chmod 700 "$CONFDIR"
-		( umask 077; plain "$V_file" > "$CONFDIR/openvpn.conf" )
+		( umask 077; plain "$V_file" > "$CONFDIR/openvpn-$IF.conf" )
 	fi
-	[ -s "$CONFDIR/openvpn.conf" ] || { echo "no .ovpn file yet" >&2; return 1; }
-	uci set "network.$IF.config=$CONFDIR/openvpn.conf"
-	uci set "network.$IF.server=$(remotes "$CONFDIR/openvpn.conf")"
+	[ -s "$CONFDIR/openvpn-$IF.conf" ] || { echo "no .ovpn file yet" >&2; return 1; }
+	uci set "network.$IF.config=$CONFDIR/openvpn-$IF.conf"
+	uci set "network.$IF.server=$(remotes "$CONFDIR/openvpn-$IF.conf")"
 	# netifd must see a new file as a change
-	uci set "network.$IF.filesum=$(sha256sum < "$CONFDIR/openvpn.conf" | cut -c1-16)"
+	uci set "network.$IF.filesum=$(sha256sum < "$CONFDIR/openvpn-$IF.conf" | cut -c1-16)"
 	# no user name: a file without one (certificate only)
 	if [ -n "${V_username:-}" ]; then
 		uci set "network.$IF.username=$V_username"
@@ -56,4 +56,4 @@ t_set() {
 	return 0
 }
 
-t_remove() { rm -f "$CONFDIR/openvpn.conf"; }
+t_remove() { rm -f "$CONFDIR/openvpn-$IF.conf"; }

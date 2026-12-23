@@ -12,7 +12,7 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | TravelWrt | the Control Room theme | LuCI | yes |
 | [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
 | [`luci-app-travelwrt-sniffer`](#luci-app-travelwrt-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | travelwrt-sniffer, LuCI | yes |
-| [`travelwrt-tor`](#travelwrt-tor) | TravelWrt | Tor for all devices, the page **TravelWrt ➔ Tor** | travelwrt, tor, LuCI | **no**, optional |
+| [`travelwrt-tor`](#travelwrt-tor) | TravelWrt | Tor for all devices, the tab **Tor** of **TravelWrt ➔ Tunnels** | travelwrt, tor, LuCI | **no**, optional |
 | [`travelwrt-mango2`](#travelwrt-mango2) | TravelWrt | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
 | [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
 | [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
@@ -104,8 +104,8 @@ The pages for everything in travelwrt, a start page and the dashboard cards.
 | Start page: tiles for internet, VPN, Wi-Fi with QR code, devices | **Start** (`/` after login) | ![start page](images/screens/start.png) [every point](20-screens.md#start) |
 | Wi-Fi uplink: scan, connect, saved networks, access points of one name ([#174](../../../issues/174)) | **TravelWrt ➔ Wi-Fi uplink** | ![Wi-Fi uplink](images/screens/uplink.png) [every point](20-screens.md#wi-fi-uplink) |
 | My Wi-Fi: name, password, WPA3, country, random address | **TravelWrt ➔ My Wi-Fi** | ![My Wi-Fi](images/screens/wifi.png) [every point](20-screens.md#my-wi-fi) |
-| VPN configuration: paste the WireGuard configuration or pick the `.conf` file | **TravelWrt ➔ VPN ➔ Configuration** | ![VPN configuration](images/screens/vpn-config.png) [every point](20-screens.md#vpn-configuration) |
-| VPN status and slide switch: switch, hotel login; function of the slide switch, kill switch | **TravelWrt ➔ VPN** | ![VPN](images/screens/vpn.png) [every point](20-screens.md#vpn), [slide switch](20-screens.md#vpn-slide-switch) |
+| WireGuard profiles: paste the configuration or pick the `.conf` file | **TravelWrt ➔ Tunnels ➔ WireGuard** | ![WireGuard profile](images/screens/tunnels-profile.png) [every point](20-screens.md#tunnels-profile) |
+| Tunnel profiles, active tunnel and slide switch: hotel login, function of the switch, kill switch | **TravelWrt ➔ Tunnels** | ![Tunnels](images/screens/tunnels.png) [every point](20-screens.md#tunnels), [switch](20-screens.md#tunnels-switch--kill-switch) |
 | Network map: the way of the traffic, trace route, public address | **TravelWrt ➔ Network map** | ![Network map](images/screens/network.png) [every point](20-screens.md#network-map) |
 | Devices | **TravelWrt ➔ Devices** | ![Devices](images/screens/devices.png) [every point](20-screens.md#devices) |
 | Guest Wi-Fi | **TravelWrt ➔ Guest Wi-Fi** | ![Guest Wi-Fi](images/screens/guest.png) [every point](20-screens.md#guest-wi-fi) |
@@ -149,11 +149,11 @@ Every point of the page: [20. Capture](20-screens.md#capture).
 
 ## Tunnel packages
 
-Optional, not in the image: `travelwrt-openvpn`, `travelwrt-openconnect`, `travelwrt-ikev2`, `travelwrt-zerotier`. Each adds its type to **TravelWrt ➔ Other tunnels** and pulls in the program. **Remove:** `apk del`; it deletes the tunnel's settings first. [23. Other tunnels](23-tunnels.md)
+Optional, not in the image: `travelwrt-openvpn`, `travelwrt-openconnect`, `travelwrt-ikev2`, `travelwrt-zerotier`. Each adds its tab to **TravelWrt ➔ Tunnels** and pulls in the program. **Remove:** `apk del`; it deletes the tunnel's settings first. [23. Other tunnels](23-tunnels.md)
 
 ## travelwrt-tor
 
-Optional, not in the image. `mg1300-tor` and the page **TravelWrt ➔ Tor** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
+Optional, not in the image. `mg1300-tor` and the tab **Tor** of **TravelWrt ➔ Tunnels** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
 
 **Remove:** `apk del travelwrt-tor`; it switches Tor off first, and `tor` goes too unless you installed it by name. Tor's data in `/srv/mg1300-tor` stays.
 

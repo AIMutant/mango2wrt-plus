@@ -7,8 +7,9 @@
 
 iface=$1
 dev=ipsec-$iface
-ifid=4242
-run=/var/run/mg1300-ike
+# one number per profile (ike0, ike1, …)
+ifid=$((4242 + ${iface##*[!0-9]}))
+run=/var/run/mg1300-ike/$iface
 charon=
 
 stop() {
@@ -26,7 +27,7 @@ step() { "$@" & wait $!; }
 
 # a charon of ours that a killed script left behind would block the new one
 for p in $(pidof charon); do
-	if grep -q "STRONGSWAN_CONF=$run/" "/proc/$p/environ" 2>/dev/null; then kill "$p"; step sleep 2; fi
+	if grep -q "STRONGSWAN_CONF=/var/run/mg1300-ike/" "/proc/$p/environ" 2>/dev/null; then kill "$p"; step sleep 2; fi
 done
 
 # a value in quotes of a swanctl file
@@ -39,7 +40,7 @@ config_get password "$iface" password
 config_get remote_id "$iface" remote_id "$server"
 config_get ca "$iface" ca
 
-rm -rf "$run"; mkdir -p "$run"; chmod 700 "$run"
+rm -rf "$run"; mkdir -p "$run"; chmod 700 /var/run/mg1300-ike "$run"
 cat > "$run/strongswan.conf" <<CONF
 include /etc/strongswan.conf
 charon {

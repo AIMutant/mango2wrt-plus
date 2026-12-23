@@ -1,0 +1,344 @@
+'use strict';
+'require view';
+'require rpc';
+'require ui';
+'require poll';
+'require uci';
+'require mg1300.vpnstate as vs';
+'require mg1300.vpnswitch as vswitch';
+'require mg1300.wgedit as wgedit';
+'require mg1300.links as links';
+'require mg1300.profiles as profiles';
+'require network';
+
+/*
+ * TravelWrt ➔ Tunnels (#283): the active tunnel above, one tab per installed type with its profiles,
+ * and the tab "Switch & kill switch". The pages VPN, Other tunnels and Tor before; their addresses
+ * open the matching tab.
+ */
+
+const callSet = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'set',
+	params: ['type', 'id', 'name', 'server', 'username', 'password', 'serverhash', 'vpn_protocol', 'authgroup', 'remote_id', 'config', 'network', 'exit_only', 'exit_never'], expect: { '': {} } });
+const callNew = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'new', params: ['type'], expect: { '': {} } });
+const callRemove = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'remove', params: ['id'], expect: { '': {} } });
+const callRemoveWg = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'remove', params: ['interface'], expect: { '': {} } });
+/* answers only with the package travelwrt-tor */
+const callTor = rpc.declare({ nobatch: true, object: 'mg1300-tor', method: 'status', expect: { '': {} } });
+const callNewid = rpc.declare({ nobatch: true, object: 'mg1300-tor', method: 'newid', expect: { '': {} } });
+const callAccess = rpc.declare({ object: 'session', method: 'access', params: ['scope', 'object', 'function'], expect: { 'access': false } });
+
+const ADVANCED = 'mg1300-tor-advanced';
+const report = profiles.report;
+
+function row(label, el) {
+	return E('div', { 'class': 'cbi-value' }, [
+		E('label', { 'class': 'cbi-value-title' }, [label]),
+		E('div', { 'class': 'cbi-value-field' }, [el])
+	]);
+}
+function input(type, value, placeholder) {
+	return E('input', { 'type': type, 'class': 'cbi-input-text', 'value': value || '', 'placeholder': placeholder || '', 'autocomplete': 'off' });
+}
+function link(href, text) {
+	return E('a', { 'href': href, 'target': '_blank', 'rel': 'noreferrer' }, [text]);
+}
+
+/* the same as "mg1300-tor info" */
+const CAPABILITIES = [
+	_('TCP and DNS of all devices go through Tor; .onion names resolve.'),
+	_('Tor over VPN: with the VPN on, Tor only leaves through the tunnel.')
+];
+const LIMITS = [
+	_('No UDP (QUIC, VoIP, games), ICMP or IPv6: blocked while Tor is on.'),
+	_('No VPN over Tor: WireGuard needs UDP.'),
+	_('No bridges: the local network sees that you use Tor.'),
+	_('The exit relay reads what is not encrypted; many sites block Tor.'),
+	_('Tor on the router is not anonymity by itself: browser fingerprint, cookies and logins stay. Use Tor Browser for that, with this switched off.')
+];
+
+return view.extend({
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
+
+	load() {
+		/* the tab Switch needs its own rights (luci-app-mg1300-switch) */
+		return Promise.all([profiles.list(), vs.load(), network.getNetworks(),
+			L.resolveDefault(callAccess('access-group', 'luci-app-mg1300-switch', 'write'), false)
+				.then(ok => ok ? L.resolveDefault(uci.load('mg1300'), null).then(() => true) : false)]);
+	},
+
+	/* the active tunnel: state, kill switch, hotel login (#149, #228) */
+	stateBox(v) {
+		const btns = vs.buttons(v, () => this.refresh());
+		if (!(v && v.configured))
+			return E('div', { 'class': 'cbi-section', 'id': 'mg1300-vpn-state' }, [E('p', {}, [_('No tunnel set up yet: add a profile below.')])]);
+		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-vpn-state' }, [
+			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
+				E('h3', {}, [_('Active tunnel: %s').format(this.nameOf(this.st.selected))]), vs.power(v, () => this.refresh())
+			]),
+			vs.table(v),
+			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin:.6em 0' }, btns)
+		]);
+	},
+
+	byId(id) { return (this.st.profiles || []).find(x => x.id === id); },
+	nameOf(id) {
+		const p = this.byId(id);
+		return p ? p.name : id;
+	},
+
+	/* the profiles of one type, redrawn on every poll; the editor below stays */
+	rows(type) {
+		const mine = (this.st.profiles || []).filter(p => p.type === type);
+		if (!mine.length)
+			return E('p', {}, [_('No profile yet.')]);
+		return E('table', { 'class': 'table' }, [E('tr', { 'class': 'tr table-titles' },
+			[_('Name'), _('State'), _('On start page'), ''].map(h => E('th', { 'class': 'th' }, [h])))].concat(mine.map(p => {
+			const start = E('input', { 'type': 'checkbox', 'checked': p.start ? '' : null,
+				'change': () => profiles.start(p.id, start.checked).then(report).then(() => this.refresh()) });
+			return E('tr', { 'class': 'tr' }, [
+				E('td', { 'class': 'td left' }, [E('strong', {}, [p.name]), p.active && p.type !== 'tor' && p.type !== 'zerotier' ? E('small', {}, [' ', _('(active)')]) : '']),
+				E('td', { 'class': 'td left' }, [profiles.stateText(p)]),
+				E('td', { 'class': 'td left' }, [start]),
+				E('td', { 'class': 'td right' }, [
+					profiles.toggle(p, () => this.refresh()), ' ',
+					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.edit(type, this.byId(p.id) || p)) }, [_('Edit')]), ' ',
+					p.id === 'tor0' ? '' : E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, () => this.remove(p)) }, [_('Delete')])
+				])
+			]);
+		})));
+	},
+
+	remove(p) {
+		p = this.byId(p.id) || p;
+		const active = p.active && p.type !== 'tor' && p.type !== 'zerotier';
+		if (!confirm(_('Delete the profile %s?').format(p.name) + (active ? ' ' + _('It is the active tunnel: it is turned off first, and your devices then go out without a VPN.') : ''))) return;
+		const call = p.type === 'wireguard' ? callRemoveWg(p.id).then(r => r.ok ? {} : r) : callRemove(p.id);
+		return call.then(report).then(() => { this.editors[p.type].innerHTML = ''; return this.refresh(); });
+	},
+
+	/* p: the profile to change; null: a new one */
+	edit(type, p) {
+		const box = this.editors[type];
+		const n = (this.st.profiles || []).filter(x => x.type === type).length;
+		const name = input('text', p ? p.name : profiles.NAMES[type] + ' ' + (n + 1));
+		const show = node => {
+			box.innerHTML = '';
+			box.appendChild(E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [p ? _('Profile %s').format(p.name) : _('New profile')]),
+				row(_('Name'), name), node
+			]));
+		};
+		const done = id => (id ? profiles.name(id, name.value) : Promise.resolve({})).then(report).then(() => {
+			box.innerHTML = '';
+			ui.addNotification(null, E('p', {}, [_('Saved.')]), 'info');
+			return this.refresh();
+		});
+		if (type === 'wireguard')
+			return (p ? Promise.resolve({ id: p.id }) : callNew(type)).then(r => {
+				if (!r.id) return report(r);
+				return wgedit.render(r.id, name, done).then(show);
+			});
+		show(this.form(type, p, name, done));
+	},
+
+	/* the settings of the other types */
+	form(type, p, name, done) {
+		const fields = {}, rows = [];
+		const t = p || {};
+		if (type === 'zerotier') {
+			if (!p) {
+				fields.network = input('text', '', '0123456789abcdef');
+				rows.push(row(_('Network ID'), fields.network));
+			} else
+				rows.push(E('p', {}, [_('Network ID'), ': ', p.network]));
+			rows.push(E('p', { 'class': 'cbi-value-description' }, [_('A private network to join, not a way to the internet: beside the tunnel, without slide switch and kill switch. Devices of the LAN reach it through the router.')]));
+		} else if (type === 'tor') {
+			fields.exit_only = input('text', t.exit_only, 'de,ch');
+			fields.exit_never = input('text', t.exit_never, 'us,gb');
+			const advanced = E('div', {}, [
+				E('p', {}, [_('ISO country codes, comma separated; empty: no restriction.'), ' ',
+					link('https://manpages.debian.org/trixie/tor/torrc.5.en.html', 'ExitNodes, ExcludeExitNodes'), ', ',
+					link('https://metrics.torproject.org/rs.html', 'Relay Search')]),
+				E('p', {}, [_('A restriction loads the GeoIP database (about 10 MB of RAM), makes you easier to recognise and can be slower. Without a matching exit, connections fail.')]),
+				row(_('Only these (ExitNodes)'), fields.exit_only),
+				row(_('Never these (ExcludeExitNodes)'), fields.exit_never)
+			]);
+			const box = E('input', { 'type': 'checkbox', 'change': () => {
+				advanced.style.display = box.checked ? '' : 'none';
+				window.localStorage.setItem(ADVANCED, box.checked ? '1' : '0');
+			} });
+			box.checked = window.localStorage.getItem(ADVANCED) === '1';
+			advanced.style.display = box.checked ? '' : 'none';
+			rows.push(E('p', {}, [E('label', {}, [box, ' ', _('Advanced view')])]), advanced);
+		} else if (type === 'openvpn') {
+			fields.config = E('textarea', { 'class': 'cbi-input-textarea', 'rows': 6, 'style': 'width:100%', 'placeholder': p ? _('(unchanged)') : 'client\nremote vpn.example.net 1194 udp\n…' });
+			const file = E('input', { 'type': 'file', 'accept': '.ovpn,.conf', 'change': () => {
+				const f = file.files[0];
+				if (f) f.text().then(text => { fields.config.value = text; });
+			} });
+			rows.push(row(_('.ovpn file'), file), row(_('or its text'), fields.config));
+		} else if (type === 'ikev2') {
+			fields.server = input('text', t.server, 'vpn.example.net');
+			fields.remote_id = input('text', t.remote_id, _('(as the server)'));
+			fields.config = E('textarea', { 'class': 'cbi-input-textarea', 'rows': 5, 'style': 'width:100%', 'placeholder': '-----BEGIN CERTIFICATE-----' });
+			rows.push(row(_('Server'), fields.server), row(_('Server ID'), fields.remote_id),
+				row(_('CA certificate (PEM; empty: the public ones)'), fields.config));
+		} else {
+			fields.server = input('text', t.server, 'vpn.example.net');
+			fields.vpn_protocol = E('select', { 'class': 'cbi-input-select' },
+				[['', 'AnyConnect / ocserv'], ['gp', 'GlobalProtect'], ['pulse', 'Pulse Secure'], ['nc', 'Juniper NC'], ['f5', 'F5'], ['fortinet', 'Fortinet'], ['array', 'Array']]
+					.map(o => E('option', { 'value': o[0] }, [o[1]])));
+			fields.serverhash = input('text', t.serverhash, 'pin-sha256:…');
+			fields.authgroup = input('text', t.authgroup);
+			fields.vpn_protocol.value = t.vpn_protocol || '';
+			rows.push(row(_('Server'), fields.server), row(_('Protocol'), fields.vpn_protocol),
+				row(_('Server certificate pin (self-signed only)'), fields.serverhash), row(_('Group'), fields.authgroup));
+		}
+		if (['openvpn', 'openconnect', 'ikev2'].indexOf(type) >= 0) {
+			fields.username = input('text', t.username);
+			fields.password = input('password', '', p ? _('(unchanged)') : '');
+			rows.push(row(_('User name'), fields.username), row(_('Password'), fields.password));
+		}
+		const save = () => {
+			const v = k => fields[k] ? fields[k].value : '';
+			/* a ZeroTier network has no settings of its own to change */
+			if (type === 'zerotier' && p) return done(p.id);
+			/* an OpenVPN profile with nothing new in it: only the name */
+			if (type === 'openvpn' && p && !v('config').trim() && !v('password') && v('username') === (p.username || '')) return done(p.id);
+			return callSet(type, p ? p.id : '', name.value, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'),
+				v('authgroup'), v('remote_id'), v('config'), v('network'), v('exit_only'), v('exit_never'))
+				.then(res => res.error ? report(res) : done(null));
+		};
+		rows.push(E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])]));
+		return E('div', {}, rows);
+	},
+
+	torState(st) {
+		const el = this.torBox;
+		if (!el) return;
+		let text;
+		/* never claim a protection that is not there */
+		if (typeof st.enabled !== 'boolean') text = _('Status unknown: the router did not answer.');
+		else if (!st.enabled) text = _('Off: the devices go out directly.');
+		else if (!st.blocking) text = _('Warning: Tor is switched on, but its rules are not loaded. The devices go out directly. Switch it off and start it again.');
+		else if (!st.running) text = _('On, but Tor is not running: the devices are blocked.');
+		else if (st.bootstrap < 100) text = _('Bootstrapping: %d %%. The devices are blocked until it is done.').format(st.bootstrap);
+		else text = _('On: the devices go through Tor.');
+		el.innerHTML = '';
+		el.appendChild(E('p', {}, [text]));
+		if (st.enabled && st.blocking && st.running && st.bootstrap === 100) {
+			el.appendChild(E('p', {}, [st.exit_ip
+				? _('Exit: %s').format(st.exit_ip + (st.exit_cc ? ' (' + st.exit_cc.toUpperCase() + ')' : ''))
+				: _('Exit: not known (yet).'), ' ', _('Other connections can use other exits.')]));
+			el.appendChild(E('p', {}, [_('Check from a device: '), link('https://check.torproject.org', 'check.torproject.org')]));
+			el.appendChild(E('p', {}, [E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => callNewid().then(report).then(() => this.refresh())) }, [_('New identity')])]));
+		}
+		if (st.enabled && st.blocking && st.running && st.vpn)
+			el.appendChild(E('p', {}, [_('Tor over VPN: the local network sees only the VPN, its operator sees that you use Tor.')]));
+	},
+
+	pane(type) {
+		const list = this.lists[type] = E('div', {}, [this.rows(type)]);
+		const editor = this.editors[type] = E('div');
+		const extra = [];
+		if (type === 'tor') {
+			this.torBox = E('div');
+			extra.push(E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, [_('Capabilities')]), E('ul', {}, CAPABILITIES.map(t => E('li', {}, [t]))),
+				E('h3', {}, [_('Limits')]), E('ul', {}, LIMITS.map(t => E('li', {}, [t])))
+			]));
+		}
+		return E('div', {}, [
+			E('div', { 'class': 'cbi-section' }, [
+				this.torBox && type === 'tor' ? this.torBox : '', list,
+				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.edit(type, null)) }, [_('+ Add profile')])])
+			]),
+			editor
+		].concat(extra));
+	},
+
+	/* one tab; the address keeps it (#wireguard, #tor, #switch) */
+	show(id) {
+		this.tabs.forEach(([p]) => {
+			const pane = this.panes[p], tab = this.heads[p];
+			pane.hidden = p !== id;
+			tab.className = p === id ? 'cbi-tab' : 'cbi-tab-disabled';
+			tab.firstChild.setAttribute('aria-selected', p === id ? 'true' : 'false');
+		});
+		if (history.replaceState) history.replaceState(null, '', '#' + id);
+		/* LuCI's Save & Apply reloads the page without the #part: the tab stays open */
+		try { window.sessionStorage.setItem('mg1300-tunnels-tab', id); } catch (e) {}
+	},
+
+	/* the tab to open: from the address, an old address of the pages before, or the last one */
+	firstTab() {
+		const known = p => this.tabs.some(([q]) => q === p);
+		/* #status and #config were parts of the page VPN */
+		const h = { 'status': 'wireguard', 'config': 'wireguard' }[(location.hash || '').slice(1)] || (location.hash || '').slice(1);
+		if (known(h)) return h;
+		const at = location.pathname + ' ' + '/' + (L.env.requestpath || []).join('/');
+		if (known('switch') && /\/(vpn-switch|mg1300-switch)\b/.test(at)) return 'switch';
+		if (known('tor') && /\/tor\b/.test(at)) return 'tor';
+		let last = null;
+		try { last = window.sessionStorage.getItem('mg1300-tunnels-tab'); } catch (e) {}
+		return known(last) ? last : 'wireguard';
+	},
+
+	refresh() {
+		return Promise.all([profiles.list(), vs.load(), this.torBox ? L.resolveDefault(callTor(), {}) : null]).then(([st, v, tor]) => {
+			if (st.profiles) {
+				this.st = st;
+				Object.keys(this.lists).forEach(t => {
+					const node = this.rows(t);
+					if (!this.lists[t].firstChild.isEqualNode(node)) this.lists[t].replaceChild(node, this.lists[t].firstChild);
+				});
+			}
+			const old = document.getElementById('mg1300-vpn-state');
+			if (v && old) {
+				const node = this.stateBox(v);
+				if (!old.isEqualNode(node)) old.replaceWith(node);
+			}
+			if (tor) this.torState(tor);
+		});
+	},
+
+	render([st, v, nets, switchOk]) {
+		this.st = st;
+		this.lists = {};
+		this.editors = {};
+		this.torBox = null;
+		const hasSwitch = !(v && v.has_switch === false);
+		const types = st.types || ['wireguard'];
+		this.tabs = types.map(t => [t, profiles.NAMES[t] || t]);
+		if (switchOk) this.tabs.push(['switch', hasSwitch ? _('Switch & kill switch') : _('Kill switch')]);
+		return (switchOk ? vswitch.render(st.profiles || [], !hasSwitch) : Promise.resolve(null)).then(switchNode => {
+			this.panes = {};
+			this.heads = {};
+			const menu = E('ul', { 'class': 'cbi-tabmenu', 'role': 'tablist' }, this.tabs.map(([id, label]) =>
+				this.heads[id] = E('li', { 'class': 'cbi-tab-disabled' }, [
+					E('a', { 'href': '#' + id, 'role': 'tab', 'click': ev => { ev.preventDefault(); this.show(id); } }, [label])])));
+			this.tabs.forEach(([id]) => {
+				this.panes[id] = E('div', { 'role': 'tabpanel' }, id === 'switch' ? [switchNode] : [this.pane(id)]);
+			});
+			const page = E('div', {}, [
+				E('h2', {}, [_('Tunnels')]),
+				E('p', { 'class': 'cbi-map-descr' }, [hasSwitch
+					? _('One tunnel to the internet is active at a time: switching one on turns the other off. The slide switch on the side of the router turns the active one on and off.')
+					: _('One tunnel to the internet is active at a time: switching one on turns the other off.')]),
+				this.stateBox(v),
+				menu
+			].concat(this.tabs.map(([id]) => this.panes[id]), [
+				links.more(['admin/network/network', 'admin/network/firewall', 'admin/network/dhcp', 'admin/system/leds', 'admin/network/mwan3'])
+			]));
+			const first = this.firstTab();
+			this.show(first);
+			/* nothing set up yet: the tab opens with the form for a first profile */
+			if (first !== 'switch' && first !== 'tor' && !(st.profiles || []).some(p => p.type === first))
+				this.edit(first, null);
+			poll.add(() => this.refresh(), 5);
+			return page;
+		});
+	}
+});

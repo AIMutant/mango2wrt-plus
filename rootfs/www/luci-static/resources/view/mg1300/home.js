@@ -8,13 +8,14 @@
 'require network';
 'require mg1300.qrcode as qr';
 'require mg1300.vpnstate as vs';
+'require mg1300.profiles as profiles';
 'require mg1300.portal as portalpage';
 'require mg1300.links as links';
 'require mg1300.tools as tools';
 
 /*
  * Start (#72): the page after the login. Big tiles for what matters on the road: internet,
- * VPN, the router's own Wi-Fi with a QR code, the devices, updates and restart. Everything else
+ * the tunnels, the router's own Wi-Fi with a QR code, the devices, updates and restart. Everything else
  * is behind "Advanced view" (the full LuCI menu); the switch between the two only changes what
  * the menu shows, it is not an access control.
  * The title of every tile leads to the page behind it (#147); the tiles refresh on their own and
@@ -211,7 +212,8 @@ return view.extend({
 			L.resolveDefault(network.getWifiNetworks(), []),
 			L.resolveDefault(tools.clients(), {}),
 			this.loadRouter(),
-			L.resolveDefault(tools.lan(), {})
+			L.resolveDefault(tools.lan(), {}),
+			profiles.list()
 		]);
 	},
 
@@ -265,17 +267,29 @@ return view.extend({
 		], [E('a', { 'class': 'btn cbi-button', 'href': L.url(page) }, [viaWifi ? _('Other Wi-Fi') : _('Connect to a Wi-Fi')])], viaWifi ? page : 'admin/network/network');
 	},
 
-	vpnTile(v) {
-		const page = 'admin/travel/vpn';
+	/* the profiles chosen for the start page (#283): name (to its tab), state and on/off */
+	profileList(st) {
+		const shown = ((st && st.profiles) || []).filter(p => p.start && p.configured);
+		if (!shown.length) return '';
+		return E('table', { 'class': 'mg1300-profiles', 'style': 'width:100%' }, shown.map(p => E('tr', {}, [
+			E('td', {}, [E('a', { 'href': profiles.link(p) }, [p.name]), p.name === profiles.NAMES[p.type] ? '' : E('small', {}, [' ', profiles.NAMES[p.type] || p.type])]),
+			E('td', {}, [profiles.stateText(p)]),
+			E('td', { 'style': 'text-align:right' }, [profiles.toggle(p, () => this.refreshVpn())])
+		])));
+	},
+
+	vpnTile(v, st) {
+		const page = 'admin/travel/tunnels';
+		const list = this.profileList(st);
 		const s = vs.summary(v), ks = (v && v.killswitch) || {};
 		if (!v)
-			return tile('warn', icon('vpn'), _('VPN'), _('Unknown'), [E('div', {}, [_('The router did not answer. Trying again.')])], [], page);
+			return tile('warn', icon('vpn'), _('Tunnels'), _('Unknown'), [E('div', {}, [_('The router did not answer. Trying again.')])], [], page);
 		if (s.state === 'none')
-			return tile('info', icon('vpn'), _('VPN'), s.text, [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')])],
+			return tile('info', icon('vpn'), _('Tunnels'), s.text, [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')]), list],
 				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url(page) }, [_('Set up VPN')])], page);
 		const actions = vs.buttons(v, () => this.refreshVpn());
 		const open = ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : '';
-		const kill = E('div', {}, [E('a', { 'href': L.url('admin/travel/vpn') + '#switch' }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
+		const kill = E('div', {}, [E('a', { 'href': L.url(page) + '#switch' }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
 		const sub = [];
 		if (s.state === 'silent')
 			sub.push(_('The tunnel is on, but the server has not answered yet. Check the internet above and the configuration.'));
@@ -287,7 +301,7 @@ return view.extend({
 		else if (v.has_switch === false)
 			sub.push(_('Turn it on here.'));
 		else if (v.action !== 'wireguard')
-			sub.push(_('Turn it on here: the slide switch has another function or none (see VPN ➔ Slide switch).'));
+			sub.push(_('Turn it on here: the slide switch has another function or none (see Tunnels ➔ Switch & kill switch).'));
 		else if (v.override)
 			sub.push(_('Your devices go out without the VPN.'));
 		else
@@ -304,8 +318,8 @@ return view.extend({
 			(v.proto || 'wireguard') === 'wireguard' ? [_('Last handshake'), vs.age(v.handshake_age)] : ['', ''],
 			[_('Received / sent'), vs.bytes(v.rx_bytes) + ' / ' + vs.bytes(v.tx_bytes)]
 		].filter(Boolean).map(r => E('tr', {}, [E('td', {}, [r[0]]), E('td', {}, [r[1]])]))) : '';
-		return tile(s.tone, icon('vpn'), _('VPN'), s.state === 'starting' ? E('span', { 'class': 'cr-blink' }, [s.text]) : s.text,
-			sub.map(t => E('div', {}, [t])).concat([details, open, kill]), actions, page, vs.power(v, () => this.refreshVpn()));
+		return tile(s.tone, icon('vpn'), _('Tunnels'), s.state === 'starting' ? E('span', { 'class': 'cr-blink' }, [s.text]) : s.text,
+			sub.map(t => E('div', {}, [t])).concat([details, open, kill, list]), actions, page, vs.power(v, () => this.refreshVpn()));
 	},
 
 	wifiTile(radios) {
@@ -412,7 +426,7 @@ return view.extend({
 	},
 
 	refreshVpn() {
-		return vs.load().then(v => { this.put('mg1300-vpn-tile', this.vpnTile(v)); });
+		return Promise.all([vs.load(), profiles.list()]).then(([v, st]) => { this.put('mg1300-vpn-tile', this.vpnTile(v, st)); });
 	},
 
 	refreshInternet() {
@@ -420,7 +434,7 @@ return view.extend({
 			.then(d => { this.put('mg1300-internet-tile', this.internetTile(...d)); }).catch(() => {});
 	},
 
-	render([internet, vpn, , radios, clients, router, lan]) {
+	render([internet, vpn, , radios, clients, router, lan, tunnels]) {
 		poll.add(() => this.refreshVpn(), 10);
 		poll.add(() => this.refreshInternet(), 15);
 		poll.add(() => L.resolveDefault(tools.clients(), null).then(c => { if (c) this.put('mg1300-devices-tile', this.devicesTile(c)); }), 30);
@@ -432,7 +446,7 @@ return view.extend({
 			this.put('mg1300-conflict', this.conflictBox(lan)),
 			E('div', { 'class': 'mg1300-tiles' }, [
 				this.put('mg1300-internet-tile', this.internetTile(...internet)),
-				this.put('mg1300-vpn-tile', this.vpnTile(vpn)),
+				this.put('mg1300-vpn-tile', this.vpnTile(vpn, tunnels)),
 				this.wifiTile(radios),
 				this.put('mg1300-devices-tile', this.devicesTile(clients)),
 				this.put('mg1300-router-tile', this.routerTile(router)),

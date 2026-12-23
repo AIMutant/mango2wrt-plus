@@ -130,7 +130,7 @@ ruleset() {
 		[ -z "$nets" ] || direct="ip daddr { $nets } accept"
 	fi
 	# a ZeroTier network is private (never the default route): reachable beside the tunnel
-	[ -z "$(uci -q get zerotier.mg1300.id)" ] || direct="$direct
+	! uci -q show zerotier 2>/dev/null | grep -q '^zerotier\.zt_' || direct="$direct
 		oifname \"zt*\" accept"
 	lan=$(lan_devs); [ -n "$lan" ] || lan=br-lan
 	tun=$(dev_of "$(cfg interface wg0)" "$(cfg interface wg0)")

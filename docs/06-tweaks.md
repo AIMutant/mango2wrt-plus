@@ -23,10 +23,10 @@ What to do first after the flash, and every function this image adds to OpenWrt:
 | Control Room theme (dark, light, mono) | **System ➔ System ➔ Language and Style** | on | [16. Control Room theme](16-control-room-theme.md) |
 | Dashboard cards *Uplinks*, *VPN*, *Finish setup* | **Dashboard** | on | [16. Dashboard](16-control-room-theme.md#dashboard) |
 | My Wi-Fi (with the admin password after a flash), admin password and time zone; first Wi-Fi after a flash | **TravelWrt ➔ My Wi-Fi**, **TravelWrt ➔ More functions ➔ Router** | on | [above](#first-things-after-the-flash), [Flash](03-flash.md#first-flash-from-gls-firmware) |
-| VPN setup from a WireGuard configuration (pasted text or `.conf` file) | **TravelWrt ➔ VPN ➔ Configuration** | – | [8. VPN setup](08-slide-switch.md#vpn-setup) |
-| Slide switch: VPN, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink or LEDs | **TravelWrt ➔ VPN ➔ Slide switch** | VPN | [8. Slide switch](08-slide-switch.md) |
-| Kill switch, hotel login (by hand or by itself) | **TravelWrt ➔ VPN ➔ Slide switch**, start page | on, by itself off | [8. Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
-| DNS with the VPN, internal domains | **TravelWrt ➔ VPN ➔ Configuration** | on | [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| VPN setup from a WireGuard configuration (pasted text or `.conf` file) | **TravelWrt ➔ Tunnels ➔ WireGuard** | – | [8. VPN setup](08-slide-switch.md#vpn-setup) |
+| Slide switch: a tunnel profile, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink or LEDs | **TravelWrt ➔ Tunnels ➔ Switch & kill switch** | VPN | [8. Slide switch](08-slide-switch.md) |
+| Kill switch, hotel login (by hand or by itself) | **TravelWrt ➔ Tunnels ➔ Switch & kill switch**, start page | on, by itself off | [8. Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
+| DNS with the VPN, internal domains | **TravelWrt ➔ Tunnels ➔ WireGuard** | on | [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | Wi-Fi uplink with Travelmate, login pages | **TravelWrt ➔ Wi-Fi uplink** | on | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |
 | MAC address, access point and simple login per Wi-Fi network | **TravelWrt ➔ Wi-Fi uplink ➔ ⋯ ➔ MAC address, access point, login…** | off | [19. Per network](19-internet.md#per-wi-fi-network-more) |
 | USB tethering | plug in the phone | ready | [19. USB tethering](19-internet.md#usb-tethering) |

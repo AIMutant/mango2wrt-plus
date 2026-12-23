@@ -1,7 +1,7 @@
 # shellcheck shell=ash
 # IKEv2 with user name and password (strongSwan)
 # shellcheck disable=SC2034,SC2154 # read by mg1300-tunnel; V_* are set there
-IF=ike0
+PREFIX=ike
 PROTO=mg1300ike
 FIELDS="server username password remote_id file"
 CONFDIR=${MG1300_OVPN_DIR:-/etc/mg1300-tunnel}
@@ -19,10 +19,10 @@ t_set() {
 	if [ -n "${V_file:-}" ]; then
 		grep -q 'BEGIN CERTIFICATE' "$V_file" || { echo "not a certificate in PEM form" >&2; return 1; }
 		mkdir -p "$CONFDIR" && chmod 700 "$CONFDIR"
-		tr -d '\r' < "$V_file" > "$CONFDIR/ikev2-ca.pem"
+		tr -d '\r' < "$V_file" > "$CONFDIR/ikev2-$IF.pem"
 	fi
-	[ ! -s "$CONFDIR/ikev2-ca.pem" ] || uci set "network.$IF.ca=$CONFDIR/ikev2-ca.pem"
+	[ ! -s "$CONFDIR/ikev2-$IF.pem" ] || uci set "network.$IF.ca=$CONFDIR/ikev2-$IF.pem"
 	return 0
 }
 
-t_remove() { rm -f "$CONFDIR/ikev2-ca.pem"; }
+t_remove() { rm -f "$CONFDIR/ikev2-$IF.pem"; }

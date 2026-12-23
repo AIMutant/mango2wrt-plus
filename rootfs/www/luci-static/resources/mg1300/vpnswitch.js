@@ -6,23 +6,23 @@
 'require uci';
 
 /*
- * What the slide switch does (#69), the part "Slide switch" of the VPN page (#232; it was the page
- * VPN switch). Interface, uplink check and waiting times are folded under "Expert".
+ * What the slide switch does (#69), the tab "Switch & kill switch" of TravelWrt ➔ Tunnels. Uplink
+ * check and waiting times are folded under "Expert".
  */
 
 /* answers only with the package travelwrt-tor */
 const callTor = rpc.declare({ nobatch: true, object: 'mg1300-tor', method: 'status', expect: { '': {} } });
 
 return baseclass.extend({
-	/* nets: network.getNetworks(); onSetup: opens the configuration part of the page */
+	/* profiles: those of mg1300-tunnel; the slide switch turns one of them on */
 	/* noSwitch: no slide switch in use (mg1300-hw): its function and direction are left out, the
 	   kill switch and the rest stay (review of #251) */
-	render(nets, onSetup, noSwitch) {
+	render(profiles, noSwitch) {
 		return Promise.all([ L.resolveDefault(callTor(), {}), uci.load('mg1300') ])
-			.then(r => this.form(nets, onSetup, noSwitch, typeof r[0].enabled === 'boolean'));
+			.then(r => this.form(profiles, noSwitch, typeof r[0].enabled === 'boolean'));
 	},
 
-	form(nets, onSetup, noSwitch, hasTor) {
+	form(profiles, noSwitch, hasTor) {
 		const m = new form.Map('mg1300');
 
 		let s = m.section(form.NamedSection, 'switch', 'switch', noSwitch ? _('VPN') : _('What the switch does'));
@@ -40,15 +40,20 @@ return baseclass.extend({
 			o.value('torvpn', _('VPN + Tor on/off (Tor over VPN)'));
 		}
 		o.value('none', _('Nothing'));
-		o.description = _('It takes effect right away, as the switch stands now. With another function than the tunnel, the VPN is turned on and off with the switch under Status and on the start page, and stays that way over a restart.');
+		o.description = _('It takes effect right away, as the switch stands now. With another function than the tunnel, the VPN is turned on and off with the switch above the tabs and on the start page, and stays that way over a restart.');
 		o.default = 'wireguard';
+
+		o = s.option(form.ListValue, 'profile', _('Tunnel'), _('The profile the slide switch turns on.'));
+		o.value('', _('the one that is active'));
+		profiles.filter(p => p.type !== 'tor' && p.type !== 'zerotier').forEach(p => o.value(p.id, p.name));
+		o.depends('action', 'wireguard');
 
 		o = s.option(form.Flag, 'invert', _('Reverse direction'), _('Off where GL.iNet has on.'));
 		o.default = '0';
 		}
 
 		o = s.option(form.Flag, 'killswitch', _('Kill switch'),
-			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes with the button under Status.'));
+			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes with the button above the tabs.'));
 		o.default = '1';
 
 		o = s.option(form.Flag, 'auto_login', _('Hotel login by itself'),
@@ -65,16 +70,6 @@ return baseclass.extend({
 		o.default = '1';
 
 		s = m.section(form.NamedSection, 'switch', 'switch', _('Expert'));
-		o = s.option(form.ListValue, 'interface', _('Tunnel interface'));
-		const tunnels = nets.filter(n => ['wireguard', 'openconnect', 'mg1300ovpn', 'mg1300ike'].indexOf(n.getProtocol()) >= 0 && n.getName() !== 'wgs0');
-		tunnels.forEach(n => o.value(n.getName()));
-		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
-		   option's key list on the first value, so do not read it */
-		if (!tunnels.some(n => n.getProtocol() === 'wireguard')) {
-			o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
-			o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': '#', 'click': ev => { ev.preventDefault(); onSetup(); } }, [_('Configuration')])]);
-		}
-		o.default = 'wg0';
 		o = s.option(form.Value, 'ntp_timeout', _('Start anyway after (s)'), _('Without the clock, for networks that block NTP.'));
 		o.datatype = 'range(10,3600)';
 		o.placeholder = '120';
@@ -89,7 +84,7 @@ return baseclass.extend({
 			/* the second section folded: most never need it */
 			const parts = node.querySelectorAll('.cbi-section');
 			if (parts[1]) {
-				const fold = E('details', { 'class': 'mg1300-expert' }, [E('summary', {}, [_('Expert: interface, uplink check, waiting times')])]);
+				const fold = E('details', { 'class': 'mg1300-expert' }, [E('summary', {}, [_('Expert: uplink check, waiting times')])]);
 				parts[1].replaceWith(fold);
 				const h = parts[1].querySelector('h3');
 				if (h) h.remove();

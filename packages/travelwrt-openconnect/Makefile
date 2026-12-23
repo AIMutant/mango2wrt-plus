@@ -13,7 +13,7 @@ define Package/travelwrt-openconnect
 endef
 
 define Package/travelwrt-openconnect/description
-  OpenConnect under TravelWrt > Other tunnels: the slide switch, the kill switch and the DNS handling work
+  OpenConnect under TravelWrt > Tunnels: the slide switch, the kill switch and the DNS handling work
   with it as with WireGuard.
 endef
 
@@ -31,7 +31,7 @@ endef
 # the interface goes with the package
 define Package/travelwrt-openconnect/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel remove openconnect >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge openconnect >/dev/null 2>&1
 exit 0
 endef
 

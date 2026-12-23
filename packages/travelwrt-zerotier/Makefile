@@ -13,7 +13,7 @@ define Package/travelwrt-zerotier
 endef
 
 define Package/travelwrt-zerotier/description
-  ZeroTier under TravelWrt > Other tunnels: join a private network.
+  ZeroTier under TravelWrt > Tunnels: join a private network.
 endef
 
 define Package/travelwrt-zerotier/postinst
@@ -28,7 +28,7 @@ endef
 # leave the network with the package
 define Package/travelwrt-zerotier/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel remove zerotier >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge zerotier >/dev/null 2>&1
 exit 0
 endef
 

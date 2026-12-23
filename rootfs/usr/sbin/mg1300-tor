@@ -316,6 +316,7 @@ case ${1:-} in
 		# the answers to AUTHENTICATE, the signal and QUIT
 		[ "$(control "SIGNAL NEWNYM" | grep -c '^250')" -ge 3 ] || { echo "Tor does not answer" >&2; exit 1; }
 		forget_exit ;;
+	check-countries) { codes "${2:-}" && codes "${3:-}"; } >/dev/null || exit 2 ;;
 	countries) cmd_countries "${2:-}" "${3:-}" || exit $? ;;
 	exit) cmd_exit ;;
 	info) info ;;

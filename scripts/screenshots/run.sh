@@ -53,6 +53,6 @@ for f in sorted(os.listdir(out)):
 PY
 
 # the tour of the README, when every picture of it is there
-[ -f "$OUT/start.png" ] && [ -f "$OUT/vpn.png" ] && [ -f "$OUT/start-phone.png" ] && [ "$OUT" = "$ROOT/docs/images/screens" ] &&
+[ -f "$OUT/start.png" ] && [ -f "$OUT/tunnels.png" ] && [ -f "$OUT/start-phone.png" ] && [ "$OUT" = "$ROOT/docs/images/screens" ] &&
 	python3 -I "$HERE/tour.py" "$OUT" "$ROOT/docs/images/tour.gif" || true
 exit $rule

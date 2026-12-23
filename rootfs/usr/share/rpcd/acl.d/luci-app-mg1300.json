@@ -33,7 +33,7 @@
 		}
 	},
 	"luci-app-mg1300-switch": {
-		"description": "TravelWrt > VPN, part Slide switch, and the dashboard card VPN (#69, #67, #232)",
+		"description": "TravelWrt > Tunnels, tab Switch & kill switch, and the dashboard card Tunnels (#69, #67, #283)",
 		"read": {
 			"ubus": {
 				"mg1300": [
@@ -161,7 +161,7 @@
 		}
 	},
 	"luci-app-mg1300-vpn": {
-		"description": "TravelWrt > VPN, part Configuration: import a WireGuard configuration (#78, #232)",
+		"description": "TravelWrt > Tunnels: WireGuard profiles (#78, #283)",
 		"read": {
 			"ubus": {
 				"mg1300-vpn": [

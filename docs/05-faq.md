@@ -64,7 +64,7 @@ Before the login, a ping to the internet fails; that is normal for these network
 For the details, Travelmate's debug log: `uci set travelmate.global.trm_debug=1; uci commit travelmate; /etc/init.d/travelmate restart`, then `logread -e trm-` shows every access point it heard, with its quality and the minimum (`quality(min/scan)`). The quality is `2 × (dBm + 100)` percent.
 
 **The slide switch does nothing.**
-Set up the VPN first: **TravelWrt ➔ VPN ➔ Configuration** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. The defaults fit the Mango 2 ([#6](../../../issues/6)).
+Set up the VPN first: **TravelWrt ➔ Tunnels ➔ WireGuard** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. The defaults fit the Mango 2 ([#6](../../../issues/6)).
 
 **The tunnel does not start although the switch is on.**
 The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first (see above). `mg1300-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.

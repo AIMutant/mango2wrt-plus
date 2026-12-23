@@ -83,7 +83,7 @@ grep -q "^led restart" "$T/calls" && grep -q "^usb speed usb3" "$T/calls" && ok 
 grep -A2 "^cmd_off() {" "$ROOT/rootfs/usr/sbin/mg1300-leds" | grep -q 'mg1300.hw.leds' && grep -A2 "^cmd_on() {" "$ROOT/rootfs/usr/sbin/mg1300-leds" | grep -q 'mg1300.hw.leds' &&
 	ok "LEDs off/on (schedule, switch): nothing while no LEDs are in use" || fail "LEDs off/on without LEDs"
 # no switch: the part Settings keeps the kill switch and the rest
-grep -q "render(nets, onSetup, noSwitch)" "$ROOT/rootfs/www/luci-static/resources/mg1300/vpnswitch.js" && grep -q "vswitch.render(nets, () => this.show('config'), !hasSwitch)" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/vpn.js" &&
+grep -q "render(profiles, noSwitch)" "$ROOT/rootfs/www/luci-static/resources/mg1300/vpnswitch.js" && grep -q "vswitch.render(st.profiles || \[\], !hasSwitch)" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/tunnels.js" &&
 	ok "no switch: kill switch and expert settings stay reachable" || fail "no switch: settings reachable"
 
 # wrong input
@@ -99,7 +99,7 @@ grep -q 'mg1300.hw.leds)" != 0' "$ROOT/rootfs/usr/sbin/mg1300-leds" && ok "LEDs 
 grep -q 'mg1300.hw.usb3)" != 0' "$ROOT/rootfs/usr/sbin/mg1300-usb" && ok "USB 2.0 hold off without a USB 3 port" || fail "USB hold"
 grep -q '"has_switch"' "$ROOT/rootfs/usr/libexec/rpcd/mg1300" && ok "VPN state says whether there is a switch" || fail "has_switch"
 V=$ROOT/rootfs/www/luci-static/resources/view/mg1300
-grep -q "_('Settings') : label" "$V/vpn.js" && ok "VPN: the part Slide switch is called Settings without a switch" || fail "VPN part"
+grep -q "hasSwitch ? _('Switch & kill switch') : _('Kill switch')" "$V/tunnels.js" && ok "Tunnels: the tab is called Kill switch without a slide switch" || fail "Tunnels tab"
 grep -q "this.hw.leds ? this.leds(d)" "$V/extras.js" && grep -q "this.hw.usb3 ? this.usb(u)" "$V/extras.js" && ok "More functions: LEDs and USB only when in use" || fail "More functions cards"
 grep -q "hardware_support.yml" "$V/extras.js" && [ -f "$ROOT/.github/ISSUE_TEMPLATE/hardware_support.yml" ] && ok "a part not found: link to the support request" || fail "support link"
 grep -qx "usr/sbin/mg1300-hw" "$ROOT/packages/travelwrt/files.list" && grep -qx "etc/uci-defaults/51-mg1300-hw" "$ROOT/packages/travelwrt/files.list" && ok "packaged" || fail "packaged"

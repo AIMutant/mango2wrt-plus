@@ -1,45 +1,74 @@
-# 23. Other tunnels: OpenVPN, OpenConnect, IKEv2, ZeroTier
+# 23. Tunnels: profiles, OpenVPN, OpenConnect, IKEv2, ZeroTier
 
-*Where: TravelWrt ➔ Other tunnels · Default: no package installed, nothing set up · Undo: **Delete** on the page, or `apk del` of the package*
+*Where: TravelWrt ➔ Tunnels · Default: the tab WireGuard, no profile · Undo: **Delete** of a profile, or `apk del` of a package*
 
-WireGuard is part of the image ([8. Slide switch, VPN and kill switch](08-slide-switch.md)). Other tunnels come as optional packages; the page **Other tunnels** (easy and advanced menu, group **Tunnel**) appears with the first one and shows the installed ones. From the release after `v25.12.7-mg1300.4` on.
+One page for every tunnel, in the easy and the advanced menu ([#283](../../../issues/283)). From the release after `v25.12.7-mg1300.4` on.
+
+## The page
+
+| Part | Contents |
+|---|---|
+| above the tabs | the active tunnel: state, server, traffic, kill switch, hotel login, the on/off switch |
+| one tab per type | the profiles with state, **Turn on** / **Turn off**, **On start page**, **Edit**, **Delete**; **+ Add profile** |
+| Switch & kill switch | what the slide switch does and which profile it turns on, kill switch, hotel login ([8](08-slide-switch.md)) |
+
+The tabs *WireGuard* and *Switch & kill switch* are part of the image. The others come with their packages; the tab *Tor* with [`travelwrt-tor`](22-tor.md).
+
+## Profiles
+
+- A profile is a named set of settings; there can be several per type (two IKEv2 gateways, three WireGuard servers).
+- **One tunnel to the internet is active at a time**: turning a profile on turns the other one off. The active one is what the slide switch, the start page's switch, the kill switch, the DNS handling, the exceptions and [Tor over VPN](22-tor.md) work with.
+- ZeroTier networks and Tor run beside it; of the Tor profiles, one at a time.
+- **On start page** (on by default) lists the profile on the start page and in the dashboard tab, with on/off and a link to its tab.
+- **Switch & kill switch ➔ Tunnel** picks the profile the slide switch turns on; empty: the one that is active.
+- Old addresses (`admin/travel/vpn`, `vpn-switch`, `tor`, `tunnel`) open the matching tab. A WireGuard setup from before is the profile `wg0`.
+
+## Packages
 
 | Package | For | Sign-in |
 |---|---|---|
 | `travelwrt-openvpn` | OpenVPN servers of providers, companies, home routers | `.ovpn` file, optionally user name and password |
 | `travelwrt-openconnect` | Cisco AnyConnect, ocserv, GlobalProtect, Pulse, Juniper, F5, Fortinet | user name and password |
 | `travelwrt-ikev2` | IKEv2 gateways (strongSwan, Windows, many providers) | user name and password (EAP-MSCHAPv2) |
-| `travelwrt-zerotier` | a ZeroTier network | network ID |
+| `travelwrt-zerotier` | ZeroTier networks | network ID |
 
 ```sh
 apk update && apk add travelwrt-openvpn
 ```
 
-The package restarts the network once (netifd learns the new protocol). The VPN programs need the kernel module `kmod-tun` (`kmod-xfrm-interface` for IKEv2) from OpenWrt's module feed, which release images have.
+The package restarts the network once (netifd learns the new protocol). The VPN programs need the kernel module `kmod-tun` (`kmod-xfrm-interface` for IKEv2) from OpenWrt's module feed, which release images have. Removing a package removes its profiles.
 
 ## How a tunnel works
 
-1. Set it up on **Other tunnels** and press **Save**.
-2. Press **Use this tunnel**. It is now the one that the slide switch, the VPN switch on the start page and the kill switch control, in place of WireGuard.
-3. Back to WireGuard: **TravelWrt ➔ VPN**, part **Slide switch**, **Tunnel interface** `wg0`.
+Each profile of a tunnel is a network interface (`wg0`, `wg1`, `ovpn0`, `oc0`, `ike0`) in the firewall zone `wan`.
 
-Each tunnel is a network interface (`ovpn0`, `oc0`, `ike0`) in the firewall zone `wan`, so the kill switch, the DNS of the tunnel, the exceptions and [Tor over VPN](22-tor.md) apply as with WireGuard. Only one tunnel is active at a time.
-
-Differences to WireGuard:
-
-- There is no handshake time; **connected** means the server accepted the sign-in.
+- There is no handshake time outside WireGuard; **connected** means the server accepted the sign-in.
 - The hotel login and the check of the clock work the same way; the VPN server's name is resolved by the uplink.
+- Internal domains are a setting of WireGuard profiles.
 
 ## Settings
 
 | Tunnel | Notes |
 |---|---|
-| OpenVPN | Lines that run programs or open a management socket (`up`, `plugin`, `script-security`, `management`, …) are refused. The file is stored as `/etc/mg1300-tunnel/openvpn.conf`. Certificates and keys have to be inside the file (`<ca>`, `<cert>`, `<key>`). |
+| OpenVPN | Lines that run programs or open a management socket (`up`, `plugin`, `script-security`, `management`, …) are refused. The files are stored under `/etc/mg1300-tunnel/`. Certificates and keys have to be inside the file (`<ca>`, `<cert>`, `<key>`). |
 | OpenConnect | A self-signed server needs its certificate pin (`pin-sha256:…`). One-time codes and tokens are not on the page. |
 | IKEv2 | **Server ID** if it differs from the address. A private certificate authority goes into **CA certificate**. The stock service `swanctl` is switched off; its own connections do not run beside this one. |
 | ZeroTier | Not a way to the internet: the router joins the network, ZeroTier's default route is never taken. No slide switch and no kill switch. LAN devices reach the network (masqueraded), the network does not reach the router. The network's administrator has to authorise the router. Not reachable while Tor is on. |
 
-Shell: `mg1300-tunnel types|status|set|select|remove`. `set` reads `key=value` lines from standard input.
+Shell:
+
+```sh
+mg1300-tunnel list                       # the profiles
+mg1300-tunnel on ovpn0                   # off, select (active without turning on), remove
+mg1300-tunnel switch wg1                 # what the slide switch turns on ("-": the active one)
+mg1300-tunnel set openconnect <<'END'    # new; with an ID: change
+name=Office
+server=vpn.example.net
+username=alex
+password=…
+END
+mg1300-vpn -i wg1 import < provider.conf # WireGuard; "mg1300-tunnel new wireguard" names the next ID
+```
 
 Passwords are stored in `/etc/config/network`, as WireGuard's keys are. They are kept over an update, but the packages are not: after a new image, install the package again. Until then the kill switch blocks while the switch is on.
 

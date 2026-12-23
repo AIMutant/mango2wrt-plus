@@ -28,8 +28,7 @@ No, never. It would break the OpenWrt configuration. Take over Wi-Fi, WireGuard 
 GL's cloud client and its services are not part of this image. That is a property of the design, not a guarantee: the image is built from OpenWrt 25.12 sources and nothing here has had a security audit. Keep the system updated, set a root password, do not expose SSH/LuCI to the internet.
 
 **The online upgrade says "No release found in the list".**
-A bug in the images up to rc7: with a release candidate installed, the router reads the list of the latest releases, and once that list was over 128 KB it could not be read any more ([#109](../../../issues/109)). Fixed from rc8 on. To get there, ask for the release by its name, which reads one release only:
-`gl-upgrade flash --tag v25.12.6-mg1300.2-rc8` (the name is on the [releases page](../../../releases)). Or flash the image by hand under **System ➔ Backup / Flash Firmware** with *Keep settings*.
+A bug in the images up to `v25.12.6-mg1300.2-rc7`: with a release candidate installed, the router could not read the release list once it was large ([#109](../../../issues/109)). Flash a current image by hand: take `mango2-travelwrt.bin` from the newest [openwrt-mango2 release](https://github.com/AIMutant/openwrt-mango2/releases), check it, and flash it under **System ➔ Backup / Flash Firmware** with *Keep settings* ([3. Flash](03-flash.md#updating-an-installed-system)).
 
 **The online upgrade page says it is switched off.**
 It is switched off in the image on purpose, so that a fresh router does not contact GitHub by itself. Press **Switch on online upgrade** on that page, or run `gl-upgrade enable` on the router ([details](10-online-upgrade.md)), or update by hand: [3. Flash](03-flash.md#updating-an-installed-system).

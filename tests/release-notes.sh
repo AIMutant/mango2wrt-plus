@@ -29,7 +29,9 @@ hasnt "$N" "@" "no placeholder left"
 sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "final release without changelog section is refused" || ok "final release without changelog section is refused"
 printf '# Changelog\n\n## v1.1-mg1300.1\n\n### Fixed\n\n- the thing is fixed\n' > CHANGELOG.md
 sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "final release without breaking changes is refused" || ok "final release without breaking changes is refused"
-printf '\n### Breaking changes\n\n- None known.\n\n## v1.0-mg1300.1\n\n- old entry\n' >> CHANGELOG.md
+printf '\n### Breaking changes\n\n' >> CHANGELOG.md
+sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "empty breaking changes are refused" || ok "empty breaking changes are refused"
+printf -- '- None known.\n\n## v1.0-mg1300.1\n\n- old entry\n' >> CHANGELOG.md
 printf '# x\n\n### Features\n\n| Feature | What |\n|---|---|\n| Capture | [details](docs/14.md) |\n\nMost functions are off.\n\n## More\n' > README.md
 git tag v1.1-mg1300.1-rc1 HEAD~1
 N=$(sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6)
@@ -47,4 +49,7 @@ printf '## v1.2-mg1300.1\n\n### Breaking changes\n\n- None known.\n' > CHANGELOG
 N=$(sh scripts/release-notes.sh v1.2-mg1300.1 v25.12.6 v1.1-mg1300.1)
 has "$N" "- x" "range limited to the previous release"
 hasnt "$N" "Fix: the thing" "older changes not repeated"
+sh scripts/release-notes.sh --check v1.2-mg1300.1 v25.12.6 >/dev/null 2>&1 && ok "check: ready" || fail "check: ready"
+sh scripts/release-notes.sh --check v1.3-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "check: missing section" || ok "check: missing section"
+sh scripts/release-notes.sh --check v1.3-mg1300.1-rc1 v25.12.6 >/dev/null 2>&1 && ok "check: a candidate needs none" || fail "check: a candidate needs none"
 exit $FAIL

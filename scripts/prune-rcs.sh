@@ -1,7 +1,7 @@
 #!/bin/sh
 # After a final release: removes the releases of old release candidates. Kept are all final
-# releases and the candidates of the new release and of the one before it; the candidates of
-# everything older go. Releasing .4 keeps the candidates of .3 and removes those of .2, .1, ...
+# releases and the candidates of the new release and of the final release before it (and newer
+# ones); the candidates of everything older go. Releasing .4 keeps the candidates of .3 and removes those of .2, .1, ...
 # The git tags stay. A release candidate as TAG removes nothing.
 #
 # Usage: prune-rcs.sh TAG [--delete]   (without --delete: only lists them)
@@ -21,7 +21,7 @@ old=$(printf '%s\n' "$list" | awk -v tag="$TAG" '
 	{ k = key($0); if (k != "") { t[++n] = $0; v[n] = k } }
 	END {
 		new = key(tag); if (new == "") exit 1
-		for (i = 1; i <= n; i++) if (v[i] < new && v[i] > before) before = v[i]
+		for (i = 1; i <= n; i++) if (t[i] !~ /-rc[0-9]+$/ && v[i] < new && v[i] > before) before = v[i]
 		for (i = 1; i <= n; i++) if (t[i] ~ /-rc[0-9]+$/ && v[i] < before) print t[i]
 	}')
 [ -n "$old" ] || { echo "no old release candidates"; exit 0; }

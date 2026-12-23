@@ -74,7 +74,10 @@ The final release of the series: the same packages as `v25.12.7-mg1300.1-rc8`, w
 
 ### Breaking changes
 
-- None known.
+Against the release candidates before rc6:
+
+- The images come from openwrt-mango2 (`mango2-travelwrt.bin`), and the online upgrade looks there (see rc6 in CHANGELOG.md).
+- The project is called TravelWrt; package names, commands and files stayed as they were.
 
 ## v25.12.7-mg1300.1-rc8
 

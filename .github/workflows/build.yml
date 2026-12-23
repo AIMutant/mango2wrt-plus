@@ -96,6 +96,14 @@ jobs:
           fi
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
 
+      # a final release needs its changelog section: fail before the build
+      - name: Check the changelog
+        if: steps.ref.outputs.tag != ''
+        env:
+          TAG: ${{ steps.ref.outputs.tag }}
+          OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+        run: sh scripts/release-notes.sh --check "$TAG" "$OPENWRT_REF"
+
       # A newer OpenWrt release of the same series (#102): a release stops here, before the long
       # build, so that the update comes first; a test build only warns.
       - name: Check for a newer OpenWrt release

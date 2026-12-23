@@ -1,5 +1,5 @@
 > [!WARNING]
-> **Do not flash `mango2-travelwrt.bin` for now.** On a GL-MG1300 the router was not reachable after flashing it without keeping the settings. The cause is not known yet, and earlier images may be affected too. `mango2-openwrt.bin` starts normally. An update follows, probably on 24 December 2026 or shortly after.
+> **Do not flash any openwrt-mango2 release for now, neither `mango2-travelwrt.bin` nor `mango2-openwrt.bin`, and do not use the online upgrade.** A GL-MG1300 was no longer reachable after flashing; this does not seem limited to the newest release. The cause is not known yet. An update follows, probably on 24 December 2026 or shortly after.
 
 <div align="center">
 

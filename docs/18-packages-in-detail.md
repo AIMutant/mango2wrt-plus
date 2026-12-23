@@ -163,7 +163,7 @@ The TravelWrt image is openwrt-mango2 with `travelwrt-mango2` installed. **Remov
 
 Part of openwrt-mango2 and of every image.
 
-- `mg1300-selftest`: checks the image on the router (radios, partitions, LEDs, switch, settings of travelwrt if installed; from the next image release on also the [crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)): [4. Test it](04-test.md).
+- `mg1300-selftest`: checks the image on the router (radios, partitions, LEDs, switch, settings of travelwrt if installed; from openwrt-mango2 v25.12.7-mango2.2 on also the [crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)): [4. Test it](04-test.md).
 - `mg1300-hwtest [gpio|leds|events]`: hardware checks (GPIO lines of switch, reset and USB power, the LEDs one by one, the events of buttons and switch), with output to paste into a hardware report.
 - `mg1300-usb-power`: the power of the USB port on and off (GPIO 12), for a stuck modem or stick.
 

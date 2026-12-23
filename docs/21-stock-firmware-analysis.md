@@ -81,7 +81,7 @@ What became of each idea since the analysis. Everything was written from scratch
 | IRQ and packet steering for WireGuard | measured, OpenWrt's default stays ([#204](../../../issues/204)) |
 | Hardware NAT (MediaTek PPE) | measured, stays off ([#205](../../../issues/205)) |
 | OpenVPN client (`ovpn-dco`) | not planned ([#207](../../../issues/207)): [why](07-packages.md#not-built-in-openvpn) |
-| Crash log in the `log` partition | done in openwrt-mango2 ([#9](https://github.com/AIMutant/openwrt-mango2/issues/9)), in images from the next release on: in RAM instead of the flash ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)) |
+| Crash log in the `log` partition | done in openwrt-mango2 ([#9](https://github.com/AIMutant/openwrt-mango2/issues/9)), in images from v25.12.7-mango2.2 on: in RAM instead of the flash ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)) |
 | IPv6 off by default | no: OpenWrt's IPv6 works; the kill switch covers IPv6 |
 | GL's cloud, `rtty`, P2P daemon, GoodPAS, `fullconenat`, `mptun` | no: GL services, or kernel parts that OpenWrt does not have |
 | Tailscale, `dnscrypt-proxy`, `dnsproxy` | no: Go binaries of 12–19 MB each; for Tailscale see [7. Packages](07-packages.md) |

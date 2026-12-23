@@ -28,7 +28,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### New
 
-- With the next release of openwrt-mango2 the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.
+- From openwrt-mango2 v25.12.7-mango2.2 on the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.
 
 ## v25.12.7-mg1300.4
 

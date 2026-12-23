@@ -138,7 +138,7 @@ Guests reach the internet but neither your devices, nor the router's pages, nor 
 
 ![Tunnels with numbers](images/screens/tunnels-marked.png)
 
-One page for every tunnel ([#283](../../../issues/283)). The address keeps the tab (`#wireguard`, `#tor`, `#switch`), also over the reload after *Save & Apply*; the old addresses `admin/travel/vpn`, `vpn-switch`, `tor` and `tunnel` open the matching tab. The page needs the rights of the VPN (`luci-app-mg1300-vpn`); *Switch & kill switch* shows with those of the switch (`luci-app-mg1300-switch`).
+One page for every tunnel ([#283](../../../issues/283)). The address keeps the tab (`#wireguard`, `#tor`, `#switch`), also over the reload after *Save & Apply*; the old addresses `admin/travel/vpn`, `vpn-switch`, `tor` and `tunnel` open the matching tab. The page needs the rights of the VPN (`luci-app-mg1300-vpn`); *Switch & kill switch* shows with those of the switch (`luci-app-mg1300-switch`). Under the description the page names the optional packages that are not installed, with a link to **System ➔ Software** (search `travelwrt`).
 
 | # | What | Behind it |
 |---|---|---|

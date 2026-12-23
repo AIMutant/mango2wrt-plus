@@ -8,7 +8,7 @@ Sends the traffic of all devices in the router's networks through the [Tor netwo
 apk update && apk add travelwrt-tor
 ```
 
-Then open **TravelWrt ➔ Tunnels**, tab **Tor**, and press **Turn on** (the profile also appears on the start page). Bootstrap takes 20 to 50 s. Once connected, the tab shows the exit of the router's own query (address, and the country if exit countries are restricted) and a link to [check.torproject.org](https://check.torproject.org) to check from a device.
+Then open **TravelWrt ➔ Tunnels**, tab **Tor**, and press **Turn on** (the profile also appears on the start page). Bootstrap takes 20 to 50 s. Once connected, the tab shows the exit of the router's own query (address and country) and a link to [check.torproject.org](https://check.torproject.org) to check from a device.
 
 ![The tab Tor of Tunnels with two profiles](images/screens/tunnels-tor.png)
 
@@ -98,7 +98,11 @@ Measured on a GL-MG1300 (Tor 0.4.9, `curl` downloads through the router's own To
 
 Speed depends on the relays of the circuit; a new identity can be faster or slower. With four streams the CPU was not fully used, so the circuits, not only the router, limit the speed. Many devices at once are not measured.
 
+**New identity** takes other circuits. The exit is picked anew each time, so its country can stay the same; with only one country allowed it always does.
+
 ## GeoIP database (exit countries)
+
+Without a restriction the country shown on the page is looked up in the database file, which Tor does not load for it (under 2 s, once per connection; IPv4 only).
 
 Exit countries need the package `tor-geoip`, a dependency of `travelwrt-tor`: 5 MB on flash (27 MB unpacked, the file system compresses). It is **loaded only while exit countries are restricted**, and only its IPv4 part:
 

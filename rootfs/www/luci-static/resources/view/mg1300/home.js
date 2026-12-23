@@ -212,7 +212,6 @@ return view.extend({
 			L.resolveDefault(network.getWifiNetworks(), []),
 			L.resolveDefault(tools.clients(), {}),
 			this.loadRouter(),
-			L.resolveDefault(tools.lan(), {}),
 			profiles.list()
 		]);
 	},
@@ -434,16 +433,19 @@ return view.extend({
 			.then(d => { this.put('mg1300-internet-tile', this.internetTile(...d)); }).catch(() => {});
 	},
 
-	render([internet, vpn, , radios, clients, router, lan, tunnels]) {
+	render([internet, vpn, , radios, clients, router, tunnels]) {
 		poll.add(() => this.refreshVpn(), 10);
 		poll.add(() => this.refreshInternet(), 15);
 		poll.add(() => L.resolveDefault(tools.clients(), null).then(c => { if (c) this.put('mg1300-devices-tile', this.devicesTile(c)); }), 30);
-		poll.add(() => L.resolveDefault(tools.lan(), null).then(l => { if (l) this.put('mg1300-conflict', this.conflictBox(l)); }), 60);
+		/* the address conflict: rare, so the page does not wait for this check */
+		const conflict = () => L.resolveDefault(tools.lan(), null).then(l => { if (l) this.put('mg1300-conflict', this.conflictBox(l)); });
+		conflict();
+		poll.add(conflict, 60);
 		poll.add(() => this.loadRouter().then(d => { this.put('mg1300-router-tile', this.routerTile(d)); }), 60);
 		return E('div', {}, [
 			E('style', {}, [STYLE]),
 			E('h2', {}, [_('Start')]),
-			this.put('mg1300-conflict', this.conflictBox(lan)),
+			this.put('mg1300-conflict', this.conflictBox(null)),
 			E('div', { 'class': 'mg1300-tiles' }, [
 				this.put('mg1300-internet-tile', this.internetTile(...internet)),
 				this.put('mg1300-vpn-tile', this.vpnTile(vpn, tunnels)),

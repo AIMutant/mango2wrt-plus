@@ -117,4 +117,16 @@ missing
 has "$(cat "$T/fw/30.nft" 2>/dev/null)" 'oifname != { "br-lan" } counter reject' "and part of the firewall's ruleset from the first boot on"
 echo "mg1300.tor.enabled=0" >> "$T/uci"; missing
 [ ! -e "$T/fw/30.nft" ] && ok "Tor switched off: the block is gone" || fail "Tor switched off: the block is gone"
+# the exit's country without a restriction: looked up in Tor's database, which Tor then does not load
+{ echo "# comment"; awk 'BEGIN { for (i = 0; i < 2000; i++) printf "%d,%d,%s\n", 16777216 + i * 256, 16777216 + i * 256 + 255, (i % 2 ? "DE" : "NL") }'
+	echo "3405803776,3405804031,CH"; } > "$T/geoip"
+lookup() { # ip
+	printf '#!/bin/sh\necho %s\n' "'{\"IsTor\":true,\"IP\":\"$1\"}'" > "$T/bin/curl"; chmod +x "$T/bin/curl"
+	MG1300_TOR_GEOIP=$T/geoip run exit 2>/dev/null
+}
+for c in "1.0.0.7:nl" "1.0.1.7:de" "1.3.232.1:nl" "1.7.207.255:de" "203.0.113.9:ch" "192.0.2.1:" "0.0.0.1:" "2001:db8::1:"; do
+	ip=${c%:*} cc=${c##*:}
+	[ "$(lookup "$ip")" = "$ip $cc" ] && ok "exit country of $ip: ${cc:-unknown}" || fail "exit country of $ip: ${cc:-unknown} ($(lookup "$ip"))"
+done
+
 exit $FAIL

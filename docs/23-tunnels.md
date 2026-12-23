@@ -36,6 +36,8 @@ The tabs *WireGuard* and *Switch & kill switch* are part of the image. The other
 apk update && apk add travelwrt-openvpn
 ```
 
+Or in the browser: the page **Tunnels** names the packages not installed yet and links to **System ➔ Software** with the search `travelwrt` ([`/cgi-bin/luci/admin/system/package-manager?query=travelwrt`](http://192.168.8.1/cgi-bin/luci/admin/system/package-manager?query=travelwrt)). After a restart of the router, press **Update lists…** there first.
+
 The package restarts the network once (netifd learns the new protocol). The VPN programs need the kernel module `kmod-tun` (`kmod-xfrm-interface` for IKEv2) from OpenWrt's module feed, which release images have. Removing a package removes its profiles.
 
 ## How a tunnel works

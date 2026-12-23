@@ -96,6 +96,14 @@ jobs:
           fi
           echo "tag=$tag" >>"$GITHUB_OUTPUT"
 
+      # a final release needs its changelog section: fail before the build
+      - name: Check the changelog
+        if: steps.ref.outputs.tag != ''
+        env:
+          TAG: ${{ steps.ref.outputs.tag }}
+          OPENWRT_REF: ${{ steps.ref.outputs.openwrt_ref }}
+        run: sh scripts/release-notes.sh --check "$TAG" "$OPENWRT_REF"
+
       # A newer OpenWrt release of the same series (#102): a release stops here, before the long
       # build, so that the update comes first; a test build only warns.
       - name: Check for a newer OpenWrt release
@@ -228,3 +236,13 @@ jobs:
           git diff --cached --quiet && { echo "feed unchanged"; exit 0; }
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "Feed of $GITHUB_SHA"
           git push -q origin gh-pages
+
+      # after a final release: the candidates of everything older than the release before go
+      - name: Remove old release candidates
+        # the release is out by now: a failed cleanup must not turn it red (by hand: scripts/prune-rcs.sh TAG --delete)
+        continue-on-error: true
+        if: steps.ref.outputs.tag != '' && !contains(steps.ref.outputs.tag, '-rc')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ref.outputs.tag }}
+        run: sh scripts/prune-rcs.sh "$TAG" --delete

@@ -60,7 +60,7 @@ $ gh run list -R AIMutant/openwrt-mango2 -w Build -s success -L 3
 $ gh run download <run-id> -R AIMutant/openwrt-mango2
 ```
 
-Releases up to `v25.12.7-mg1300.1-rc5` of this repository still have their images, under the long names of OpenWrt (`openwrt-ramips-mt7621-glinet_gl-mg1300-squashfs-sysupgrade…bin`), signed with the former key `mg1300.pub`.
+Releases up to `v25.12.7-mg1300.1-rc5` of this repository had their own images. Old release candidates are removed: after a final release only the candidates of that release and of the one before it are kept (git tags stay).
 
 ## Build it yourself
 

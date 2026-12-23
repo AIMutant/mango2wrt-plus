@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each release of TravelWrt (called Mango2 Wrt+, repository *mango2wrt-plus*, until rc4), newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Images: [releases of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases); up to rc5 also in the [releases](../../releases) here.
+What changed in each release of TravelWrt (called Mango2 Wrt+, repository *mango2wrt-plus*, until rc4), newest first, and what is verified on real hardware. Release candidates (`-rcN`) are test builds for the release named before the suffix. Images: [releases of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases); up to rc5 they were in the releases here.
 
 ## Verified on hardware
 
@@ -28,6 +28,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### New
 
+- Releases: the notes of a final release list the features, the breaking changes and every pull request; old release candidates are removed after a final release.
 - From openwrt-mango2 v25.12.7-mango2.2 on the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.
 
 ## v25.12.7-mg1300.4
@@ -38,11 +39,19 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 - Installer, log messages and the descriptions of the access rights name the menu as it is now (*TravelWrt*, not *Travel*, *VPN switch* or *Setup*).
 - Docs checked against the current state: what `apk del` really removes, the failover order in the package overview, the ideas from GL's firmware that are in by now, build and test details, links to closed issues.
 
+### Breaking changes
+
+- None known.
+
 ## v25.12.7-mg1300.3
 
 ### Changed
 
 - **Package names without "mango2":** TravelWrt runs on any router with OpenWrt 25.12, so its packages are named after it: `mango2-travel` is now `travelwrt`, `luci-app-mango2` is `luci-app-travelwrt`, `mango2-sniffer` is `travelwrt-sniffer`, `luci-app-mango2-sniffer` is `luci-app-travelwrt-sniffer`, and `mango2-plus`, which stays for the GL-MG1300 only, is `travelwrt-mango2`. `luci-theme-controlroom` keeps its name. The old names remain for this series as empty packages that depend on the new ones, so `apk upgrade` moves a router over; commands (`mg1300-*`), settings, services switched off by hand and files on the router stay as they are. To remove an old name, install the new one first ([how](docs/18-packages-in-detail.md#earlier-package-names)); the installer does it by itself. If you changed `/etc/config/mg1300`, apk puts the package's default next to it as `mg1300.apk-new`, which can be deleted.
+
+### Breaking changes
+
+- The packages have new names (see above). `apk upgrade` moves a router over by itself; your own scripts that name the old packages need the new names.
 
 ## v25.12.7-mg1300.2
 
@@ -55,9 +64,20 @@ The pages open about three times as fast on the router's slow CPU ([#263](../../
 - **Docs reviewed page by page** for the final release ([#265](../../pull/265)): no notes left from the release candidates, "not verified on hardware" only where it still is (USB tethering among them), the same title scheme and *Where · Default · Undo* card on every page, the online upgrade and TX power pages rewritten, and a table of the project's names in the [docs index](docs/README.md#names).
 - Tests: a flaky step of `tests/uplink.sh` fixed (a reconnect in the background wrote the test's database while the next step read it).
 
+### Breaking changes
+
+- None known.
+
 ## v25.12.7-mg1300.1
 
 The final release of the series: the same packages as `v25.12.7-mg1300.1-rc8`, whose changes follow.
+
+### Breaking changes
+
+Against the release candidates before rc6:
+
+- The images come from openwrt-mango2 (`mango2-travelwrt.bin`), and the online upgrade looks there (see rc6 in CHANGELOG.md).
+- The project is called TravelWrt; package names, commands and files stayed as they were.
 
 ## v25.12.7-mg1300.1-rc8
 

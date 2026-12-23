@@ -6,11 +6,11 @@
 
 var callStatus = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'status', expect: { '': {} } });
 var callSet = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'set',
-	params: [ 'type', 'server', 'username', 'password', 'serverhash', 'vpn_protocol', 'authgroup', 'config' ], expect: { '': {} } });
+	params: [ 'type', 'server', 'username', 'password', 'serverhash', 'vpn_protocol', 'authgroup', 'remote_id', 'config' ], expect: { '': {} } });
 var callSelect = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'select', params: [ 'type' ], expect: { '': {} } });
 var callRemove = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'remove', params: [ 'type' ], expect: { '': {} } });
 
-var NAMES = { openconnect: 'OpenConnect', openvpn: 'OpenVPN' };
+var NAMES = { openconnect: 'OpenConnect', openvpn: 'OpenVPN', ikev2: 'IKEv2 (strongSwan)' };
 
 function report(res) {
 	if (res && res.error)
@@ -68,6 +68,12 @@ return view.extend({
 				if (f) f.text().then(function(text) { fields.config.value = text; });
 			} });
 			rows.push(row(_('.ovpn file'), file), row(_('or its text'), fields.config));
+		} else if (t.type === 'ikev2') {
+			fields.server = input('text', t.server, 'vpn.example.net');
+			fields.remote_id = input('text', '', _('(as the server)'));
+			fields.config = E('textarea', { 'class': 'cbi-input-textarea', rows: 5, style: 'width:100%', placeholder: '-----BEGIN CERTIFICATE-----' });
+			rows.push(row(_('Server'), fields.server), row(_('Server ID'), fields.remote_id),
+				row(_('CA certificate (PEM; empty: the public ones)'), fields.config));
 		} else {
 			fields.server = input('text', t.server, 'vpn.example.net');
 			fields.vpn_protocol = E('select', { 'class': 'cbi-input-select' },
@@ -84,7 +90,7 @@ return view.extend({
 
 		var save = E('button', { 'class': 'btn cbi-button cbi-button-action', click: ui.createHandlerFn(this, function() {
 			var v = function(k) { return fields[k] ? fields[k].value : ''; };
-			return callSet(t.type, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'), v('authgroup'), v('config'))
+			return callSet(t.type, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'), v('authgroup'), v('remote_id'), v('config'))
 				.then(report).then(function(res) {
 					if (!res.error) fields.password.value = '';
 					return self.refresh();

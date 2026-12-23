@@ -38,6 +38,11 @@ return baseclass.extend({
 	/* the button that turns a profile on or off */
 	toggle(p, done) {
 		return E('button', { 'class': 'btn cbi-button' + (p.on ? ' cbi-button-negative' : ''), 'disabled': p.configured ? null : '',
-			'click': ui.createHandlerFn(this, () => (p.on ? callOff : callOn)(p.id).then(report).then(done)) }, [p.on ? _('Turn off') : _('Turn on')]);
+			'click': ui.createHandlerFn(this, () => {
+				/* off: the devices then go out without this protection */
+				if (p.on && (p.type === 'tor' || (p.type !== 'zerotier' && p.active)) &&
+					!confirm(_('Turn %s off? Your devices then go out without it.').format(p.name))) return;
+				return (p.on ? callOff : callOn)(p.id).then(report).then(done);
+			}) }, [p.on ? _('Turn off') : _('Turn on')]);
 	}
 });

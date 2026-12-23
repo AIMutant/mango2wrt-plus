@@ -50,6 +50,7 @@ has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net" "the server's name 
 has "$(cat "$T/uci")" "network.ovpn0.config=$T/conf/openvpn-ovpn0.conf" "netifd gets the stored file"
 printf 'remote vpn.example.net 1194\nremote backup.example.net 443\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn ovpn0 >/dev/null; has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net backup.example.net" "and every further one"
 
+has "$(cat "$T/uci")" "mg1300.switch.interface=ovpn0" "the first profile is the active tunnel"
 ovpn ""
 has "$(cat "$T/uci")" "network.ovpn1.proto=mg1300ovpn" "a second profile of the type gets the next interface"
 [ -f "$T/conf/openvpn-ovpn0.conf" ] && [ -f "$T/conf/openvpn-ovpn1.conf" ] && ok "each with its own file" || fail "each with its own file"
@@ -68,6 +69,7 @@ run start oc0 0; has "$(run list json)" '"name":"Office","start":false' "not sho
 run name oc0 'Work "A"'; has "$(run list json)" '"name":"Work A"' "a name cannot break the JSON"
 run list json | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "the list parses" || fail "the list parses"
 
+grep -q "^mg1300.switch.interface=oc0" "$T/uci" && fail "a further profile does not take over" || ok "a further profile does not take over"
 run select oc0
 has "$(cat "$T/uci")" "mg1300.switch.interface=oc0" "selected as the active tunnel"
 run switch ovpn0; has "$(cat "$T/uci")" "mg1300.switch.profile=ovpn0" "the profile of the slide switch"

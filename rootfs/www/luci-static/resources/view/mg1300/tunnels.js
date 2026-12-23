@@ -82,8 +82,9 @@ return view.extend({
 		]);
 	},
 
+	byId(id) { return (this.st.profiles || []).find(x => x.id === id); },
 	nameOf(id) {
-		const p = (this.st.profiles || []).find(x => x.id === id);
+		const p = this.byId(id);
 		return p ? p.name : id;
 	},
 
@@ -94,15 +95,15 @@ return view.extend({
 			return E('p', {}, [_('No profile yet.')]);
 		return E('table', { 'class': 'table' }, [E('tr', { 'class': 'tr table-titles' },
 			[_('Name'), _('State'), _('On start page'), ''].map(h => E('th', { 'class': 'th' }, [h])))].concat(mine.map(p => {
-			const start = E('input', { 'type': 'checkbox', 'change': () => profiles.start(p.id, start.checked).then(report).then(() => this.refresh()) });
-			start.checked = p.start;
+			const start = E('input', { 'type': 'checkbox', 'checked': p.start ? '' : null,
+				'change': () => profiles.start(p.id, start.checked).then(report).then(() => this.refresh()) });
 			return E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, [E('strong', {}, [p.name]), p.active && p.type !== 'tor' && p.type !== 'zerotier' ? E('small', {}, [' ', _('(active)')]) : '']),
 				E('td', { 'class': 'td left' }, [profiles.stateText(p)]),
 				E('td', { 'class': 'td left' }, [start]),
 				E('td', { 'class': 'td right' }, [
 					profiles.toggle(p, () => this.refresh()), ' ',
-					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.edit(type, p)) }, [_('Edit')]), ' ',
+					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.edit(type, this.byId(p.id) || p)) }, [_('Edit')]), ' ',
 					p.id === 'tor0' ? '' : E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, () => this.remove(p)) }, [_('Delete')])
 				])
 			]);
@@ -110,7 +111,9 @@ return view.extend({
 	},
 
 	remove(p) {
-		if (!confirm(_('Delete the profile %s?').format(p.name))) return;
+		p = this.byId(p.id) || p;
+		const active = p.active && p.type !== 'tor' && p.type !== 'zerotier';
+		if (!confirm(_('Delete the profile %s?').format(p.name) + (active ? ' ' + _('It is the active tunnel: it is turned off first, and your devices then go out without a VPN.') : ''))) return;
 		const call = p.type === 'wireguard' ? callRemoveWg(p.id).then(r => r.ok ? {} : r) : callRemove(p.id);
 		return call.then(report).then(() => { this.editors[p.type].innerHTML = ''; return this.refresh(); });
 	},

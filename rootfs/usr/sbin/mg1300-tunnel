@@ -64,7 +64,7 @@ type_of() {
 free_id() {
 	local n=0
 	while [ $n -lt 10 ]; do
-		[ -n "$(get "network.$1$n")$(get "mg1300.$1$n")" ] || { echo "$1$n"; return 0; }
+		[ -n "$(get "network.$1$n")$(get "mg1300.p_$1$n")$(get "mg1300.$1$n")" ] || { echo "$1$n"; return 0; }
 		n=$((n + 1))
 	done
 	die "too many profiles"
@@ -121,9 +121,17 @@ read_values() {
 }
 
 # the settings of a profile: its name and whether the start page shows it
+# the section of a profile in mg1300; p_ keeps an interface name clear of the other sections
+section() {
+	case $1 in
+		zt-*) echo "zt_${1#zt-}" ;;
+		tor[0-9]) echo "$1" ;;
+		*) echo "p_$1" ;;
+	esac
+}
 meta() { # ID option value
 	local s
-	case $1 in zt-*) s=zt_${1#zt-} ;; *) s=$1 ;; esac
+	s=$(section "$1")
 	[ "$1" != tor0 ] || ensure_tor0
 	[ -n "$(get "mg1300.$s")" ] || case $1 in
 		zt-*) uci set "mg1300.$s=ztprofile" ;;
@@ -132,7 +140,7 @@ meta() { # ID option value
 	esac
 	uci set "mg1300.$s.$2=$3"
 }
-meta_get() { case $1 in zt-*) get "mg1300.zt_${1#zt-}.$2" ;; *) get "mg1300.$1.$2" ;; esac; }
+meta_get() { get "mg1300.$(section "$1").$2"; }
 clean_name() { printf '%s' "$1" | tr -d '\000-\037"\\' | cut -c1-32; }
 
 cmd_set() {
@@ -179,6 +187,11 @@ cmd_set() {
 	z=$(wan_zone) || { uci revert network; die "no firewall zone wan"; }
 	case " $(get "firewall.$z.network") " in *" $IF "*) ;; *) uci add_list "firewall.$z.network=$IF" ;; esac
 	[ -z "${V_name:-}" ] || meta "$IF" name "$(clean_name "$V_name")"
+	# nothing set up yet as the active tunnel: this one is it
+	if [ -z "$(get "network.$(selected).proto")" ]; then
+		uci set mg1300.switch=switch
+		uci set "mg1300.switch.interface=$IF"
+	fi
 	uci commit network
 	uci commit firewall
 	uci commit mg1300
@@ -244,7 +257,7 @@ cmd_switch() {
 cmd_remove() {
 	local id=$1 t z s
 	t=$(type_of "$id") || return 0
-	case $id in zt-*) s=zt_${id#zt-} ;; *) s=$id ;; esac
+	s=$(section "$id")
 	case $t in
 		tor)
 			[ "$id" != tor0 ] || die "the first Tor profile stays"
@@ -262,6 +275,9 @@ cmd_remove() {
 		*)
 			load "$t"
 			IF=$id
+			# the active tunnel goes off first: no other one takes over while the switch is on
+			[ "$IF" != "$(selected)" ] || [ "$(cat "${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position" 2>/dev/null)" != on ] ||
+				"$SWITCH" override off >/dev/null 2>&1
 			ifdown "$IF" >/dev/null 2>&1
 			z=$(wan_zone) && uci -q del_list "firewall.$z.network=$IF"
 			uci -q delete "network.$IF"

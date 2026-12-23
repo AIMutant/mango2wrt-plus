@@ -10,7 +10,7 @@ list)
 {
 	"status": { "interface": "x" },
 	"export": { "interface": "x" },
-	"check": { "config": "x" },
+	"check": { "config": "x", "interface": "x" },
 	"import": { "config": "x", "interface": "x" },
 	"remove": { "interface": "x" },
 	"domains": { "domains": "x", "interface": "x" },
@@ -23,7 +23,7 @@ call)
 	# shellcheck disable=SC2086 # BIN may carry "-i wg1"
 	# one of the WireGuard profiles; without: the active tunnel
 	on=$(arg interface)
-	[ -z "$on" ] || BIN="$BIN -i $(printf '%s' "$on" | tr -dc 'a-z0-9')"
+	[ -z "$on" ] || BIN="$BIN -i $(printf '%s' "$on" | tr -dc 'A-Za-z0-9_')"
 	case $2 in
 	status) $BIN status ;;
 	export) $BIN export ;;

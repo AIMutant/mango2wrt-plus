@@ -16,8 +16,8 @@ proto_init_update "$dev" 1
 
 gw=${route_vpn_gateway:-${ifconfig_remote:-}}
 # "redirect-gateway": everything through the tunnel
-case " $(env | sed -n 's/^foreign_option_[0-9]*=//p' | tr '\n' ' ') ${redirect_gateway:-} " in *" 1 "*|*" def1 "*) all=1 ;; *) all= ;; esac
-[ -z "$all" ] || proto_add_ipv4_route 0.0.0.0 0 "$gw"
+[ "${route_redirect_gateway_ipv4:-}" != 1 ] || proto_add_ipv4_route 0.0.0.0 0 "$gw"
+[ "${route_redirect_gateway_ipv6:-}" != 1 ] || proto_add_ipv6_route :: 0
 i=1
 while eval "net=\${route_network_$i:-}"; [ -n "$net" ]; do
 	eval "mask=\${route_netmask_$i:-255.255.255.255} via=\${route_gateway_$i:-$gw}"
@@ -37,6 +37,4 @@ while eval "o=\${foreign_option_$i:-}"; [ -n "$o" ]; do
 	esac
 	i=$((i + 1))
 done
-# the server stays reachable beside the tunnel
-[ -z "${trusted_ip:-}" ] || proto_add_host_dependency "$INTERFACE" "$trusted_ip"
 proto_send_update "$INTERFACE"

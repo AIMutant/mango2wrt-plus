@@ -29,7 +29,7 @@ peers() { # sets server, all4, all6
 }
 
 vpn() {
-	local iface st up pending dev hs now age rx tx ks server all4 all6 real
+	local iface st up pending dev hs now age rx tx ks server all4 all6 real proto
 	iface=$(cfg interface wg0)
 	st=$(ifstatus "$iface" 2>/dev/null)
 	up=$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)
@@ -47,13 +47,23 @@ WG
 		rx=$(num "$rx"); tx=$(num "$tx")
 	fi
 	peers "$iface"
+	# other tunnels than WireGuard: up means the server answered, the routes say what goes through
+	proto=$(uci -q get "network.$iface.proto")
+	case $proto in
+		openconnect|mg1300ovpn|mg1300ike)
+			server=$(uci -q get "network.$iface.server")
+			[ "$up" != true ] || age=0
+			for hs in $(printf '%s' "$st" | jsonfilter -e '@.route[@.mask<=1].target' 2>/dev/null); do
+				case $hs in *:*) all6=true ;; *) all4=true ;; esac
+			done ;;
+	esac
 	real=$(cat "$STATE_DIR/override" 2>/dev/null)
 	# another function of the switch (#161): where it stands is in "slide", "position" is the VPN
 	[ "$(cfg action wireguard)" = wireguard ] || slide=$(cat "$STATE_DIR/slide" 2>/dev/null || echo unknown)
 	ks=$([ -x "$KILLSWITCH" ] && "$KILLSWITCH" status json)
-	printf '{"action":%s,"vpn":%s,"interface":%s,"configured":%s,"position":%s,"up":%s,"pending":%s,"device":%s,"handshake_age":%s,"rx_bytes":%s,"tx_bytes":%s,"note":%s,"override":%s,"switch":%s,"server":%s,"all_ipv4":%s,"all_ipv6":%s,"killswitch":%s,"has_switch":%s}\n' \
-		"$(js "$(cfg action wireguard)")" "$(js "$(cfg vpn)")" "$(js "$iface")" \
-		"$([ -n "$(uci -q get "network.$iface.proto")" ] && echo true || echo false)" \
+	printf '{"action":%s,"vpn":%s,"interface":%s,"proto":%s,"configured":%s,"position":%s,"up":%s,"pending":%s,"device":%s,"handshake_age":%s,"rx_bytes":%s,"tx_bytes":%s,"note":%s,"override":%s,"switch":%s,"server":%s,"all_ipv4":%s,"all_ipv6":%s,"killswitch":%s,"has_switch":%s}\n' \
+		"$(js "$(cfg action wireguard)")" "$(js "$(cfg vpn)")" "$(js "$iface")" "$(js "$proto")" \
+		"$([ -n "$proto" ] && echo true || echo false)" \
 		"$(js "$(cat "$STATE_DIR/position" 2>/dev/null || echo unknown)")" \
 		"$([ "$up" = true ] && echo true || echo false)" "$([ "$pending" = true ] && echo true || echo false)" \
 		"$(js "$dev")" "$age" "$rx" "$tx" "$(js "$(cat "$STATE_DIR/last" 2>/dev/null)")" \

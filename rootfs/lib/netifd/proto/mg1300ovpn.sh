@@ -18,9 +18,14 @@ proto_mg1300ovpn_init_config() {
 }
 
 proto_mg1300ovpn_setup() {
-	local iface=$1 config username password auth
-	json_get_vars config username password
+	local iface=$1 config server username password auth ip
+	json_get_vars config server username password
 	[ -r "$config" ] || { proto_notify_error "$iface" NO_CONFIG; proto_block_restart "$iface"; return 1; }
+	# the server stays reachable beside the tunnel; asked for here, so that netifd removes the route
+	# again with the interface
+	for ip in $(resolveip -t 10 "$server" 2>/dev/null); do
+		proto_add_host_dependency "$iface" "$ip"
+	done
 	set -- --config "$config"
 	if [ -n "$username" ]; then
 		auth=/var/run/mg1300-ovpn-$iface.auth

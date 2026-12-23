@@ -239,6 +239,8 @@ jobs:
 
       # after a final release: the candidates of everything older than the release before go
       - name: Remove old release candidates
+        # the release is out by now: a failed cleanup must not turn it red (by hand: scripts/prune-rcs.sh TAG --delete)
+        continue-on-error: true
         if: steps.ref.outputs.tag != '' && !contains(steps.ref.outputs.tag, '-rc')
         env:
           GH_TOKEN: ${{ github.token }}

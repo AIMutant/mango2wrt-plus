@@ -10,7 +10,7 @@ set -eu
 [ $# -ge 1 ] || { echo "usage: $0 TAG [--delete]" >&2; exit 2; }
 TAG=$1; REPO=${GITHUB_REPOSITORY:?set GITHUB_REPOSITORY to owner/name}
 case $TAG in *-rc[0-9]*) echo "$TAG is a release candidate: nothing is removed"; exit 0 ;; esac
-list=$(gh release list -R "$REPO" --limit 1000 --json tagName --jq '.[].tagName')
+list=$(gh release list -R "$REPO" --limit 1000 --exclude-drafts --json tagName --jq '.[].tagName')
 old=$(printf '%s\n' "$list" | awk -v tag="$TAG" '
 	# vX.Y.Z-name.N(-rcM) as one sortable string, "" for any other tag
 	function key(t, a) {

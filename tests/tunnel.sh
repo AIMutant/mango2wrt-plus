@@ -42,10 +42,19 @@ printf 'server=vpn.example.net\nusername=me\npassword=secret\nproto=evil\n' | ru
 has "$(cat "$T/uci")" "network.oc0.username=me" "OpenConnect is set up"
 grep -q '^network.oc0.proto=evil' "$T/uci" && fail "only the named keys are read" || ok "only the named keys are read"
 echo "server=-x;reboot" | run set openconnect >/dev/null 2>&1 && fail "a bad server name is refused" || ok "a bad server name is refused"
-has "$(run status json)" '"type":"openconnect","interface":"oc0","configured":true' "status as JSON"
+has "$(run status json)" '"type":"openconnect","kind":"tunnel","interface":"oc0","configured":true' "status as JSON"
 case $(run status json) in *secret*) fail "no password in the status" ;; *) ok "no password in the status" ;; esac
 run select openconnect
 has "$(cat "$T/uci")" "mg1300.switch.interface=oc0" "selected for the switch"
 run remove openconnect
 has "$(cat "$T/uci")" "mg1300.switch.interface=wg0" "removing the selected tunnel goes back to wg0"
+printf '#!/bin/sh\n:\n' > "$T/bin/zt-initd"; chmod +x "$T/bin/zt-initd"
+printf '#!/bin/sh\necho "200 listnetworks 0123456789abcdef n 02:00:00:00:00:01 OK PRIVATE zt0 192.0.2.7/24"\n' > "$T/bin/zerotier-cli"; chmod +x "$T/bin/zerotier-cli"
+export MG1300_ZT_INITD=$T/bin/zt-initd
+echo "network=xyz" | run set zerotier >/dev/null 2>&1 && fail "a bad network ID is refused" || ok "a bad network ID is refused"
+echo "network=0123456789abcdef" | run set zerotier >/dev/null
+has "$(cat "$T/uci")" "zerotier.mg1300.allow_default=0" "ZeroTier never takes the default route"
+has "$(cat "$T/uci")" "firewall.mg1300_zt.input=REJECT" "the network does not reach the router"
+has "$(run status json)" '"type":"zerotier","kind":"network","interface":"zt+","configured":true,"up":true,"server":"0123456789abcdef","username":"192.0.2.7/24"' "joined, with the address"
+run select zerotier >/dev/null 2>&1 && fail "not a tunnel for the switch" || ok "not a tunnel for the switch"
 exit $FAIL

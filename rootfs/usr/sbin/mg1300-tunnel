@@ -18,8 +18,9 @@ get() { uci -q get "$1"; }
 types() { local f; for f in "$LIB"/*.sh; do [ -f "$f" ] && { f=${f##*/}; echo "${f%.sh}"; }; done; }
 selected() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
 
-# IF, PROTO and the functions t_fields, t_set
+# IF, PROTO, FIELDS and t_set/t_remove; KIND=network types have n_set, n_remove and n_status
 load() {
+	KIND=tunnel; PROTO=
 	case $1 in ''|*[!a-z0-9]*) die "unknown tunnel type: $1" ;; esac
 	[ -f "$LIB/$1.sh" ] || die "not installed: $1 (apk add travelwrt-$1)"
 	. "$LIB/$1.sh"
@@ -47,6 +48,12 @@ read_values() {
 cmd_set() {
 	local z
 	load "$1"
+	if [ "$KIND" = network ]; then
+		read_values
+		n_set || exit 1
+		eval "$RELOAD" >/dev/null 2>&1
+		return
+	fi
 	[ "$(get "network.$IF.proto")" = "" ] || [ "$(get "network.$IF.proto")" = "$PROTO" ] ||
 		die "the interface $IF exists already and is something else"
 	read_values
@@ -64,7 +71,7 @@ cmd_set() {
 
 interface_of() { # type|wireguard -> interface
 	[ "$1" = wireguard ] && { echo wg0; return; }
-	( load "$1"; echo "$IF" )
+	( load "$1"; [ "$KIND" = tunnel ] || die "$1 is a network to join, not a tunnel for the switch"; echo "$IF" )
 }
 
 cmd_select() {
@@ -84,6 +91,11 @@ cmd_select() {
 cmd_remove() {
 	local z
 	load "$1"
+	if [ "$KIND" = network ]; then
+		n_remove
+		eval "$RELOAD" >/dev/null 2>&1
+		return
+	fi
 	ifdown "$IF" >/dev/null 2>&1
 	z=$(wan_zone) && uci -q del_list "firewall.$z.network=$IF"
 	uci -q delete "network.$IF"
@@ -99,6 +111,7 @@ cmd_remove() {
 
 status_of() { # type -> "configured up server user"
 	load "$1"
+	if [ "$KIND" = network ]; then n_status; return; fi
 	CONF=false; UP=false
 	[ "$(get "network.$IF.proto")" = "$PROTO" ] && CONF=true
 	[ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ] && UP=true
@@ -118,8 +131,8 @@ cmd_status() {
 	for t in $(types); do
 		[ $first = 1 ] || printf ','
 		first=0
-		(status_of "$t"; printf '{"type":"%s","interface":"%s","configured":%s,"up":%s,"server":"%s","username":"%s"}' \
-			"$t" "$IF" "$CONF" "$UP" "$(json_text "$SERVER")" "$(json_text "$USERNAME")")
+		(status_of "$t"; printf '{"type":"%s","kind":"%s","interface":"%s","configured":%s,"up":%s,"server":"%s","username":"%s"}' \
+			"$t" "$KIND" "$IF" "$CONF" "$UP" "$(json_text "$SERVER")" "$(json_text "$USERNAME")")
 	done
 	printf ']}\n'
 }

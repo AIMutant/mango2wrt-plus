@@ -11,7 +11,7 @@ answer() {
 
 case $1 in
 list)
-	echo '{ "status": {}, "set": { "type": "x", "server": "x", "username": "x", "password": "x", "serverhash": "x", "vpn_protocol": "x", "authgroup": "x", "remote_id": "x", "config": "x" }, "select": { "type": "x" }, "remove": { "type": "x" } }'
+	echo '{ "status": {}, "set": { "type": "x", "server": "x", "username": "x", "password": "x", "serverhash": "x", "vpn_protocol": "x", "authgroup": "x", "remote_id": "x", "network": "x", "config": "x" }, "select": { "type": "x" }, "remove": { "type": "x" } }'
 	;;
 call)
 	read -r input
@@ -24,7 +24,7 @@ call)
 		file=$(mktemp /tmp/mg1300-tunnel.XXXXXX) || exit 1
 		# one value per line: a line break in a value cannot add another key
 		{
-			for k in server username password serverhash vpn_protocol authgroup remote_id; do
+			for k in server username password serverhash vpn_protocol authgroup remote_id network; do
 				printf '%s=%s\n' "$k" "$(arg $k | head -n 1)"
 			done
 			arg config > "$file"

@@ -3,6 +3,7 @@
 /root/
 /etc/gl-upgrade.local
 /etc/wireguard/
+/etc/mg1300-tunnel/
 /etc/travelmate/
 /etc/crontabs/
 /etc/rc.local

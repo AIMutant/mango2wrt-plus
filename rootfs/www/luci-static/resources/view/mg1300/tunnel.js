@@ -6,11 +6,11 @@
 
 var callStatus = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'status', expect: { '': {} } });
 var callSet = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'set',
-	params: [ 'type', 'server', 'username', 'password', 'serverhash', 'vpn_protocol', 'authgroup', 'remote_id', 'config' ], expect: { '': {} } });
+	params: [ 'type', 'server', 'username', 'password', 'serverhash', 'vpn_protocol', 'authgroup', 'remote_id', 'config', 'network' ], expect: { '': {} } });
 var callSelect = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'select', params: [ 'type' ], expect: { '': {} } });
 var callRemove = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'remove', params: [ 'type' ], expect: { '': {} } });
 
-var NAMES = { openconnect: 'OpenConnect', openvpn: 'OpenVPN', ikev2: 'IKEv2 (strongSwan)' };
+var NAMES = { openconnect: 'OpenConnect', openvpn: 'OpenVPN', ikev2: 'IKEv2 (strongSwan)', zerotier: 'ZeroTier' };
 
 function report(res) {
 	if (res && res.error)
@@ -61,7 +61,11 @@ return view.extend({
 			}) }, _('Delete'))
 		};
 
-		if (t.type === 'openvpn') {
+		if (t.kind === 'network') {
+			fields.network = input('text', t.server, '0123456789abcdef');
+			rows.push(E('p', {}, _('A private network to join, not a way to the internet: beside the tunnel, without slide switch and kill switch. Devices of the LAN reach it through the router.')),
+				row(_('Network ID'), fields.network));
+		} else if (t.type === 'openvpn') {
 			fields.config = E('textarea', { 'class': 'cbi-input-textarea', rows: 6, style: 'width:100%', placeholder: t.configured ? _('(unchanged)') : 'client\nremote vpn.example.net 1194 udp\n…' });
 			var file = E('input', { type: 'file', accept: '.ovpn,.conf', change: function() {
 				var f = file.files[0];
@@ -84,22 +88,24 @@ return view.extend({
 			rows.push(row(_('Server'), fields.server), row(_('Protocol'), fields.vpn_protocol),
 				row(_('Server certificate pin (self-signed only)'), fields.serverhash), row(_('Group'), fields.authgroup));
 		}
-		fields.username = input('text', t.username);
-		fields.password = input('password', '', t.configured ? _('(unchanged)') : '');
-		rows.push(row(_('User name'), fields.username), row(_('Password'), fields.password));
+		if (t.kind !== 'network') {
+			fields.username = input('text', t.username);
+			fields.password = input('password', '', t.configured ? _('(unchanged)') : '');
+			rows.push(row(_('User name'), fields.username), row(_('Password'), fields.password));
+		}
 
 		var save = E('button', { 'class': 'btn cbi-button cbi-button-action', click: ui.createHandlerFn(this, function() {
 			var v = function(k) { return fields[k] ? fields[k].value : ''; };
-			return callSet(t.type, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'), v('authgroup'), v('remote_id'), v('config'))
+			return callSet(t.type, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'), v('authgroup'), v('remote_id'), v('config'), v('network'))
 				.then(report).then(function(res) {
-					if (!res.error) fields.password.value = '';
+					if (!res.error && fields.password) fields.password.value = '';
 					return self.refresh();
 				});
 		}) }, _('Save'));
 
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, name), els.text
-		].concat(rows, [ E('div', { 'class': 'cbi-page-actions' }, [ save, ' ', els.select, ' ', els.remove ]) ]));
+		].concat(rows, [ E('div', { 'class': 'cbi-page-actions' }, [ save, ' ', t.kind === 'network' ? '' : els.select, ' ', els.remove ]) ]));
 	},
 
 	draw: function(st) {
@@ -109,6 +115,7 @@ return view.extend({
 			if (!els) return;
 			var on = st.selected === t.interface, text;
 			if (!t.configured) text = _('Not set up.');
+			else if (t.kind === 'network') text = t.up ? _('Joined: %s').format(t.username || '-') : _('Joining, or not yet authorised by the network.');
 			else text = (on ? _('Selected') : _('Set up, not selected')) + ', ' + (t.up ? _('connected') : _('not connected')) + ' (' + t.interface + ').';
 			els.text.textContent = text;
 			els.select.disabled = !t.configured || on;

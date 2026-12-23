@@ -128,6 +128,9 @@ ruleset() {
 		nets=$("$SPLIT" nets 2>/dev/null | tr '\n' ' ' | sed 's/ *$//; s/ /, /g')
 		[ -z "$nets" ] || direct="ip daddr { $nets } accept"
 	fi
+	# a ZeroTier network is private (never the default route): reachable beside the tunnel
+	[ -z "$(uci -q get zerotier.mg1300.id)" ] || direct="$direct
+		oifname \"zt*\" accept"
 	lan=$(lan_devs); [ -n "$lan" ] || lan=br-lan
 	tun=$(dev_of "$(cfg interface wg0)" "$(cfg interface wg0)")
 	cat <<NFT

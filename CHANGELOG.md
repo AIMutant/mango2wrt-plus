@@ -28,6 +28,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### New
 
+- **Other tunnels** (optional packages `travelwrt-openvpn`, `travelwrt-openconnect`, `travelwrt-ikev2`, `travelwrt-zerotier`, not in the image): set up on **TravelWrt ➔ Other tunnels**; slide switch, kill switch and the tunnel's DNS work as with WireGuard (ZeroTier: a network to join, without switch and kill switch). The menu group is called **Tunnel**. [23. Other tunnels](docs/23-tunnels.md)
 - **Tor for all devices** (optional package `travelwrt-tor`, not in the image): TCP and DNS of the devices go through Tor, everything else is blocked, also when Tor is not connected. The page **TravelWrt ➔ Tor** (easy and advanced view) lists capabilities and limits, shows the exit, and restricts exit countries under **Advanced view**; the slide switch can turn on Tor or VPN with Tor; with the VPN on, Tor only leaves through the tunnel. Slow: 0.7 to 3.5 Mbit/s on the Mango 2. [22. Tor](docs/22-tor.md)
 - Releases: the notes of a final release list the features, the breaking changes and every pull request; old release candidates are removed after a final release.
 - From openwrt-mango2 v25.12.7-mango2.2 on the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.

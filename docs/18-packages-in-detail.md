@@ -147,6 +147,10 @@ Every point of the page: [20. Capture](20-screens.md#capture).
 
 **Remove:** `apk add travelwrt-sniffer && apk del luci-app-travelwrt-sniffer` keeps the command.
 
+## Tunnel packages
+
+Optional, not in the image: `travelwrt-openvpn`, `travelwrt-openconnect`, `travelwrt-ikev2`, `travelwrt-zerotier`. Each adds its type to **TravelWrt ➔ Other tunnels** and pulls in the program. **Remove:** `apk del`; it deletes the tunnel's settings first. [23. Other tunnels](23-tunnels.md)
+
 ## travelwrt-tor
 
 Optional, not in the image. `mg1300-tor` and the page **TravelWrt ➔ Tor** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).

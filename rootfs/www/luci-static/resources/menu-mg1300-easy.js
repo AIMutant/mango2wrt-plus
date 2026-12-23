@@ -15,15 +15,12 @@ const TRAVEL = [
 	_('Internet'),
 	['admin/travel/uplink', _('Wi-Fi uplink')],
 	['admin/travel/diagnose', _('Diagnose')],
+	['admin/travel/tunnels', _('Tunnels')],
 	_('My network'),
 	['admin/travel/network', _('Network map')],
 	['admin/travel/wifi', _('My Wi-Fi')],
 	['admin/travel/guest-wifi', _('Guest Wi-Fi')],
 	['admin/travel/devices', _('Devices')],
-	_('Tunnel'),
-	['admin/travel/vpn', _('VPN')],
-	['admin/travel/tunnel', _('Other tunnels')],
-	['admin/travel/tor', _('Tor')],
 	_('System'),
 	['admin/travel/more', _('More functions')],
 	['admin/system/gl-upgrade', _('Updates')],
@@ -56,8 +53,8 @@ return baseclass.extend({
 		return TRAVEL.filter(e => typeof e === 'string' || this.lookup(tree, e[0]))
 			.filter((e, i, l) => typeof e !== 'string' || (l[i + 1] && typeof l[i + 1] !== 'string'));
 	},
-	/* the VPN page also answers for the old VPN switch page */
-	here(path) { return this.isHere(path) || (path === 'admin/travel/vpn' && this.isHere('admin/travel/vpn-switch')); },
+	/* the page Tunnels also answers for the addresses of the pages before it */
+	here(path) { return this.isHere(path) || (path === 'admin/travel/tunnels' && ['vpn', 'vpn-switch', 'tor', 'tunnel'].some(p => this.isHere('admin/travel/' + p))); },
 	/* the entries of the dropdown: group heads and pages */
 	entries(items) {
 		return items.map(e => typeof e === 'string'

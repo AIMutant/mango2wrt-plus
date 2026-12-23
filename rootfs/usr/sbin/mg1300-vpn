@@ -5,6 +5,9 @@
 # interface with auto=0 (the switch brings it up), metric 1, one wireguard_IFACE section per peer
 # with route_allowed_ips, the interface in the firewall zone "wan".
 #
+# With several WireGuard profiles, "-i IF" before the command names one; without it the commands
+# work on the active tunnel (mg1300.switch.interface).
+#
 #   mg1300-vpn status            JSON: is a tunnel set up, its addresses, endpoints, DNS
 #   mg1300-vpn check             JSON: what the configuration on stdin would set up (no change)
 #   mg1300-vpn import            replace the tunnel by the configuration on stdin
@@ -13,6 +16,7 @@
 #   mg1300-vpn direct 0|1        internal domains while the VPN is off: no answer (0, default) or
 #                                ask the DNS of the network the router is connected to (1)
 #   mg1300-vpn export            JSON: the tunnel as a WireGuard configuration, to edit it (#118)
+#   mg1300-vpn apply-domains     dnsmasq follows the internal domains of the active tunnel
 #
 # Editing (#118): "export" writes the keys as "(unchanged)", so they never leave the router. An
 # imported configuration that still says "(unchanged)" keeps the stored private key, and for a
@@ -40,7 +44,9 @@ jarr() { local s='' x; for x in "$@"; do s="$s${s:+,}$(js "$x")"; done; printf '
 die() { printf '{"ok":false,"error":%s}\n' "$(js "$*")"; exit 1; }
 get() { uci -q get "$1"; }
 
-iface() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
+selected() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
+ONLY=
+iface() { if [ -n "$ONLY" ]; then echo "$ONLY"; else selected; fi; }
 
 KEEP='(unchanged)'
 
@@ -323,7 +329,7 @@ apply_domains() {
 }
 
 commit_reload() {
-	apply_domains "$(iface)"
+	apply_domains "$(selected)"
 	uci commit network
 	uci commit firewall
 	uci commit dhcp
@@ -380,8 +386,10 @@ cmd_import() {
 	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under TravelWrt > VPN > Slide switch)"
 	delete_tunnel "$I"
 	write_tunnel "$I"
+	# nothing set up yet as the active tunnel: this one is it
+	[ -n "$(get "network.$(selected).proto")" ] || { uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.interface=$I"; }
 	commit_reload
-	up_if_switched_on "$I"
+	[ "$I" != "$(selected)" ] || up_if_switched_on "$I"
 	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
 }
 
@@ -391,6 +399,10 @@ cmd_remove() {
 	foreign "$I" && die "$I is not a WireGuard tunnel; not deleted"
 	delete_tunnel "$I"
 	for z in $(zones_of "$I"); do uci -q del_list "firewall.$z.network=$I"; done
+	uci -q delete "mg1300.$I"
+	[ "$(get mg1300.switch.profile)" != "$I" ] || uci -q delete mg1300.switch.profile
+	# another WireGuard profile takes over as the active tunnel
+	if [ "$I" = "$(selected)" ] && [ "$I" != wg0 ]; then uci set mg1300.switch.interface=wg0; fi
 	commit_reload
 	printf '{"ok":true,"interface":%s}\n' "$(js "$I")"
 }
@@ -450,7 +462,13 @@ PersistentKeepalive = $v"
 	printf '{"ok":true,"config":%s}\n' "$(jtext "$t")"
 }
 
+if [ "${1:-}" = -i ]; then
+	case ${2:-} in wg[0-9]) ONLY=$2 ;; *) die "not a WireGuard profile: ${2:-}" ;; esac
+	shift 2
+fi
+
 case $1 in
+apply-domains) apply_domains "$(selected)"; uci commit dhcp; uci commit mg1300; "$DNSMASQ_INITD" reload >/dev/null 2>&1 ;;
 status) cmd_status ;;
 export) cmd_export ;;
 domains) shift; cmd_domains "$@" ;;

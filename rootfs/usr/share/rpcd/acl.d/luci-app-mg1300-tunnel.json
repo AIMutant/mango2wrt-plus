@@ -1,6 +1,6 @@
 {
 	"luci-app-mg1300-tunnel": {
-		"description": "Grant access to the page Other tunnels (TravelWrt > Other tunnels)",
+		"description": "Grant access to the tunnel profiles (TravelWrt > Tunnels)",
 		"read": {
 			"ubus": {
 				"mg1300-tunnel": [ "status" ]
@@ -8,7 +8,7 @@
 		},
 		"write": {
 			"ubus": {
-				"mg1300-tunnel": [ "set", "select", "remove" ]
+				"mg1300-tunnel": [ "new", "set", "on", "off", "name", "start", "remove" ]
 			}
 		}
 	}

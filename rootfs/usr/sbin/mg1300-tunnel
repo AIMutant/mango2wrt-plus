@@ -1,30 +1,104 @@
 #!/bin/sh
-# Tunnels besides WireGuard. Each optional package (travelwrt-openconnect, travelwrt-openvpn, …)
-# adds one file to /usr/lib/mg1300-tunnel with its fields; the tunnel itself is a network
-# interface, so the switch, the kill switch and the DNS handling treat it as they treat WireGuard.
+# The tunnels as profiles. A profile is a network interface that is a tunnel (WireGuard is part of
+# the image; OpenVPN, OpenConnect and IKEv2 come with their packages), a ZeroTier network or a set
+# of Tor settings. One tunnel to the internet is active at a time (mg1300.switch.interface): the
+# kill switch, the DNS handling and the LEDs follow it. ZeroTier networks and Tor run beside it.
 #
-#   mg1300-tunnel types                 installed tunnel types
-#   mg1300-tunnel status [json]
-#   mg1300-tunnel set TYPE              set it up: "key=value" lines on stdin (not in "ps")
-#   mg1300-tunnel select TYPE|wireguard the tunnel the switch and the VPN buttons control
-#   mg1300-tunnel remove TYPE
+#   mg1300-tunnel types                  installed types
+#   mg1300-tunnel list [json]            the profiles
+#   mg1300-tunnel set TYPE [ID]          create (no ID) or change; "key=value" lines on stdin
+#                                        (not in "ps"); prints the ID
+#   mg1300-tunnel new wireguard          the ID of the next WireGuard profile (set up by mg1300-vpn)
+#   mg1300-tunnel on ID | off ID
+#   mg1300-tunnel select ID              make it the active tunnel without turning it on
+#   mg1300-tunnel switch ID|-            what the slide switch turns on (-: the active one)
+#   mg1300-tunnel name ID NAME | start ID 0|1     name; shown on the start page
+#   mg1300-tunnel remove ID
+#   mg1300-tunnel purge TYPE             remove every profile of a type (its package goes)
+#
+# IDs: the interface (wg0, ovpn0, oc1, ike0), "zt-NETWORK", "tor" or "tor1", "tor2", …
 set -u
 LIB=${MG1300_TUNNEL_LIB:-/usr/lib/mg1300-tunnel}
 SWITCH=${MG1300_SWITCH_BIN:-/usr/sbin/mg1300-switch}
+TOR=${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}
+VPN=${MG1300_VPN_BIN:-/usr/sbin/mg1300-vpn}
 RELOAD=${MG1300_TUNNEL_RELOAD:-"/etc/init.d/network reload; fw4 -q reload"}
 
 die() { echo "$*" >&2; exit 1; }
 get() { uci -q get "$1"; }
-types() { local f; for f in "$LIB"/*.sh; do [ -f "$f" ] && { f=${f##*/}; echo "${f%.sh}"; }; done; }
+types() {
+	echo wireguard
+	local f; for f in "$LIB"/*.sh; do [ -f "$f" ] && { f=${f##*/}; echo "${f%.sh}"; }; done
+	[ ! -x "$TOR" ] || echo tor
+}
 selected() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
 
-# IF, PROTO, FIELDS and t_set/t_remove; KIND=network types have n_set, n_remove and n_status
+# PREFIX, PROTO, FIELDS and t_set/t_remove; KIND=network types have n_set, n_remove, n_on, n_off
 load() {
-	KIND=tunnel; PROTO=
+	KIND=tunnel; PROTO=; PREFIX=
 	case $1 in ''|*[!a-z0-9]*) die "unknown tunnel type: $1" ;; esac
 	[ -f "$LIB/$1.sh" ] || die "not installed: $1 (apk add travelwrt-$1)"
 	# shellcheck disable=SC1090 # one file per tunnel type
 	. "$LIB/$1.sh"
+}
+
+# the type of a profile ID
+type_of() {
+	local t
+	case $1 in
+		zt-*) echo zerotier; return 0 ;;
+		tor[0-9]) echo tor; return 0 ;;
+		wgs0|'') return 1 ;;
+		wg[0-9]) echo wireguard; return 0 ;;
+	esac
+	case $(get "network.$1.proto") in
+		wireguard) echo wireguard ;;
+		openconnect) echo openconnect ;;
+		mg1300ovpn) echo openvpn ;;
+		mg1300ike) echo ikev2 ;;
+		*) return 1 ;;
+	esac
+}
+
+# first free name of the form PREFIXn
+free_id() {
+	local n=0
+	while [ $n -lt 10 ]; do
+		[ -n "$(get "network.$1$n")$(get "mg1300.$1$n")" ] || { echo "$1$n"; return 0; }
+		n=$((n + 1))
+	done
+	die "too many profiles"
+}
+
+wireguard_ids() { uci -q show network | sed -n "s/^network\.\([^.=]*\)\.proto='\{0,1\}wireguard'\{0,1\}$/\1/p" | grep -v '^wgs'; }
+
+# Tor: mg1300.tor holds what runs; each profile keeps its own countries. The first one (tor0)
+# takes over what was set before there were profiles
+ensure_tor0() {
+	[ -z "$(get mg1300.tor0)" ] || return 0
+	uci set mg1300.tor0=torprofile
+	uci set "mg1300.tor0.exit_only=$(get mg1300.tor.exit_only)"
+	uci set "mg1300.tor0.exit_never=$(get mg1300.tor.exit_never)"
+}
+tor_active() { local v; v=$(get mg1300.tor.profile); echo "${v:-tor0}"; }
+tor_get() { # ID option
+	if [ -n "$(get "mg1300.$1")" ]; then get "mg1300.$1.$2"; else get "mg1300.tor.$2"; fi
+}
+
+# IDs of all profiles
+ids() {
+	local t p
+	wireguard_ids
+	for t in $(types); do
+		case $t in
+			wireguard|tor) ;;
+			zerotier) uci -q show mg1300 | sed -n "s/^mg1300\.zt_\([0-9a-f]*\)=ztprofile$/zt-\1/p" ;;
+			*)
+				p=$( (load "$t"; echo "$PROTO") )
+				uci -q show network | sed -n "s/^network\.\([^.=]*\)\.proto='\{0,1\}$p'\{0,1\}$/\1/p" ;;
+		esac
+	done
+	[ ! -x "$TOR" ] || { echo tor0; uci -q show mg1300 | sed -n "s/^mg1300\.\(tor[1-9]\)=torprofile$/\1/p"; }
 }
 
 wan_zone() {
@@ -41,23 +115,62 @@ read_values() {
 	local line k v
 	while IFS= read -r line || [ -n "$line" ]; do
 		k=${line%%=*}; v=${line#*=}
-		case " $FIELDS " in *" $k "*) ;; *) continue ;; esac
+		case " $FIELDS name " in *" $k "*) ;; *) continue ;; esac
 		eval "V_$k=\$v"
 	done
 }
 
+# the settings of a profile: its name and whether the start page shows it
+meta() { # ID option value
+	local s
+	case $1 in zt-*) s=zt_${1#zt-} ;; *) s=$1 ;; esac
+	[ "$1" != tor0 ] || ensure_tor0
+	[ -n "$(get "mg1300.$s")" ] || case $1 in
+		zt-*) uci set "mg1300.$s=ztprofile" ;;
+		tor[0-9]) uci set "mg1300.$s=torprofile" ;;
+		*) uci set "mg1300.$s=profile" ;;
+	esac
+	uci set "mg1300.$s.$2=$3"
+}
+meta_get() { case $1 in zt-*) get "mg1300.zt_${1#zt-}.$2" ;; *) get "mg1300.$1.$2" ;; esac; }
+clean_name() { printf '%s' "$1" | tr -d '\000-\037"\\' | cut -c1-32; }
+
 cmd_set() {
-	local z
-	load "$1"
-	if [ "$KIND" = network ]; then
+	local type=$1 id=${2:-} z
+	if [ "$type" = tor ]; then
+		[ -x "$TOR" ] || die "not installed: tor (apk add travelwrt-tor)"
+		FIELDS="exit_only exit_never"
 		read_values
-		n_set || exit 1
-		eval "$RELOAD" >/dev/null 2>&1
+		ensure_tor0
+		[ -n "$id" ] || id=$(free_id tor)
+		case $id in tor[0-9]) ;; *) die "no Tor profile: $id" ;; esac
+		"$TOR" check-countries "${V_exit_only:-}" "${V_exit_never:-}" >/dev/null || exit 1
+		meta "$id" exit_only "${V_exit_only:-}"
+		meta "$id" exit_never "${V_exit_never:-}"
+		[ -z "${V_name:-}" ] || meta "$id" name "$(clean_name "$V_name")"
+		uci commit mg1300
+		# the running Tor takes the new countries of its profile
+		if [ "$(get mg1300.tor.enabled)" = 1 ] && [ "$(tor_active)" = "$id" ]; then
+			"$TOR" countries "${V_exit_only:-}" "${V_exit_never:-}" >/dev/null 2>&1 && "$TOR" on
+		fi
+		echo "$id"
 		return
 	fi
-	[ "$(get "network.$IF.proto")" = "" ] || [ "$(get "network.$IF.proto")" = "$PROTO" ] ||
-		die "the interface $IF exists already and is something else"
+	load "$type"
 	read_values
+	if [ "$KIND" = network ]; then
+		id=$(n_set) || exit 1
+		[ -z "${V_name:-}" ] || meta "$id" name "$(clean_name "$V_name")"
+		uci commit mg1300
+		eval "$RELOAD" >/dev/null 2>&1
+		echo "$id"
+		return
+	fi
+	[ -n "$id" ] || id=$(free_id "$PREFIX")
+	case $id in "$PREFIX"[0-9]) ;; *) die "no $type profile: $id" ;; esac
+	[ "$(get "network.$id.proto")" = "" ] || [ "$(get "network.$id.proto")" = "$PROTO" ] ||
+		die "the interface $id exists already and is something else"
+	IF=$id
 	uci set "network.$IF=interface"
 	uci set "network.$IF.proto=$PROTO"
 	uci set "network.$IF.auto=0"
@@ -65,91 +178,186 @@ cmd_set() {
 	t_set || { uci revert network; exit 1; }
 	z=$(wan_zone) || { uci revert network; die "no firewall zone wan"; }
 	case " $(get "firewall.$z.network") " in *" $IF "*) ;; *) uci add_list "firewall.$z.network=$IF" ;; esac
+	[ -z "${V_name:-}" ] || meta "$IF" name "$(clean_name "$V_name")"
 	uci commit network
 	uci commit firewall
+	uci commit mg1300
 	eval "$RELOAD" >/dev/null 2>&1
 	# a running tunnel takes the new settings, also those netifd does not see (a certificate file)
 	if [ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ]; then ifdown "$IF"; ifup "$IF"; fi
+	echo "$IF"
 }
 
-interface_of() { # type|wireguard -> interface
-	[ "$1" = wireguard ] && { echo wg0; return; }
-	( load "$1"; [ "$KIND" = tunnel ] || die "$1 is a network to join, not a tunnel for the switch"; echo "$IF" )
-}
-
+# the active tunnel changes: the one before must not stay up next to it
 cmd_select() {
-	local new old
-	new=$(interface_of "$1") || exit 1
-	[ -n "$(get "network.$new.proto")" ] || die "not set up yet: $1"
+	local new=$1 old
+	case $(type_of "$new") in ''|tor|zerotier) die "not a tunnel: $new" ;; esac
+	[ -n "$(get "network.$new.proto")" ] || die "not set up yet: $new"
 	old=$(selected)
 	[ "$new" != "$old" ] || return 0
 	uci set mg1300.switch=switch
 	uci set "mg1300.switch.interface=$new"
 	uci commit mg1300
-	# the old one must not stay up next to it
 	ifdown "$old" >/dev/null 2>&1
-	[ ! -x "$SWITCH" ] || /etc/init.d/mg1300-switch restart >/dev/null 2>&1
+	# the internal domains are those of the active tunnel
+	[ -x "$VPN" ] && "$VPN" apply-domains >/dev/null 2>&1
+	return 0
+}
+
+cmd_on_off() { # on|off ID
+	local want=$1 id=$2 t
+	t=$(type_of "$id") || die "no such profile: $id"
+	case $t in
+		tor)
+			if [ "$want" = off ]; then "$TOR" off; return; fi
+			local only never
+			only=$(tor_get "$id" exit_only); never=$(tor_get "$id" exit_never)
+			ensure_tor0
+			uci set mg1300.tor=tor
+			uci set "mg1300.tor.profile=$id"
+			uci commit mg1300
+			"$TOR" countries "$only" "$never" || return 1
+			"$TOR" on ;;
+		zerotier)
+			load zerotier
+			"n_$want" "${id#zt-}" || return 1
+			eval "$RELOAD" >/dev/null 2>&1 ;;
+		*)
+			if [ "$want" = on ]; then
+				cmd_select "$id"
+				"$SWITCH" override on
+			elif [ "$id" = "$(selected)" ]; then
+				"$SWITCH" override off
+			fi ;;
+	esac
+}
+
+cmd_switch() {
+	if [ "$1" = - ]; then uci -q delete mg1300.switch.profile
+	else
+		case $(type_of "$1") in ''|tor|zerotier) die "not a tunnel: $1" ;; esac
+		uci set "mg1300.switch.profile=$1"
+	fi
+	uci commit mg1300
 }
 
 cmd_remove() {
-	local z
-	load "$1"
-	if [ "$KIND" = network ]; then
-		n_remove
-		eval "$RELOAD" >/dev/null 2>&1
-		return
-	fi
-	# an interface of that name that is something else was not made here
-	[ "$(get "network.$IF.proto")" = "$PROTO" ] || return 0
-	ifdown "$IF" >/dev/null 2>&1
-	z=$(wan_zone) && uci -q del_list "firewall.$z.network=$IF"
-	uci -q delete "network.$IF"
-	uci commit network
-	uci commit firewall
-	t_remove
-	if [ "$(selected)" = "$IF" ]; then
-		uci set mg1300.switch.interface=wg0
-		uci commit mg1300
-	fi
-	eval "$RELOAD" >/dev/null 2>&1
-}
-
-status_of() { # type -> "configured up server user"
-	load "$1"
-	if [ "$KIND" = network ]; then n_status; return; fi
-	CONF=false; UP=false
-	[ "$(get "network.$IF.proto")" = "$PROTO" ] && CONF=true
-	[ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ] && UP=true
-	SERVER=$(get "network.$IF.server"); USERNAME=$(get "network.$IF.username")
-	SERVERHASH=$(get "network.$IF.serverhash"); AUTHGROUP=$(get "network.$IF.authgroup")
-	PROTOCOL=$(get "network.$IF.vpn_protocol"); REMOTE_ID=$(get "network.$IF.remote_id")
+	local id=$1 t z s
+	t=$(type_of "$id") || return 0
+	case $id in zt-*) s=zt_${id#zt-} ;; *) s=$id ;; esac
+	case $t in
+		tor)
+			[ "$id" != tor0 ] || die "the first Tor profile stays"
+			if [ "$(tor_active)" = "$id" ]; then
+				[ "$(get mg1300.tor.enabled)" != 1 ] || "$TOR" off
+				uci -q delete mg1300.tor.profile
+				"$TOR" countries "$(tor_get tor0 exit_only)" "$(tor_get tor0 exit_never)" >/dev/null 2>&1
+			fi
+			uci -q delete "mg1300.$s"; uci commit mg1300; return ;;
+		zerotier)
+			load zerotier
+			n_remove "${id#zt-}"
+			eval "$RELOAD" >/dev/null 2>&1 ;;
+		wireguard) die "delete a WireGuard profile with mg1300-vpn" ;;
+		*)
+			load "$t"
+			IF=$id
+			ifdown "$IF" >/dev/null 2>&1
+			z=$(wan_zone) && uci -q del_list "firewall.$z.network=$IF"
+			uci -q delete "network.$IF"
+			uci commit network
+			uci commit firewall
+			t_remove
+			eval "$RELOAD" >/dev/null 2>&1 ;;
+	esac
+	uci -q delete "mg1300.$s"
+	[ "$(get mg1300.switch.profile)" != "$id" ] || uci -q delete mg1300.switch.profile
+	[ "$(selected)" != "$id" ] || uci set mg1300.switch.interface=wg0
+	uci commit mg1300
 }
 
 json_text() { printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+jf() { printf '"%s":"%s"' "$1" "$(json_text "$2")"; }
 
-cmd_status() {
-	local t sel first=1
-	sel=$(selected)
+# one profile as JSON
+profile_json() {
+	local id=$1 t name start on=false up=false conf=true st line
+	t=$(type_of "$id") || return 1
+	name=$(meta_get "$id" name); start=$(meta_get "$id" start)
+	case $t in
+		tor)
+			[ -n "$name" ] || name=Tor
+			if [ "$(get mg1300.tor.enabled)" = 1 ] && [ "$(tor_active)" = "$id" ]; then on=true; up=true; fi
+			printf '{%s,%s,%s,"start":%s,"configured":true,"on":%s,"up":%s,"active":%s,%s,%s}' \
+				"$(jf id "$id")" "$(jf type tor)" "$(jf name "$name")" "$([ "$start" = 0 ] && echo false || echo true)" "$on" "$up" "$on" \
+				"$(jf exit_only "$(tor_get "$id" exit_only)")" "$(jf exit_never "$(tor_get "$id" exit_never)")"
+			return ;;
+		zerotier)
+			[ -n "$name" ] || name=${id#zt-}
+			load zerotier
+			n_status "${id#zt-}"
+			printf '{%s,%s,%s,"start":%s,"configured":true,"on":%s,"up":%s,"active":%s,%s,%s}' \
+				"$(jf id "$id")" "$(jf type zerotier)" "$(jf name "$name")" "$([ "$start" = 0 ] && echo false || echo true)" "$ON" "$UP" "$ON" \
+				"$(jf network "${id#zt-}")" "$(jf address "$ADDRESS")"
+			return ;;
+	esac
+	[ -n "$name" ] || name=$id
+	[ -n "$(get "network.$id.proto")" ] || conf=false
+	st=$(ifstatus "$id" 2>/dev/null)
+	[ "$(printf '%s' "$st" | jsonfilter -e '@.up' 2>/dev/null)" = true ] && up=true
+	if [ "$(selected)" = "$id" ]; then
+		line=$(cat "${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position" 2>/dev/null)
+		if [ "$line" = on ]; then on=true; fi
+		[ "$up" = false ] || on=true
+	fi
+	printf '{%s,%s,%s,"start":%s,"configured":%s,"on":%s,"up":%s,"active":%s,%s,%s,%s,%s,%s,%s}' \
+		"$(jf id "$id")" "$(jf type "$t")" "$(jf name "$name")" "$([ "$start" = 0 ] && echo false || echo true)" \
+		"$conf" "$on" "$up" "$([ "$(selected)" = "$id" ] && echo true || echo false)" \
+		"$(jf server "$(get "network.$id.server")")" "$(jf username "$(get "network.$id.username")")" \
+		"$(jf serverhash "$(get "network.$id.serverhash")")" "$(jf authgroup "$(get "network.$id.authgroup")")" \
+		"$(jf vpn_protocol "$(get "network.$id.vpn_protocol")")" "$(jf remote_id "$(get "network.$id.remote_id")")"
+}
+
+cmd_list() {
+	local id first=1 t
 	if [ "${1:-}" != json ]; then
-		for t in $(types); do (status_of "$t"; echo "$t: $([ $CONF = true ] && echo "set up ($IF)" || echo "not set up")$([ $UP = true ] && echo ", up")$([ "$sel" = "$IF" ] && echo ", selected")"); done
+		for id in $(ids); do
+			(profile_json "$id") | sed 's/.*"id":"\([^"]*\)","type":"\([^"]*\)","name":"\([^"]*\)".*"on":\([a-z]*\),"up":\([a-z]*\).*/\1 \2 on=\4 up=\5 \3/'
+			echo
+		done
 		return
 	fi
-	printf '{"selected":"%s","wireguard":%s,"types":[' "$(json_text "$sel")" "$([ "$(get network.wg0.proto)" = wireguard ] && echo true || echo false)"
-	for t in $(types); do
+	printf '{%s,%s,"types":[' "$(jf selected "$(selected)")" "$(jf switch "$(get mg1300.switch.profile)")"
+	for t in $(types); do [ $first = 1 ] || printf ','; first=0; printf '"%s"' "$t"; done
+	printf '],"profiles":['
+	first=1
+	for id in $(ids); do
 		[ $first = 1 ] || printf ','
 		first=0
-		(status_of "$t"; printf '{"type":"%s","kind":"%s","interface":"%s","configured":%s,"up":%s,"server":"%s","username":"%s","serverhash":"%s","authgroup":"%s","vpn_protocol":"%s","remote_id":"%s"}' \
-			"$t" "$KIND" "$IF" "$CONF" "$UP" "$(json_text "$SERVER")" "$(json_text "$USERNAME")" \
-			"$(json_text "${SERVERHASH:-}")" "$(json_text "${AUTHGROUP:-}")" "$(json_text "${PROTOCOL:-}")" "$(json_text "${REMOTE_ID:-}")")
+		(profile_json "$id")
 	done
 	printf ']}\n'
 }
 
 case ${1:-} in
 	types) types ;;
-	status) cmd_status "${2:-}" ;;
-	set) cmd_set "${2:-}" ;;
+	list|status) cmd_list "${2:-}" ;;
+	set) cmd_set "${2:-}" "${3:-}" ;;
+	new) [ "${2:-}" = wireguard ] || die "usage: $0 new wireguard"; free_id wg ;;
+	on|off) cmd_on_off "$1" "${2:-}" ;;
 	select) cmd_select "${2:-}" ;;
+	switch) cmd_switch "${2:--}" ;;
+	name)
+		type_of "${2:-}" >/dev/null || die "no such profile"
+		meta "$2" name "$(clean_name "${3:-}")"; uci commit mg1300 ;;
+	start)
+		type_of "${2:-}" >/dev/null || die "no such profile"
+		case ${3:-} in 0|1) ;; *) die "start: 0 or 1" ;; esac
+		meta "$2" start "$3"; uci commit mg1300 ;;
 	remove) cmd_remove "${2:-}" ;;
-	*) echo "usage: mg1300-tunnel types|status [json]|set TYPE|select TYPE|wireguard|remove TYPE" >&2; exit 2 ;;
+	purge)
+		for id in $(ids); do
+			[ "$(type_of "$id")" != "${2:-}" ] || (cmd_remove "$id")
+		done ;;
+	*) echo "usage: mg1300-tunnel types|list [json]|set TYPE [ID]|new wireguard|on ID|off ID|select ID|switch ID|name ID NAME|start ID 0|1|remove ID|purge TYPE" >&2; exit 2 ;;
 esac

@@ -1042,7 +1042,7 @@
 						},
 						"mg1300-vpn": {
 							"action": {
-								"path": "admin/travel/vpn",
+								"path": "admin/travel/tunnels",
 								"type": "alias"
 							},
 							"depends": {
@@ -1290,26 +1290,24 @@
 						},
 						"vpn": {
 							"action": {
-								"path": "mg1300/vpn",
-								"type": "view"
+								"path": "admin/travel/tunnels",
+								"type": "alias"
 							},
 							"depends": {
 								"acl": [
 									"luci-app-mg1300-vpn"
 								]
 							},
-							"order": 60,
-							"satisfied": true,
-							"title": "VPN"
+							"satisfied": true
 						},
 						"vpn-switch": {
 							"action": {
-								"path": "admin/travel/vpn",
+								"path": "admin/travel/tunnels",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-switch"
+									"luci-app-mg1300-vpn"
 								]
 							},
 							"satisfied": true
@@ -1327,6 +1325,44 @@
 							"order": 33,
 							"satisfied": true,
 							"title": "My Wi-Fi"
+						},
+						"tunnels": {
+							"action": {
+								"path": "mg1300/tunnels",
+								"type": "view"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-vpn"
+								]
+							},
+							"order": 20,
+							"satisfied": true,
+							"title": "Tunnels"
+						},
+						"tor": {
+							"action": {
+								"path": "admin/travel/tunnels",
+								"type": "alias"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-vpn"
+								]
+							},
+							"satisfied": true
+						},
+						"tunnel": {
+							"action": {
+								"path": "admin/travel/tunnels",
+								"type": "alias"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-vpn"
+								]
+							},
+							"satisfied": true
 						}
 					},
 					"order": 0,

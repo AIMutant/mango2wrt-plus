@@ -3,7 +3,7 @@
 # on the slide switch and no kill switch: joined or not. ZeroTier's default route is never taken.
 # shellcheck disable=SC2034,SC2154 # read by mg1300-tunnel; V_* are set there
 KIND=network
-IF='zt+'
+PREFIX=zt
 FIELDS="network"
 INITD=${MG1300_ZT_INITD:-/etc/init.d/zerotier}
 
@@ -23,43 +23,59 @@ zone() {
 	uci commit firewall
 }
 
-n_set() {
-	case ${V_network:-} in *[!0-9a-f]*) V_network= ;; esac
-	[ ${#V_network} = 16 ] || { echo "network ID: 16 hexadecimal digits" >&2; return 1; }
+# n_on/n_off ID of the network
+n_on() {
 	uci -q delete zerotier.earth
 	uci set zerotier.global=zerotier
 	uci set zerotier.global.enabled=1
-	uci set zerotier.mg1300=network
-	uci set "zerotier.mg1300.id=$V_network"
-	uci set zerotier.mg1300.allow_default=0
-	uci set zerotier.mg1300.allow_global=0
-	uci set zerotier.mg1300.allow_dns=0
+	uci set "zerotier.zt_$1=network"
+	uci set "zerotier.zt_$1.id=$1"
+	uci set "zerotier.zt_$1.allow_default=0"
+	uci set "zerotier.zt_$1.allow_global=0"
+	uci set "zerotier.zt_$1.allow_dns=0"
 	uci commit zerotier
 	zone
 	"$INITD" enable
 	"$INITD" restart >/dev/null 2>&1
 }
 
-n_remove() {
-	"$INITD" stop >/dev/null 2>&1
-	"$INITD" disable
-	uci -q delete zerotier.mg1300
+n_off() {
+	uci -q delete "zerotier.zt_$1"
+	if uci -q show zerotier | grep -q '=network$'; then
+		uci commit zerotier
+		"$INITD" restart >/dev/null 2>&1
+		return 0
+	fi
 	uci set zerotier.global.enabled=0
 	uci commit zerotier
+	"$INITD" stop >/dev/null 2>&1
+	"$INITD" disable
 	uci -q delete firewall.mg1300_zt
 	uci -q delete firewall.mg1300_zt_lan
 	uci commit firewall
 }
 
-# CONF, UP, SERVER (the network), USERNAME (this router's address there)
+# a new network: kept as a profile and joined; prints its ID
+n_set() {
+	case ${V_network:-} in *[!0-9a-f]*) V_network= ;; esac
+	[ ${#V_network} = 16 ] || { echo "network ID: 16 hexadecimal digits" >&2; return 1; }
+	uci set "mg1300.zt_$V_network=ztprofile"
+	uci commit mg1300
+	n_on "$V_network"
+	echo "zt-$V_network"
+}
+
+n_remove() { n_off "$1"; }
+
+# ON, UP and ADDRESS (this router's there) of a network
 n_status() {
 	local line
-	SERVER=$(uci -q get zerotier.mg1300.id); USERNAME=""; CONF=false; UP=false
-	[ -n "$SERVER" ] || return 0
-	CONF=true
+	ON=false; UP=false; ADDRESS=""
+	[ -n "$(uci -q get "zerotier.zt_$1.id")" ] || return 0
+	ON=true
 	# "200 listnetworks <id> <name> <mac> <status> <type> <dev> <addresses>"
-	line=$(zerotier-cli listnetworks 2>/dev/null | grep " $SERVER " | head -n 1)
+	line=$(zerotier-cli listnetworks 2>/dev/null | grep " $1 " | head -n 1)
 	case $line in *" OK "*) UP=true ;; esac
-	USERNAME=$(printf '%s' "$line" | awk '{ print $NF }')
-	case $USERNAME in *.*|*:*) ;; *) USERNAME="" ;; esac
+	ADDRESS=$(printf '%s' "$line" | awk '{ print $NF }')
+	case $ADDRESS in *.*|*:*) ;; *) ADDRESS="" ;; esac
 }

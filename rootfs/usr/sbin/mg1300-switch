@@ -54,6 +54,7 @@ CLIENTS=${MG1300_CLIENTS_BIN:-/usr/sbin/mg1300-clients}   # #160
 GUEST=${MG1300_GUEST_BIN:-/usr/sbin/mg1300-guest}   # #162
 SCHEDULE=${MG1300_SCHEDULE_BIN:-/usr/sbin/mg1300-schedule}   # #203: the own Wi-Fi, as the schedule does it
 UPLINK=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
+TUNNEL=${MG1300_TUNNEL_BIN:-/usr/sbin/mg1300-tunnel}
 TOR=${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}   # package travelwrt-tor
 LED_INITD=${MG1300_LED_INITD:-/etc/init.d/led}
 LEDS_BIN=${MG1300_LEDS_BIN:-/usr/sbin/mg1300-leds}   # #172
@@ -368,6 +369,10 @@ cmd_event() {
 	fi
 	# moving the switch ends an override: the switch decides again
 	rm -f "$OVERRIDE"
+	# the profile chosen for the switch becomes the active tunnel
+	local p
+	p=$(cfg profile "")
+	if [ "$pos" = on ] && [ -n "$p" ] && [ -x "$TUNNEL" ]; then "$TUNNEL" select "$p" >/dev/null 2>&1; fi
 	set_position "$pos"
 }
 

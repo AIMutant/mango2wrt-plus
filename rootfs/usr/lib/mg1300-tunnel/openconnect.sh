@@ -1,7 +1,7 @@
 # shellcheck shell=ash
 # OpenConnect (AnyConnect, ocserv, GlobalProtect, …): netifd has the protocol already
 # shellcheck disable=SC2034,SC2154 # read by mg1300-tunnel; V_* are set there
-IF=oc0
+PREFIX=oc
 PROTO=openconnect
 FIELDS="server username password serverhash vpn_protocol authgroup"
 

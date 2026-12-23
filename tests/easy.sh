@@ -89,8 +89,10 @@ for path, node in menu.items():
         assert "title" not in node, path + ": an old address stays out of the menu"
         assert a["path"] in menu and menu[a["path"]]["action"]["type"] == "view", path + " leads nowhere"
         assert node["depends"] == menu[a["path"]]["depends"], path + ": same rights as the page"
-assert len(views) == 12, sorted(views)
-assert menu["admin/travel/vpn-switch"]["action"] == {"type": "alias", "path": "admin/travel/vpn"}, "the old VPN switch page opens the VPN page"
+assert len(views) == 10, sorted(views)
+assert menu["admin/travel/vpn-switch"]["action"] == {"type": "alias", "path": "admin/travel/tunnels"}, "the old VPN switch page opens Tunnels"
+for old in ("vpn", "tor", "tunnel"):
+    assert menu["admin/travel/" + old]["action"] == {"type": "alias", "path": "admin/travel/tunnels"}, old
 assert menu["admin/travel/updates"]["action"] == {"type": "alias", "path": "admin/system/gl-upgrade"}
 PY
 grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-mg1300-easy.js" && ok "easy menu: active by whole path segments" || fail "easy menu: active by whole path segments"
@@ -236,11 +238,11 @@ if command -v node >/dev/null 2>&1; then
 	out=$(node -e '
 		const s = require("fs").readFileSync(process.argv[1], "utf8"), o = {};
 		const E = (t, a, c) => [].concat(c || []).flat(9).join(" ");
-		new Function("view", "rpc", "ui", "poll", "vs", "links", "E", "_", s.replace("return view.extend(", "view.extend("))({ extend: x => Object.assign(o, x) }, { declare: () => null }, {}, {}, {}, {}, E, x => x);
+		new Function("view", "rpc", "ui", "poll", "vs", "links", "E", "_", s.replace("return baseclass.extend(", "view.extend("))({ extend: x => Object.assign(o, x) }, { declare: () => null }, {}, {}, {}, {}, E, x => x);
 		o.traffic = () => "";
 		const r = { interface: "wg0", peers: [], addresses: [], warnings: [] };
 		console.log([{ dns: ["10.0.0.1"], domains: [] }, { dns: ["10.0.0.1"], domains: ["corp.example"] }, { dns: ["9.9.9.9"] }].map(x => /home or office VPN/.test(o.preview(Object.assign({}, r, x)))).join("|"));
-	' "$R/view/mg1300/vpn.js" 2>&1)
+	' "$R/mg1300/wgedit.js" 2>&1)
 	[ "$out" = "true|false|false" ] && ok "VPN setup: preview without warnings, hint for internal domains" || fail "VPN setup: preview (got '$out')"
 else
 	echo "skip VPN setup preview (no node)"

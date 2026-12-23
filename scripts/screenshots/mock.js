@@ -18,7 +18,7 @@ function sect(config, name, type, opts) {
 }
 
 /* the image's defaults, with the slide switch on VPN and one uplink network remembered */
-sect('mg1300', 'switch', 'switch', { mode: 'vpn', vpn_interface: 'wg0', killswitch: '1', vpn_domains_direct: '0' });
+sect('mg1300', 'switch', 'switch', { mode: 'vpn', vpn_interface: 'wg0', interface: 'wg0', profile: 'wg0', action: 'wireguard', killswitch: '1', vpn_domains_direct: '0' });
 sect('mg1300', 'usb', 'usb', { log: '1', usbmuxd_on_demand: '1' });
 sect('mg1300', 'failover', 'failover', { uplinks: 'wan tether_usb trm_wwan' });
 sect('mg1300', 'leds', 'leds', { enabled: '1' });
@@ -157,6 +157,13 @@ const CALLS = {
 		link: { ip: '198.51.100.23', ip6: '', gateway: '198.51.100.1', dns: '198.51.100.1', device: '2g-sta0', uptime: 2684, signal: -58, freq: 2437, band: '2.4', channel: 6, bitrate: 144.4 } }),
 	'mg1300-uplink.portal': () => ({ portal: false, online: true }),
 	'mg1300-uplink.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
+	'mg1300-tunnel.status': () => ({ selected: 'wg0', switch: 'wg0', types: ['wireguard', 'openvpn', 'ikev2', 'tor'], profiles: [
+		{ id: 'wg0', type: 'wireguard', name: 'Home', start: true, configured: true, on: true, up: true, active: true },
+		{ id: 'wg1', type: 'wireguard', name: 'VPN provider', start: true, configured: true, on: false, up: false, active: false },
+		{ id: 'ovpn0', type: 'openvpn', name: 'Office', start: false, configured: true, on: false, up: false, active: false, username: 'alex' },
+		{ id: 'tor0', type: 'tor', name: 'Tor', start: true, configured: true, on: false, up: false, active: false, exit_only: '', exit_never: '' },
+		{ id: 'tor1', type: 'tor', name: 'Exit in Germany', start: false, configured: true, on: false, up: false, active: false, exit_only: 'de', exit_never: '' }] }),
+	'mg1300-tor.status': () => ({ enabled: false, running: false, bootstrap: 0, blocking: false, vpn: true, exit_ip: '', exit_cc: '', exit_only: '', exit_never: '' }),
 	'mg1300-vpn.status': () => ({ configured: true, interface: 'wg0', addresses: ['10.20.30.2/32', '2001:db8:20::2/128'], dns: ['10.20.30.1'], domains: ['corp.example'], direct: false, endpoints: ['vpn.example.net:51820'] }),
 	'gl-upgrade.status': () => ({ checked_at: now - 3600, local_version: versions.plus, remote_version: versions.plus, release_name: versions.plus,
 		published_at: '2026-12-19T09:00:00Z', update_available: false, download_url: '', enabled: true }),

@@ -81,7 +81,7 @@ return view.extend({
 					? _('The uplink\'s network (%s) is reached directly.').format(x.uplink_nets.join(', '))
 					: x.uplink_vpn ? _('The uplink\'s network (%s) is reached through the VPN too.').format(x.uplink_nets.join(', '))
 					: _('The uplink\'s network (%s) is reached directly for now: the tunnel does not answer yet, or the kill switch is open for the hotel login.').format(x.uplink_nets.join(', '))) : ''
-			]) : this.row('off', _('VPN'), [_('No VPN set up.'), E('a', { 'href': L.url('admin/travel/vpn') }, [_('Set up the VPN')])]),
+			]) : this.row('off', _('VPN'), [_('No VPN set up.'), E('a', { 'href': L.url('admin/travel/tunnels') }, [_('Set up the VPN')])]),
 			this.row(u ? 'ok' : 'off', _('Internet'), [E('span', { 'id': 'mg1300-publicip' }, [_('The public address is asked only on the button: it asks %s.').format(p.ipcheck || '-')])],
 				E('div', { 'style': 'margin-top:.4em' }, [
 					v.configured && v.up ? E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.publicip('vpn')) }, [_('Public address through the VPN')]) : '',

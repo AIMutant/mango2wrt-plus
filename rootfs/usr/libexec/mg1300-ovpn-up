@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2154 # the variables come from OpenVPN and from eval
 # OpenVPN is connected: hand the address, routes and DNS servers to netifd (mg1300ovpn.sh)
 . /lib/netifd/netifd-proto.sh
 

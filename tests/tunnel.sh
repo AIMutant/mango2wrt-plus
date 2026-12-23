@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2216 # "set" is the command of mg1300-tunnel, which reads stdin
 # Tests for mg1300-tunnel and the OpenVPN import, with stand-ins for uci and ifstatus
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT

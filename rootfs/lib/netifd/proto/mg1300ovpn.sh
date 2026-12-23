@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2034 # no_device and available are read by netifd-proto.sh
 # netifd protocol of travelwrt-openvpn: the interface is an OpenVPN client, so ifup/ifdown,
 # ifstatus, the firewall zone and the DNS handling work as for any other interface
 

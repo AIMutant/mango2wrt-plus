@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2154 # the variables are set by config_get
 # One IKEv2 connection (netifd protocol mg1300ike): runs charon, connects, tells netifd the
 # address, routes and DNS servers, and ends when the connection is gone so that netifd starts over
 . /lib/netifd/netifd-proto.sh

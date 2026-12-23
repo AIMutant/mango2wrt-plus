@@ -23,6 +23,7 @@ load() {
 	KIND=tunnel; PROTO=
 	case $1 in ''|*[!a-z0-9]*) die "unknown tunnel type: $1" ;; esac
 	[ -f "$LIB/$1.sh" ] || die "not installed: $1 (apk add travelwrt-$1)"
+	# shellcheck disable=SC1090 # one file per tunnel type
 	. "$LIB/$1.sh"
 }
 

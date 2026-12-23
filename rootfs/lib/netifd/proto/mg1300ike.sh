@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2034 # no_device and available are read by netifd-proto.sh
 # netifd protocol of travelwrt-ikev2: an IKEv2 client with user name and password (EAP-MSCHAPv2),
 # as most providers and company gateways offer it. The traffic goes through an xfrm interface, so
 # that routes, the firewall zone and the kill switch work as for any other tunnel.

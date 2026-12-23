@@ -26,9 +26,24 @@ has "$N" "mango2-travelwrt.bin" "the image: openwrt-mango2's"
 has "$N" "OpenWrt 25.12 |" "the series of the OpenWrt release filled in"
 hasnt "$N" "sysupgrade" "no image of its own"
 hasnt "$N" "@" "no placeholder left"
-N=$(sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6 v1.0-mg1300.1)
+sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "final release without changelog section is refused" || ok "final release without changelog section is refused"
+printf '# Changelog\n\n## v1.1-mg1300.1\n\n### Fixed\n\n- the thing is fixed\n' > CHANGELOG.md
+sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "final release without breaking changes is refused" || ok "final release without breaking changes is refused"
+printf '\n### Breaking changes\n\n- None known.\n\n## v1.0-mg1300.1\n\n- old entry\n' >> CHANGELOG.md
+printf '# x\n\n### Features\n\n| Feature | What |\n|---|---|\n| Capture | [details](docs/14.md) |\n\nMost functions are off.\n\n## More\n' > README.md
+git tag v1.1-mg1300.1-rc1 HEAD~1
+N=$(sh scripts/release-notes.sh v1.1-mg1300.1 v25.12.6)
+has "$N" "## Pull requests since v1.0-mg1300.1" "final: since the final release before, not the candidate"
+has "$N" "- [#7](https://github.com/AIMutant/travelwrt/pull/7): Fix: the thing" "final: pull request as number and description"
+has "$N" "/blob/v1.1-mg1300.1/docs/14.md" "final: features of the README with full links"
+hasnt "$N" "Most functions" "final: only the feature table"
+has "$N" "## Breaking changes" "final: breaking changes"
+has "$N" "- None known." "final: also when none are known"
+has "$N" "- the thing is fixed" "final: the changelog section"
+hasnt "$N" "old entry" "final: no other section"
 hasnt "$N" "pre-release for testers" "final release is not marked as candidate"
 git tag v1.1-mg1300.1; git commit -q --allow-empty -m x
+printf '## v1.2-mg1300.1\n\n### Breaking changes\n\n- None known.\n' > CHANGELOG.md
 N=$(sh scripts/release-notes.sh v1.2-mg1300.1 v25.12.6 v1.1-mg1300.1)
 has "$N" "- x" "range limited to the previous release"
 hasnt "$N" "Fix: the thing" "older changes not repeated"

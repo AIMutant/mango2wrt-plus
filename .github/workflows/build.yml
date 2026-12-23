@@ -228,3 +228,11 @@ jobs:
           git diff --cached --quiet && { echo "feed unchanged"; exit 0; }
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "Feed of $GITHUB_SHA"
           git push -q origin gh-pages
+
+      # after a final release: the candidates of everything older than the release before go
+      - name: Remove old release candidates
+        if: steps.ref.outputs.tag != '' && !contains(steps.ref.outputs.tag, '-rc')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ref.outputs.tag }}
+        run: sh scripts/prune-rcs.sh "$TAG" --delete

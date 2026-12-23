@@ -68,6 +68,11 @@ if [ -n "$PREV" ]; then
 				else
 					printf -- '- %s ([#%s](%s/pull/%s))\n' "$title" "$num" "$REPO_URL" "$num"
 				fi ;;
+			*" (#"[0-9]*")")
+				# a squashed pull request: "title (#N)"
+				num=${s##* \(#}; num=${num%\)}
+				if [ "$FINAL" = 1 ]; then printf -- '- [#%s](%s/pull/%s): %s\n' "$num" "$REPO_URL" "$num" "${s% (#*}"
+				else printf -- '- %s\n' "$s"; fi ;;
 			*) printf -- '- %s\n' "$s" ;;
 		esac
 	done > "$C"

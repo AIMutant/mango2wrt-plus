@@ -1,6 +1,6 @@
 # 22. Tor
 
-*Where: TravelWrt ➔ Tor · Default: not installed, and off after the install · Undo: **Switch off** on the page, or `apk del travelwrt-tor`*
+*Where: TravelWrt ➔ Tunnels ➔ Tor · Default: not installed, and off after the install · Undo: **Turn off** of the profile, or `apk del travelwrt-tor`*
 
 Sends the traffic of all devices in the router's networks through the [Tor network](https://www.torproject.org/), without any setting on the devices. It comes as the optional package `travelwrt-tor`; it is not part of the image. From the release after `v25.12.7-mg1300.4` on:
 
@@ -8,7 +8,11 @@ Sends the traffic of all devices in the router's networks through the [Tor netwo
 apk update && apk add travelwrt-tor
 ```
 
-Then open **TravelWrt ➔ Tor** (in the easy and the advanced menu under **VPN**) and press **Start Tor**. Bootstrap takes 20 to 50 s. Once connected, the page shows the exit of the router's own query (address, and the country if exit countries are restricted) and a link to [check.torproject.org](https://check.torproject.org) to check from a device.
+Then open **TravelWrt ➔ Tunnels**, tab **Tor**, and press **Turn on** (the profile also appears on the start page). Bootstrap takes 20 to 50 s. Once connected, the tab shows the exit of the router's own query (address, and the country if exit countries are restricted) and a link to [check.torproject.org](https://check.torproject.org) to check from a device.
+
+![The tab Tor of Tunnels with two profiles](images/screens/tunnels-tor.png)
+
+Every point of the tab: [20. Tor](20-screens.md#tor).
 
 ## Use cases
 
@@ -24,15 +28,15 @@ Then open **TravelWrt ➔ Tor** (in the easy and the advanced menu under **VPN**
 
 | Mode | How |
 |---|---|
-| Tor | **Start Tor** on the page, or the slide switch function **Tor on/off** |
+| Tor | **Turn on** of a Tor profile, or the slide switch function **Tor on/off** |
 | Tor over VPN | VPN and Tor both on, or the slide switch function **VPN + Tor on/off** |
 | VPN over Tor | not possible on the router: WireGuard needs UDP, Tor carries only TCP |
 
-The slide switch function is chosen at **TravelWrt ➔ VPN**, part **Slide switch**; it appears once `travelwrt-tor` is installed. The switch position then applies at every start of the router.
+The slide switch function is chosen at **TravelWrt ➔ Tunnels ➔ Switch & kill switch**; it appears once `travelwrt-tor` is installed. The switch position then applies at every start of the router.
 
 ## Settings
 
-**Advanced view** on the page (remembered by the browser) shows the exit countries:
+A **profile** is a set of exit countries with a name. The first one is called *Tor* and stays; **+ Add profile** makes further ones, and turning one on hands its countries to Tor (one Tor process, one profile at a time). **Advanced view** in the form (remembered by the browser) shows the countries:
 
 - **Only these** (`ExitNodes`) and **Never these** (`ExcludeExitNodes`), as ISO country codes (`de,ch`; `gb`, not `en`). Documentation: [torrc options](https://manpages.debian.org/trixie/tor/torrc.5.en.html), [Relay Search](https://metrics.torproject.org/rs.html).
 - A restriction loads the GeoIP database (see below), makes you easier to recognise and can be slower. Without a matching exit, connections fail.
@@ -43,6 +47,7 @@ Shell:
 mg1300-tor on|off|status|newid|info
 mg1300-tor countries "de,ch" "us"    # only these, never these; "" "" removes the restriction
 mg1300-tor exit                      # ask which exit is used
+mg1300-tunnel list                   # the profiles; "on tor1", "off tor1"
 ```
 
 ## What goes where

@@ -13,7 +13,7 @@ define Package/travelwrt-tor
 endef
 
 define Package/travelwrt-tor/description
-  TravelWrt > Tor (mg1300-tor): TCP and DNS of the devices go through Tor,
+  TravelWrt > Tunnels, tab Tor (mg1300-tor): TCP and DNS of the devices go through Tor,
   everything else is blocked. Off after the install.
 endef
 

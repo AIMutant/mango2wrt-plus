@@ -35,7 +35,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 |---|---|
 | [Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` and `mg1300-config-import` |
 | [Tor](22-tor.md) | optional: all devices through Tor, use cases, modes, exit countries, what is blocked, performance |
-| [Other tunnels](23-tunnels.md) | optional: OpenVPN, OpenConnect, IKEv2, ZeroTier; what was tested |
+| [Tunnels](23-tunnels.md) | profiles; optional OpenVPN, OpenConnect, IKEv2, ZeroTier; what was tested |
 | [Capture](14-sniffing.md) | the capture page, `tcpdump`, monitor mode, what survives updates |
 | [TX power](09-tx-power.md) | the opt-in 25 dBm setting |
 | [USB LTE/4G modem](15-lte-modem.md) | drivers, ModemManager, LuCI, known pitfalls |

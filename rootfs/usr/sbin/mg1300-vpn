@@ -1,5 +1,5 @@
 #!/bin/sh
-# VPN setup (#78): the backend of the page TravelWrt ➔ VPN setup. Takes a WireGuard configuration as
+# VPN setup (#78): the backend of the WireGuard profiles on TravelWrt ➔ Tunnels. Takes a WireGuard configuration as
 # a VPN provider hands it out (the wg-quick .conf format: [Interface] and [Peer]) and writes it
 # as the tunnel the slide switch controls, the same way mg1300-config-import does for a GL backup:
 # interface with auto=0 (the switch brings it up), metric 1, one wireguard_IFACE section per peer
@@ -383,7 +383,7 @@ cmd_import() {
 	parse
 	[ -z "$ERR" ] || die "$ERR"
 	I=$(iface)
-	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under TravelWrt > VPN > Slide switch)"
+	foreign "$I" && die "$I is not a WireGuard tunnel; not changed (set another interface under TravelWrt > Tunnels > Switch & kill switch)"
 	delete_tunnel "$I"
 	write_tunnel "$I"
 	# nothing set up yet as the active tunnel: this one is it

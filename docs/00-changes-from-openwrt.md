@@ -33,7 +33,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 | Failover with `mwan3`: pings over every uplink, traffic moves to one that works | on | **Network ➔ MultiWAN Manager**, or `/etc/init.d/mwan3 disable` | [Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
 | Plain DNS of the uplink; `https-dns-proxy` installed but off (it blocks every login page) | encrypted DNS off | **Services ➔ HTTPS DNS Proxy** | [Encrypted DNS](17-more-functions.md#encrypted-dns) |
 | DNS follows the VPN: while the tunnel is up only its DNS servers are asked | on | `uci set mg1300.switch.vpn_dns=0` | [DNS with the tunnel](08-slide-switch.md#dns-while-the-tunnel-is-up) |
-| Internal domains of the VPN get no answer while it is down; optionally asked at the network's DNS while the VPN is off on purpose | no answer | **TravelWrt ➔ VPN ➔ Configuration**, or `mg1300-vpn direct 1` | [Internal domains](08-slide-switch.md#internal-domains-of-the-vpn) |
+| Internal domains of the VPN get no answer while it is down; optionally asked at the network's DNS while the VPN is off on purpose | no answer | **TravelWrt ➔ Tunnels ➔ WireGuard**, or `mg1300-vpn direct 1` | [Internal domains](08-slide-switch.md#internal-domains-of-the-vpn) |
 | White LED shows the state of the tunnel | on | **System ➔ LED Configuration** | [Slide switch](08-slide-switch.md) |
 | Control Room theme instead of Bootstrap | on | **System ➔ System ➔ Language and Style** | [16. Control Room](16-control-room-theme.md) |
 | Ad blocking `adblock-fast` with two small lists | off | – | [Ad blocking](17-more-functions.md#ad-blocking) |
@@ -63,8 +63,8 @@ They run in the background. Each one does nothing until it is used or switched o
 
 | Service | What it does | Default | Switch off | Details |
 |---|---|---|---|---|
-| Slide switch (`mg1300-switch`) | turns the WireGuard tunnel on and off; also guest Wi-Fi, own Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **TravelWrt ➔ VPN ➔ Slide switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
-| Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **TravelWrt ➔ VPN ➔ Slide switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
+| Slide switch (`mg1300-switch`) | turns the chosen tunnel profile on and off; also guest Wi-Fi, own Wi-Fi, Wi-Fi uplink or LEDs | on, the tunnel only once one is set up | **TravelWrt ➔ Tunnels ➔ Switch & kill switch ➔ Function** *Nothing* | [8. Slide switch](08-slide-switch.md) |
+| Kill switch (`mg1300-killswitch`) | while the VPN is on, devices reach the internet only through the tunnel | on, only while the VPN is on | **TravelWrt ➔ Tunnels ➔ Switch & kill switch ➔ Kill switch** | [Kill switch](08-slide-switch.md#kill-switch-and-hotel-login) |
 | Hotel login | opens the kill switch for 5 minutes for a login page; by itself if you want | button; by itself off | – | [Hotel login](08-slide-switch.md#kill-switch-and-hotel-login) |
 | DNS (`mg1300-dns`) | picks the DNS servers for uplink and tunnel | on | `mg1300.switch.vpn_dns=0` | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
 | LEDs by state (`mg1300-leds`) | blue for the VPN, white for online without VPN, blinking while it starts or without internet | on (GL-MG1300), off elsewhere | **TravelWrt ➔ More functions ➔ LEDs** | [LEDs](17-more-functions.md#leds) |

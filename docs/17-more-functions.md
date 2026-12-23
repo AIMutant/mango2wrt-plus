@@ -69,7 +69,7 @@ Not every travel router has a slide switch, LEDs that can show a state, or a USB
 
 | Part | Found when | Not in use |
 |---|---|---|
-| **Slide switch** | a key with the code `BTN_0` in the device tree, as GL.iNet's travel routers report their switch | the VPN page's tab *Slide switch* is called *Settings* and keeps the kill switch and the expert settings, without function and direction; the switch has no function (`action none`), the VPN is turned on and off on the pages; its function comes back when it is switched on again |
+| **Slide switch** | a key with the code `BTN_0` in the device tree, as GL.iNet's travel routers report their switch | the tab *Switch & kill switch* of Tunnels is called *Kill switch* and keeps the kill switch and the expert settings, without function and direction; the switch has no function (`action none`), the VPN is turned on and off on the pages; its function comes back when it is switched on again |
 | **LEDs** | an LED in `/sys/class/leds` that is not a Wi-Fi radio's own | no card *LEDs* and no LED row in the schedule; a schedule or switch set before leaves the LEDs alone; OpenWrt's LED settings apply |
 | **USB 3 port** | a USB 3 root hub with a port | no card *USB port*; a port held at USB 2.0 is let go |
 

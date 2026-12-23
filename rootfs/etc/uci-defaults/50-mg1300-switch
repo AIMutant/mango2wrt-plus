@@ -4,7 +4,7 @@
 #
 # The switch: GL.iNet travel routers report their slide switch as BTN_0 (/etc/rc.button/BTN_0).
 # On other devices BTN_0 may be another button, so there the switch starts with no function
-# (mg1300.switch.action=none); choose one on the page TravelWrt > VPN > Slide switch. Decided once.
+# (mg1300.switch.action=none); choose one on the page TravelWrt > Tunnels > Switch & kill switch. Decided once.
 #
 # The LED: white:system shows the state of the tunnel on the GL-MG1300; created once, only when
 # the device has that LED. The interface name is taken from /etc/config/mg1300.

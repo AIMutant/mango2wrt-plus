@@ -34,7 +34,7 @@ Travel routers live in hotel rooms, trains and airport lounges: networks with lo
 
 **TravelWrt** (formerly *mango2wrt-plus*) brings that experience to current OpenWrt, written from scratch and without any code of GL.iNet:
 
-- **A travel-router interface for LuCI.** A start page with big tiles, a short menu for the road, a Wi-Fi uplink page that scans, connects and explains, a VPN page that takes a pasted WireGuard configuration, and the full LuCI one click away.
+- **A travel-router interface for LuCI.** A start page with big tiles, a short menu for the road, a Wi-Fi uplink page that scans, connects and explains, a Tunnels page with named profiles (WireGuard from a pasted configuration), and the full LuCI one click away.
 - **The functions behind it.** Travelmate for hotel Wi-Fi, a WireGuard slide switch with kill switch, failover between cable, phone and Wi-Fi, guest Wi-Fi, per-device controls, schedules, a network map with trace route and a diagnose page.
 - **Stock OpenWrt underneath.** Kernel, packages, LuCI and `apk` are upstream OpenWrt 25.12 with its security fixes. Everything this project adds is a set of apk packages that update with `apk upgrade`.
 
@@ -97,7 +97,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 <td><b>Wi-Fi uplink.</b> Scan, tap, password. Saved networks in your order, login pages detected, and a plain answer why a network does not connect.</td>
 </tr>
 <tr>
-<td><img src="docs/images/screens/vpn.png" alt="VPN page with the switch, the tunnel state and the hotel login"></td>
+<td><img src="docs/images/screens/tunnels.png" alt="Tunnels page with the active tunnel, one tab per type and the profiles"></td>
 <td><img src="docs/images/screens/devices.png" alt="Devices with names, addresses, traffic and internet switches"></td>
 </tr>
 <tr>
@@ -122,7 +122,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 | **Move from GL.iNet** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run first |
 | **Capture** | `tcpdump`, monitor mode and a capture page, for **your own** network ([details](docs/14-sniffing.md)) |
 | **USB** | phone tethering as an uplink, storage drivers built in, USB 2.0 mode against 2.4 GHz noise ([details](docs/07-packages.md)) |
-| **Other tunnels** | optional packages: OpenVPN, OpenConnect, IKEv2, ZeroTier ([details](docs/23-tunnels.md)) |
+| **Tunnel profiles** | several per type, on the start page with on/off; optional packages: OpenVPN, OpenConnect, IKEv2, ZeroTier ([details](docs/23-tunnels.md)) |
 | **Tor** | optional package: all devices through the Tor network, everything else blocked; on the page or the slide switch, exit countries; slow ([details](docs/22-tor.md)) |
 | **Optional** | ad blocking, encrypted DNS: installed, off by default ([details](docs/17-more-functions.md#ad-blocking)) |
 
@@ -169,7 +169,7 @@ Most functions are **off until you switch them on**. The image changes a few def
 - [Move GL.iNet settings](docs/13-config-migration.md)
 - [Capture](docs/14-sniffing.md)
 - [Tor](docs/22-tor.md)
-- [Other tunnels](docs/23-tunnels.md)
+- [Tunnels](docs/23-tunnels.md)
 - [TX power](docs/09-tx-power.md)
 - [LTE modem](docs/15-lte-modem.md)
 

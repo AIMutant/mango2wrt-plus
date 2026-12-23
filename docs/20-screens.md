@@ -7,7 +7,7 @@ Each page of the image as a picture with numbers, and below it what every number
 
 **How the pages talk to the router:** what a page shows when it opens (VPN, uplink, devices, network map) is read inside rpcd by a ucode plugin (`/usr/share/rpcd/ucode/mg1300`, ubus object `mg1300-state`), the way LuCI reads its own data: no program is started for it, so the pages open quickly on the router's slow CPU. Everything else goes through small rpcd plugins (`/usr/libexec/rpcd/mg1300`, `mg1300-tools`, `mg1300-uplink`, `mg1300-vpn`, `mg1300-setup`, `mg1300-sniffer`) that call one of the `mg1300-*` commands in `/usr/sbin`. The same commands work on the shell (`mg1300-uplink status`, `mg1300-clients list`, `mg1300-path status` give what the ucode plugin gives), so everything a page can do can also be done over SSH. An ACL allows exactly these calls; a LuCI user without the right of a page does not see it. Settings of the image are in `/etc/config/mg1300`, the rest in OpenWrt's own files (`wireless`, `network`, `firewall`, `travelmate`, `dhcp`), and survive updates.
 
-Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [My Wi-Fi](#my-wi-fi) · [Network map](#network-map) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [VPN](#vpn) · [VPN: Configuration](#vpn-configuration) · [VPN: Slide switch](#vpn-slide-switch) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
+Contents: [Menu](#the-menu) · [Start](#start) · [Wi-Fi uplink](#wi-fi-uplink) · [My Wi-Fi](#my-wi-fi) · [Network map](#network-map) · [Devices](#devices) · [Guest Wi-Fi](#guest-wi-fi) · [Tunnels](#tunnels) · [Tunnels: profile](#tunnels-profile) · [Tunnels: Switch & kill switch](#tunnels-switch--kill-switch) · [Tor](#tor) · [More functions](#more-functions) · [Diagnose](#diagnose) · [Capture](#capture) · [Updates](#updates) · [Dashboard](#dashboard) · [Advanced view, themes, phone](#advanced-view-themes-phone)
 
 ## The menu
 
@@ -134,55 +134,71 @@ Everything goes by the MAC address: a phone with a new random address per networ
 
 Guests reach the internet but neither your devices, nor the router's pages, nor each other (zone `guest`, client isolation); with the VPN on they go through it, and the kill switch holds for them. A network `guest` made by hand or by another tool is left alone. Details: [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi).
 
-## VPN
+## Tunnels
 
-![VPN, part Status, with numbers](images/screens/vpn-marked.png)
+![Tunnels with numbers](images/screens/tunnels-marked.png)
 
-One page in three parts ([#232](../../../issues/232)); the old address `admin/travel/vpn-switch` opens the part *Slide switch*, and while no VPN is set up the page opens *Configuration*. The address keeps the part (`#status`, `#config`, `#switch`), also over the reload after *Save & Apply*. The page needs the rights of the VPN (`luci-app-mg1300-vpn`); *Slide switch* shows with those of the switch (`luci-app-mg1300-switch`).
-
-| # | What | Behind it |
-|---|---|---|
-| 1 | **Status · Configuration · Slide switch**: the three parts | the page only |
-| 2 | **Now**: slide switch, tunnel, server, handshake, traffic, kill switch, last message | `mg1300-switch status`; the slide switch is GPIO 16 (`BTN_0`), read at boot from debugfs |
-| 3 | **Switch** *VPN on*: like the slide switch, until the switch is moved or the router restarts; off asks first | `mg1300-switch override off/on` |
-| 4 | **Hotel login (5 min)**: opens the kill switch so a login page can be reached | `mg1300-killswitch open 5` |
-
-## VPN: Configuration
-
-![VPN, part Configuration, with numbers](images/screens/vpn-config-marked.png)
+One page for every tunnel ([#283](../../../issues/283)). The address keeps the tab (`#wireguard`, `#tor`, `#switch`), also over the reload after *Save & Apply*; the old addresses `admin/travel/vpn`, `vpn-switch`, `tor` and `tunnel` open the matching tab. The page needs the rights of the VPN (`luci-app-mg1300-vpn`); *Switch & kill switch* shows with those of the switch (`luci-app-mg1300-switch`).
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Set up**: server, addresses, DNS and internal domains of the configuration | `mg1300-vpn status` |
-| 2 | **Edit**: loads the configuration as text; the keys show as `(unchanged)` and never leave the router | `mg1300-vpn export` |
-| 3 | **Delete VPN** | `mg1300-vpn remove`; the kill switch is applied again at once |
-| 4 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`, the search domains of `wg0`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
+| 1 | **Active tunnel**: slide switch, tunnel, server, handshake, traffic, kill switch, last message | `mg1300-switch status`; the slide switch is GPIO 16 (`BTN_0`), read at boot from debugfs |
+| 2 | **Switch** *VPN on*: like the slide switch, until the switch is moved or the router restarts; off asks first | `mg1300-switch override off/on` |
+| 3 | **Hotel login (5 min)**: opens the kill switch so a login page can be reached | `mg1300-killswitch open 5` |
+| 4 | **Tabs**: one per installed type, and *Switch & kill switch* | `mg1300-tunnel types` |
+| 5 | **Profiles** of the type: state, on start page, **Turn on** / **Turn off**, **Edit**, **Delete** | `mg1300-tunnel list`, `on`, `off`, `start`, `remove` |
+| 6 | **+ Add profile** | `mg1300-tunnel set TYPE` |
+
+## Tunnels: profile
+
+![A WireGuard profile with numbers](images/screens/tunnels-profile-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Profile**: the one being edited | – |
+| 2 | **Name** | `mg1300-tunnel name` |
+| 3 | **Edit the configuration**: loads it as text; the keys show as `(unchanged)` and never leave the router | `mg1300-vpn export` |
+| 4 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
 | 5 | **While the VPN is off, ask the network the router is connected to for these names**: for a home network that knows them; off by default | `mg1300-vpn direct 0/1` (`mg1300.switch.vpn_domains_direct`) |
 | 6 | **Replace with a new configuration**: paste the text that starts with `[Interface]` | – |
 | 7 | **Choose .conf file…**: read in the browser, nothing is uploaded before *Check* or *Save* | the page only |
-| 8 | **Check** shows what would be set up; **Save** sets it up | `mg1300-vpn check` and `mg1300-vpn import`, the text on stdin: interface `wg0` (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
+| 8 | **Check** shows what would be set up; **Save** sets it up | `mg1300-vpn check` and `mg1300-vpn import`, the text on stdin: an interface (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
 
-Details: [8. VPN setup](08-slide-switch.md#vpn-setup), [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up).
+Details: [8. VPN setup](08-slide-switch.md#vpn-setup), [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up), [23. Tunnels](23-tunnels.md).
 
-## VPN: Slide switch
+## Tunnels: Switch & kill switch
 
-![VPN, part Slide switch, with numbers](images/screens/vpn-switch-marked.png)
+![Switch and kill switch with numbers](images/screens/tunnels-switch-marked.png)
 
-Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This part is a LuCI form: **Save & Apply** writes the options, and the daemon reloads them.
+Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This tab is a LuCI form: **Save & Apply** writes the options, and the daemon reloads them.
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Function** of the switch: tunnel, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink, LEDs, Tor or VPN + Tor (with `travelwrt-tor`) or nothing; with another function the VPN is turned on and off with the switch under *Status* and stays that way over a restart | `action` (`wireguard`, `guest`, `wifi`, `uplink`, `leds`, `tor`, `torvpn`, `none`), `vpn` |
-| 2 | **Reverse direction** | `invert` |
-| 3 | **Kill switch**: while the switch is on, devices reach the internet only through the tunnel, also while it starts or after it failed | `killswitch`; `mg1300-killswitch`, an nftables table `inet mg1300_killswitch` |
-| 4 | **Hotel login by itself**: open the kill switch on its own at a login page, once per connection; off by default | `auto_login`, `auto_login_minutes` |
-| 5 | **Wait for the clock (NTP)**: the tunnel starts only with a set clock | `wait_ntp` |
-| 6 | **Expert** (folded): interface, uplink check, waiting times | – |
-| 7 | **Tunnel interface**; *start anyway after* (without the clock) | `interface` (default `wg0`), `ntp_timeout` |
+| 1 | **Function** of the switch: tunnel, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink, LEDs, Tor or VPN + Tor (with `travelwrt-tor`) or nothing; with another function the VPN is turned on and off with the switch above the tabs and stays that way over a restart | `action` (`wireguard`, `guest`, `wifi`, `uplink`, `leds`, `tor`, `torvpn`, `none`), `vpn` |
+| 2 | **Tunnel**: the profile the switch turns on; empty: the active one | `profile` |
+| 3 | **Reverse direction** | `invert` |
+| 4 | **Kill switch**: while the switch is on, devices reach the internet only through the tunnel, also while it starts or after it failed | `killswitch`; `mg1300-killswitch`, an nftables table `inet mg1300_killswitch` |
+| 5 | **Hotel login by itself**: open the kill switch on its own at a login page, once per connection; off by default | `auto_login`, `auto_login_minutes` |
+| 6 | **Wait for the clock (NTP)**: the tunnel starts only with a set clock | `wait_ntp` |
+| 7 | **Expert** (folded): uplink check, waiting times; *start anyway after* (without the clock) | `ntp_timeout` |
 | 8 | **Uplink check**: this address has to answer a ping first; *wait after the check* | `probe_host`, `settle` |
 | 9 | **Save & Apply** | `uci commit mg1300`, LuCI's apply with rollback |
 
 Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
+
+## Tor
+
+![The tab Tor with numbers](images/screens/tunnels-tor-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **State** of Tor; once connected also exit, check link and **New identity** | `mg1300-tor status`, `newid` |
+| 2 | **Profiles**: sets of exit countries | `mg1300-tunnel list` |
+| 3 | **+ Add profile** | `mg1300-tunnel set tor` |
+| 4 | **Capabilities** | `mg1300-tor info` |
+| 5 | **Limits** | `mg1300-tor info` |
+
+Details: [22. Tor](22-tor.md).
 
 ## More functions
 

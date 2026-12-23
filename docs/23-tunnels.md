@@ -74,13 +74,13 @@ Passwords are stored in `/etc/config/network`, as WireGuard's keys are. They are
 
 ## Tested
 
-On a GL-MG1300 against test servers on the router itself (December 2026):
+On a GL-MG1300 (December 2026), the VPNs against test servers on the router itself:
 
 | Tunnel | Tested | Not tested |
 |---|---|---|
 | OpenVPN 2.7 (UDP, user name and password) | connect, address, DNS, routes, everything through the tunnel, kill switch, disconnect | a real provider, TCP, throughput |
 | OpenConnect 9.12 against ocserv | connect, address, DNS, route, kill switch, disconnect | other protocols than AnyConnect, throughput |
 | IKEv2 (strongSwan 6.0) | connect three times in a row, address, DNS, everything through the tunnel, kill switch, disconnect | other servers than strongSwan, throughput |
-| ZeroTier 1.16 | join, firewall rules, removal | traffic in a real network |
+| ZeroTier 1.16 | in a real network with a second member: join, address, ping from the router to the member, the member cannot reach the router (ping, SSH, DNS, web), leave | a device behind the router reaching the network, throughput |
 
 Not tested for any of them: a device behind the router, a real internet server, a restart of the router.

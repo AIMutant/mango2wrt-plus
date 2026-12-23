@@ -68,6 +68,8 @@ cmd_set() {
 	uci commit network
 	uci commit firewall
 	eval "$RELOAD" >/dev/null 2>&1
+	# a running tunnel takes the new settings, also those netifd does not see (a certificate file)
+	if [ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ]; then ifdown "$IF"; ifup "$IF"; fi
 }
 
 interface_of() { # type|wireguard -> interface
@@ -97,6 +99,8 @@ cmd_remove() {
 		eval "$RELOAD" >/dev/null 2>&1
 		return
 	fi
+	# an interface of that name that is something else was not made here
+	[ "$(get "network.$IF.proto")" = "$PROTO" ] || return 0
 	ifdown "$IF" >/dev/null 2>&1
 	z=$(wan_zone) && uci -q del_list "firewall.$z.network=$IF"
 	uci -q delete "network.$IF"
@@ -117,6 +121,8 @@ status_of() { # type -> "configured up server user"
 	[ "$(get "network.$IF.proto")" = "$PROTO" ] && CONF=true
 	[ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ] && UP=true
 	SERVER=$(get "network.$IF.server"); USERNAME=$(get "network.$IF.username")
+	SERVERHASH=$(get "network.$IF.serverhash"); AUTHGROUP=$(get "network.$IF.authgroup")
+	PROTOCOL=$(get "network.$IF.vpn_protocol"); REMOTE_ID=$(get "network.$IF.remote_id")
 }
 
 json_text() { printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
@@ -132,8 +138,9 @@ cmd_status() {
 	for t in $(types); do
 		[ $first = 1 ] || printf ','
 		first=0
-		(status_of "$t"; printf '{"type":"%s","kind":"%s","interface":"%s","configured":%s,"up":%s,"server":"%s","username":"%s"}' \
-			"$t" "$KIND" "$IF" "$CONF" "$UP" "$(json_text "$SERVER")" "$(json_text "$USERNAME")")
+		(status_of "$t"; printf '{"type":"%s","kind":"%s","interface":"%s","configured":%s,"up":%s,"server":"%s","username":"%s","serverhash":"%s","authgroup":"%s","vpn_protocol":"%s","remote_id":"%s"}' \
+			"$t" "$KIND" "$IF" "$CONF" "$UP" "$(json_text "$SERVER")" "$(json_text "$USERNAME")" \
+			"$(json_text "${SERVERHASH:-}")" "$(json_text "${AUTHGROUP:-}")" "$(json_text "${PROTOCOL:-}")" "$(json_text "${REMOTE_ID:-}")")
 	done
 	printf ']}\n'
 }

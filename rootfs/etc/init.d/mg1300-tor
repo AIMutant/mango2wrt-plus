@@ -15,8 +15,12 @@ start_service() {
 		/etc/init.d/tor disable
 	fi
 	mkdir -p /var/run/mg1300-tor /var/etc /srv/mg1300-tor
-	chown tor /var/run/mg1300-tor /srv/mg1300-tor
-	chmod 700 /srv/mg1300-tor
+	# root's own files stay in a folder of root: tor owns only that of its cookie
+	mkdir -p /var/run/mg1300-tor/tor
+	chown root /var/run/mg1300-tor
+	chmod 755 /var/run/mg1300-tor
+	chown tor /var/run/mg1300-tor/tor /srv/mg1300-tor
+	chmod 700 /var/run/mg1300-tor/tor /srv/mg1300-tor
 	# the torrc before the rules: apply reloads this service when the two disagree
 	/usr/sbin/mg1300-tor torrc > /var/etc/mg1300-tor.torrc
 	/usr/sbin/mg1300-tor apply

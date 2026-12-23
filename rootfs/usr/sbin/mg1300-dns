@@ -148,7 +148,7 @@ servers_wanted() {
 	for h in $(for sec in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
 		uci -q get "network.$sec.endpoint_host"; done
 		# other tunnels keep the server's name in "server", maybe with a port or a path
-		uci -q get "network.$I.server" | sed 's|^[a-z]*://||; s|[:/].*||'; needed); do
+		uci -q get "network.$I.server" | tr ' ' '\n' | sed 's|^[a-z]*://||; s|[:/].*||'; needed); do
 		case $h in ''|*:*|*[!A-Za-z0-9.-]*) continue ;; esac
 		case $h in *[A-Za-z]*) ;; *) continue ;; esac   # an address: nothing to resolve
 		for a in $(uplink_dns "$I"); do echo "server=/$h/$a"; done

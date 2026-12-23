@@ -70,7 +70,7 @@ return baseclass.extend({
 		tunnels.forEach(n => o.value(n.getName()));
 		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
 		   option's key list on the first value, so do not read it */
-		if (!tunnels.length) {
+		if (!tunnels.some(n => n.getProtocol() === 'wireguard')) {
 			o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
 			o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': '#', 'click': ev => { ev.preventDefault(); onSetup(); } }, [_('Configuration')])]);
 		}

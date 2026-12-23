@@ -109,4 +109,12 @@ echo "mg1300.tor.enabled=1" >> "$T/uci"; : > "$T/nft.log"
 PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log MG1300_NFT=$T/bin/nft MG1300_STATE_DIR=$T/state MG1300_TOR_BIN=$T/no-such-file \
 	sh "$ROOT/rootfs/usr/sbin/mg1300-killswitch" apply >/dev/null 2>&1
 has "$(cat "$T/nft.log")" 'oifname != { "br-lan" } counter reject' "package gone but Tor was on: devices are blocked"
+missing() {
+	PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log MG1300_NFT=$T/bin/nft MG1300_TOR_BIN=$T/no-such-file MG1300_TOR_FWFILE=$T/fw/30.nft \
+		sh "$ROOT/rootfs/usr/sbin/mg1300-killswitch" tor-missing >/dev/null 2>&1
+}
+missing
+has "$(cat "$T/fw/30.nft" 2>/dev/null)" 'oifname != { "br-lan" } counter reject' "and part of the firewall's ruleset from the first boot on"
+echo "mg1300.tor.enabled=0" >> "$T/uci"; missing
+[ ! -e "$T/fw/30.nft" ] && ok "Tor switched off: the block is gone" || fail "Tor switched off: the block is gone"
 exit $FAIL

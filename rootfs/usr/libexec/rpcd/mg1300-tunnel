@@ -27,8 +27,8 @@ call)
 			for k in server username password serverhash vpn_protocol authgroup remote_id network; do
 				printf '%s=%s\n' "$k" "$(arg $k | head -n 1)"
 			done
-			arg config > "$file"
-			[ ! -s "$file" ] || echo "file=$file"
+			# jsonfilter ends even an empty value with a line break
+			if [ -n "$(arg config)" ]; then arg config > "$file"; echo "file=$file"; fi
 		} | answer set "$type"
 		rm -f "$file" ;;
 	select) answer select "$(arg type)" ;;

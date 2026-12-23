@@ -301,7 +301,7 @@ return view.extend({
 				v.position === 'on' ? _('on') : _('off'), v['switch'] === 'on' ? _('on') : (v['switch'] === 'off' ? _('off') : _('unknown'))));
 		const details = v.up ? E('table', { 'class': 'mg1300-details' }, [
 			v.server ? [_('Server'), v.server] : null,
-			[_('Last handshake'), vs.age(v.handshake_age)],
+			(v.proto || 'wireguard') === 'wireguard' ? [_('Last handshake'), vs.age(v.handshake_age)] : ['', ''],
 			[_('Received / sent'), vs.bytes(v.rx_bytes) + ' / ' + vs.bytes(v.tx_bytes)]
 		].filter(Boolean).map(r => E('tr', {}, [E('td', {}, [r[0]]), E('td', {}, [r[1]])]))) : '';
 		return tile(s.tone, icon('vpn'), _('VPN'), s.state === 'starting' ? E('span', { 'class': 'cr-blink' }, [s.text]) : s.text,

@@ -74,7 +74,7 @@ return view.extend({
 			rows.push(row(_('.ovpn file'), file), row(_('or its text'), fields.config));
 		} else if (t.type === 'ikev2') {
 			fields.server = input('text', t.server, 'vpn.example.net');
-			fields.remote_id = input('text', '', _('(as the server)'));
+			fields.remote_id = input('text', t.remote_id, _('(as the server)'));
 			fields.config = E('textarea', { 'class': 'cbi-input-textarea', rows: 5, style: 'width:100%', placeholder: '-----BEGIN CERTIFICATE-----' });
 			rows.push(row(_('Server'), fields.server), row(_('Server ID'), fields.remote_id),
 				row(_('CA certificate (PEM; empty: the public ones)'), fields.config));
@@ -83,8 +83,9 @@ return view.extend({
 			fields.vpn_protocol = E('select', { 'class': 'cbi-input-select' },
 				[ ['', 'AnyConnect / ocserv'], ['gp', 'GlobalProtect'], ['pulse', 'Pulse Secure'], ['nc', 'Juniper NC'], ['f5', 'F5'], ['fortinet', 'Fortinet'], ['array', 'Array'] ]
 					.map(function(o) { return E('option', { value: o[0] }, o[1]); }));
-			fields.serverhash = input('text', '', 'pin-sha256:…');
-			fields.authgroup = input('text', '');
+			fields.serverhash = input('text', t.serverhash, 'pin-sha256:…');
+			fields.authgroup = input('text', t.authgroup);
+			fields.vpn_protocol.value = t.vpn_protocol || '';
 			rows.push(row(_('Server'), fields.server), row(_('Protocol'), fields.vpn_protocol),
 				row(_('Server certificate pin (self-signed only)'), fields.serverhash), row(_('Group'), fields.authgroup));
 		}

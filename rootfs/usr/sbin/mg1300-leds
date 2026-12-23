@@ -42,6 +42,8 @@ state_now() { # [ro]: only look (status, the page), keep the notes of the watche
 		dev=${dev:-$(jf "$st" '@.l3_device')}; dev=${dev:-$i}
 		hs=$("$WG" show "$dev" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
 		now=$(date +%s)
+		# other tunnels have no handshake: up means the server answered
+		case $(get "network.$i.proto") in openconnect|mg1300ovpn|mg1300ike) echo vpn; return ;; esac
 		if [ "${hs:-0}" -le 0 ]; then echo vpn_starting; return; fi
 		if [ $((now - hs)) -le 180 ]; then [ -n "$ro" ] || rm -f "$RUN/noanswer"; echo vpn; return; fi
 		# old handshake: sending since the last look without receiving anything means no answer.

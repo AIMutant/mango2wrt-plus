@@ -127,7 +127,7 @@ return view.extend({
 				: _('Exit: not known (yet).'), ' ', _('Other connections can use other exits.') ]));
 			el.appendChild(E('p', {}, [ _('Check from a device: '), link('https://check.torproject.org', 'check.torproject.org') ]));
 		}
-		if (st.enabled && st.vpn)
+		if (st.enabled && st.blocking && st.running && st.vpn)
 			el.appendChild(E('p', {}, _('Tor over VPN: the local network sees only the VPN, its operator sees that you use Tor.')));
 	},
 

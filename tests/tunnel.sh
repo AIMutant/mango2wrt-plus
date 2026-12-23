@@ -32,12 +32,18 @@ up /x
 	ovpn "$bad" && fail "refused: $bad" || ok "refused: $(echo "$bad" | head -n 1)"
 done
 [ ! -e "$T/conf/openvpn.conf" ] && ok "and nothing was stored" || fail "and nothing was stored"
+for bad in "setenv opt up /bin/sh" "setenv opt plugin x.so" "dns-updown /x" "tls-crypt-v2-verify /x" "ignore-unknown-option <a>x" "<x>a
+up /bin/sh"; do
+	ovpn "$bad" && fail "refused: $bad" || ok "refused: $(echo "$bad" | head -n 1)"
+done
+printf '\357\273\277up /bin/sh\nremote vpn.example.net 1194\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn >/dev/null 2>&1 && fail "a byte order mark hides nothing" || ok "a byte order mark hides nothing"
 ovpn "<ca>
 up is only text in a certificate block
 </ca>" && ok "a normal client file is taken" || fail "a normal client file is taken"
 has "$(cat "$T/uci")" "network.ovpn0.proto=mg1300ovpn" "it is a network interface"
 has "$(cat "$T/uci")" "firewall.@zone[0].network=ovpn0" "in the zone wan"
 has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net" "the server's name is known for DNS"
+ovpn "remote backup.example.net 443" ; has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net backup.example.net" "and every further one"
 
 printf 'server=vpn.example.net\nusername=me\npassword=secret\nproto=evil\n' | run set openconnect >/dev/null
 has "$(cat "$T/uci")" "network.oc0.username=me" "OpenConnect is set up"

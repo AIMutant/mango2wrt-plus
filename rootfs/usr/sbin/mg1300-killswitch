@@ -13,6 +13,7 @@
 #   mg1300-killswitch close          end that early
 #   mg1300-killswitch status [json]  blocking, open (until when) or off
 #   mg1300-killswitch auto           hotel login by itself (#159), called by mg1300-switch
+#   mg1300-killswitch tor-missing    block if Tor is on without its package (first boot of an image)
 #   mg1300-killswitch lan            devices of the own networks, as an nft list (mg1300-split)
 #
 # Hotel login by itself (mg1300.switch.auto_login=1, off by default): when Travelmate reports a
@@ -244,13 +245,23 @@ cmd_status() {
 
 # Tor was on, but its package is gone (a new image does not contain it): block instead of letting
 # the devices go out directly without a word
+# It is part of fw4's ruleset (the include the package would write), so that it holds from the start
+# of the firewall on, also over its restarts
 tor_missing() {
-	[ "$(uci -q get mg1300.tor.enabled)" = 1 ] || return 0
-	"$NFT" list table inet mg1300_tor >/dev/null 2>&1 && return 0
-	local lan
+	local fw lan rs
+	fw=${MG1300_TOR_FWFILE:-/usr/share/nftables.d/ruleset-post/30-mg1300-tor.nft}
+	if [ "$(uci -q get mg1300.tor.enabled)" != 1 ]; then
+		if [ -f "$fw" ]; then rm -f "$fw"; "$NFT" delete table inet mg1300_tor 2>/dev/null; fi
+		return 0
+	fi
 	lan=$(lan_devs)
-	printf 'table inet mg1300_tor {\n chain forward {\n  type filter hook forward priority filter - 10; policy accept;\n  oifname != { %s } counter reject\n }\n}\n' "$(nftlist ${lan:-br-lan})" | "$NFT" -f - &&
+	rs=$(printf 'table inet mg1300_tor\ndelete table inet mg1300_tor\ntable inet mg1300_tor {\n chain forward {\n  type filter hook forward priority filter - 10; policy accept;\n  oifname != { %s } counter reject\n }\n}\n' "$(nftlist ${lan:-br-lan})")
+	if [ "$rs" != "$(cat "$fw" 2>/dev/null)" ]; then
+		mkdir -p "${fw%/*}"
+		printf '%s\n' "$rs" > "$fw"
 		log "Tor is on but travelwrt-tor is missing: devices are blocked. apk add travelwrt-tor, or uci set mg1300.tor.enabled=0; uci commit mg1300; reboot"
+	fi
+	"$NFT" list table inet mg1300_tor >/dev/null 2>&1 || printf '%s\n' "$rs" | "$NFT" -f -
 }
 
 case $1 in
@@ -269,6 +280,7 @@ case $1 in
 		log "hotel login: clients may go out directly for $min min"
 		cmd_apply; dnssync ;;
 	close) rm -f "$OPEN"; cmd_apply; dnssync ;;
+	tor-missing) [ -x "${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}" ] || tor_missing ;;
 	status) cmd_status "$2" ;;
 	auto) cmd_auto ;;
 	lan) lan=$(lan_devs); nftlist ${lan:-br-lan}; echo ;;

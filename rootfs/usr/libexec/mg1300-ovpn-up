@@ -38,4 +38,14 @@ while eval "o=\${foreign_option_$i:-}"; [ -n "$o" ]; do
 	esac
 	i=$((i + 1))
 done
+# OpenVPN 2.6 and later: "dns server N address M ADDRESS"
+n=0
+while [ $n -lt 8 ]; do
+	m=1
+	while eval "a=\${dns_server_${n}_address_$m:-}"; [ -n "$a" ]; do
+		proto_add_dns_server "$a"
+		m=$((m + 1))
+	done
+	n=$((n + 1))
+done
 proto_send_update "$INTERFACE"

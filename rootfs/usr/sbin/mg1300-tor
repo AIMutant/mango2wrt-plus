@@ -25,6 +25,12 @@ DEVS=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 TRANS=9040
 DNS=9053
 CONTROL=9051
+TORRC=${MG1300_TOR_TORRC:-/var/etc/mg1300-tor.torrc}
+# fw4 includes this at the end of its ruleset: a restart of the firewall, which removes every
+# table, brings the block back in the same step
+FWFILE=${MG1300_TOR_FWFILE:-/usr/share/nftables.d/ruleset-post/30-mg1300-tor.nft}
+CONNTRACK=${MG1300_CONNTRACK:-/proc/net/nf_conntrack}
+UCI_SAVEDIR=${MG1300_UCI_SAVEDIR:-/tmp/.uci}
 # addresses that are not on the internet: left alone here, so the forward chain rejects them
 PRIVATE="0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/3"
 # Tor's own range for .onion names
@@ -38,19 +44,27 @@ nftlist() { echo "$@" | awk '{ for (i = 1; i <= NF; i++) printf "%s\"%s\"", (i >
 # the devices of the own networks, as the kill switch knows them
 lan_devs() { local d; d=$("$DEVS" lan 2>/dev/null | tr -d '",'); echo "${d:-br-lan}"; }
 
-# the VPN is asked for: then Tor must not reach the internet around the tunnel
+# The VPN is asked for: then Tor must not reach the internet around the tunnel. Before the switch
+# daemon has read the slide switch (boot), that counts as asked for. While a VPN import has deleted
+# the tunnel but not written it again (#136), a restriction that is there stays
 tunnel() {
 	local i
 	i=$(cfg switch.interface wg0)
-	[ "$(uci -q get "network.$i.proto")" = wireguard ] || return 1
 	[ "$(cfg switch.action wireguard)" = wireguard ] || [ "$(cfg switch.vpn "")" = on ] || [ "$(cfg switch.vpn "")" = off ] || return 1
-	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] || return 1
+	if [ "$(uci -q get "network.$i.proto")" != wireguard ]; then
+		[ -s "$UCI_SAVEDIR/network" ] && grep -q 'meta skuid' "$RUN/rules" 2>/dev/null || return 1
+	fi
+	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" != off ] || return 1
 	echo "$i"
 }
 
 ruleset() {
-	local lan tun uid
-	lan=$(nftlist $(lan_devs))
+	local lan tun uid own devs keep=""
+	devs=$(lan_devs)
+	lan=$(nftlist $devs)
+	# the router's own addresses first: a LAN inside Tor's .onion range must not lock anyone out
+	own=$(addresses | tr '\n' ' ' | sed 's/ *$//; s/ /, /g')
+	[ -z "$own" ] || keep="iifname { $lan } ip daddr { $own } return"
 	cat <<NFT
 table inet $TABLE
 delete table inet $TABLE
@@ -59,6 +73,7 @@ table inet $TABLE {
 		type nat hook prerouting priority dstnat - 5; policy accept;
 		iifname { $lan } meta nfproto ipv4 udp dport 53 redirect to :$DNS
 		iifname { $lan } meta nfproto ipv4 tcp dport 53 redirect to :$DNS
+		$keep
 		iifname { $lan } ip daddr $ONION meta l4proto tcp redirect to :$TRANS
 		iifname { $lan } ip daddr { $PRIVATE } return
 		iifname { $lan } meta nfproto ipv4 meta l4proto tcp redirect to :$TRANS
@@ -66,10 +81,11 @@ table inet $TABLE {
 	chain input {
 		type filter hook input priority filter - 10; policy accept;
 		iifname { $lan } meta nfproto ipv6 meta l4proto { tcp, udp } th dport 53 counter reject
+		iifname != { "lo", $lan } meta l4proto { tcp, udp } th dport 53 counter reject
 	}
 	chain forward {
 		type filter hook forward priority filter - 10; policy accept;
-		iifname { $lan } oifname != { $lan } counter reject with icmpx type admin-prohibited
+		oifname != { $lan } counter reject with icmpx type admin-prohibited
 	}
 NFT
 	if tun=$(tunnel) && uid=$(id -u tor 2>/dev/null); then
@@ -116,21 +132,27 @@ active() { "$NFT" list table inet "$TABLE" >/dev/null 2>&1; }
 
 cmd_apply() {
 	if ! enabled; then
+		rm -f "$FWFILE" "$RUN/rules"
 		if active; then "$NFT" delete table inet "$TABLE" && log "off: devices go out directly again"; fi
-		rm -f "$RUN/rules"
 		return 0
 	fi
-	mkdir -p "$RUN"
+	mkdir -p "$RUN" "${FWFILE%/*}"
 	local rs
 	rs=$(ruleset)
-	if active && [ "$rs" = "$(cat "$RUN/rules" 2>/dev/null)" ]; then return 0; fi
-	if printf '%s\n' "$rs" | "$NFT" -f -; then
-		printf '%s\n' "$rs" > "$RUN/rules"
-		log "on: devices reach the internet only through Tor"
-	else
-		log "could not load the rules"
-		return 1
+	if ! active || [ "$rs" != "$(cat "$RUN/rules" 2>/dev/null)" ] || [ "$rs" != "$(cat "$FWFILE" 2>/dev/null)" ]; then
+		# loaded first: a broken include would keep the whole firewall from loading
+		if printf '%s\n' "$rs" | "$NFT" -f -; then
+			printf '%s\n' "$rs" > "$RUN/rules"
+			printf '%s\n' "$rs" > "$FWFILE"
+			log "on: devices reach the internet only through Tor"
+		else
+			log "could not load the rules"
+			return 1
+		fi
 	fi
+	# a network that came or went (guest Wi-Fi, WireGuard server): Tor listens where the rules point
+	if [ -f "$TORRC" ] && [ "$(torrc)" != "$(cat "$TORRC")" ]; then "$INITD" reload >/dev/null 2>&1; fi
+	return 0
 }
 
 control() { # command -> answer of Tor's control port
@@ -158,7 +180,8 @@ cmd_status() {
 	enabled && on=true
 	active && rules=true
 	tunnel >/dev/null && tun=true
-	if pidof tor >/dev/null 2>&1; then run=true; p=$(progress); fi
+	# our Tor, not any process of that name: the one that answers on our control port
+	p=$(progress); [ -z "$p" ] || run=true
 	if [ "${1:-}" = json ]; then
 		printf '{"enabled":%s,"running":%s,"bootstrap":%d,"blocking":%s,"vpn":%s,"purpose":"%s"}\n' "$on" "$run" "${p:-0}" "$rules" "$tun" "$(cfg tor.purpose '')"
 		return 0
@@ -181,7 +204,15 @@ case ${1:-} in
 		uci set mg1300.tor.enabled=1
 		uci set "mg1300.tor.purpose=$2"
 		uci commit mg1300
-		cmd_apply || exit 1   # block first, then start Tor
+		# block first, then start Tor
+		if ! cmd_apply; then
+			uci set mg1300.tor.enabled=0
+			uci commit mg1300
+			echo "the rules could not be loaded: Tor stays off, devices go out directly" >&2
+			exit 1
+		fi
+		# connections from before, also offloaded ones, would go on past the rules
+		[ ! -w "$CONNTRACK" ] || echo f > "$CONNTRACK"
 		"$INITD" enable
 		"$INITD" restart >/dev/null 2>&1 ;;
 	off)

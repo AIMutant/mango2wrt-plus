@@ -9,11 +9,17 @@ USE_PROCD=1
 
 start_service() {
 	[ "$(uci -q get mg1300.tor.enabled)" = 1 ] || return 0
-	/usr/sbin/mg1300-tor apply
+	# the stock service of the package tor would be a second Tor (an upgrade of it enables it)
+	if /etc/init.d/tor enabled 2>/dev/null; then
+		/etc/init.d/tor stop >/dev/null 2>&1
+		/etc/init.d/tor disable
+	fi
 	mkdir -p /var/run/mg1300-tor /var/etc /srv/mg1300-tor
 	chown tor /var/run/mg1300-tor /srv/mg1300-tor
 	chmod 700 /srv/mg1300-tor
+	# the torrc before the rules: apply reloads this service when the two disagree
 	/usr/sbin/mg1300-tor torrc > /var/etc/mg1300-tor.torrc
+	/usr/sbin/mg1300-tor apply
 	procd_open_instance
 	procd_set_param command /usr/sbin/tor -f /var/etc/mg1300-tor.torrc
 	procd_set_param file /var/etc/mg1300-tor.torrc
@@ -27,6 +33,5 @@ service_triggers() {
 }
 
 reload_service() {
-	/usr/sbin/mg1300-tor apply
 	start
 }

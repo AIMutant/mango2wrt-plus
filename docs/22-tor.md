@@ -19,6 +19,9 @@ Then open **TravelWrt ➔ Tor**, choose what you use it for, read the note and p
 | UDP (video calls, games, QUIC), ping, IPv6 | **blocked** |
 | the router and your local networks | the router's pages and SSH as before; other private networks are blocked |
 
+- Networks of your own firewall zones (not `lan`, `guest` or the WireGuard server's) are blocked while Tor is on, not sent through Tor.
+- Switching it on ends the connections that are open.
+- **A new image does not contain `travelwrt-tor`.** If Tor was on, the devices stay blocked after the update: run `apk add travelwrt-tor` again, or switch it off for good with `uci set mg1300.tor.enabled=0; uci commit mg1300; reboot`.
 - If Tor is not connected or stops, the devices have no internet. Nothing goes out past it.
 - Names of devices in your own network no longer resolve while Tor answers the DNS questions.
 - The router's **own** traffic (time, updates, VPN set-up) stays direct.

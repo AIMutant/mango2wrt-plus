@@ -33,9 +33,11 @@ printf '#!/bin/sh\necho "$*" >> "$INITLOG"\n' > "$T/bin/initd"
 printf '#!/bin/sh\n:\n' > "$T/bin/logger"
 printf '#!/bin/sh\nexit 1\n' > "$T/bin/pidof"
 chmod +x "$T"/bin/*
+: > "$T/conntrack"
 run() {
 	PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log INITLOG=$T/init.log MG1300_NFT=$T/bin/nft MG1300_STATE_DIR=$T/state \
-		MG1300_TOR_RUN=$T/run MG1300_TOR_DATA=$T/data MG1300_TOR_INITD=$T/bin/initd MG1300_KILLSWITCH=$T/bin/killswitch sh "$S" "$@"
+		MG1300_TOR_RUN=$T/run MG1300_TOR_DATA=$T/data MG1300_TOR_INITD=$T/bin/initd MG1300_KILLSWITCH=$T/bin/killswitch \
+		MG1300_TOR_TORRC=$T/torrc MG1300_TOR_FWFILE=$T/fw/30.nft MG1300_CONNTRACK=$T/conntrack MG1300_UCI_SAVEDIR=$T/saved sh "$S" "$@"
 }
 
 has "$(run status)" "tor: off" "off after the install"
@@ -63,7 +65,32 @@ echo "network.wg0.proto=wireguard" >> "$T/uci"; echo on > "$T/state/position"
 run apply >/dev/null
 has "$(cat "$T/nft.log")" 'meta skuid 52 oifname != { "lo", "wg0", "br-lan", "br-guest" } counter reject' "with VPN Tor only leaves through the tunnel"
 
+R=$(cat "$T/nft.log")
+[ "$R" = "$(cat "$T/fw/30.nft")" ] && ok "the rules are part of fw4's ruleset too (firewall restart)" || fail "fw4 include"
+has "$R" 'ip daddr { 192.0.2.1, 198.51.100.1 } return' "the router's own addresses stay reachable, also inside Tor's .onion range"
+has "$R" 'iifname != { "lo", "br-lan", "br-guest" } meta l4proto { tcp, udp } th dport 53 counter reject' "no DNS for other networks"
+[ "$(cat "$T/conntrack")" = f ] && ok "open connections are ended" || fail "open connections are ended"
+run torrc > "$T/torrc"; : > "$T/init.log"; run apply >/dev/null
+[ ! -s "$T/init.log" ] && ok "same networks: Tor is left alone" || fail "same networks: Tor is left alone"
+echo old > "$T/torrc"; run apply >/dev/null
+has "$(cat "$T/init.log")" "reload" "another network: Tor is reloaded"
+
+: > "$T/state/position"
+has "$(run rules)" "meta skuid 52" "switch not read yet (boot): Tor only through the tunnel"
+run apply >/dev/null
+echo "network.wg0.proto=" >> "$T/uci"; mkdir -p "$T/saved"; echo x > "$T/saved/network"
+has "$(run rules)" "meta skuid 52" "VPN import in progress: the restriction stays"
+: > "$T/saved/network"; echo "network.wg0.proto=wireguard" >> "$T/uci"; echo off > "$T/state/position"
+hasnt "$(run rules)" "meta skuid" "VPN switched off: no restriction"
+
 run off >/dev/null
 [ ! -e "$T/nft.log.active" ] && ok "off removes the rules" || fail "off removes the rules"
+[ ! -e "$T/fw/30.nft" ] && ok "off removes the fw4 include" || fail "off removes the fw4 include"
 has "$(cat "$T/init.log")" "disable" "off stops the service"
+
+# a new image without the package, Tor was on: the kill switch blocks instead
+echo "mg1300.tor.enabled=1" >> "$T/uci"; : > "$T/nft.log"
+PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log MG1300_NFT=$T/bin/nft MG1300_STATE_DIR=$T/state MG1300_TOR_BIN=$T/no-such-file \
+	sh "$ROOT/rootfs/usr/sbin/mg1300-killswitch" apply >/dev/null 2>&1
+has "$(cat "$T/nft.log")" 'oifname != { "br-lan" } counter reject' "package gone but Tor was on: devices are blocked"
 exit $FAIL

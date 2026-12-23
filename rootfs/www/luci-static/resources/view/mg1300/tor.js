@@ -88,7 +88,10 @@ return view.extend({
 			this.stopBtn.disabled = !st.enabled;
 			this.newidBtn.disabled = !(st.running && st.bootstrap === 100);
 		}
-		if (!st.enabled) text = _('Off: the devices go out directly.');
+		/* never claim a protection that is not there */
+		if (typeof st.enabled !== 'boolean') text = _('Status unknown: the router did not answer.');
+		else if (!st.enabled) text = _('Off: the devices go out directly.');
+		else if (!st.blocking) text = _('Warning: Tor is switched on, but its rules are not loaded. The devices go out directly. Switch it off and start it again.');
 		else if (!st.running) text = _('On, but Tor is not running: the devices are blocked.');
 		else if (st.bootstrap < 100) text = _('Connecting to Tor: %d %%. The devices are blocked until it is done.').format(st.bootstrap);
 		else text = _('On: the devices go through Tor.');

@@ -29,7 +29,7 @@ return baseclass.extend({
 		let o;
 		if (!noSwitch) {
 		o = s.option(form.ListValue, 'action', _('Function'));
-		o.value('wireguard', _('Tunnel on/off (WireGuard)'));
+		o.value('wireguard', _('Tunnel on/off'));
 		o.value('guest', _('Guest Wi-Fi on/off'));
 		o.value('wifi', _('My Wi-Fi on/off'));
 		o.value('uplink', _('Wi-Fi uplink on/off'));
@@ -66,7 +66,7 @@ return baseclass.extend({
 
 		s = m.section(form.NamedSection, 'switch', 'switch', _('Expert'));
 		o = s.option(form.ListValue, 'interface', _('Tunnel interface'));
-		const tunnels = nets.filter(n => n.getProtocol() === 'wireguard' && n.getName() !== 'wgs0');
+		const tunnels = nets.filter(n => ['wireguard', 'openconnect', 'mg1300ovpn', 'mg1300ike'].indexOf(n.getProtocol()) >= 0 && n.getName() !== 'wgs0');
 		tunnels.forEach(n => o.value(n.getName()));
 		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
 		   option's key list on the first value, so do not read it */

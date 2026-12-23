@@ -83,7 +83,7 @@ cmd_status() {
 	# shellcheck disable=SC2046 # addresses and domains have no spaces
 	printf '{"ipcheck":%s,"own":%s,"uplink":%s,"others":[%s],"vpn":{"configured":%s,"wanted":%s,"up":%s,"device":%s,"address":%s,"endpoint":%s,"handshake_age":%s,"dns":%s,"domains":%s},"killswitch":%s,"split":%s}\n' \
 		"$(js "$(echo "$url" | cut -d/ -f3)")" "$(own)" "$([ -n "$best" ] && uplink "$best" || echo null)" "$others" \
-		"$([ "$(get "network.$vi.proto")" = wireguard ] && echo true || echo false)" \
+		"$(case $(get "network.$vi.proto") in wireguard|openconnect|mg1300ovpn|mg1300ike) echo true ;; *) echo false ;; esac)" \
 		"$([ "$pos" = on ] && echo true || echo false)" \
 		"$([ "$(jf "$vs" '@.up')" = true ] && echo true || echo false)" "$(js "$vdev")" \
 		"$(js "$(get "network.$vi.addresses" | cut -d' ' -f1)")" "$(js "$host")" "$age" \

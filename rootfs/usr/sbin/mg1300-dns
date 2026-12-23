@@ -41,6 +41,10 @@ dnsmasq_hup() { ubus call service signal '{"name":"dnsmasq","signal":1}'; }
 
 cfg() { local v; v=$(uci -q get "mg1300.switch.$1"); echo "${v:-$2}"; }
 
+# the protocols of network interfaces that count as a tunnel: WireGuard, OpenConnect and those of
+# the packages travelwrt-openvpn and travelwrt-ikev2
+is_tunnel() { case $(uci -q get "network.$1.proto") in wireguard|openconnect|mg1300ovpn|mg1300ike) return 0 ;; esac; return 1; }
+
 # the switch controls the tunnel, or with another function of the switch the pages do (#161)
 vpn_managed() {
 	[ "$(cfg action wireguard)" = wireguard ] && return 0
@@ -53,7 +57,7 @@ held_back() {
 	[ "$(cfg vpn_dns 1)" = 1 ] && [ "$(cfg killswitch 1)" = 1 ] || return 1
 	vpn_managed || return 1
 	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] || return 1
-	[ "$(uci -q get "network.$(cfg interface wg0).proto")" = wireguard ] || return 1
+	is_tunnel "$(cfg interface wg0)" || return 1
 	login_open && return 1
 	[ "$(ifstatus "$(cfg interface wg0)" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" != true ]
 }
@@ -123,7 +127,7 @@ servers_wanted() {
 	local I st dns d h a sec
 	vpn_managed || return 0
 	I=$(cfg interface wg0)
-	[ "$(uci -q get "network.$I.proto")" = wireguard ] || return 0
+	is_tunnel "$I" || return 0
 	# internal domains: only with DNS servers of the tunnel
 	if [ -n "$(uci -q get "network.$I.dns")" ]; then
 		dns=""
@@ -142,7 +146,9 @@ servers_wanted() {
 	fi
 	# the VPN servers' names, at the uplinks' DNS
 	for h in $(for sec in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"); do
-		uci -q get "network.$sec.endpoint_host"; done; needed); do
+		uci -q get "network.$sec.endpoint_host"; done
+		# other tunnels keep the server's name in "server", maybe with a port or a path
+		uci -q get "network.$I.server" | sed 's|^[a-z]*://||; s|[:/].*||'; needed); do
 		case $h in ''|*:*|*[!A-Za-z0-9.-]*) continue ;; esac
 		case $h in *[A-Za-z]*) ;; *) continue ;; esac   # an address: nothing to resolve
 		for a in $(uplink_dns "$I"); do echo "server=/$h/$a"; done

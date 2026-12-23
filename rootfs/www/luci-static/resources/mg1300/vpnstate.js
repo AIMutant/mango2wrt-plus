@@ -82,7 +82,7 @@ function rows(v) {
 		[_('Slide switch'), switchText(v)],
 		[_('Tunnel'), v.interface ? '%s: %s'.format(v.interface, s.text) : s.text],
 		v.server ? [_('Server'), v.server] : null,
-		[_('Last handshake'), age(v.handshake_age)],
+		(v.proto || 'wireguard') === 'wireguard' ? [_('Last handshake'), age(v.handshake_age)] : null,
 		v.up ? [_('Received / sent'), bytes(v.rx_bytes) + ' / ' + bytes(v.tx_bytes)] : null,
 		v.up ? [_('Traffic'), traffic(v)] : null,
 		[_('Kill switch'), killText(v.killswitch)],

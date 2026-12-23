@@ -51,6 +51,10 @@ nftlist() { echo "$@" | awk '{ for (i = 1; i <= NF; i++) printf "%s\"%s\"", (i >
 # the devices of the own networks, as the kill switch knows them
 lan_devs() { local d; d=$("$DEVS" lan 2>/dev/null | tr -d '",'); echo "${d:-br-lan}"; }
 
+# the protocols of network interfaces that count as a tunnel: WireGuard, OpenConnect and those of
+# the packages travelwrt-openvpn and travelwrt-ikev2
+is_tunnel() { case $(uci -q get "network.$1.proto") in wireguard|openconnect|mg1300ovpn|mg1300ike) return 0 ;; esac; return 1; }
+
 # The VPN is asked for: then Tor must not reach the internet around the tunnel. Before the switch
 # daemon has read the slide switch (boot), that counts as asked for. While a VPN import has deleted
 # the tunnel but not written it again (#136), a restriction that is there stays
@@ -59,7 +63,7 @@ tunnel() {
 	i=$(cfg switch.interface wg0)
 	[ "$(cfg switch.action wireguard)" = wireguard ] || [ "$(cfg switch.action)" = torvpn ] || [ "$(cfg switch.vpn "")" = on ] || [ "$(cfg switch.vpn "")" = off ] || return 1
 	# "VPN + Tor" on the slide switch: without a tunnel set up, Tor gets no way out at all
-	if [ "$(cfg switch.action wireguard)" != torvpn ] && [ "$(uci -q get "network.$i.proto")" != wireguard ]; then
+	if [ "$(cfg switch.action wireguard)" != torvpn ] && ! is_tunnel "$i"; then
 		[ -s "$UCI_SAVEDIR/network" ] && grep -q 'meta skuid' "$RUN/rules" 2>/dev/null || return 1
 	fi
 	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" != off ] || return 1
@@ -67,7 +71,7 @@ tunnel() {
 }
 
 ruleset() {
-	local lan tun uid own devs keep=""
+	local lan tun uid own devs keep="" dev
 	devs=$(lan_devs)
 	lan=$(nftlist $devs)
 	# the router's own addresses first: a LAN inside Tor's .onion range must not lock anyone out
@@ -97,6 +101,8 @@ table inet $TABLE {
 	}
 NFT
 	if tun=$(tunnel) && uid=$(id -u tor 2>/dev/null); then
+		# the device of the interface: not the same name for every kind of tunnel
+		dev=$(ifstatus "$tun" 2>/dev/null | jsonfilter -e '@.l3_device' 2>/dev/null); tun=${dev:-$tun}
 		cat <<NFT
 	chain output {
 		type filter hook output priority filter - 10; policy accept;

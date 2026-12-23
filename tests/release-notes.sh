@@ -52,4 +52,7 @@ hasnt "$N" "Fix: the thing" "older changes not repeated"
 sh scripts/release-notes.sh --check v1.2-mg1300.1 v25.12.6 >/dev/null 2>&1 && ok "check: ready" || fail "check: ready"
 sh scripts/release-notes.sh --check v1.3-mg1300.1 v25.12.6 >/dev/null 2>&1 && fail "check: missing section" || ok "check: missing section"
 sh scripts/release-notes.sh --check v1.3-mg1300.1-rc1 v25.12.6 >/dev/null 2>&1 && ok "check: a candidate needs none" || fail "check: a candidate needs none"
+git commit -q --allow-empty -m "Squashed change (#12)"
+N=$(sh scripts/release-notes.sh v1.2-mg1300.1 v25.12.6 v1.1-mg1300.1)
+has "$N" "- [#12](https://github.com/AIMutant/travelwrt/pull/12): Squashed change" "final: a squashed pull request as number and description"
 exit $FAIL

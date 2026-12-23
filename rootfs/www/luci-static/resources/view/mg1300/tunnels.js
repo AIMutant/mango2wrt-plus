@@ -233,10 +233,21 @@ return view.extend({
 				? _('Exit: %s').format(st.exit_ip + (st.exit_cc ? ' (' + st.exit_cc.toUpperCase() + ')' : ''))
 				: _('Exit: not known (yet).'), ' ', _('Other connections can use other exits.')]));
 			el.appendChild(E('p', {}, [_('Check from a device: '), link('https://check.torproject.org', 'check.torproject.org')]));
-			el.appendChild(E('p', {}, [E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => callNewid().then(report).then(() => this.refresh())) }, [_('New identity')])]));
+			el.appendChild(E('p', {}, [E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => callNewid().then(report).then(() => this.refresh())) }, [_('New identity')]), ' ', _('Other circuits; the exit country can stay the same.')]));
 		}
 		if (st.enabled && st.blocking && st.running && st.vpn)
 			el.appendChild(E('p', {}, [_('Tor over VPN: the local network sees only the VPN, its operator sees that you use Tor.')]));
+	},
+
+	/* the types that are not installed, with the package of each and the way to it */
+	packagesHint(types) {
+		const missing = ['openvpn', 'openconnect', 'ikev2', 'zerotier', 'tor'].filter(t => types.indexOf(t) < 0);
+		if (!missing.length) return '';
+		return E('p', { 'class': 'cbi-map-descr' }, [
+			_('More tunnel types are packages: %s.').format(missing.map(t => 'travelwrt-' + t).join(', ')), ' ',
+			E('a', { 'href': L.url('admin/system/package-manager') + '?query=travelwrt' }, [_('Install in Software')]), ' ',
+			_('(after a restart of the router: "Update lists…" there first)')
+		]);
 	},
 
 	pane(type) {
@@ -327,6 +338,7 @@ return view.extend({
 				E('p', { 'class': 'cbi-map-descr' }, [hasSwitch
 					? _('One tunnel to the internet is active at a time: switching one on turns the other off. The slide switch on the side of the router turns the active one on and off.')
 					: _('One tunnel to the internet is active at a time: switching one on turns the other off.')]),
+				this.packagesHint(types),
 				this.stateBox(v),
 				menu
 			].concat(this.tabs.map(([id]) => this.panes[id]), [

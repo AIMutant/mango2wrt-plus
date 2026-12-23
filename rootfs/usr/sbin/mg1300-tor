@@ -29,7 +29,7 @@ DNS=9053
 CONTROL=9051
 # for the router itself only, to ask which exit is used
 SOCKS=9050
-GEOIP=/usr/share/tor/geoip
+GEOIP=${MG1300_TOR_GEOIP:-/usr/share/tor/geoip}
 # country codes of ISO 3166-1, as Tor's database uses them
 CODES=" ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw "
 TORRC=${MG1300_TOR_TORRC:-/var/etc/mg1300-tor.torrc}
@@ -219,6 +219,29 @@ Limits
 TEXT
 }
 
+# IPv4 -> country code by a binary search in Tor's sorted database (lines "start,end,CC"): without a
+# restriction Tor does not load it (RAM), and reading it from start to end takes up to 15 s here
+geo_cc() {
+	local a b c d n lo=0 hi mid line start
+	case $1 in ''|*[!0-9.]*) return 0 ;; esac
+	IFS=. read -r a b c d <<IP
+$1
+IP
+	[ -n "$d" ] && [ -r "$GEOIP" ] || return 0
+	n=$((a * 16777216 + b * 65536 + c * 256 + d))
+	hi=$(wc -c < "$GEOIP")
+	while [ $((hi - lo)) -gt 4096 ]; do
+		mid=$(((lo + hi) / 2))
+		# the first whole line behind mid
+		line=$(dd if="$GEOIP" bs=1 skip="$mid" count=80 2>/dev/null | { read -r _; read -r line; printf '%s' "$line"; })
+		start=${line%%,*}
+		case $start in ''|*[!0-9]*) lo=$mid; continue ;; esac
+		if [ "$start" -le "$n" ]; then lo=$mid; else hi=$mid; fi
+	done
+	dd if="$GEOIP" bs=256 skip=$((lo / 256)) count=$(((hi - lo) / 256 + 3)) 2>/dev/null |
+		awk -F, -v n="$n" '$1 ~ /^[0-9]+$/ && $3 ~ /^[A-Z][A-Z]$/ && $1 + 0 <= n + 0 && n + 0 <= $2 + 0 { print tolower($3); exit }'
+}
+
 # which exit a connection of the router's own gets, asked through Tor. Other connections can take
 # other exits
 cmd_exit() {
@@ -231,8 +254,9 @@ cmd_exit() {
 		[ -z "$ip" ] || break
 	done
 	[ -n "$ip" ] || { echo "none $(uptime_s)" > "$RUN/exit"; return 1; }
-	# the country only with the database loaded, else Tor answers "??"
+	# Tor knows the country only with the database loaded, else it answers "??"
 	cc=$(control "GETINFO ip-to-country/$ip" | sed -n 's/^250-ip-to-country[^=]*=\([a-z][a-z]\).*/\1/p')
+	[ -n "$cc" ] || cc=$(geo_cc "$ip")
 	echo "$ip $cc" > "$RUN/exit"
 	echo "$ip $cc"
 }

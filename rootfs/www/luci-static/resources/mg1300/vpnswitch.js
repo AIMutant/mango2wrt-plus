@@ -2,28 +2,43 @@
 'require baseclass';
 'require form';
 'require ui';
+'require rpc';
+'require uci';
 
 /*
  * What the slide switch does (#69), the part "Slide switch" of the VPN page (#232; it was the page
  * VPN switch). Interface, uplink check and waiting times are folded under "Expert".
  */
 
+/* answers only with the package travelwrt-tor */
+const callTor = rpc.declare({ nobatch: true, object: 'mg1300-tor', method: 'status', expect: { '': {} } });
+
 return baseclass.extend({
 	/* nets: network.getNetworks(); onSetup: opens the configuration part of the page */
 	/* noSwitch: no slide switch in use (mg1300-hw): its function and direction are left out, the
 	   kill switch and the rest stay (review of #251) */
 	render(nets, onSetup, noSwitch) {
+		return Promise.all([ L.resolveDefault(callTor(), {}), uci.load('mg1300') ])
+			.then(r => this.form(nets, onSetup, noSwitch, typeof r[0].enabled === 'boolean'));
+	},
+
+	form(nets, onSetup, noSwitch, hasTor) {
 		const m = new form.Map('mg1300');
 
 		let s = m.section(form.NamedSection, 'switch', 'switch', noSwitch ? _('VPN') : _('What the switch does'));
 		let o;
 		if (!noSwitch) {
 		o = s.option(form.ListValue, 'action', _('Function'));
-		o.value('wireguard', _('Tunnel on/off (WireGuard)'));
+		o.value('wireguard', _('Tunnel on/off'));
 		o.value('guest', _('Guest Wi-Fi on/off'));
 		o.value('wifi', _('My Wi-Fi on/off'));
 		o.value('uplink', _('Wi-Fi uplink on/off'));
 		o.value('leds', _('LEDs on/off'));
+		/* kept while chosen, so that saving does not change it */
+		if (hasTor || /^tor/.test(uci.get('mg1300', 'switch', 'action') || '')) {
+			o.value('tor', _('Tor on/off'));
+			o.value('torvpn', _('VPN + Tor on/off (Tor over VPN)'));
+		}
 		o.value('none', _('Nothing'));
 		o.description = _('It takes effect right away, as the switch stands now. With another function than the tunnel, the VPN is turned on and off with the switch under Status and on the start page, and stays that way over a restart.');
 		o.default = 'wireguard';
@@ -51,11 +66,11 @@ return baseclass.extend({
 
 		s = m.section(form.NamedSection, 'switch', 'switch', _('Expert'));
 		o = s.option(form.ListValue, 'interface', _('Tunnel interface'));
-		const tunnels = nets.filter(n => n.getProtocol() === 'wireguard' && n.getName() !== 'wgs0');
+		const tunnels = nets.filter(n => ['wireguard', 'openconnect', 'mg1300ovpn', 'mg1300ike'].indexOf(n.getProtocol()) >= 0 && n.getName() !== 'wgs0');
 		tunnels.forEach(n => o.value(n.getName()));
 		/* no WireGuard interface yet (fresh install): offer wg0 anyway; LuCI only creates the
 		   option's key list on the first value, so do not read it */
-		if (!tunnels.length) {
+		if (!tunnels.some(n => n.getProtocol() === 'wireguard')) {
 			o.value('wg0', 'wg0 (' + _('not set up yet') + ')');
 			o.description = E('span', {}, [_('No VPN set up yet: '), E('a', { 'href': '#', 'click': ev => { ev.preventDefault(); onSetup(); } }, [_('Configuration')])]);
 		}

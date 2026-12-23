@@ -172,7 +172,7 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Function** of the switch: tunnel, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink, LEDs or nothing; with another function the VPN is turned on and off with the switch under *Status* and stays that way over a restart | `action` (`wireguard`, `guest`, `wifi`, `uplink`, `leds`, `none`), `vpn` |
+| 1 | **Function** of the switch: tunnel, guest Wi-Fi, own Wi-Fi, Wi-Fi uplink, LEDs, Tor or VPN + Tor (with `travelwrt-tor`) or nothing; with another function the VPN is turned on and off with the switch under *Status* and stays that way over a restart | `action` (`wireguard`, `guest`, `wifi`, `uplink`, `leds`, `tor`, `torvpn`, `none`), `vpn` |
 | 2 | **Reverse direction** | `invert` |
 | 3 | **Kill switch**: while the switch is on, devices reach the internet only through the tunnel, also while it starts or after it failed | `killswitch`; `mg1300-killswitch`, an nftables table `inet mg1300_killswitch` |
 | 4 | **Hotel login by itself**: open the kill switch on its own at a login page, once per connection; off by default | `auto_login`, `auto_login_minutes` |

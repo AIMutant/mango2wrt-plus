@@ -1,0 +1,155 @@
+#!/bin/sh
+# Tunnels besides WireGuard. Each optional package (travelwrt-openconnect, travelwrt-openvpn, …)
+# adds one file to /usr/lib/mg1300-tunnel with its fields; the tunnel itself is a network
+# interface, so the switch, the kill switch and the DNS handling treat it as they treat WireGuard.
+#
+#   mg1300-tunnel types                 installed tunnel types
+#   mg1300-tunnel status [json]
+#   mg1300-tunnel set TYPE              set it up: "key=value" lines on stdin (not in "ps")
+#   mg1300-tunnel select TYPE|wireguard the tunnel the switch and the VPN buttons control
+#   mg1300-tunnel remove TYPE
+set -u
+LIB=${MG1300_TUNNEL_LIB:-/usr/lib/mg1300-tunnel}
+SWITCH=${MG1300_SWITCH_BIN:-/usr/sbin/mg1300-switch}
+RELOAD=${MG1300_TUNNEL_RELOAD:-"/etc/init.d/network reload; fw4 -q reload"}
+
+die() { echo "$*" >&2; exit 1; }
+get() { uci -q get "$1"; }
+types() { local f; for f in "$LIB"/*.sh; do [ -f "$f" ] && { f=${f##*/}; echo "${f%.sh}"; }; done; }
+selected() { local v; v=$(get mg1300.switch.interface); echo "${v:-wg0}"; }
+
+# IF, PROTO, FIELDS and t_set/t_remove; KIND=network types have n_set, n_remove and n_status
+load() {
+	KIND=tunnel; PROTO=
+	case $1 in ''|*[!a-z0-9]*) die "unknown tunnel type: $1" ;; esac
+	[ -f "$LIB/$1.sh" ] || die "not installed: $1 (apk add travelwrt-$1)"
+	# shellcheck disable=SC1090 # one file per tunnel type
+	. "$LIB/$1.sh"
+}
+
+wan_zone() {
+	local i=0 name
+	while name=$(get "firewall.@zone[$i].name"); do
+		[ "$name" = wan ] && { echo "@zone[$i]"; return 0; }
+		i=$((i + 1))
+	done
+	return 1
+}
+
+# values of the set command, in V_key; only the keys the type names, one line each
+read_values() {
+	local line k v
+	while IFS= read -r line || [ -n "$line" ]; do
+		k=${line%%=*}; v=${line#*=}
+		case " $FIELDS " in *" $k "*) ;; *) continue ;; esac
+		eval "V_$k=\$v"
+	done
+}
+
+cmd_set() {
+	local z
+	load "$1"
+	if [ "$KIND" = network ]; then
+		read_values
+		n_set || exit 1
+		eval "$RELOAD" >/dev/null 2>&1
+		return
+	fi
+	[ "$(get "network.$IF.proto")" = "" ] || [ "$(get "network.$IF.proto")" = "$PROTO" ] ||
+		die "the interface $IF exists already and is something else"
+	read_values
+	uci set "network.$IF=interface"
+	uci set "network.$IF.proto=$PROTO"
+	uci set "network.$IF.auto=0"
+	uci set "network.$IF.metric=1"
+	t_set || { uci revert network; exit 1; }
+	z=$(wan_zone) || { uci revert network; die "no firewall zone wan"; }
+	case " $(get "firewall.$z.network") " in *" $IF "*) ;; *) uci add_list "firewall.$z.network=$IF" ;; esac
+	uci commit network
+	uci commit firewall
+	eval "$RELOAD" >/dev/null 2>&1
+	# a running tunnel takes the new settings, also those netifd does not see (a certificate file)
+	if [ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ]; then ifdown "$IF"; ifup "$IF"; fi
+}
+
+interface_of() { # type|wireguard -> interface
+	[ "$1" = wireguard ] && { echo wg0; return; }
+	( load "$1"; [ "$KIND" = tunnel ] || die "$1 is a network to join, not a tunnel for the switch"; echo "$IF" )
+}
+
+cmd_select() {
+	local new old
+	new=$(interface_of "$1") || exit 1
+	[ -n "$(get "network.$new.proto")" ] || die "not set up yet: $1"
+	old=$(selected)
+	[ "$new" != "$old" ] || return 0
+	uci set mg1300.switch=switch
+	uci set "mg1300.switch.interface=$new"
+	uci commit mg1300
+	# the old one must not stay up next to it
+	ifdown "$old" >/dev/null 2>&1
+	[ ! -x "$SWITCH" ] || /etc/init.d/mg1300-switch restart >/dev/null 2>&1
+}
+
+cmd_remove() {
+	local z
+	load "$1"
+	if [ "$KIND" = network ]; then
+		n_remove
+		eval "$RELOAD" >/dev/null 2>&1
+		return
+	fi
+	# an interface of that name that is something else was not made here
+	[ "$(get "network.$IF.proto")" = "$PROTO" ] || return 0
+	ifdown "$IF" >/dev/null 2>&1
+	z=$(wan_zone) && uci -q del_list "firewall.$z.network=$IF"
+	uci -q delete "network.$IF"
+	uci commit network
+	uci commit firewall
+	t_remove
+	if [ "$(selected)" = "$IF" ]; then
+		uci set mg1300.switch.interface=wg0
+		uci commit mg1300
+	fi
+	eval "$RELOAD" >/dev/null 2>&1
+}
+
+status_of() { # type -> "configured up server user"
+	load "$1"
+	if [ "$KIND" = network ]; then n_status; return; fi
+	CONF=false; UP=false
+	[ "$(get "network.$IF.proto")" = "$PROTO" ] && CONF=true
+	[ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ] && UP=true
+	SERVER=$(get "network.$IF.server"); USERNAME=$(get "network.$IF.username")
+	SERVERHASH=$(get "network.$IF.serverhash"); AUTHGROUP=$(get "network.$IF.authgroup")
+	PROTOCOL=$(get "network.$IF.vpn_protocol"); REMOTE_ID=$(get "network.$IF.remote_id")
+}
+
+json_text() { printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+
+cmd_status() {
+	local t sel first=1
+	sel=$(selected)
+	if [ "${1:-}" != json ]; then
+		for t in $(types); do (status_of "$t"; echo "$t: $([ $CONF = true ] && echo "set up ($IF)" || echo "not set up")$([ $UP = true ] && echo ", up")$([ "$sel" = "$IF" ] && echo ", selected")"); done
+		return
+	fi
+	printf '{"selected":"%s","wireguard":%s,"types":[' "$(json_text "$sel")" "$([ "$(get network.wg0.proto)" = wireguard ] && echo true || echo false)"
+	for t in $(types); do
+		[ $first = 1 ] || printf ','
+		first=0
+		(status_of "$t"; printf '{"type":"%s","kind":"%s","interface":"%s","configured":%s,"up":%s,"server":"%s","username":"%s","serverhash":"%s","authgroup":"%s","vpn_protocol":"%s","remote_id":"%s"}' \
+			"$t" "$KIND" "$IF" "$CONF" "$UP" "$(json_text "$SERVER")" "$(json_text "$USERNAME")" \
+			"$(json_text "${SERVERHASH:-}")" "$(json_text "${AUTHGROUP:-}")" "$(json_text "${PROTOCOL:-}")" "$(json_text "${REMOTE_ID:-}")")
+	done
+	printf ']}\n'
+}
+
+case ${1:-} in
+	types) types ;;
+	status) cmd_status "${2:-}" ;;
+	set) cmd_set "${2:-}" ;;
+	select) cmd_select "${2:-}" ;;
+	remove) cmd_remove "${2:-}" ;;
+	*) echo "usage: mg1300-tunnel types|status [json]|set TYPE|select TYPE|wireguard|remove TYPE" >&2; exit 2 ;;
+esac

@@ -61,12 +61,15 @@ function ifstatus(ubus, iface) {
 	return ubus.call(`network.interface.${iface}`, 'status') ?? {};
 }
 
+// the protocols of network interfaces that count as a tunnel
+const TUNNELS = [ 'wireguard', 'openconnect', 'mg1300ovpn', 'mg1300ike' ];
+
 // as "mg1300-killswitch status json"
 function killswitch(u, cfg, position) {
 	const active = () => system('nft list table inet mg1300_killswitch >/dev/null 2>&1') == 0;
 	// a VPN import deletes the tunnel before it writes it again: while the network configuration
 	// has changes not committed yet, a block stays (#136)
-	const set_up = () => u.get('network', cfg('interface', 'wg0'), 'proto') == 'wireguard' ||
+	const set_up = () => u.get('network', cfg('interface', 'wg0'), 'proto') in TUNNELS ||
 		((stat('/tmp/.uci/network')?.size ?? 0) > 0 && active());
 	const managed = cfg('action', 'wireguard') == 'wireguard' || cfg('vpn', '') in ['on', 'off'];
 	const enabled = cfg('killswitch', '1') == '1';
@@ -118,6 +121,18 @@ function vpn() {
 		if (has('::/0') || (has('::/1') && has('8000::/1'))) all6 = true;
 	});
 
+	// other tunnels than WireGuard: up means the server answered, the routes say what goes through
+	const proto = u.get('network', iface, 'proto') ?? '';
+	if (proto != 'wireguard' && proto in TUNNELS) {
+		const host = val(u.get('network', iface, 'server'));
+		if (host) push(server, host);
+		if (st.up) age = 0;
+		for (let r in st.route ?? []) {
+			if (r.mask > 1) continue;
+			if (index(r.target, ':') >= 0) all6 = true; else all4 = true;
+		}
+	}
+
 	const action = cfg('action', 'wireguard');
 	const position = cat(`${STATE_DIR}/position`) ?? 'unknown';
 	const real = cat(`${STATE_DIR}/override`);
@@ -128,6 +143,7 @@ function vpn() {
 		action: action,
 		vpn: cfg('vpn', ''),
 		interface: iface,
+		proto: proto,
 		configured: (u.get('network', iface, 'proto') ?? '') != '',
 		position: position,
 		up: st.up == true,
@@ -389,7 +405,7 @@ function path() {
 		ipcheck: split(url, '/')[2] ?? '',
 		own: own, uplink: uplink, others: others,
 		vpn: {
-			configured: u.get('network', vi, 'proto') == 'wireguard',
+			configured: u.get('network', vi, 'proto') in TUNNELS,
 			wanted: position == 'on',
 			up: vs.up == true,
 			device: vdev,

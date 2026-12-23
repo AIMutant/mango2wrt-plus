@@ -2,11 +2,11 @@
 
 > **Where:** **TravelWrt ➔ VPN ➔ Slide switch**, the VPN tile of the start page, the dashboard card *VPN* · **Default:** the switch turns the tunnel `wg0` on and off, kill switch on · **Undo:** **Function** *Nothing* on that page · **Issue:** [#7](../../../issues/7), [#69](../../../issues/69), [#161](../../../issues/161)
 
-The slide switch controls a tunnel, by default the interface `wg0`. On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). On a router without a slide switch the tab *Slide switch* is called *Settings* (kill switch and expert settings), and the VPN is turned on and off on the pages ([parts of this router](17-more-functions.md#parts-of-this-router)). Configuration is in `/etc/config/mg1300`:
+The slide switch controls a tunnel, by default the interface `wg0` (WireGuard; [other tunnels](23-tunnels.md) as optional packages). On other routers with these packages: GL.iNet routers behave the same (their switch is `BTN_0` too); on other devices the switch starts with `action` `none` ([other travel routers](03-flash.md#on-other-travel-routers)). On a router without a slide switch the tab *Slide switch* is called *Settings* (kill switch and expert settings), and the VPN is turned on and off on the pages ([parts of this router](17-more-functions.md#parts-of-this-router)). Configuration is in `/etc/config/mg1300`:
 
 | Option | Meaning |
 |---|---|
-| `action` | `wireguard`, `guest`, `wifi`, `uplink`, `leds` or `none`, see [other functions](#other-functions-of-the-switch) |
+| `action` | `wireguard`, `guest`, `wifi`, `uplink`, `leds`, `tor`, `torvpn` or `none`, see [other functions](#other-functions-of-the-switch) |
 | `vpn` | `on` or `off`: whether the VPN is wanted while the switch has another function; set by the buttons |
 | `auto_login`, `auto_login_minutes` | `1`: open the kill switch by itself at a login page, for at most this many minutes (default `0` and `10`) |
 | `interface` | netifd interface that the switch controls |
@@ -116,6 +116,8 @@ The switch **VPN on** on the start page (in the head of the tile VPN), on the pa
 ## Other functions of the switch
 
 **TravelWrt ➔ VPN ➔ Slide switch ➔ Function** ([#161](../../../issues/161)): instead of the tunnel, the switch can turn the guest Wi-Fi, the own Wi-Fi ([#203](../../../issues/203)), the Wi-Fi uplink or the LEDs on and off. It takes effect right away, as the switch stands at that moment.
+
+With the package [`travelwrt-tor`](22-tor.md) two more functions appear: **Tor on/off**, and **VPN + Tor on/off**, which switches the VPN and Tor together (Tor over VPN).
 
 **My Wi-Fi on/off** turns off the access points of the own Wi-Fi; ones that were off already stay off when it comes back. The Wi-Fi uplink keeps working, but drops for a moment, as it shares the radio. With the switch *off* the router has no Wi-Fi of its own, also after a restart: reach it by cable (LAN socket) or move the switch. The schedule's *My Wi-Fi* uses the same marks: whichever comes first turns it off, either turns it on again.
 

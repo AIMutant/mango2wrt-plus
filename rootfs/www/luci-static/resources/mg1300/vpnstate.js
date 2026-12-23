@@ -70,7 +70,7 @@ function killText(ks) {
 /* the slide switch, and whether the tunnel was turned on or off here instead */
 function switchText(v) {
 	const name = p => p === 'on' ? _('on') : (p === 'off' ? _('off') : _('unknown'));
-	const other = { guest: _('%s (guest Wi-Fi)'), wifi: _('%s (my Wi-Fi)'), uplink: _('%s (Wi-Fi uplink)'), leds: _('%s (LEDs)') }[v.action];
+	const other = { guest: _('%s (guest Wi-Fi)'), wifi: _('%s (my Wi-Fi)'), uplink: _('%s (Wi-Fi uplink)'), leds: _('%s (LEDs)'), tor: _('%s (Tor)'), torvpn: _('%s (VPN + Tor)') }[v.action];
 	if (v.action !== 'wireguard') return (other || _('%s, no function')).format(name(v['switch']));
 	if (!v.override) return name(v.position);
 	return _('%s; turned %s here, until the switch is moved').format(name(v['switch']), name(v.position));
@@ -82,7 +82,7 @@ function rows(v) {
 		[_('Slide switch'), switchText(v)],
 		[_('Tunnel'), v.interface ? '%s: %s'.format(v.interface, s.text) : s.text],
 		v.server ? [_('Server'), v.server] : null,
-		[_('Last handshake'), age(v.handshake_age)],
+		(v.proto || 'wireguard') === 'wireguard' ? [_('Last handshake'), age(v.handshake_age)] : null,
 		v.up ? [_('Received / sent'), bytes(v.rx_bytes) + ' / ' + bytes(v.tx_bytes)] : null,
 		v.up ? [_('Traffic'), traffic(v)] : null,
 		[_('Kill switch'), killText(v.killswitch)],

@@ -57,7 +57,7 @@ return view.extend({
 		const u = p.uplink, v = p.vpn || {}, x = p.split || {};
 		const devs = (c.clients || []).filter(d => d.connected);
 		const own = (p.own || []).map(n => (n.name === 'guest' ? _('Guest') : _('LAN')) + ' ' + n.net);
-		const vpnState = !v.configured ? 'off' : !v.wanted ? 'off' : v.up ? (v.handshake_age != null && v.handshake_age < 180 ? 'ok' : 'warn') : 'bad';
+		const vpnState = !v.configured ? 'off' : !v.wanted ? 'off' : v.up ? ((v.proto && v.proto !== 'wireguard') || (v.handshake_age != null && v.handshake_age < 180) ? 'ok' : 'warn') : 'bad';
 		const others = (p.others || []).map(o => KIND[o.kind] + ': ' + (o.up ? _('ready') : _('not connected'))).join(' · ');
 		const rows = [
 			this.row(devs.length ? 'ok' : 'off', _('Devices'), [
@@ -72,7 +72,7 @@ return view.extend({
 				others ? _('Others: %s').format(others) : ''
 			]) : this.row('bad', _('Uplink'), [_('No uplink: no cable, no phone and no Wi-Fi network connected.'), E('a', { 'href': L.url('admin/travel/uplink') }, [_('Wi-Fi uplink')])]),
 			v.configured ? this.row(vpnState, _('VPN (WireGuard)'), [
-				!v.wanted ? _('Off: the devices go out directly.') : v.up ? _('Up') + (v.handshake_age != null ? ', ' + _('last handshake %s').format(age(v.handshake_age)) : '') : _('Wanted, not up yet'),
+				!v.wanted ? _('Off: the devices go out directly.') : v.up ? _('Up') + (v.handshake_age != null && (!v.proto || v.proto === 'wireguard') ? ', ' + _('last handshake %s').format(age(v.handshake_age)) : '') : _('Wanted, not up yet'),
 				_('Tunnel address %s').format(v.address || '-') + (v.endpoint ? ' · ' + _('server %s').format(v.endpoint) : ''),
 				(v.dns || []).length ? _('DNS through the VPN: %s').format(v.dns.join(', ')) : '',
 				(v.domains || []).length ? _('Internal domains: %s').format(v.domains.join(', ')) : '',

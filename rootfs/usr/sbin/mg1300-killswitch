@@ -13,6 +13,7 @@
 #   mg1300-killswitch close          end that early
 #   mg1300-killswitch status [json]  blocking, open (until when) or off
 #   mg1300-killswitch auto           hotel login by itself (#159), called by mg1300-switch
+#   mg1300-killswitch tor-missing    block if Tor is on without its package (first boot of an image)
 #   mg1300-killswitch lan            devices of the own networks, as an nft list (mg1300-split)
 #
 # Hotel login by itself (mg1300.switch.auto_login=1, off by default): when Travelmate reports a
@@ -44,13 +45,17 @@ now() { cut -d. -f1 /proc/uptime 2>/dev/null || date +%s; }
 log() { logger -t mg1300-killswitch "$*" 2>/dev/null; }
 jf() { printf '%s' "$1" | jsonfilter -e "$2" 2>/dev/null | head -n 1; }
 
-# the tunnel the switch controls exists as a WireGuard interface (#84): without one there is
+# the protocols of network interfaces that count as a tunnel: WireGuard, OpenConnect and those of
+# the packages travelwrt-openvpn and travelwrt-ikev2
+is_tunnel() { case $(uci -q get "network.$1.proto") in wireguard|openconnect|mg1300ovpn|mg1300ike) return 0 ;; esac; return 1; }
+
+# the tunnel the switch controls exists as an interface (#84): without one there is
 # nothing to wait for, and blocking would only cut the clients off.
 # uci also reads changes not committed yet, and a VPN import deletes the tunnel before it writes
 # it again. While the network configuration has such changes, a block stays (#136).
 UCI_SAVEDIR=${MG1300_UCI_SAVEDIR:-/tmp/.uci}
 tunnel_set_up() {
-	[ "$(uci -q get "network.$(cfg interface wg0).proto")" = wireguard ] && return 0
+	is_tunnel "$(cfg interface wg0)" && return 0
 	[ -s "$UCI_SAVEDIR/network" ] && active
 }
 
@@ -124,6 +129,9 @@ ruleset() {
 		nets=$("$SPLIT" nets 2>/dev/null | tr '\n' ' ' | sed 's/ *$//; s/ /, /g')
 		[ -z "$nets" ] || direct="ip daddr { $nets } accept"
 	fi
+	# a ZeroTier network is private (never the default route): reachable beside the tunnel
+	[ -z "$(uci -q get zerotier.mg1300.id)" ] || direct="$direct
+		oifname \"zt*\" accept"
 	lan=$(lan_devs); [ -n "$lan" ] || lan=br-lan
 	tun=$(dev_of "$(cfg interface wg0)" "$(cfg interface wg0)")
 	cat <<NFT
@@ -235,8 +243,34 @@ cmd_status() {
 	esac
 }
 
+# Tor was on, but its package is gone (a new image does not contain it): block instead of letting
+# the devices go out directly without a word
+# It is part of fw4's ruleset (the include the package would write), so that it holds from the start
+# of the firewall on, also over its restarts
+tor_missing() {
+	local fw lan rs
+	fw=${MG1300_TOR_FWFILE:-/usr/share/nftables.d/ruleset-post/30-mg1300-tor.nft}
+	if [ "$(uci -q get mg1300.tor.enabled)" != 1 ]; then
+		if [ -f "$fw" ]; then rm -f "$fw"; "$NFT" delete table inet mg1300_tor 2>/dev/null; fi
+		return 0
+	fi
+	lan=$(lan_devs)
+	rs=$(printf 'table inet mg1300_tor\ndelete table inet mg1300_tor\ntable inet mg1300_tor {\n chain forward {\n  type filter hook forward priority filter - 10; policy accept;\n  oifname != { %s } counter reject\n }\n}\n' "$(nftlist ${lan:-br-lan})")
+	if [ "$rs" != "$(cat "$fw" 2>/dev/null)" ]; then
+		mkdir -p "${fw%/*}"
+		printf '%s\n' "$rs" > "$fw"
+		log "Tor is on but travelwrt-tor is missing: devices are blocked. apk add travelwrt-tor, or uci set mg1300.tor.enabled=0; uci commit mg1300; reboot"
+	fi
+	"$NFT" list table inet mg1300_tor >/dev/null 2>&1 || printf '%s\n' "$rs" | "$NFT" -f -
+}
+
 case $1 in
-	apply) cmd_apply ;;
+	apply)
+		cmd_apply; rc=$?
+		# with Tor on, its way out follows the VPN switch too (package travelwrt-tor)
+		if [ -x "${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}" ]; then "${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}" apply
+		else tor_missing; fi
+		exit $rc ;;
 	open)
 		min=${2:-5}
 		case $min in ''|*[!0-9]*) echo "minutes: a number" >&2; exit 2 ;; esac
@@ -246,6 +280,7 @@ case $1 in
 		log "hotel login: clients may go out directly for $min min"
 		cmd_apply; dnssync ;;
 	close) rm -f "$OPEN"; cmd_apply; dnssync ;;
+	tor-missing) [ -x "${MG1300_TOR_BIN:-/usr/sbin/mg1300-tor}" ] || tor_missing ;;
 	status) cmd_status "$2" ;;
 	auto) cmd_auto ;;
 	lan) lan=$(lan_devs); nftlist ${lan:-br-lan}; echo ;;

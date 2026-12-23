@@ -12,6 +12,7 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | TravelWrt | the Control Room theme | LuCI | yes |
 | [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
 | [`luci-app-travelwrt-sniffer`](#luci-app-travelwrt-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | travelwrt-sniffer, LuCI | yes |
+| [`travelwrt-tor`](#travelwrt-tor) | TravelWrt | Tor for all devices, the page **TravelWrt ➔ Tor** | travelwrt, tor, LuCI | **no**, optional |
 | [`travelwrt-mango2`](#travelwrt-mango2) | TravelWrt | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
 | [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
 | [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
@@ -145,6 +146,16 @@ The page **TravelWrt ➔ Capture**: a new recording (interface `br-lan` for what
 Every point of the page: [20. Capture](20-screens.md#capture).
 
 **Remove:** `apk add travelwrt-sniffer && apk del luci-app-travelwrt-sniffer` keeps the command.
+
+## Tunnel packages
+
+Optional, not in the image: `travelwrt-openvpn`, `travelwrt-openconnect`, `travelwrt-ikev2`, `travelwrt-zerotier`. Each adds its type to **TravelWrt ➔ Other tunnels** and pulls in the program. **Remove:** `apk del`; it deletes the tunnel's settings first. [23. Other tunnels](23-tunnels.md)
+
+## travelwrt-tor
+
+Optional, not in the image. `mg1300-tor` and the page **TravelWrt ➔ Tor** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
+
+**Remove:** `apk del travelwrt-tor`; it switches Tor off first, and `tor` goes too unless you installed it by name. Tor's data in `/srv/mg1300-tor` stays.
 
 ## travelwrt-mango2
 

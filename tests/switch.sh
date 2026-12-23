@@ -229,4 +229,17 @@ rm -f "$S/dirty"; touch -d '+1 hour' "$S/position"; touch "$S/checked"
 fn future; touch -d '+1 minute' "$T/later"
 check "due: a file from the future gets the time of now" test ! "$S/position" -nt "$T/later"
 
+# Tor on the slide switch (package travelwrt-tor)
+printf '#!/bin/sh\necho "tor $1" >> "$CALLS"\n' > "$T/bin/tor-cmd"; chmod +x "$T/bin/tor-cmd"
+export MG1300_TOR_BIN=$T/bin/tor-cmd
+reset; fn "run_function tor on"
+check "switch function Tor: on" called "tor on"
+check "and the VPN is left alone" notcalled "set mg1300.switch.vpn=on"
+reset; fn "run_function torvpn on"
+check "VPN + Tor: the VPN is turned on" called "set mg1300.switch.vpn=on"
+check "VPN + Tor: and Tor" called "tor on"
+check "the tunnel first" test "$(grep -n -x -e 'set mg1300.switch.vpn=on' -e 'tor on' "$CALLS" | head -n 1 | cut -d: -f2)" = "set mg1300.switch.vpn=on"
+reset; fn "run_function torvpn off"
+check "VPN + Tor off: Tor first, then the VPN" test "$(grep -x -e 'set mg1300.switch.vpn=off' -e 'tor off' "$CALLS" | head -n 1)" = "tor off"
+
 exit $FAIL

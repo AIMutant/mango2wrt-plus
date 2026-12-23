@@ -49,12 +49,15 @@ PRIO=800
 RT_UP=211
 PRIO_UP=801
 
+# the protocols of network interfaces that count as a tunnel: WireGuard, OpenConnect and those of
+# the packages travelwrt-openvpn and travelwrt-ikev2
+is_tunnel() { case $(uci -q get "network.$1.proto") in wireguard|openconnect|mg1300ovpn|mg1300ike) return 0 ;; esac; return 1; }
 vpn_if() { get mg1300.switch.interface || echo wg0; }
 macs() { local m; for m in $(get mg1300.split.mac); do is_mac "$m" && echo "$m"; done; }
 domains() { get mg1300.split.domain; }
 some() { [ -n "$(macs)$(domains)" ]; }
 # only while the VPN is wanted: without it everything goes out directly anyway
-wanted() { some && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] && [ "$(get "network.$(vpn_if).proto")" = wireguard ]; }
+wanted() { some && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] && is_tunnel "$(vpn_if)"; }
 server_on() { [ "$(get network.wgs0.proto)" = wireguard ] && [ "$(get network.wgs0.disabled)" != 1 ]; }
 
 # ---- the network of the uplink ----------------------------------------------------------------------
@@ -91,7 +94,7 @@ hotel_open() {
 }
 uplink_wanted() {
 	[ "$(uplink_mode)" = vpn ] && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] \
-		&& [ "$(get "network.$(vpn_if).proto")" = wireguard ] && ! hotel_open
+		&& is_tunnel "$(vpn_if)" && ! hotel_open
 }
 uplink_off() {
 	[ -f "$STATE_DIR/uplink.rules" ] || return 0

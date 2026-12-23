@@ -8,7 +8,7 @@ define Package/travelwrt-ikev2
   SECTION:=net
   CATEGORY:=Network
   TITLE:=IKEv2 client (strongSwan) as a tunnel of TravelWrt
-  DEPENDS:=+travelwrt +luci-app-travelwrt +strongswan-swanctl +strongswan-charon +strongswan-mod-kernel-netlink +strongswan-mod-socket-default +strongswan-mod-openssl +strongswan-mod-nonce +strongswan-mod-random +strongswan-mod-pem +strongswan-mod-pkcs1 +strongswan-mod-pubkey +strongswan-mod-x509 +strongswan-mod-eap-mschapv2 +strongswan-mod-eap-identity +strongswan-mod-md4 +strongswan-mod-vici +strongswan-mod-resolve +strongswan-mod-constraints +xfrm +ip-full +resolveip
+  DEPENDS:=+travelwrt +luci-app-travelwrt +strongswan-swanctl +strongswan-charon +strongswan-mod-kernel-netlink +strongswan-mod-socket-default +strongswan-mod-openssl +strongswan-mod-random +strongswan-mod-pem +strongswan-mod-pkcs1 +strongswan-mod-pubkey +strongswan-mod-x509 +strongswan-mod-eap-mschapv2 +strongswan-mod-eap-identity +strongswan-mod-md4 +strongswan-mod-vici +strongswan-mod-resolve +strongswan-mod-constraints +xfrm +ip-full +resolveip
   PKGARCH:=all
 endef
 

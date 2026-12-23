@@ -45,15 +45,32 @@ The other way round, a VPN through Tor, is not offered: WireGuard needs UDP, and
 
 Always: the last Tor relay can read connections that are not encrypted; many sites and banks block Tor or lock an account that appears from it.
 
-## Speed and memory
+## Performance
 
-Measured on a GL-MG1300 (Tor 0.4.9, downloads through the router's own Tor, Wi-Fi uplink, December 2026):
+Measured on a GL-MG1300 (Tor 0.4.9, `curl` downloads through the router's own Tor, Wi-Fi uplink, December 2026). The CPU load includes `curl`'s TLS on the router, which a download of a device does not cause.
 
 | | |
 |---|---|
-| Download | 0.7 to 3.5 Mbit/s; some circuits did not answer within 30 s |
-| Processor | one of the four threads busy during a download, which is what limits the speed |
-| Memory | Tor uses about 25 MB; about 28 to 32 MB stay free |
-| First connection | 20 to 50 s |
+| Throughput, one stream | 0.7 to 3.5 Mbit/s; some circuits did not answer within 30 s |
+| Throughput, four streams for 5 min | 2.2 Mbit/s in total |
+| CPU, Tor idle | 2 % (without Tor: 1 %) |
+| CPU, under load | 10 to 38 % of the four threads |
+| Temperature | 48 °C idle and after 5 min of load (sensor of the Wi-Fi chip; the SoC has none) |
+| Memory | Tor uses 23 to 33 MB; 20 MB or more stay free under load |
+| Bootstrap | 20 to 50 s |
 
-Speeds depend on the relays of the circuit; a new identity can be faster or slower. How it behaves with many devices at once is not measured.
+Speed depends on the relays of the circuit; a new identity can be faster or slower. With four streams the CPU was not fully used, so the circuits, not only the router, limit the speed. Many devices at once are not measured.
+
+## GeoIP database (exit countries)
+
+Choosing exit countries and showing the country of an exit needs the package `tor-geoip`. It is not installed by `travelwrt-tor`.
+
+| Loaded | Memory of Tor | Free memory |
+|---|---|---|
+| no database | 23 MB | 25 MB |
+| IPv4 (`GeoIPFile`, about 10 MB of text) | 33 MB | 18 MB |
+| IPv4 and IPv6 (`GeoIPv6File`, another 17 MB) | 45 MB | **8 MB** |
+
+- On flash the package takes 5 MB (27 MB unpacked, the file system compresses).
+- Only the IPv4 file should be loaded: with both, the router is close to running out of memory.
+- `ExitNodes {de}` gave German exits in 3 of 3 tries. With a country that has no exit (`{aq}`) the connection failed; Tor did not use another country.

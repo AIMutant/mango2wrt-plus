@@ -24,7 +24,7 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
-## Unreleased
+## v25.12.7-mg1300.5
 
 ### New
 
@@ -37,6 +37,12 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 - The first Wi-Fi after a flash (`Mango2-XXXX`) has the password **`TravelWrt`** instead of `mango2setup`. A router updated with its settings kept and still on `mango2setup` is treated as before. ([#286](../../issues/286))
 - Releases: the notes of a final release list the features, the breaking changes and every pull request; old release candidates are removed after a final release.
 - From openwrt-mango2 v25.12.7-mango2.2 on the images keep the kernel's messages of a crash over the restart ([crash log](https://github.com/AIMutant/openwrt-mango2#crash-log)); tested on a Mango 2.
+
+### Breaking changes
+
+- The page **VPN** and the page **VPN switch** are replaced by **TravelWrt ➔ Tunnels**; their addresses open the matching tab.
+- `mg1300.switch.interface` now names the active tunnel and changes when another profile is turned on; what the slide switch turns on is `mg1300.switch.profile`.
+- The first Wi-Fi after a fresh flash has the password `TravelWrt` instead of `mango2setup` (images built with these packages or later).
 
 ## v25.12.7-mg1300.4
 

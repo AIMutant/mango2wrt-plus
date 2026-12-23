@@ -59,7 +59,7 @@ Pick the way that fits your router.
 1. **Back up** the original firmware: [MTD dump, keep `factory`](docs/01-backup.md).
 2. **Download** `mango2-travelwrt.bin` of the [newest release of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) and check its signature: [how](docs/02-download.md).
 3. **Flash** it from GL's web interface or the U-Boot recovery page: [step by step](docs/03-flash.md).
-4. **Connect** to the Wi-Fi `Mango2-XXXX` (password `TravelWrt`, up to `v25.12.7-mg1300.4` `mango2setup`; for the first 15 minutes) or a cable, and open `http://192.168.8.1`.
+4. **Connect** to the Wi-Fi `Mango2-XXXX` (password `TravelWrt`, on images up to TravelWrt `v25.12.7-mg1300.4` `mango2setup`; for the first 15 minutes) or a cable, and open `http://192.168.8.1`.
 5. **Set up** the admin password and your Wi-Fi in one step under *TravelWrt ➔ My Wi-Fi*. Then check the system over SSH:
 
    ```sh
@@ -184,7 +184,7 @@ All pages: [`docs/README.md`](docs/README.md).
 
 ## Status
 
-**Release: v25.12.7-mg1300.4** on OpenWrt 25.12.7. Running on a real GL-MG1300 every day.
+**Release: v25.12.7-mg1300.5** on OpenWrt 25.12.7. Running on a real GL-MG1300 every day.
 
 Verified on hardware: boot, both radios, slide switch, LEDs and reset button; WireGuard on the switch; Wi-Fi uplink with Travelmate on both bands and behind a real captive portal; throughput as GL's firmware on 2.4 GHz and faster on 5 GHz; USB storage; online upgrade and `apk upgrade` with settings kept. The full list, and what changed in each release: **[CHANGELOG.md](CHANGELOG.md)**.
 

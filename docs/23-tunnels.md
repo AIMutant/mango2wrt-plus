@@ -2,7 +2,7 @@
 
 *Where: TravelWrt ➔ Tunnels · Default: the tab WireGuard, no profile · Undo: **Delete** of a profile, or `apk del` of a package*
 
-One page for every tunnel, in the easy and the advanced menu ([#283](../../../issues/283)). From the release after `v25.12.7-mg1300.4` on.
+One page for every tunnel, in the easy and the advanced menu ([#283](../../../issues/283)). From `v25.12.7-mg1300.5` on.
 
 ## The page
 

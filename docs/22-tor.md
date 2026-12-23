@@ -2,7 +2,7 @@
 
 *Where: TravelWrt ➔ Tunnels ➔ Tor · Default: not installed, and off after the install · Undo: **Turn off** of the profile, or `apk del travelwrt-tor`*
 
-Sends the traffic of all devices in the router's networks through the [Tor network](https://www.torproject.org/), without any setting on the devices. It comes as the optional package `travelwrt-tor`; it is not part of the image. From the release after `v25.12.7-mg1300.4` on:
+Sends the traffic of all devices in the router's networks through the [Tor network](https://www.torproject.org/), without any setting on the devices. It comes as the optional package `travelwrt-tor`; it is not part of the image. From `v25.12.7-mg1300.5` on:
 
 ```sh
 apk update && apk add travelwrt-tor

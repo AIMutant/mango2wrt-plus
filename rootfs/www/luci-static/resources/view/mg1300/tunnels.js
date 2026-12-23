@@ -338,7 +338,7 @@ return view.extend({
 				E('p', { 'class': 'cbi-map-descr' }, [hasSwitch
 					? _('One tunnel to the internet is active at a time: switching one on turns the other off. The slide switch on the side of the router turns the active one on and off.')
 					: _('One tunnel to the internet is active at a time: switching one on turns the other off.')]),
-				this.packagesHint(types),
+				st.types ? this.packagesHint(st.types) : '',
 				this.stateBox(v),
 				menu
 			].concat(this.tabs.map(([id]) => this.panes[id]), [

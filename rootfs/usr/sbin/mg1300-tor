@@ -1,12 +1,14 @@
 #!/bin/sh
 # All traffic of the devices through Tor (package travelwrt-tor). Off after the install.
 #
-#   mg1300-tor on PURPOSE   PURPOSE: hotel | ip | anonymity | censorship, the reason it is used
-#                           for; "mg1300-tor risks PURPOSE" says what Tor does not do for it
+#   mg1300-tor on           all devices through Tor
 #   mg1300-tor off          devices go out directly again
 #   mg1300-tor status [json]
-#   mg1300-tor newid        new circuits, so another exit address for new connections
-#   mg1300-tor risks [PURPOSE]
+#   mg1300-tor newid        new circuits, so another exit for new connections
+#   mg1300-tor countries ONLY NEVER
+#                           exit country codes, comma separated; "" for no restriction
+#   mg1300-tor exit         ask once which exit is used (address, country)
+#   mg1300-tor info         capabilities and limits
 #   mg1300-tor apply        block and redirect to match the settings (init script, kill switch)
 #   mg1300-tor torrc|rules  print what would be used
 #
@@ -25,6 +27,11 @@ DEVS=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 TRANS=9040
 DNS=9053
 CONTROL=9051
+# for the router itself only, to ask which exit is used
+SOCKS=9050
+GEOIP=/usr/share/tor/geoip
+# country codes of ISO 3166-1, as Tor's database uses them
+CODES=" ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw "
 TORRC=${MG1300_TOR_TORRC:-/var/etc/mg1300-tor.torrc}
 # fw4 includes this at the end of its ruleset: a restart of the firewall, which removes every
 # table, brings the block back in the same step
@@ -50,8 +57,9 @@ lan_devs() { local d; d=$("$DEVS" lan 2>/dev/null | tr -d '",'); echo "${d:-br-l
 tunnel() {
 	local i
 	i=$(cfg switch.interface wg0)
-	[ "$(cfg switch.action wireguard)" = wireguard ] || [ "$(cfg switch.vpn "")" = on ] || [ "$(cfg switch.vpn "")" = off ] || return 1
-	if [ "$(uci -q get "network.$i.proto")" != wireguard ]; then
+	[ "$(cfg switch.action wireguard)" = wireguard ] || [ "$(cfg switch.action)" = torvpn ] || [ "$(cfg switch.vpn "")" = on ] || [ "$(cfg switch.vpn "")" = off ] || return 1
+	# "VPN + Tor" on the slide switch: without a tunnel set up, Tor gets no way out at all
+	if [ "$(cfg switch.action wireguard)" != torvpn ] && [ "$(uci -q get "network.$i.proto")" != wireguard ]; then
 		[ -s "$UCI_SAVEDIR/network" ] && grep -q 'meta skuid' "$RUN/rules" 2>/dev/null || return 1
 	fi
 	[ "$(cat "$STATE_DIR/position" 2>/dev/null)" != off ] || return 1
@@ -107,12 +115,39 @@ addresses() {
 	done
 }
 
+# "DE, ch" -> "de,ch"; fails on anything that is not a country code
+codes() {
+	local c out=""
+	for c in $(printf '%s' "$1" | tr 'A-Z' 'a-z' | tr ',;' '  '); do
+		case $c in [a-z][a-z]) ;; *) echo "not a country code: $c" >&2; return 1 ;; esac
+		case $CODES in *" $c "*) ;; *) echo "not a country code: $c" >&2; return 1 ;; esac
+		out=${out:+$out,}$c
+	done
+	echo "$out"
+}
+
+# "de,ch" -> "{de},{ch}"
+braces() { echo "$1" | sed 's/[a-z][a-z]/{&}/g'; }
+
+# the GeoIP database costs about 10 MB of RAM (IPv4) or 22 MB (with IPv6): loaded only when exit
+# countries are restricted, and never the IPv6 part
+countries() {
+	local only never
+	only=$(cfg tor.exit_only ""); never=$(cfg tor.exit_never "")
+	echo "GeoIPv6File /dev/null"
+	if [ -z "$only$never" ]; then echo "GeoIPFile /dev/null"; return; fi
+	echo "GeoIPFile $GEOIP"
+	[ -z "$only" ] || echo "ExitNodes $(braces "$only")"
+	[ -z "$never" ] || echo "ExcludeExitNodes $(braces "$never")"
+}
+
 torrc() {
 	local a found=0
 	cat <<CONF
 User tor
 DataDirectory $DATA
-SocksPort 0
+SocksPort 127.0.0.1:$SOCKS
+$(countries)
 ControlPort 127.0.0.1:$CONTROL
 CookieAuthentication 1
 CookieAuthFile $RUN/cookie
@@ -164,15 +199,49 @@ control() { # command -> answer of Tor's control port
 
 progress() { control "GETINFO status/bootstrap-phase" | sed -n 's/.*PROGRESS=\([0-9]*\).*/\1/p' | head -n 1; }
 
-risks() {
-	case $1 in
-		hotel) echo "The network you use cannot see which sites you visit. It does see that you use Tor, which may be forbidden there or draw attention." ;;
-		ip) echo "Websites see the address of a Tor exit, not yours. Cookies, logins and your browser still identify you." ;;
-		anonymity) echo "The router is not enough for this. Use Tor Browser on the device, with this switched off (no Tor over Tor): only the browser hides what makes it recognisable." ;;
-		censorship) echo "Without a bridge, Tor is recognisable and often blocked. In some countries using it is dangerous. Bridges are not supported yet." ;;
-		*) return 1 ;;
-	esac
-	echo "Always: the last Tor relay can read connections that are not encrypted; many sites and banks block Tor; video calls, games and other UDP do not work."
+info() {
+	cat <<TEXT
+Capabilities
+  TCP and DNS of all devices go through Tor, .onion names resolve
+  Tor over VPN: with the VPN on, Tor only leaves through the tunnel
+Limits
+  no UDP (QUIC, VoIP, games), ICMP or IPv6: blocked while Tor is on
+  no VPN over Tor: WireGuard needs UDP
+  no bridges: the local network sees that you use Tor
+  the exit relay reads what is not encrypted; many sites block Tor
+  not anonymity by itself: browser fingerprint, cookies and logins stay (use Tor Browser for that)
+TEXT
+}
+
+# which exit a connection of the router's own gets, asked through Tor. Other connections can take
+# other exits
+cmd_exit() {
+	local ip="" cc="" n
+	mkdir -p "$RUN"
+	# the first circuit may not answer: another one then (a new name is a new circuit)
+	for n in 1 2 3; do
+		ip=$(curl -s --max-time 20 -x "socks5h://exit$n:x@127.0.0.1:$SOCKS" https://check.torproject.org/api/ip 2>/dev/null |
+			sed -n 's/.*"IP":"\([0-9a-fA-F.:]*\)".*/\1/p')
+		[ -z "$ip" ] || break
+	done
+	[ -n "$ip" ] || { echo none > "$RUN/exit"; return 1; }
+	# the country only with the database loaded, else Tor answers "??"
+	cc=$(control "GETINFO ip-to-country/$ip" | sed -n 's/^250-ip-to-country[^=]*=\([a-z][a-z]\).*/\1/p')
+	echo "$ip $cc" > "$RUN/exit"
+	echo "$ip $cc"
+}
+
+forget_exit() { rm -f "$RUN/exit"; }
+
+cmd_countries() {
+	local only never
+	only=$(codes "$1") && never=$(codes "$2") || return 2
+	uci set mg1300.tor=tor
+	uci set "mg1300.tor.exit_only=$only"
+	uci set "mg1300.tor.exit_never=$never"
+	uci commit mg1300
+	forget_exit
+	cmd_apply
 }
 
 cmd_status() {
@@ -182,12 +251,24 @@ cmd_status() {
 	tunnel >/dev/null && tun=true
 	# our Tor, not any process of that name: the one that answers on our control port
 	p=$(progress); [ -z "$p" ] || run=true
+	# a new connection gets a new answer
+	[ "${p:-0}" = 100 ] || forget_exit
+	# once per connection, in the background: which exit
+	if [ "$on" = true ] && [ "${p:-0}" = 100 ] && [ ! -e "$RUN/exit" ]; then
+		echo asking > "$RUN/exit"
+		"$0" exit >/dev/null 2>&1 </dev/null &
+	fi
+	local ip="" cc=""
+	[ "$on" = false ] || read -r ip cc 2>/dev/null < "$RUN/exit"
+	case $ip in asking|none) ip="" ;; esac
 	if [ "${1:-}" = json ]; then
-		printf '{"enabled":%s,"running":%s,"bootstrap":%d,"blocking":%s,"vpn":%s,"purpose":"%s"}\n' "$on" "$run" "${p:-0}" "$rules" "$tun" "$(cfg tor.purpose '')"
+		printf '{"enabled":%s,"running":%s,"bootstrap":%d,"blocking":%s,"vpn":%s,"exit_ip":"%s","exit_cc":"%s","exit_only":"%s","exit_never":"%s"}\n' \
+			"$on" "$run" "${p:-0}" "$rules" "$tun" "$ip" "$cc" "$(cfg tor.exit_only '')" "$(cfg tor.exit_never '')"
 		return 0
 	fi
 	if [ "$on" = false ]; then echo "tor: off"; return 0; fi
-	echo "tor:      on ($(cfg tor.purpose '?'))"
+	echo "tor:      on"
+	echo "exit:     ${ip:-unknown}${cc:+ ($cc)}"
 	echo "process:  $([ $run = true ] && echo "running, ${p:-0} % connected" || echo "not running (devices are blocked)")"
 	echo "rules:    $([ $rules = true ] && echo loaded || echo MISSING)"
 	echo "vpn:      $([ $tun = true ] && echo "Tor goes through the tunnel" || echo "not used")"
@@ -195,15 +276,10 @@ cmd_status() {
 
 case ${1:-} in
 	on)
-		case ${2:-} in
-			hotel|ip|anonymity|censorship) ;;
-			*) echo "say what you use it for: mg1300-tor on hotel|ip|anonymity|censorship" >&2; exit 2 ;;
-		esac
-		risks "$2"
 		uci set mg1300.tor=tor
 		uci set mg1300.tor.enabled=1
-		uci set "mg1300.tor.purpose=$2"
 		uci commit mg1300
+		forget_exit
 		# block first, then start Tor
 		if ! cmd_apply; then
 			uci set mg1300.tor.enabled=0
@@ -221,13 +297,17 @@ case ${1:-} in
 		uci commit mg1300
 		"$INITD" stop >/dev/null 2>&1
 		"$INITD" disable
+		forget_exit
 		cmd_apply ;;
 	apply) cmd_apply ;;
 	status) cmd_status "${2:-}" ;;
-	newid) control "SIGNAL NEWNYM" | grep -c '^250' | grep -qv '^[01]$' || { echo "Tor does not answer" >&2; exit 1; } ;;
-	risks)
-		if [ -n "${2:-}" ]; then risks "$2"; else for p in hotel ip anonymity censorship; do echo "$p: $(risks "$p" | head -n 1)"; done; fi ;;
+	newid)
+		control "SIGNAL NEWNYM" | grep -c '^250' | grep -qv '^[01]$' || { echo "Tor does not answer" >&2; exit 1; }
+		forget_exit ;;
+	countries) cmd_countries "${2:-}" "${3:-}" || exit $? ;;
+	exit) cmd_exit ;;
+	info) info ;;
 	torrc) torrc ;;
 	rules) ruleset ;;
-	*) echo "usage: mg1300-tor on PURPOSE|off|status [json]|newid|risks [PURPOSE]|apply|torrc|rules" >&2; exit 2 ;;
+	*) echo "usage: mg1300-tor on|off|status [json]|newid|countries ONLY NEVER|exit|info|apply|torrc|rules" >&2; exit 2 ;;
 esac

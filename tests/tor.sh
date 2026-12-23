@@ -41,10 +41,12 @@ run() {
 }
 
 has "$(run status)" "tor: off" "off after the install"
-run on >/dev/null 2>&1 && fail "on without a purpose is refused" || ok "on without a purpose is refused"
-run on nonsense >/dev/null 2>&1 && fail "unknown purpose is refused" || ok "unknown purpose is refused"
+has "$(run info)" "Tor Browser" "capabilities and limits"
+run countries "xx" "" >/dev/null 2>&1 && fail "an unknown country code is refused" || ok "an unknown country code is refused"
+run countries 'de;reboot' "" >/dev/null 2>&1 && fail "only codes get into the torrc" || ok "only codes get into the torrc"
+run countries EN "" >/dev/null 2>&1 && fail "EN is no country" || ok "EN is no country"
 [ ! -s "$T/nft.log" ] && ok "and nothing changed" || fail "and nothing changed"
-has "$(run on anonymity)" "Tor Browser" "the risk of the purpose is shown"
+run on >/dev/null 2>&1
 R=$(cat "$T/nft.log")
 has "$R" 'iifname { "br-lan", "br-guest" } meta nfproto ipv4 meta l4proto tcp redirect to :9040' "TCP of the devices goes to Tor"
 has "$R" "udp dport 53 redirect to :9053" "DNS goes to Tor"
@@ -56,10 +58,12 @@ has "$(cat "$T/init.log")" "restart" "Tor is started after the rules"
 C=$(run torrc)
 has "$C" "TransPort 192.0.2.1:9040" "Tor listens in the LAN"
 has "$C" "DNSPort 198.51.100.1:9053" "and in the guest network"
-has "$C" "SocksPort 0" "no open proxy"
+has "$C" "SocksPort 127.0.0.1:9050" "the proxy is for the router only"
+has "$C" "GeoIPFile /dev/null" "no country restriction: no database in memory"
+hasnt "$C" "ExitNodes" "and no restriction"
 hasnt "$C" "0.0.0.0" "nothing listens on all addresses"
 has "$(run status)" "not running (devices are blocked)" "status says when Tor is not running"
-has "$(run status json)" '"enabled":true,"running":false,"bootstrap":0,"blocking":true,"vpn":false,"purpose":"anonymity"' "status as JSON"
+has "$(run status json)" '"enabled":true,"running":false,"bootstrap":0,"blocking":true,"vpn":false,"exit_ip":"","exit_cc":"","exit_only":"","exit_never":""' "status as JSON"
 
 echo "network.wg0.proto=wireguard" >> "$T/uci"; echo on > "$T/state/position"
 run apply >/dev/null
@@ -82,6 +86,18 @@ echo "network.wg0.proto=" >> "$T/uci"; mkdir -p "$T/saved"; echo x > "$T/saved/n
 has "$(run rules)" "meta skuid 52" "VPN import in progress: the restriction stays"
 : > "$T/saved/network"; echo "network.wg0.proto=wireguard" >> "$T/uci"; echo off > "$T/state/position"
 hasnt "$(run rules)" "meta skuid" "VPN switched off: no restriction"
+
+run countries "DE, ch" "us" >/dev/null
+C=$(run torrc)
+has "$C" "ExitNodes {de},{ch}" "only these exit countries"
+has "$C" "ExcludeExitNodes {us}" "never these"
+has "$C" "GeoIPFile /usr/share/tor/geoip" "with the database"
+has "$C" "GeoIPv6File /dev/null" "never the IPv6 part"
+
+# "VPN + Tor" on the slide switch without a tunnel set up: Tor gets no way out
+echo "network.wg0.proto=" >> "$T/uci"; echo "mg1300.switch.action=torvpn" >> "$T/uci"; echo on > "$T/state/position"
+has "$(run rules)" "meta skuid 52" "VPN + Tor without a tunnel: Tor cannot go out directly"
+echo "network.wg0.proto=wireguard" >> "$T/uci"; echo "mg1300.switch.action=wireguard" >> "$T/uci"; echo off > "$T/state/position"
 
 run off >/dev/null
 [ ! -e "$T/nft.log.active" ] && ok "off removes the rules" || fail "off removes the rules"

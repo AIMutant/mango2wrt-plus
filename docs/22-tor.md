@@ -8,7 +8,42 @@ Sends the traffic of all devices in the router's networks through the [Tor netwo
 apk update && apk add travelwrt-tor
 ```
 
-Then open **TravelWrt ➔ Tor**, choose what you use it for, read the note and press **Start Tor**. Connecting takes about a minute. On the command line: `mg1300-tor on hotel|ip|anonymity|censorship`, `mg1300-tor status`, `mg1300-tor newid`, `mg1300-tor off`.
+Then open **TravelWrt ➔ Tor** (in the easy and the advanced menu under **VPN**) and press **Start Tor**. Bootstrap takes 20 to 50 s. Once connected, the page shows the exit of the router's own query (address, and the country if exit countries are restricted) and a link to [check.torproject.org](https://check.torproject.org) to check from a device.
+
+## Use cases
+
+| Use case | Fit |
+|---|---|
+| the local network (hotel, café) must not see which sites you visit | yes; it sees that you use Tor |
+| websites must not see your address | yes; cookies, logins and browser fingerprint still identify you |
+| reach `.onion` services from any device | yes |
+| anonymity against websites or a capable observer | **no**: use [Tor Browser](https://www.torproject.org/download/) on the device, with Tor on the router switched off (no Tor over Tor) |
+| get around censorship | limited: without bridges, Tor is recognisable and often blocked; in some countries using it is dangerous |
+
+## Modes
+
+| Mode | How |
+|---|---|
+| Tor | **Start Tor** on the page, or the slide switch function **Tor on/off** |
+| Tor over VPN | VPN and Tor both on, or the slide switch function **VPN + Tor on/off** |
+| VPN over Tor | not possible on the router: WireGuard needs UDP, Tor carries only TCP |
+
+The slide switch function is chosen at **TravelWrt ➔ VPN**, part **Slide switch**; it appears once `travelwrt-tor` is installed. The switch position then applies at every start of the router.
+
+## Settings
+
+**Advanced view** on the page (remembered by the browser) shows the exit countries:
+
+- **Only these** (`ExitNodes`) and **Never these** (`ExcludeExitNodes`), as ISO country codes (`de,ch`; `gb`, not `en`). Documentation: [torrc options](https://manpages.debian.org/trixie/tor/torrc.5.en.html), [Relay Search](https://metrics.torproject.org/rs.html).
+- A restriction loads the GeoIP database (see below), makes you easier to recognise and can be slower. Without a matching exit, connections fail.
+
+Shell:
+
+```sh
+mg1300-tor on|off|status|newid|info
+mg1300-tor countries "de,ch" "us"    # only these, never these; "" "" removes the restriction
+mg1300-tor exit                      # ask which exit is used
+```
 
 ## What goes where
 
@@ -26,24 +61,21 @@ Then open **TravelWrt ➔ Tor**, choose what you use it for, read the note and p
 - Names of devices in your own network no longer resolve while Tor answers the DNS questions.
 - The router's **own** traffic (time, updates, VPN set-up) stays direct.
 - A hotel login page cannot be opened through Tor: switch Tor off, log in, switch it on.
-- The slide switch does not turn Tor on or off.
 
 ## With the VPN
 
 With the VPN switched on, Tor itself may only leave through the tunnel (*Tor over VPN*): the network you use sees only the VPN, and the operator of the VPN sees that you use Tor. If the tunnel is down, Tor cannot connect.
 
-The other way round, a VPN through Tor, is not offered: WireGuard needs UDP, and Tor carries only TCP. A device can run a VPN that uses TCP on top of the router's Tor by itself. The Tor project advises [combining a VPN with Tor](https://support.torproject.org/faq/faq-5/) only if you know what you do.
+A device can run a VPN that uses TCP on top of the router's Tor by itself. The Tor project advises [combining a VPN with Tor](https://support.torproject.org/faq/faq-5/) only if you know what you do.
 
-## Risks, by purpose
+With the slide switch function **VPN + Tor** and no VPN set up, Tor gets no way out: the devices stay blocked.
 
-| You want to | Know this |
-|---|---|
-| hide from the network you use which sites you visit | It does see that you use Tor, which may be forbidden there or draw attention. |
-| hide your address from websites | Cookies, logins and your browser still identify you. |
-| be anonymous | **The router is not enough.** Use [Tor Browser](https://www.torproject.org/download/) on the device, with Tor on the router switched off (no Tor over Tor). |
-| get around blocking | Without a bridge, Tor is recognisable and often blocked. In some countries using it is dangerous. Bridges are not supported. |
+## Limits
 
-Always: the last Tor relay can read connections that are not encrypted; many sites and banks block Tor or lock an account that appears from it.
+- No UDP (QUIC, VoIP, games), ICMP or IPv6.
+- No bridges (obfs4, Snowflake).
+- The exit relay reads connections that are not encrypted.
+- Many sites and banks block Tor or lock an account that appears from it.
 
 ## Performance
 
@@ -63,14 +95,12 @@ Speed depends on the relays of the circuit; a new identity can be faster or slow
 
 ## GeoIP database (exit countries)
 
-Choosing exit countries and showing the country of an exit needs the package `tor-geoip`. It is not installed by `travelwrt-tor`.
+Exit countries need the package `tor-geoip`, a dependency of `travelwrt-tor`: 5 MB on flash (27 MB unpacked, the file system compresses). It is **loaded only while exit countries are restricted**, and only its IPv4 part:
 
 | Loaded | Memory of Tor | Free memory |
 |---|---|---|
-| no database | 23 MB | 25 MB |
-| IPv4 (`GeoIPFile`, about 10 MB of text) | 33 MB | 18 MB |
-| IPv4 and IPv6 (`GeoIPv6File`, another 17 MB) | 45 MB | **8 MB** |
+| no database (no restriction) | 23 MB | 25 MB |
+| IPv4 (`GeoIPFile`, about 10 MB of text): with a restriction | 33 MB | 18 MB |
+| IPv4 and IPv6 (another 17 MB): never loaded | 45 MB | 8 MB |
 
-- On flash the package takes 5 MB (27 MB unpacked, the file system compresses).
-- Only the IPv4 file should be loaded: with both, the router is close to running out of memory.
-- `ExitNodes {de}` gave German exits in 3 of 3 tries. With a country that has no exit (`{aq}`) the connection failed; Tor did not use another country.
+In a test, `ExitNodes {de}` gave German exits in 3 of 3 tries. With a country that has no exit (`{aq}`) the connection failed; Tor did not use another country.

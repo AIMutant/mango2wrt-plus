@@ -122,7 +122,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 | **Move from GL.iNet** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run first |
 | **Capture** | `tcpdump`, monitor mode and a capture page, for **your own** network ([details](docs/14-sniffing.md)) |
 | **USB** | phone tethering as an uplink, storage drivers built in, USB 2.0 mode against 2.4 GHz noise ([details](docs/07-packages.md)) |
-| **Tor** | optional package: all devices through the Tor network, everything else blocked; slow, with notes on the risks ([details](docs/22-tor.md)) |
+| **Tor** | optional package: all devices through the Tor network, everything else blocked; on the page or the slide switch, exit countries; slow ([details](docs/22-tor.md)) |
 | **Optional** | ad blocking, encrypted DNS: installed, off by default ([details](docs/17-more-functions.md#ad-blocking)) |
 
 Most functions are **off until you switch them on**. The image changes a few defaults of OpenWrt, such as the LAN address `192.168.8.1` (as on GL's firmware): **[every change, its default and how to undo it](docs/00-changes-from-openwrt.md)**.

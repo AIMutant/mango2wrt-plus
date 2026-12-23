@@ -149,7 +149,7 @@ Every point of the page: [20. Capture](20-screens.md#capture).
 
 ## travelwrt-tor
 
-Optional, not in the image. `mg1300-tor` and the page **TravelWrt ➔ Tor** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Details, risks and speed: [22. Tor](22-tor.md).
+Optional, not in the image. `mg1300-tor` and the page **TravelWrt ➔ Tor** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
 
 **Remove:** `apk del travelwrt-tor`; it switches Tor off first, and `tor` goes too unless you installed it by name. Tor's data in `/srv/mg1300-tor` stays.
 

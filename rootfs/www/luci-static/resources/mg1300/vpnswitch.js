@@ -2,17 +2,27 @@
 'require baseclass';
 'require form';
 'require ui';
+'require rpc';
+'require uci';
 
 /*
  * What the slide switch does (#69), the part "Slide switch" of the VPN page (#232; it was the page
  * VPN switch). Interface, uplink check and waiting times are folded under "Expert".
  */
 
+/* answers only with the package travelwrt-tor */
+const callTor = rpc.declare({ nobatch: true, object: 'mg1300-tor', method: 'status', expect: { '': {} } });
+
 return baseclass.extend({
 	/* nets: network.getNetworks(); onSetup: opens the configuration part of the page */
 	/* noSwitch: no slide switch in use (mg1300-hw): its function and direction are left out, the
 	   kill switch and the rest stay (review of #251) */
 	render(nets, onSetup, noSwitch) {
+		return Promise.all([ L.resolveDefault(callTor(), {}), uci.load('mg1300') ])
+			.then(r => this.form(nets, onSetup, noSwitch, typeof r[0].enabled === 'boolean'));
+	},
+
+	form(nets, onSetup, noSwitch, hasTor) {
 		const m = new form.Map('mg1300');
 
 		let s = m.section(form.NamedSection, 'switch', 'switch', noSwitch ? _('VPN') : _('What the switch does'));
@@ -24,6 +34,11 @@ return baseclass.extend({
 		o.value('wifi', _('My Wi-Fi on/off'));
 		o.value('uplink', _('Wi-Fi uplink on/off'));
 		o.value('leds', _('LEDs on/off'));
+		/* kept while chosen, so that saving does not change it */
+		if (hasTor || /^tor/.test(uci.get('mg1300', 'switch', 'action') || '')) {
+			o.value('tor', _('Tor on/off'));
+			o.value('torvpn', _('VPN + Tor on/off (Tor over VPN)'));
+		}
 		o.value('none', _('Nothing'));
 		o.description = _('It takes effect right away, as the switch stands now. With another function than the tunnel, the VPN is turned on and off with the switch under Status and on the start page, and stays that way over a restart.');
 		o.default = 'wireguard';

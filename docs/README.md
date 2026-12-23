@@ -34,7 +34,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 | Page | What it covers |
 |---|---|
 | [Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` and `mg1300-config-import` |
-| [Tor](22-tor.md) | optional: all devices through Tor, what is blocked then, risks by purpose, speed |
+| [Tor](22-tor.md) | optional: all devices through Tor, use cases, modes, exit countries, what is blocked, performance |
 | [Capture](14-sniffing.md) | the capture page, `tcpdump`, monitor mode, what survives updates |
 | [TX power](09-tx-power.md) | the opt-in 25 dBm setting |
 | [USB LTE/4G modem](15-lte-modem.md) | drivers, ModemManager, LuCI, known pitfalls |

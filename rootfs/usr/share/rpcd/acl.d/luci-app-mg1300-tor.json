@@ -8,7 +8,7 @@
 		},
 		"write": {
 			"ubus": {
-				"mg1300-tor": [ "start", "stop", "newid" ]
+				"mg1300-tor": [ "start", "stop", "newid", "countries" ]
 			}
 		}
 	}

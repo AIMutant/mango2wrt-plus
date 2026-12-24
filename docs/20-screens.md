@@ -69,9 +69,9 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 3 | **Password**: empty keeps it; after a flash the public password `TravelWrt` is refused | `mg1300-setup wifi`, the password on stdin |
 | 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
 | 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
-| 6 | **Save** keeps the change under *Unsaved Changes* at the top; **Save & Apply** there applies it with LuCI's rollback ([#235](../../../issues/235), [#294](../../../issues/294)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi` checks the values and answers with the changes, the page stages them with LuCI's `uci.js` |
+| 6 | OpenWrt's own bar: **Save** keeps the change under *Unsaved Changes* at the top, **Reset** drops the input, **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235), [#294](../../../issues/294)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi` checks the values and answers with the changes, the page stages them with LuCI's `uci.js` |
 | 7 | **Address of my Wi-Fi**: the address (BSSID) the access points send ([#202](../../../issues/202)) | `mg1300-wifi` |
-| 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones; saved like the name, applied under *Unsaved Changes* at the top | `mg1300-wifi bssid on\|off\|new`; after the apply `/etc/init.d/mg1300-apply` restarts the Wi-Fi fully |
+| 8 | **Random addresses** on or off; *Make new addresses* makes new ones; saved with the bar, like the name | `mg1300-wifi bssid on\|off\|new`; after the apply `/etc/init.d/mg1300-apply` restarts the Wi-Fi fully |
 
 After a flash, while the router has no admin password, the page asks for it first, above the Wi-Fi: both are set in one step, the admin password at once (`mg1300-setup wifi` refuses a Wi-Fi without one). While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button to this page. Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
 
@@ -130,7 +130,7 @@ Everything goes by the MAC address: a phone with a new random address per networ
 | 3 | **Settings** | the first save creates the sections `guest…` in `wireless`, `network` (a free range, here `192.168.9.1/24`), `dhcp` and the firewall zone `guest` |
 | 4 | **Suggest one**: a random password, made in the browser | the page only |
 | 5 | **WPA3**: WPA2 and WPA3 side by side (`sae-mixed`) | `mg1300-guest set SSID 1` |
-| 6 | **Save**, then *Unsaved Changes* at the top ➔ **Save & Apply**: turns it on too | `mg1300-guest set SSID WPA3` with the password on stdin; from LuCI it answers with the changes and the page stages them |
+| 6 | OpenWrt's own bar: **Save & Apply** (turns it on too), **Save**, **Reset** | `mg1300-guest set SSID WPA3` with the password on stdin; from LuCI it answers with the changes and the page stages them |
 
 Guests reach the internet but neither your devices, nor the router's pages, nor each other (zone `guest`, client isolation); with the VPN on they go through it, and the kill switch holds for them. A network `guest` made by hand or by another tool is left alone. Details: [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi).
 

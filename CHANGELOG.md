@@ -37,7 +37,7 @@ Verified on a Mango 2: *My Wi-Fi* saved and applied; a restart with the settings
 ### Changed
 
 - **Guest Wi-Fi** and **random addresses**: saved the same way ([#295](../../issues/295)); the switch of the guest Wi-Fi still acts at once.
-- TravelWrt's pages only have **Save**; *Unsaved Changes* at the top applies or drops the changes, as everywhere in OpenWrt.
+- **My Wi-Fi** and **Guest Wi-Fi** have the bar of every OpenWrt settings page at the bottom: *Save & Apply*, *Save*, *Reset*. The cards of *More functions* keep one **Save** each for now; *Unsaved Changes* at the top applies or drops what waits.
 
 ### Breaking changes
 

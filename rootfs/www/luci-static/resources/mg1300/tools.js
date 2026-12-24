@@ -65,7 +65,7 @@ return baseclass.extend({
 	/* Save (#235, #294): the backend checked the change and lists it (res.changes); it is staged with
 	   LuCI's own uci.js, as on every LuCI page. "Unsaved changes" at the top then applies it, with
 	   LuCI's rollback, or drops it. The answer: whether something waits now */
-	stage(res) {
+	stage(res, quiet) {
 		const ch = res.changes || [];
 		const confs = ch.map(c => c[1]).filter((c, i, l) => l.indexOf(c) === i);
 		/* fresh, with what is staged already */
@@ -78,16 +78,22 @@ return baseclass.extend({
 				else uci.set(conf, sid, opt, value);
 			});
 			return ch.length ? uci.save() : null;
-		}).then(() => this.saved()).finally(() => uci.unload(confs));
+		}).then(() => this.saved(quiet)).finally(() => uci.unload(confs));
 	},
 
 	/* after a Save: LuCI's button at the top, and where to find it */
-	saved() {
+	saved(quiet) {
 		return Promise.resolve(ui.changes.init()).then(() => uci.changes()).then(ch => {
 			const wait = Object.keys(ch || {}).some(c => (ch[c] || []).length);
-			this.info(wait ? _('Saved, not applied yet: click "Unsaved Changes" at the top, then "Save & Apply".') : _('Nothing to change: it is set like this already.'));
+			if (!quiet) this.info(wait ? _('Saved, not applied yet: click "Unsaved Changes" at the top, then "Save & Apply".') : _('Nothing to change: it is set like this already.'));
 			return wait;
 		});
+	},
+
+	/* "Save & Apply" of LuCI's own bar at the bottom, for a page whose handleSave(ev, quiet) answers
+	   whether the input was right: a mistake applies nothing. mode "0": with the rollback, as in LuCI */
+	saveApply(page, ev, mode) {
+		return page.handleSave(ev, true).then(ok => { if (ok) return ui.changes.apply(mode == '0'); });
 	},
 
 	/* does a change of one of these configurations wait to be applied? */

@@ -7,11 +7,15 @@ FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }
 
-grep -rn "changes\.apply\|uci\.apply\|_('Save & Apply')" "$ROOT/rootfs/www" && fail "a page applies by itself" || ok "no page applies by itself: LuCI's button at the top does"
+[ "$(grep -rn "changes\.apply\|uci\.apply\|_('Save & Apply')" "$ROOT/rootfs/www" | grep -vc "mg1300/tools.js:.*if (ok) return ui.changes.apply")" = 0 ] && ok "applied only by LuCI: its button at the top and its bar at the bottom" || fail "a page applies by itself"
+# pages that are one form have LuCI's own bar: Save & Apply, Save, Reset
+for f in mywifi guest; do
+	grep -q "handleSave(ev, quiet)" "$R/view/mg1300/$f.js" && grep -q "tools.saveApply(this, ev, mode)" "$R/view/mg1300/$f.js" && grep -q "handleReset()" "$R/view/mg1300/$f.js" && ! grep -q "_('Save')" "$R/view/mg1300/$f.js" && ok "$f: LuCI's bar at the bottom" || fail "$f: bar"
+done
 grep -rnE "/var/run/rpcd|/tmp/run/rpcd|MG1300_STAGE" "$ROOT/rootfs" && fail "rpcd's own files used" || ok "rpcd's own files are left alone"
 grep -q "uci.save()" "$R/mg1300/tools.js" && grep -q "ui.changes.init()" "$R/mg1300/tools.js" && ok "staged with uci.js, Unsaved Changes refreshed" || fail "stage"
 for f in view/mg1300/mywifi.js view/mg1300/extras.js view/mg1300/guest.js; do
-	grep -q "tools.stage(res)" "$R/$f" && ok "$f stages" || fail "$f stages"
+	grep -q "tools.stage(res" "$R/$f" && ok "$f stages" || fail "$f stages"
 done
 grep -q "m.save().then(() => tools.saved())" "$R/mg1300/vpnswitch.js" && ok "slide switch: Save" || fail "slide switch: Save"
 

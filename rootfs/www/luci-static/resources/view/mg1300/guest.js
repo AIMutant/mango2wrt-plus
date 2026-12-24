@@ -9,9 +9,12 @@
 /* TravelWrt ➔ Guest Wi-Fi (#162) */
 
 return view.extend({
-	handleSaveApply: null,
-	handleSave: null,
-	handleReset: null,
+	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295) */
+	handleSave(ev, quiet) { return this.saveSettings(quiet === true); },
+
+	handleSaveApply(ev, mode) { return tools.saveApply(this, ev, mode); },
+
+	handleReset() { return this.refresh(); },
 
 	load() {
 		return Promise.all([L.resolveDefault(tools.guest(), {}), tools.pending(['network', 'dhcp', 'firewall', 'mg1300', 'wireless'])])
@@ -41,9 +44,9 @@ return view.extend({
 			key.value = out.join('');
 		} }, [_('Suggest one')]);
 		/* staged as on every LuCI page (#295) */
-		const save = () => Promise.all([tools.otherAddress('guest'), tools.macWaits(true)]).then(([address, mac]) => {
-			if (address || mac) return tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.'));
-			return tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res && tools.stage(res));
+		this.saveSettings = quiet => Promise.all([tools.otherAddress('guest'), tools.macWaits(true)]).then(([address, mac]) => {
+			if (address || mac) { tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
+			return tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res ? tools.stage(res, quiet).then(() => true) : false);
 		});
 		const code = E('div', { 'style': 'width:12em;height:12em;background:#fff;padding:.3em;border-radius:.3em' });
 		try { if (g.on) code.appendChild(qr.svg(qr.wifiText(g.ssid, g.key, g.encryption, false))); } catch (e) { code.style.display = 'none'; }
@@ -63,14 +66,14 @@ return view.extend({
 				g.on ? '' : E('p', {}, [_('Applying the saved settings turns the guest Wi-Fi on.')]),
 				tools.field(_('Name'), ssid),
 				tools.field(_('Password'), E('div', {}, [key, ' ', suggest])),
-				tools.field(_('WPA3'), wpa3, _('WPA2 and WPA3 side by side. Some older devices then do not connect.')),
-				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () =>
-					save()) }, [_('Save')])])
+				tools.field(_('WPA3'), wpa3, _('WPA2 and WPA3 side by side. Some older devices then do not connect.'))
 			])
 		]);
 	},
 
 	render(g) {
+		/* a network "guest" of someone else: nothing to save here */
+		if (g.foreign) this.handleSave = this.handleSaveApply = this.handleReset = null;
 		return E('div', {}, [
 			E('h2', {}, [_('Guest Wi-Fi')]),
 			E('p', { 'class': 'cbi-map-descr' }, [_('A second Wi-Fi with a network of its own. Guests reach the internet, but neither your devices nor this router\'s pages, nor each other. With the VPN on they go through it, and the kill switch holds for them too.')]),

@@ -165,7 +165,7 @@ It replaces `mango2-release` of openwrt-mango2 (they conflict): it brings the ke
 
 - the online upgrade (**System ➔ Updates**) offers the TravelWrt images of openwrt-mango2, checked with openwrt-mango2's key [`mango2.pub`](../rootfs/etc/gl-upgrade.d/mango2.pub) ([10. Online upgrade](10-online-upgrade.md));
 - `apk` knows this repository's feed (`/etc/apk/repositories.d/mango2-plus.list`, key `/etc/apk/keys/mango2wrt-plus.pem`); a release candidate uses the feed of release candidates;
-- after a fresh flash it sends the first Wi-Fi `Mango2-XXXX` (password `TravelWrt`) for 15 minutes after each start, so that the router can be set up without a cable, until *My Wi-Fi* sets a password of your own (`mg1300-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
+- after a fresh flash it sends the first Wi-Fi `TravelWrt-XXXX` (password `TravelWrt`) for 15 minutes after each start, so that the router can be set up without a cable, until *My Wi-Fi* sets a password of your own (`mg1300-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
 - while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and on the start page (tile *Router*) (`mg1300-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
 
 The TravelWrt image is openwrt-mango2 with `travelwrt-mango2` installed. **Remove:** `apk del travelwrt-mango2` also removes the packages that came only as its dependencies, which on the TravelWrt image is all of TravelWrt; to keep some, install them by name first (`apk add luci-app-travelwrt luci-theme-controlroom`). Put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.

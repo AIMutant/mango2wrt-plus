@@ -32,7 +32,7 @@ $ ssh root@192.168.8.1
 
 | Setting | Value |
 |---|---|
-| Name | `Mango2-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label |
+| Name | `TravelWrt-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label; `Mango2-XXXX` on images with TravelWrt up to `v25.12.7-mg1300.6-rc1` |
 | Password | `TravelWrt` (WPA2); images up to `v25.12.7-mg1300.4`: `mango2setup` |
 | Then | `http://192.168.8.1` ➔ **TravelWrt ➔ My Wi-Fi**: the admin password, Wi-Fi name, a Wi-Fi password of your own and the country in one step, **Save**, then *Unsaved Changes* at the top ➔ **Save & Apply**; over Wi-Fi, connect again to the new name within 90 seconds, or the router takes the Wi-Fi settings back |
 

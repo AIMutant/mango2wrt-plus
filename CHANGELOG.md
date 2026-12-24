@@ -39,6 +39,10 @@ Verified on a Mango 2: *My Wi-Fi* saved and applied; a restart with the settings
 - **Guest Wi-Fi** and **random addresses**: saved the same way ([#295](../../issues/295)); the switch of the guest Wi-Fi still acts at once.
 - TravelWrt's pages only have **Save**; *Unsaved Changes* at the top applies or drops the changes, as everywhere in OpenWrt.
 
+### Breaking changes
+
+- The first Wi-Fi after a fresh flash is called **`TravelWrt-XXXX`** instead of `Mango2-XXXX` ([#301](../../issues/301)); the password stays `TravelWrt`. A router that is updated with its settings kept keeps the name it has.
+
 ## v25.12.7-mg1300.5
 
 ### New

@@ -1,7 +1,7 @@
 #!/bin/sh
 # First Wi-Fi of the TravelWrt image: after a fresh flash the router can be set up without a cable.
 #
-#   mg1300-first-wifi setup    first boot (uci-defaults): Mango2-XXXX on 2.4 GHz, WPA2, password
+#   mg1300-first-wifi setup    first boot (uci-defaults): TravelWrt-XXXX on 2.4 GHz, WPA2, password
 #                              TravelWrt; only while root has no password and no Wi-Fi is set up
 #   mg1300-first-wifi boot     at every start: on again for 15 minutes while it is unchanged and
 #                              root has no password; once root has one, off for good
@@ -80,7 +80,7 @@ cmd_setup() {
 	s=$(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)\.device='$r'$/\1/p" | while read -r x; do
 		[ "$(get "wireless.$x.mode")" = ap ] && [ "$(get "wireless.$x.network")" = lan ] && echo "$x"; done | head -n 1)
 	[ -n "$s" ] || return 0
-	ssid=Mango2-$(mac); [ "$ssid" != Mango2- ] || ssid=Mango2
+	ssid=TravelWrt-$(mac); [ "$ssid" != TravelWrt- ] || ssid=TravelWrt
 	uci set "wireless.$r.disabled=0"
 	uci set "wireless.$s.ssid=$ssid"
 	uci set "wireless.$s.encryption=psk2"

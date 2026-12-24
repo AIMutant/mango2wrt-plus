@@ -24,6 +24,18 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
+## Unreleased
+
+### Fixed
+
+- **My Wi-Fi, address range, WAN socket: saving works again** ([#294](../../issues/294)). *Save & Apply* changed nothing with the rpcd of OpenWrt 25.12.7, and nothing showed under *Unsaved Changes*.
+- **First Wi-Fi after a flash**: setting the admin password on *My Wi-Fi* no longer ends it before the Wi-Fi of your own is applied. Without a cable the router was unreachable after the next restart.
+- *Same name on 2.4 and 5 GHz* is ticked after a flash.
+
+### Changed
+
+- TravelWrt's pages only have **Save**; *Unsaved Changes* at the top applies or drops the changes, as everywhere in OpenWrt.
+
 ## v25.12.7-mg1300.5
 
 ### New

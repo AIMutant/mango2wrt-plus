@@ -9,7 +9,6 @@ list)
 	cat <<'JSON'
 {
 	"state": {},
-	"apply": { "password": "x", "ssid": "x", "ssid5": "x", "key": "x", "country": "x", "zonename": "x", "timezone": "x", "wpa3": 1 },
 	"wifi": { "password": "x", "ssid": "x", "ssid5": "x", "key": "x", "country": "x", "wpa3": 1 },
 	"system": { "password": "x", "zonename": "x", "timezone": "x" }
 }
@@ -20,11 +19,9 @@ call)
 	case $2 in
 	# the live state: the card "Finish setup" stays until the Wi-Fi is applied, not only staged
 	state) "$BIN" state ;;
-	# the passwords go through stdin, not the command line
-	apply) { printf '%s\n' "$(arg password)"; printf '%s\n' "$(arg key)"; } |
-		MG1300_STAGE=$(arg ubus_rpc_session) "$BIN" apply "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg zonename)" "$(arg timezone)" "$(arg wpa3)" ;;
-	# My Wi-Fi: staged for LuCI's Save & Apply with rollback (#235)
-	wifi) { printf '%s\n' "$(arg key)"; printf '%s\n' "$(arg password)"; } | MG1300_STAGE=$(arg ubus_rpc_session) "$BIN" wifi "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg wpa3)" ;;
+	# My Wi-Fi: answers with the changes, the page stages them (#235, #294); the passwords go
+	# through stdin, not the command line
+	wifi) { printf '%s\n' "$(arg key)"; printf '%s\n' "$(arg password)"; } | MG1300_PLAN=1 "$BIN" wifi "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg wpa3)" ;;
 	# admin password and time zone: at once
 	system) arg password | "$BIN" system "$(arg zonename)" "$(arg timezone)" ;;
 	*) echo '{"error":"Unsupported method"}' ;;

@@ -12,8 +12,8 @@
  * admin password and the time zone are under More functions ➔ Router now, except after a flash:
  * while the router has none, the admin password is asked here, so that both are set in one step
  * (a Wi-Fi of your own never runs without one, and the first Wi-Fi never ends before yours exists).
- * Save & Apply is LuCI's apply with rollback (#235): over Wi-Fi, connect again within the time or
- * the change comes back.
+ * Save stages the Wi-Fi as every LuCI page does; "Unsaved changes" at the top applies it with LuCI's
+ * rollback (#235, #294): over Wi-Fi, connect again within the time or the change comes back.
  */
 
 const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', expect: { '': {} } });
@@ -44,14 +44,16 @@ return view.extend({
 	load() {
 		return Promise.all([L.resolveDefault(callState(), {}),
 			L.resolveDefault(callCountries('radio_2g'), []).then(l => (l && l.length) ? l : L.resolveDefault(callCountries('phy0'), [])),
-			L.resolveDefault(tools.wifi(), {})]);
+			L.resolveDefault(tools.wifi(), {}), tools.pending(['wireless'])]);
 	},
 
 	/* name, password, WPA3, country */
 	settings(st, clist) {
 		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': (st.ssid && st.ssid !== 'OpenWrt') ? st.ssid : '', 'placeholder': 'MG1300' });
-		const same = E('input', { 'type': 'checkbox', 'checked': (!st.ssid5 || st.ssid5 === st.ssid) ? '' : null });
-		const ssid5 = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': st.ssid5 || '' });
+		/* "OpenWrt" is the untouched default of a fresh flash, not a name of its own (#294) */
+		const own5 = (st.ssid5 && st.ssid5 !== 'OpenWrt') ? st.ssid5 : '';
+		const same = E('input', { 'type': 'checkbox', 'checked': (!own5 || own5 === st.ssid) ? '' : null });
+		const ssid5 = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': 32, 'value': own5 });
 		const key = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'maxlength': 63, 'autocomplete': 'new-password' });
 		const show = E('input', { 'type': 'checkbox', 'change': ev => { key.type = ev.target.checked ? 'text' : 'password'; } });
 		/* after a flash: the admin password in the same step */
@@ -75,8 +77,7 @@ return view.extend({
 		row5.style.display = same.checked ? 'none' : '';
 		same.addEventListener('change', () => { row5.style.display = same.checked ? 'none' : ''; });
 
-		/* Save keeps it in LuCI's Unsaved changes; Save & Apply applies it with rollback (#235) */
-		const submit = apply => {
+		const submit = () => {
 			if (first && !pw1.value)
 				return ui.addNotification(null, E('p', {}, [_('Please set an admin password first.')]), 'error');
 			if (pw1.value !== pw2.value)
@@ -87,12 +88,9 @@ return view.extend({
 				if (!res) return;
 				/* the admin password is set at once: not asked again */
 				if (first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
-				if (!res.staged)
-					return tools.info(_('Saved. The Wi-Fi restarts now: if you are connected over Wi-Fi, connect again to "%s".').format(ssid.value || 'MG1300'));
-				if (!apply)
-					return tools.saved().then(() => tools.info(_('Saved, not applied yet: Save & Apply here or under Unsaved changes at the top.')));
-				ui.addNotification(null, E('p', {}, [_('The Wi-Fi restarts now. If you are connected over Wi-Fi, connect again to "%s" with the new password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
-				return tools.saveApply(['wireless']);
+				return tools.stage(res).then(wait => {
+					if (wait) ui.addNotification(null, E('p', {}, [_('After the apply the Wi-Fi restarts. If you are connected over Wi-Fi, connect again to "%s" with its password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
+				});
 			});
 		};
 
@@ -114,8 +112,7 @@ return view.extend({
 			tools.field(_('WPA3'), wpa3, _('WPA2/WPA3 mixed. Leave it off if older devices cannot connect.')),
 			tools.field(_('Country'), country, _('Sets the allowed channels and transmit power.')),
 			E('div', { 'class': 'cbi-page-actions' }, [
-				button('', _('Save'), ui.createHandlerFn(this, () => submit(false))), ' ',
-				button('cbi-button-action', _('Save & Apply'), ui.createHandlerFn(this, () => submit(true)))
+				button('cbi-button-action', _('Save'), ui.createHandlerFn(this, submit))
 			])
 		]);
 	},
@@ -145,7 +142,7 @@ return view.extend({
 		]);
 	},
 
-	render([st, clist, w]) {
+	render([st, clist, w, pending]) {
 		const missing = [];
 		if (!st.wifi_on) missing.push(_('Wi-Fi is off'));
 		else if (!st.wifi_key) missing.push(_('Wi-Fi without password'));
@@ -153,6 +150,7 @@ return view.extend({
 			E('h2', {}, [_('My Wi-Fi')]),
 			E('p', { 'class': 'cbi-map-descr' }, [missing.length ? _('Still missing: %s.').format(missing.join(', '))
 				: _('The Wi-Fi your devices connect to. The guest Wi-Fi has its own page.')]),
+			pending ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Below are the settings in use. Apply or drop the saved ones under "Unsaved Changes" at the top.')]) : '',
 			this.settings(st, clist),
 			this.address(w),
 			links.more(['admin/network/wireless', 'admin/network/network'])

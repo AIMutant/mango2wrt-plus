@@ -92,7 +92,6 @@
 		"write": {
 			"ubus": {
 				"mg1300-setup": [
-					"apply",
 					"wifi",
 					"system"
 				],

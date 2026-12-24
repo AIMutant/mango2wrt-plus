@@ -13,26 +13,41 @@ jtext() { printf '"%s"' "$(printf '%s\n' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | t
 tf() { [ "$1" = 1 ] && echo true || echo false; }
 die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
 done_ok() { echo '{"ok":true}'; }
-# Save, then Save & Apply (#235): called from a LuCI page, a change that can lock you out goes into
-# the caller's LuCI session (rpcd keeps it in /var/run/rpcd/uci-SESSION) instead of the live
-# configuration. LuCI lists it under "Unsaved changes", Revert drops it, and its Save & Apply commits
-# it with rollback. From the shell (no MG1300_STAGE) a change is committed at once, as before.
-stage_dir() {
-	case $MG1300_STAGE in ''|*[!0-9a-f]*) return 1 ;; esac
-	[ ${#MG1300_STAGE} -eq 32 ] || return 1
-	echo "${MG1300_RPCD_RUN:-/var/run/rpcd}/uci-$MG1300_STAGE"
-}
-staged() { stage_dir >/dev/null; }
-# uci on the staged view: reads see what is staged, writes stay staged
+# Save on a LuCI page (#235, #294): with MG1300_PLAN=1 a change is checked and worked out here, but
+# not stored: the answer lists it, and the page stages it with LuCI's own uci.js, as every LuCI page
+# does. LuCI then shows "Unsaved changes" at the top, whose Save & Apply commits it with rollback.
+# (Where rpcd keeps the staged changes of a session is its secret since 2026-10.) From the shell a
+# change is committed at once.
+PLAN=
+if [ "$MG1300_PLAN" = 1 ]; then
+	PLAN=$(mktemp -d) && mkdir "$PLAN/delta" && : > "$PLAN/ops" || die "no space in /tmp"
+	trap 'rm -rf "$PLAN"' EXIT
+	trap 'exit 1' HUP INT TERM
+fi
+unset MG1300_PLAN
+planned() { [ -n "$PLAN" ]; }
+# uci on the planned view: reads see what is planned, writes are noted for the answer
 ucs() {
-	local d
-	if d=$(stage_dir); then
-		[ -d "$d" ] || { mkdir -p "$d" && chmod 700 "$d"; } || die "could not save the change"
-		uci -q -P "$d" "$@"
-	else
-		uci -q "$@"
-	fi
+	planned || { uci -q "$@"; return; }
+	uci -q -P "$PLAN/delta" "$@" || return
+	case $1 in set|delete|add_list|del_list) plan_note "$1" "$2" ;; esac
 }
+plan_note() { # command config.section[.option][=value]
+	local at="${2%%=*}" v="${2#*=}" c s o="" i l=""
+	c=${at%%.*}; s=${at#*.}
+	case $s in *.*) o=${s#*.}; s=${s%%.*} ;; esac
+	case $1 in
+		set) [ -n "$o" ] && l="\"set\",$(js "$c"),$(js "$s"),$(js "$o"),$(js "$v")" || l="\"add\",$(js "$c"),$(js "$s"),$(js "$v")" ;;
+		delete) [ -n "$o" ] && l="\"unset\",$(js "$c"),$(js "$s"),$(js "$o")" || l="\"remove\",$(js "$c"),$(js "$s")" ;;
+		# the whole list as it is then; its values (socket names) hold no spaces
+		*) for i in $(uci -q -P "$PLAN/delta" get "$at"); do l="$l,$(js "$i")"; done
+			# rpcd refuses an empty list
+			[ -n "$l" ] && l="\"set\",$(js "$c"),$(js "$s"),$(js "$o"),[${l#,}]" || l="\"unset\",$(js "$c"),$(js "$s"),$(js "$o")" ;;
+	esac
+	printf ',[%s]' "$l" >> "$PLAN/ops"
+}
+# the answer of a planned change; $1: more members, with a leading comma
+plan_ok() { local l; l=$(cat "$PLAN/ops"); printf '{"ok":true,"changes":[%s]%s}\n' "${l#,}" "$1"; }
 get() { ucs get "$1"; }
 NL='
 '

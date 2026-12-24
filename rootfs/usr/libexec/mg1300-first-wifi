@@ -10,7 +10,8 @@
 #
 # XXXX: the last four digits of the router's MAC address. The password is public (in the docs), so
 # the Wi-Fi is on only for 15 minutes after a start, and the setup assistant asks for a password of
-# your own; that ends it, as does a root password. A flash with "Keep settings" never gets it, nor
+# your own; that ends it, as does a root password (unless My Wi-Fi set it and the Wi-Fi of your own
+# waits to be applied: then the first one stays until that, for at most five more starts, #294). A flash with "Keep settings" never gets it, nor
 # the installer (it needs a root password).
 # shellcheck source=/dev/null
 KEY=TravelWrt
@@ -21,9 +22,15 @@ SHADOW=${MG1300_SHADOW:-/etc/shadow}
 WIFI=${MG1300_WIFI:-wifi}
 MACFILE=${MG1300_MAC_FILE:-}
 
+# written by mg1300-setup: for how many more starts
+KEEP=${MG1300_FIRST_KEEP:-/etc/mg1300-first-wifi.keep}
+
 get() { uci -q get "$1"; }
 log() { logger -t mg1300-first-wifi "$*" 2>/dev/null; }
 root_pw() { awk -F: '$1 == "root" { exit ($2 == "" ? 1 : 0) }' "$SHADOW" 2>/dev/null; }
+
+# a root password ends the first Wi-Fi, but not while the Wi-Fi of your own is not applied yet
+ended() { root_pw && [ ! -e "$KEEP" ]; }
 
 # the access point of the first Wi-Fi: marked, and still with the password of the docs
 first_ap() {
@@ -89,9 +96,13 @@ on() { # section radio
 }
 
 cmd_boot() {
-	local s r
-	s=$(first_ap) || return 0
-	if root_pw; then cmd_off; return 0; fi
+	local s r n
+	s=$(first_ap) || { rm -f "$KEEP"; return 0; }
+	if [ -e "$KEEP" ]; then
+		n=$(cat "$KEEP"); case $n in ''|*[!0-9]*) n=0 ;; esac
+		if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$KEEP"; else rm -f "$KEEP"; fi
+	fi
+	if ended; then cmd_off; return 0; fi
 	r=$(get "wireless.$s.device")
 	commit on "$s" "$r"
 	# also when it was on in the config: after an install on a running router it is not up yet
@@ -103,8 +114,9 @@ cmd_expire() {
 	local s
 	first_ap >/dev/null || return 0
 	sleep $((MINUTES * 60))
-	s=$(first_ap) || return 0
-	if root_pw; then commit switch_off "$s" forever
+	# just gone: LuCI may still take the Wi-Fi of your own back, and this one would stay on
+	s=$(first_ap) || { sleep $(($(get luci.apply.rollback || echo 90) + 60)); s=$(first_ap) || return 0; }
+	if ended; then commit switch_off "$s" forever
 	else commit switch_off "$s"
 	fi
 	"$WIFI" reload >/dev/null 2>&1
@@ -113,6 +125,7 @@ cmd_expire() {
 
 cmd_off() {
 	local s
+	rm -f "$KEEP"
 	s=$(first_ap) || return 0
 	commit switch_off "$s" forever
 	"$WIFI" reload >/dev/null 2>&1

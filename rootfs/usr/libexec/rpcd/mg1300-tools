@@ -71,10 +71,10 @@ call)
 	schedule) "$BIN/mg1300-schedule" status ;;
 	schedule_set) "$BIN/mg1300-schedule" set "$(arg what)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
 	device_times) "$BIN/mg1300-schedule" device "$(arg mac)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
-	# staged in the caller's LuCI session, applied by LuCI's Save & Apply with rollback (#235)
-	lan) MG1300_STAGE=$(arg ubus_rpc_session) "$BIN/mg1300-lan" status ;;
-	lan_address) MG1300_STAGE=$(arg ubus_rpc_session) "$BIN/mg1300-lan" address "$(arg address)" "$(arg network)" ;;
-	lan_wanport) MG1300_STAGE=$(arg ubus_rpc_session) "$BIN/mg1300-lan" wanport "$(arg role)" ;;
+	# address and wanport answer with the changes, the page stages them (#235, #294)
+	lan) "$BIN/mg1300-lan" status ;;
+	lan_address) MG1300_PLAN=1 "$BIN/mg1300-lan" address "$(arg address)" "$(arg network)" ;;
+	lan_wanport) MG1300_PLAN=1 "$BIN/mg1300-lan" wanport "$(arg role)" ;;
 	server) "$BIN/mg1300-wgserver" status ;;
 	server_on) "$BIN/mg1300-wgserver" on "$(arg host)" "$(arg port)" ;;
 	server_off) "$BIN/mg1300-wgserver" off ;;

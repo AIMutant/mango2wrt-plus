@@ -62,19 +62,43 @@ return baseclass.extend({
 
 	info(text) { ui.addNotification(null, E('p', {}, [text]), 'info'); },
 
-	/* Save, then Save & Apply (#235): what the router staged in this session shows in LuCI's
-	   "Unsaved changes"; apply is LuCI's with rollback (back by itself after 90 s without the browser) */
-	saved() { return Promise.resolve(ui.changes.init()); },
-	/* LuCI applies every change of the session at once: changes of other configurations than this
-	   page's (own) are named first, and nothing is applied without a yes. checked false: no rollback,
-	   for the router's own address, which the page at the old address can never confirm */
-	saveApply(own, checked) {
-		return L.resolveDefault(uci.changes(), {}).then(ch => {
-			const other = Object.keys(ch || {}).filter(c => (ch[c] || []).length && (own || []).indexOf(c) < 0);
-			if (other.length && !confirm(_('Other changes wait to be applied too (%s). Apply them together with this one?').format(other.join(', '))))
-				return null;
-			return this.saved().then(() => ui.changes.apply(checked !== false)).then(() => true);
+	/* Save (#235, #294): the backend checked the change and lists it (res.changes); it is staged with
+	   LuCI's own uci.js, as on every LuCI page. "Unsaved changes" at the top then applies it, with
+	   LuCI's rollback, or drops it. The answer: whether something waits now */
+	stage(res) {
+		const ch = res.changes || [];
+		const confs = ch.map(c => c[1]).filter((c, i, l) => l.indexOf(c) === i);
+		/* fresh, with what is staged already */
+		uci.unload(confs);
+		return uci.load(confs).then(() => {
+			ch.forEach(([op, conf, sid, opt, value]) => {
+				if (op === 'add') { if (!uci.get(conf, sid)) uci.add(conf, opt, sid); }
+				else if (op === 'remove') uci.remove(conf, sid);
+				else if (op === 'unset') uci.unset(conf, sid, opt);
+				else uci.set(conf, sid, opt, value);
+			});
+			return ch.length ? uci.save() : null;
+		}).then(() => this.saved()).finally(() => uci.unload(confs));
+	},
+
+	/* after a Save: LuCI's button at the top, and where to find it */
+	saved() {
+		return Promise.resolve(ui.changes.init()).then(() => uci.changes()).then(ch => {
+			const wait = Object.keys(ch || {}).some(c => (ch[c] || []).length);
+			this.info(wait ? _('Saved, not applied yet: click "Unsaved Changes" at the top, then "Save & Apply".') : _('Nothing to change: it is set like this already.'));
+			return wait;
 		});
+	},
+
+	/* does a change of one of these configurations wait to be applied? */
+	pending(confs) {
+		return L.resolveDefault(uci.changes(), {}).then(ch => confs.some(c => ((ch || {})[c] || []).length > 0));
+	},
+
+	/* does the address of another network than this one wait? The backend checks for overlaps with
+	   the settings in use only */
+	otherAddress(net) {
+		return L.resolveDefault(uci.changes(), {}).then(ch => ((ch || {}).network || []).some(c => c[1] !== net && /^(ipaddr|addresses)$/.test(c[2])));
 	},
 
 	field(label, el, help) {

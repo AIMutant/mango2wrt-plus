@@ -34,3 +34,12 @@ jobs:
         run: sh tests/run.sh
       - name: shellcheck (every shell script, warnings fail)
         run: sh scripts/shellcheck.sh
+
+  browser:
+    # saving in the official OpenWrt with its real rpcd and LuCI (#294, #295)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Save, Unsaved Changes, apply, revert, rollback
+        run: CHROMIUM=google-chrome OUT="$RUNNER_TEMP" sh tests/browser/run.sh

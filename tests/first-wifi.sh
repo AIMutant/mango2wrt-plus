@@ -15,7 +15,7 @@ printf '#!/bin/sh\nexit 0\n' > "$T/bin/logger"
 printf '#!/bin/sh\necho "sleep $1" >> "$UCI_LOG"\n' > "$T/bin/sleep"
 chmod +x "$T/bin/"*
 echo '02:00:00:00:a1:b2' > "$T/mac"
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_SHADOW=$T/shadow MG1300_MAC_FILE=$T/mac MG1300_WIFI=wifi
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_SHADOW=$T/shadow MG1300_MAC_FILE=$T/mac MG1300_WIFI=wifi MG1300_FIRST_KEEP=$T/keep
 get() { uci -q get "$1"; }
 
 fresh() {
@@ -137,5 +137,28 @@ eq "$(get wireless.default_radio_2g.ssid)" Mango2 "no MAC: Mango2"
 for f in etc/uci-defaults/15-mg1300-first-wifi etc/init.d/mg1300-first-wifi usr/libexec/mg1300-first-wifi; do
 	grep -qx "$f" "$ROOT/packages/travelwrt-mango2/files.list" && ok "travelwrt-mango2: $f" || fail "travelwrt-mango2: $f"
 done
+
+# My Wi-Fi set the admin password, the Wi-Fi of your own waits to be applied (#294)
+fresh
+sh "$BIN" setup
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"; echo 2 > "$T/keep"
+sh "$BIN" expire
+eq "$(get wireless.default_radio_2g.disabled)$(get wireless.default_radio_2g.mg1300_first)" 11 "waiting for the apply: off after 15 minutes, not for good"
+sh "$BIN" boot
+eq "$(get wireless.default_radio_2g.disabled)" 0 "waiting for the apply: on again after a restart"
+sh "$BIN" boot; sh "$BIN" boot
+eq "$(get wireless.default_radio_2g.disabled)$(get wireless.default_radio_2g.mg1300_first)$(ls "$T/keep" 2>/dev/null)" 1 "never applied: off for good after the starts are used up"
+grep -qx /etc/mg1300-first-wifi.keep "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "kept in an update with the settings" || fail "kept in an update with the settings"
+# applied just before the 15 minutes are over, then taken back by LuCI's rollback
+fresh
+sh "$BIN" setup
+cp "$UCI_DB" "$T/first"
+printf '#!/bin/sh\n[ "$1" = 900 ] && uci set wireless.default_radio_2g.key=my-own-pass || cp "%s" "$UCI_DB"\n' "$T/first" > "$T/bin/sleep"
+sh "$BIN" expire
+eq "$(get wireless.default_radio_2g.disabled)" 1 "rolled back after the 15 minutes: still switched off"
+echo 5 > "$T/keep"
+uci set wireless.default_radio_2g.key=my-own-pass; uci delete wireless.default_radio_2g.mg1300_first
+sh "$BIN" boot
+[ -e "$T/keep" ] && fail "applied: the mark goes" || ok "applied: the mark goes"
 
 exit $FAIL

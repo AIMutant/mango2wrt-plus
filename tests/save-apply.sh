@@ -1,29 +1,25 @@
 #!/bin/sh
-# Save, then Save & Apply with rollback (#235): the pages and the rpcd wrappers. The backend
-# (staged, not live, side effects after the apply, rollback) is tested in extras.sh and setup.sh.
+# Save on TravelWrt's pages (#235, #294, #295): staged with LuCI's own uci.js, applied with "Unsaved
+# Changes" at the top. The backend's part is tested in extras.sh and setup.sh.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 R=$ROOT/rootfs/www/luci-static/resources
-X=$R/view/mg1300/extras.js
 FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }
 
-grep -q "return this.saved().then(() => ui.changes.apply(checked !== false))" "$R/mg1300/tools.js" && ok "Save & Apply is LuCI's apply with rollback (checked unless asked otherwise)" || fail "saveApply"
-grep -q "Other changes wait to be applied too" "$R/mg1300/tools.js" && ok "other waiting changes of the session are named and need a yes" || fail "other changes"
-grep -q "return tools.saveApply(\['network'\], net !== 'lan');" "$X" && ok "the router's own address without rollback (the old address can never confirm), the guest range with" || fail "lan unchecked"
-grep -q "if (l.pending) { tools.info(" "$X" && ok "WAN socket: refused while an address change waits" || fail "WAN socket while pending"
-grep -q "saved() { return Promise.resolve(ui.changes.init()); }" "$R/mg1300/tools.js" && ok "Save refreshes LuCI's Unsaved changes" || fail "saved"
-grep -q "button('', _('Save'), ui.createHandlerFn(this, () => move(addr.value.trim(), 'lan', false)))" "$X" &&
-	grep -q "button('cbi-button-action', _('Save & Apply')" "$X" && ok "address range: Save and Save & Apply (the main one)" || fail "address range buttons"
-grep -q "if (res && res.staged) return tools.saveApply(\['network', 'mg1300'\]).then(ok => ok && res);" "$X" && ok "WAN socket: a switch, applied at once with rollback" || fail "WAN socket apply"
-grep -q "l.pending ?" "$X" && ok "address range: says when a change waits for the apply" || fail "pending note"
-grep -q "if (!res.staged)" "$R/view/mg1300/mywifi.js" && grep -q "return tools.saveApply(\['wireless'\]);" "$R/view/mg1300/mywifi.js" && ok "My Wi-Fi: Save, and Save & Apply with rollback" || fail "setup apply"
+grep -rn "changes\.apply\|uci\.apply\|_('Save & Apply')" "$ROOT/rootfs/www" && fail "a page applies by itself" || ok "no page applies by itself: LuCI's button at the top does"
+grep -rnE "/var/run/rpcd|/tmp/run/rpcd|MG1300_STAGE" "$ROOT/rootfs" && fail "rpcd's own files used" || ok "rpcd's own files are left alone"
+grep -q "uci.save()" "$R/mg1300/tools.js" && grep -q "ui.changes.init()" "$R/mg1300/tools.js" && ok "staged with uci.js, Unsaved Changes refreshed" || fail "stage"
+for f in view/mg1300/mywifi.js view/mg1300/extras.js; do
+	grep -q "tools.stage(res)" "$R/$f" && ok "$f stages" || fail "$f stages"
+done
+grep -q "m.save().then(() => tools.saved())" "$R/mg1300/vpnswitch.js" && ok "slide switch: Save" || fail "slide switch: Save"
 
-# only these calls stage; everything else acts at once (switches, actions)
-n=$(grep -c 'MG1300_STAGE=$(arg ubus_rpc_session)' "$ROOT/rootfs/usr/libexec/rpcd/mg1300-tools")
-[ "$n" = 3 ] && ok "mg1300-tools: lan, lan_address, lan_wanport staged (3)" || fail "mg1300-tools staged calls: $n"
-n=$(grep -c 'MG1300_STAGE=$(arg ubus_rpc_session)' "$ROOT/rootfs/usr/libexec/rpcd/mg1300-setup")
-[ "$n" = 2 ] && ok "mg1300-setup: apply and wifi staged; state stays live, system (password, time zone) at once" || fail "mg1300-setup staged calls: $n"
+# only these calls answer with a plan; everything else acts at once (switches, actions)
+n=$(grep -c 'MG1300_PLAN=1' "$ROOT/rootfs/usr/libexec/rpcd/mg1300-tools")
+[ "$n" = 2 ] && ok "mg1300-tools: lan_address, lan_wanport planned (2)" || fail "mg1300-tools planned calls: $n"
+n=$(grep -c 'MG1300_PLAN=1' "$ROOT/rootfs/usr/libexec/rpcd/mg1300-setup")
+[ "$n" = 1 ] && ok "mg1300-setup: wifi planned; system (password, time zone) at once" || fail "mg1300-setup planned calls: $n"
 python3 - "$ROOT" <<'PY' && ok "ACL: the pages may list and apply what they stage" || fail "ACL for staged changes"
 import json, sys
 a = json.load(open(sys.argv[1] + "/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json"))
@@ -34,5 +30,5 @@ for g, confs in (("luci-app-mg1300-setup", ["wireless", "system"]), ("luci-app-m
 PY
 U=$ROOT/rootfs/etc/uci-defaults/49-mg1300-apply
 grep -q '"$INITD" enable' "$U" && grep -qx "etc/uci-defaults/49-mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply enabled also on an upgrade (uci-defaults)" || fail "mg1300-apply on upgrade"
-grep -L 'MG1300_STAGE' "$ROOT"/rootfs/usr/libexec/rpcd/mg1300 "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-uplink "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-vpn | wc -l | grep -qx 3 && ok "other plugins act at once" || fail "other plugins stage"
+grep -L 'MG1300_PLAN' "$ROOT"/rootfs/usr/libexec/rpcd/mg1300 "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-uplink "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-vpn | wc -l | grep -qx 3 && ok "other plugins act at once" || fail "other plugins stage"
 exit $FAIL

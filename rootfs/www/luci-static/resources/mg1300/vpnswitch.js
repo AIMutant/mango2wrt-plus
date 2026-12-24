@@ -4,6 +4,7 @@
 'require ui';
 'require rpc';
 'require uci';
+'require mg1300.tools as tools';
 
 /*
  * What the slide switch does (#69), the tab "Switch & kill switch" of TravelWrt ➔ Tunnels. Uplink
@@ -90,9 +91,9 @@ return baseclass.extend({
 				if (h) h.remove();
 				fold.appendChild(parts[1]);
 			}
-			const save = () => m.save().then(() => ui.changes.apply(true));
+			const save = () => m.save().then(() => tools.saved());
 			return E('div', {}, [node, E('div', { 'class': 'cbi-page-actions' }, [
-				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save & Apply')])
+				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
 			])]);
 		});
 	}

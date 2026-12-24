@@ -7,9 +7,9 @@
 #   mg1300-lan follow [init]     after a change of the address range: the devices get new addresses
 #                                (from /etc/init.d/mg1300-apply, also after LuCI's Save & Apply)
 #
-# Called from LuCI (MG1300_STAGE set by the rpcd plugin), address and wanport only stage the change
-# in the LuCI session; LuCI's Save & Apply commits it with rollback (#235). From the shell they are
-# committed at once.
+# Called from LuCI (MG1300_PLAN set by the rpcd plugin), address and wanport only answer with the
+# changes to make; the page stages them, and LuCI's Unsaved changes at the top applies them with
+# rollback (#235, #294). From the shell they are committed at once.
 #
 # When an uplink uses the same range as the own network, the router cannot tell the two apart:
 # it is connected and still nothing works.
@@ -39,11 +39,10 @@ wan_is_lan() { case " $(get "network.$(bridge).ports") " in *" $(wan_dev) "*) [ 
 cmd_status() {
 	local c u n r
 	c=$(conflict); n=${c%% *}; r=${c##* }; u=${c#* }; u=${u%% *}
-	printf '{"address":%s,"conflict":%s,"free":%s,"wanport":%s,"wan_up":%s,"pending":%s}\n' "$(js "$(own_net lan)")" \
+	printf '{"address":%s,"conflict":%s,"free":%s,"wanport":%s,"wan_up":%s}\n' "$(js "$(own_net lan)")" \
 		"$([ -n "$c" ] && printf '{"network":%s,"uplink":%s,"range":%s}' "$(js "$n")" "$(js "$u")" "$(js "$r")" || echo null)" \
 		"$(js "$(free_addr "${n:-lan}")")" "$(wan_is_lan && echo '"lan"' || echo '"wan"')" \
-		"$([ "$(jf "$(ifstatus wan 2>/dev/null)" '@.up')" = true ] && echo true || echo false)" \
-		"$(staged && [ -n "$(ucs changes network)$(ucs changes mg1300)" ] && echo true || echo false)"
+		"$([ "$(jf "$(ifstatus wan 2>/dev/null)" '@.up')" = true ] && echo true || echo false)"
 }
 
 # the guest network or the VPN server in the way: move that one, the own devices stay
@@ -68,10 +67,7 @@ cmd_address() { # address [network]
 	ucs delete "network.$net.ipaddr"
 	ucs set "network.$net.ipaddr=$a"
 	ucs set "network.$net.netmask=255.255.255.0"
-	if staged; then
-		printf '{"ok":true,"staged":true,"address":%s}\n' "$(js "$a")"
-		return
-	fi
+	if planned; then plan_ok ",\"address\":$(js "$a")"; return; fi
 	uci commit network
 	lan_state > "$FOLLOW"
 	later renumber
@@ -93,9 +89,6 @@ cmd_follow() {
 	return 0
 }
 
-# as asked already: in the session that can mean staged and not applied yet; then the page applies it
-already() { staged && [ -n "$(ucs changes network)$(ucs changes mg1300)" ] && echo '{"ok":true,"staged":true}' || done_ok; }
-
 cmd_wanport() {
 	local b d
 	case $1 in lan|wan) ;; *) die "lan or wan" ;; esac
@@ -103,17 +96,17 @@ cmd_wanport() {
 	[ -n "$b" ] || die "no bridge br-lan"
 	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "the WAN interface does not use the socket directly (own VLAN or bridge); not changed" ;; esac
 	if [ "$1" = lan ]; then
-		wan_is_lan && { already; return; }
+		wan_is_lan && { done_ok; return; }
 		ucs set mg1300.wanport=wanport; ucs set "mg1300.wanport.device=$d"
 		ucs add_list "network.$b.ports=$d"
 		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs set "network.$d.disabled=1"; done
 	else
-		wan_is_lan || { already; return; }
+		wan_is_lan || { done_ok; return; }
 		ucs del_list "network.$b.ports=$d"
 		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs delete "network.$d.disabled"; done
 		ucs delete mg1300.wanport
 	fi
-	if staged; then echo '{"ok":true,"staged":true}'; return; fi
+	if planned; then plan_ok; return; fi
 	uci commit network; uci commit mg1300
 	later "$NET_INITD" reload
 	done_ok

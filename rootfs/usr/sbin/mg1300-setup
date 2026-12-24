@@ -11,13 +11,13 @@
 #       Then a Wi-Fi reload; the page loses the connection for a moment if it came over Wi-Fi.
 #   mg1300-setup wifi SSID SSID5 COUNTRY WPA3
 #       My Wi-Fi: reads the Wi-Fi password, then the admin password from stdin (empty keeps
-#       each); refused while the router has no admin password and none is given
+#       each); refused while the router has no admin password and none is given.
+#       Called from LuCI (MG1300_PLAN) the admin password is set at once, and the answer lists the
+#       Wi-Fi changes for the page to stage: LuCI's Unsaved changes at the top applies them with
+#       rollback (#235, #294)
 #   mg1300-setup system ZONENAME TIMEZONE
 #       More functions ➔ Router: reads the admin password from stdin (empty keeps it); at once;
 #       an empty ZONENAME and TIMEZONE keep the time zone
-#       Called from LuCI (MG1300_STAGE: the session), the password is set at once, and the Wi-Fi,
-#       country and time zone are staged in the session for LuCI's Save & Apply with rollback
-#       (#235): if the browser does not come back within 90 s, the router takes them back.
 #
 # Passwords only travel through stdin, into passwd and /etc/config/wireless; never into a log.
 
@@ -27,26 +27,11 @@ SYSTEM_INITD=${MG1300_SYSTEM_INITD:-/etc/init.d/system}
 PASSWD=${MG1300_PASSWD_BIN:-passwd}
 CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 
-die() { printf '{"error":%s}\n' "$(js "$*")"; exit 1; }
-js() { case $1 in *[\\\"]*|*[![:print:]]*) printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr -d '\000-\037')" ;; *) printf '"%s"' "$1" ;; esac; }
-tf() { [ "$1" = 1 ] && echo true || echo false; }
-# staged in the LuCI session of the caller (#235), as in /usr/share/mg1300/lib.sh
-stage_dir() {
-	case $MG1300_STAGE in ''|*[!0-9a-f]*) return 1 ;; esac
-	[ ${#MG1300_STAGE} -eq 32 ] || return 1
-	echo "${MG1300_RPCD_RUN:-/var/run/rpcd}/uci-$MG1300_STAGE"
-}
-staged() { stage_dir >/dev/null; }
-ucs() {
-	local d
-	if d=$(stage_dir); then
-		[ -d "$d" ] || { mkdir -p "$d" && chmod 700 "$d"; } || die "could not save the change"
-		uci -q -P "$d" "$@"
-	else
-		uci -q "$@"
-	fi
-}
-get() { ucs get "$1"; }
+# there while the first Wi-Fi (mg1300-first-wifi) must outlive the admin password: for how many
+# more starts
+FIRST_KEEP=${MG1300_FIRST_KEEP:-/etc/mg1300-first-wifi.keep}
+# shellcheck source=/dev/null
+. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
 # access points of the router's own Wi-Fi: "section radio" (mode ap, network lan)
 aps() {
@@ -64,6 +49,9 @@ public_key() {
 	case $(get "wireless.$1.key") in TravelWrt|mango2setup) return 0 ;; esac
 	return 1
 }
+
+# the first Wi-Fi is still what the router has
+first_wifi() { aps | while read -r s r; do public_key "$s" && echo x; done | grep -q x; }
 
 password_set() {
 	awk -F: '$1 == "root" { exit ($2 == "" ? 1 : 0) } END { }' "$SHADOW" 2>/dev/null
@@ -144,9 +132,9 @@ set_pw() {
 	{ printf '%s\n' "$1"; sleep 1; printf '%s\n' "$1"; } | "$PASSWD" root >/dev/null 2>&1 || die "could not set the admin password"
 }
 set_wifi() { # ssid ssid5 country wpa3 key
-	local enc=psk2 s r
-	[ "$4" = 1 ] && enc=sae-mixed
+	local enc s r
 	aps | while read -r s r; do
+		enc=psk2; [ "$4" = 1 ] && enc=sae-mixed
 		if [ "$(get "wireless.$r.band")" = 5g ] && [ -n "$2" ]; then
 			ucs set "wireless.$s.ssid=$2"
 		else
@@ -159,11 +147,15 @@ set_wifi() { # ssid ssid5 country wpa3 key
 			# the WPA3 choice also applies when the password stays (#100), but only when it differs
 			# from what is set: pure WPA3 and WPA/WPA2 stay as they are (#136)
 			case $(get "wireless.$s.encryption") in
-				sae*) [ "$4" = 1 ] || ucs set "wireless.$s.encryption=psk2" ;;
-				*) [ "$4" = 1 ] && ucs set "wireless.$s.encryption=sae-mixed" ;;
+				sae*) [ "$4" = 1 ] && enc=$(get "wireless.$s.encryption") ;;
+				*) [ "$4" = 1 ] || enc=$(get "wireless.$s.encryption") ;;
 			esac
+			# also when it stays: it replaces what an earlier Save may have staged
+			ucs set "wireless.$s.encryption=${enc:-psk2}"
 		fi
-		ucs set "wireless.$s.disabled=0"
+		# not "=0": staged, that is no change while it is on, and the first Wi-Fi may go off until the
+		# apply (after 15 minutes)
+		ucs delete "wireless.$s.disabled"
 		ucs delete "wireless.$s.mg1300_off"   # switched off by the schedule (#164)
 		ucs delete "wireless.$s.mg1300_first" # the first Wi-Fi ends here
 		ucs set "wireless.$r.disabled=0"
@@ -183,7 +175,7 @@ tz_live() {
 # let the answer reach the browser before the Wi-Fi restarts
 wifi_live() { ( sleep 2; "$WIFI" reload ) >/dev/null 2>&1 & }
 
-# My Wi-Fi (#235 follow-up): from LuCI staged for Save & Apply with rollback. Never a Wi-Fi of your
+# My Wi-Fi (#235 follow-up): from LuCI planned, see above. Never a Wi-Fi of your
 # own without an admin password: after a flash both are set here in one step, the password at once
 # (an admin password alone would end the first Wi-Fi at the next start, before yours exists)
 cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admin password (empty keeps it)
@@ -192,9 +184,13 @@ cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admi
 	IFS= read -r pw
 	check_wifi "$1" "$2" "$3" "$key"
 	check_pw "$pw"
+	# the Wi-Fi of your own only comes with the apply: the admin password alone must not end the
+	# first Wi-Fi at once, that would lock out who has no cable (#294); five more starts, as its
+	# password is public and the change may never be applied
+	if planned && first_wifi; then echo 5 > "$FIRST_KEEP" || die "could not save the change"; fi
 	set_pw "$pw"
 	set_wifi "$1" "$2" "$3" "$4" "$key"
-	if staged; then echo '{"ok":true,"staged":true}'; return; fi
+	if planned; then plan_ok; return; fi
 	uci commit wireless
 	wifi_live
 	echo '{"ok":true}'
@@ -215,7 +211,7 @@ cmd_system() { # zonename timezone (both empty: the time zone stays); stdin: the
 	echo '{"ok":true}'
 }
 
-# all in one step, as the setup assistant had it (kept for older pages and the shell)
+# all in one step, as the setup assistant had it (for the shell)
 cmd_apply() {
 	local ssid=$1 ssid5=$2 country=$3 zone=$4 tz=$5 wpa3=$6 pw key
 	IFS= read -r pw
@@ -227,7 +223,6 @@ cmd_apply() {
 	set_pw "$pw"
 	set_wifi "$ssid" "$ssid5" "$country" "$wpa3" "$key"
 	set_tz "$zone" "$tz"
-	if staged; then echo '{"ok":true,"staged":true}'; return; fi
 	uci commit wireless
 	uci commit system
 	tz_live

@@ -22,6 +22,7 @@ printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"
 printf '#!/bin/sh\necho "system $1" >> "$UCI_LOG"\n' > "$T/system"
 chmod +x "$T/bin/"* "$T/wifi" "$T/system"
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log PASSWD_GOT=$T/pw
+export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_FIRST_KEEP=$T/first.keep
 export MG1300_SETUP_BIN=$BIN MG1300_SHADOW=$T/shadow MG1300_WIFI_BIN=$T/wifi MG1300_SYSTEM_INITD=$T/system MG1300_PASSWD_BIN=passwd
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
@@ -72,7 +73,7 @@ eq "$(get wireless.default_radio_2g.ssid) $(get wireless.default_radio_5g.ssid)"
 eq "$(get wireless.default_radio_2g.encryption)" psk2 "WPA2"
 eq "$(get wireless.default_radio_5g.key)" "wifi-pass-1" "Wi-Fi password on 5 GHz"
 eq "$(get wireless.radio_2g.disabled)$(get wireless.radio_5g.disabled)" 00 "radios on"
-eq "$(get wireless.default_radio_2g.disabled)" 0 "access point on"
+eq "$(get wireless.default_radio_2g.disabled)" "" "access point on"
 eq "$(get wireless.radio_5g.country)" DE "country"
 eq "$(get wireless.trm_uplink1.ssid)" Hotel "the uplink station is untouched"
 eq "$(get 'system.@system[0].zonename')" Europe/Berlin "time zone name"
@@ -157,26 +158,40 @@ eq "$(get wireless.default_radio_2g.mg1300_first)" "" "first Wi-Fi: mark removed
 
 # rpcd: passwords through stdin; state shows none of them
 sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
-echo '{"password":"rpc pass 1","key":"rpc wifi 1","ssid":"Rpc","ssid5":"","country":"AT","zonename":"Europe/Vienna","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","wpa3":0}' | sh "$RPC" call apply >/dev/null
-eq "$(get wireless.default_radio_2g.key)" "rpc wifi 1" "rpcd apply: Wi-Fi password with spaces"
-eq "$(head -n 1 "$T/pw")" "rpc pass 1" "rpcd apply: admin password with spaces"
+sh "$RPC" list | grep -q '"apply"' && fail "rpcd: no call that skips Unsaved Changes" || ok "rpcd: no call that skips Unsaved Changes"
+printf '%s\n%s\n' "rpc wifi 1" "rpc pass 1" | sh "$BIN" wifi Rpc "" AT 0 >/dev/null
 echo '{}' | sh "$RPC" call state | grep -q "rpc wifi\|rpc pass" && fail "state shows no password" || ok "state shows no password"
 
 
-# Save & Apply with rollback (#235): from LuCI (a session) the password goes at once, the Wi-Fi,
-# country and time zone wait in the session for LuCI's apply
-SID=0123456789abcdef0123456789abcdef
-export MG1300_RPCD_RUN=$T/rpcd
+# from LuCI (#235, #294) the admin password goes at once; the Wi-Fi and country come back as a list of
+# changes, which the page stages for LuCI's Unsaved Changes
 # the Wi-Fi reload of the call before comes 2 s later
 sleep 2.5
 cp "$UCI_DB" "$T/before"; : > "$UCI_LOG"; : > "$T/pw"
-out=$(echo '{"password":"rpc pass 2","key":"rpc wifi 2","ssid":"Staged","ssid5":"","country":"CH","zonename":"Europe/Zurich","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","wpa3":0,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call apply)
-eq "$out" '{"ok":true,"staged":true}' "from LuCI: staged"
+out=$(printf '%s\n' '{"password":"rpc pass 2","key":"rpc \"wifi\" \\ 2","ssid":"Plan  ned Caf\u00e9","ssid5":"","country":"CH","wpa3":0}' | sh "$RPC" call wifi)
+eq "$(printf "%s\n" "$out" | J "d['ok']")" True "from LuCI: planned"
 eq "$(head -n 1 "$T/pw")" "rpc pass 2" "the admin password at once (not a uci setting)"
-cmp -s "$UCI_DB" "$T/before" && ok "Wi-Fi, country, time zone not live before the apply" || fail "Wi-Fi, country, time zone not live before the apply"
-eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_2g.ssid) $(uci -q -P "$T/rpcd/uci-$SID" get wireless.radio_2g.country)" "Staged CH" "in the session's changes"
+cmp -s "$UCI_DB" "$T/before" && ok "Wi-Fi and country not live before the apply" || fail "Wi-Fi and country not live before the apply"
+eq "$(printf "%s\n" "$out" | J "[c[4] for c in d['changes'] if c[:4]==['set','wireless','default_radio_5g','ssid']]")" "['Plan  ned Café']" "the name in the answer, with its spaces"
+eq "$(printf "%s\n" "$out" | J "[c[4] for c in d['changes'] if c[:4]==['set','wireless','default_radio_5g','key']][0]")" 'rpc "wifi" \ 2' "the password, quoted"
+eq "$(printf "%s\n" "$out" | J "[c[4] for c in d['changes'] if c[3:4]==['country']]")" "['CH', 'CH']" "the country on both radios"
 eq "$(grep -c 'commit\|wifi\|system' "$UCI_LOG")" 0 "nothing committed, no Wi-Fi reload before the apply"
-eq "$(echo '{"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call state | python3 -c "import json,sys; print(json.load(sys.stdin)['ssid'])")" Rpc "state from LuCI: the live Wi-Fi, so Finish setup stays until the apply"
+eq "$(ls -d /tmp/tmp.*/delta 2>/dev/null | wc -l)" 0 "no working copy left behind"
+[ -e "$T/first.keep" ] && fail "own Wi-Fi: no keep mark" || ok "own Wi-Fi: no keep mark"
+# the first Wi-Fi outlives the admin password until the Wi-Fi of your own is applied
+uci set wireless.default_radio_2g.key=TravelWrt; uci set wireless.default_radio_2g.mg1300_first=1; uci set wireless.default_radio_2g.disabled=0
+out=$(echo '{"password":"rpc pass 2","key":"rpc wifi 2","ssid":"Own","ssid5":"","country":"CH","wpa3":0}' | sh "$RPC" call wifi)
+eq "$(cat "$T/first.keep")" 5 "first Wi-Fi: kept until the apply, for five more starts"
+# a second Save replaces the first: the encryption is always in the answer
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"
+enc() { printf '\n\n' | MG1300_PLAN=1 sh "$BIN" wifi Own "" CH "$1" | J "[c[4] for c in d['changes'] if c[2:4]==['default_radio_2g','encryption']]"; }
+uci set wireless.default_radio_2g.key=my-own-pass; uci set wireless.default_radio_2g.encryption=psk2
+uci set wireless.default_radio_5g.key=my-own-pass
+eq "$(enc 1) $(enc 0)" "['sae-mixed'] ['psk2']" "WPA3 ticked, saved, unticked, saved: back to WPA2"
+uci set wireless.default_radio_2g.encryption=sae
+eq "$(enc 1)" "['sae']" "pure WPA3 stays as it is"
+eq "$(printf "%s\n" "$out" | J "sorted(c[3] for c in d['changes'] if c[0]=='unset' and c[2]=='default_radio_2g' and c[3]!='mg1300_off')")" "['disabled', 'mg1300_first']" "first Wi-Fi: its end is part of the changes"
+cp "$T/before" "$UCI_DB"
 
 
 # split into My Wi-Fi (wifi, staged from LuCI) and More functions ➔ Router (system, at once)
@@ -187,17 +202,17 @@ eq "$(printf 'own key 99\n\n' | sh "$BIN" wifi Mine "" DE 1 | grep -c 'no admin 
 eq "$(printf '\n\n' | sh "$BIN" system Europe/Paris CET | grep -c 'no admin password')" 1 "system: no password yet and none given: refused"
 # after a flash both in one step: the admin password at once, the Wi-Fi staged
 cp "$UCI_DB" "$T/before"
-out=$(echo '{"password":"first pass","key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call wifi)
-eq "$out" '{"ok":true,"staged":true}' "wifi from LuCI with the first admin password: staged"
+out=$(echo '{"password":"first pass","key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1}' | sh "$RPC" call wifi)
+eq "$(printf "%s\n" "$out" | J "d['ok']")" True "wifi from LuCI with the first admin password"
 eq "$(head -n 1 "$T/pw")" "first pass" "wifi: the first admin password set at once"
 cmp -s "$UCI_DB" "$T/before" && ok "wifi: not live before the apply" || fail "wifi: not live before the apply"
-eq "$(uci -q -P "$T/rpcd/uci-$SID" get wireless.default_radio_5g.ssid)" Split "wifi: in the session"
+echo "$out" | grep -q '"default_radio_5g","ssid","Split"' && ok "wifi: in the answer" || fail "wifi: in the answer"
 echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"; : > "$T/pw"
-out=$(echo '{"password":"","key":"","ssid":"Split2","ssid5":"","country":"FR","wpa3":1,"ubus_rpc_session":"'$SID'"}' | sh "$RPC" call wifi)
-eq "$out" '{"ok":true,"staged":true}' "wifi with an admin password set: no password needed"
+out=$(echo '{"password":"","key":"","ssid":"Split2","ssid5":"","country":"FR","wpa3":1}' | sh "$RPC" call wifi)
+eq "$(printf "%s\n" "$out" | J "d['ok']")" True "wifi with an admin password set: no password needed"
 eq "$(cat "$T/pw")" "" "wifi: an empty admin password keeps it"
 eq "$(printf '\n\n' | sh "$BIN" wifi "" "" DE 0)" '{"error":"Wi-Fi name is empty"}' "wifi: an empty name refused"
-out=$(echo '{"password":"","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3","ubus_rpc_session":"'$SID'"}' | sh "$RPC" call system)
+out=$(echo '{"password":"","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3"}' | sh "$RPC" call system)
 eq "$out" '{"ok":true}' "system: at once, also from LuCI"
 eq "$(get system.@system[0].zonename)" Europe/Paris "system: time zone live"
 eq "$(cat "$T/pw")" "" "system: an empty password keeps it"

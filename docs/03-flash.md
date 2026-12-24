@@ -31,7 +31,7 @@ $ ssh root@192.168.8.1
 |---|---|
 | Name | `TravelWrt-XXXX`, `XXXX` = the last four digits of the MAC address on the router's label; `Mango2-XXXX` on images with TravelWrt up to `v25.12.7-mg1300.6-rc1` |
 | Password | `TravelWrt` (WPA2); images up to `v25.12.7-mg1300.4`: `mango2setup` |
-| Then | `http://192.168.8.1` ➔ **TravelWrt ➔ My Wi-Fi**: the admin password, Wi-Fi name, a Wi-Fi password of your own and the country in one step, **Save**, then *Unsaved Changes* at the top ➔ **Save & Apply**; over Wi-Fi, connect again to the new name within 90 seconds, or the router takes the Wi-Fi settings back |
+| Then | `http://192.168.8.1` ➔ **TravelWrt ➔ My Wi-Fi**: the admin password, Wi-Fi name, a Wi-Fi password of your own and the country in one step, then **Save & Apply** at the bottom; over Wi-Fi, connect again to the new name within 90 seconds, or the router takes the Wi-Fi settings back |
 
 > [!WARNING]
 > The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.

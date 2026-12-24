@@ -11,6 +11,8 @@
 #   mg1300-schedule sync      what should be off now? run by cron at the times, and once the clock is set
 #   mg1300-schedule boot      before the network starts: everything on again
 #   mg1300-schedule reboot    restart, unless the router just did
+#   mg1300-schedule follow [init]                            after a change of the settings (LuCI's
+#                             Save & Apply, from /etc/init.d/mg1300-apply): cron, and on again
 #   mg1300-schedule turn wifi|guest|leds off|on   now (the slide switch, #203): the same marks as the times
 #
 # The days are the ones on which it goes off; on again at the next "on" time, also if that is the
@@ -32,7 +34,7 @@ LOCK=${MG1300_SCHED_LOCK:-/var/lock/mg1300-schedule.lock}
 CLIENTS=${MG1300_CLIENTS_BIN:-/usr/sbin/mg1300-clients}   # #208: no internet for a device
 
 # what can be switched: the fixed ones and a section per device
-devs() { uci -q show mg1300 | sed -n 's/^mg1300\.sched_\(dev_[0-9a-f]\{12\}\)=schedule$/\1/p'; }
+devs() { ucs show mg1300 | sed -n 's/^mg1300\.sched_\(dev_[0-9a-f]\{12\}\)=schedule$/\1/p'; }
 whats() { echo wifi guest leds; devs; }
 dev_mac() { printf '%s' "${1#dev_}" | sed 's/../&:/g; s/:$//'; }
 
@@ -146,10 +148,11 @@ cmd_set() { # what enabled off on days
 		dev_*)
 			printf '%s' "${1#dev_}" | grep -qx '[0-9a-f]\{12\}' || die "a device: dev_ and its MAC address without colons"
 			# with the lock of sync: two writers of the device list at once would lose one
-			exec 8>"$LOCK"; flock 8
+			planned || { exec 8>"$LOCK"; flock 8; }
 			if [ "$2" = delete ]; then
-				[ "$(last "$1")" = off ] && turn "$1" on
-				rm -f "$RUN/$1"; uci -q delete "$s"; uci commit mg1300; write_cron; done_ok; return
+				ucs delete "$s"
+				if planned; then plan_ok; return; fi
+				uci commit mg1300; back_on "$1"; write_cron; settings > "$FOLLOW"; done_ok; return
 			fi ;;
 		*) die "unknown schedule" ;;
 	esac
@@ -161,13 +164,24 @@ cmd_set() { # what enabled off on days
 		[ "$1" = reboot ] || is_time "$4" || die "time: like 06:30"
 		[ "$3" != "$4" ] || die "off and on at the same time"
 	fi
-	uci set "$s=schedule"; uci set "$s.enabled=$2"
-	case $1 in dev_*) uci set "$s.mac=$(dev_mac "$1")" ;; esac
-	is_time "$3" && uci set "$s.off=$3"
-	[ "$1" = reboot ] || { is_time "$4" && uci set "$s.on=$4"; }
-	[ -n "$n" ] && uci set "$s.days=$n"
+	ucs set "$s=schedule"; ucs set "$s.enabled=$2"
+	case $1 in dev_*) ucs set "$s.mac=$(dev_mac "$1")" ;; esac
+	is_time "$3" && ucs set "$s.off=$3"
+	[ "$1" = reboot ] || { is_time "$4" && ucs set "$s.on=$4"; }
+	[ -n "$n" ] && ucs set "$s.days=$n"
+	if planned; then plan_ok; return; fi
 	uci commit mg1300
 	write_cron
+	settings > "$FOLLOW"
+	now_by_times "$1"
+	done_ok
+}
+
+# a device without times any more: its internet is back
+back_on() { [ "$(last "$1")" != off ] || { turn "$1" on; remember "$1" on; }; }
+
+# new times: what they mean right now
+now_by_times() { # what
 	case $1 in
 		reboot) ;;
 		dev_*)
@@ -184,7 +198,24 @@ cmd_set() { # what enabled off on days
 			[ "$(last "$1")" = off ] && [ "$(state "$1")" = on ] && later turn "$1" on
 			remember "$1" "$(state "$1")" ;;
 	esac
-	done_ok
+}
+
+# one line per schedule; the lines that changed are followed
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-schedule.follow
+settings() { local w; for w in $(whats) reboot; do echo "$w $(opt "$w" enabled) $(opt "$w" off) $(opt "$w" on) $(opt "$w" days)"; done; }
+cmd_follow() {
+	local old now w
+	exec 8>"$LOCK"; flock 8
+	now=$(settings); old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$now" "$1" || return 0
+	write_cron
+	for w in $(printf '%s\n' "$old" | sed -n 's/^\(dev_[^ ]*\) .*/\1/p'); do
+		case $NL$now in *"$NL$w "*) ;; *) back_on "$w" ;; esac
+	done
+	for w in $(whats); do
+		case $NL$old$NL in *"$NL$(printf '%s\n' "$now" | grep "^$w ")$NL"*) ;; *) now_by_times "$w" ;; esac
+	done
+	return 0
 }
 
 cmd_status() {
@@ -217,6 +248,7 @@ case $1 in
 	status) cmd_status ;;
 	set) cmd_set "$2" "$3" "$4" "$5" "$6" ;;
 	sync) cmd_sync ;;
+	follow) cmd_follow "$2" ;;
 	boot) cmd_boot ;;
 	reboot) cmd_reboot ;;
 	device)
@@ -224,5 +256,5 @@ case $1 in
 		cmd_set "dev_$(lower "$2" | tr -d :)" "$3" "$4" "$5" "$6" ;;
 	turn)
 		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) exec 8>"$LOCK"; flock 8; turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;
-	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|set dev_MAC delete|sync|boot|reboot" >&2; exit 2 ;;
+	*) echo "usage: mg1300-schedule status|set WHAT 0|1 OFF ON DAYS|set dev_MAC delete|sync|follow [init]|boot|reboot" >&2; exit 2 ;;
 esac

@@ -3,7 +3,7 @@
 # rpcd, uhttpd and LuCI in a container, TravelWrt's pages on top, driven by headless Chromium.
 # Takes about 2.5 minutes (one scenario waits for LuCI's rollback). Needs docker, node 20+, chromium
 # or CHROMIUM=google-chrome, curl.
-#   tests/browser/run.sh [wifi|more|address|cache|guest ...]      pictures and logs in OUT
+#   tests/browser/run.sh [wifi|more|address|cache|guest|bar|forms ...]      pictures and logs in OUT
 VERSION=${VERSION:-25.12.7}
 SHA256=${SHA256:-abfb7f4c6d9bd0be7da610ae4eff3918a64c8c4373e9128d653adc27535e8651}
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -11,8 +11,8 @@ ROOT=$(cd "$HERE/../.." && pwd)
 OUT=${OUT:-$(mktemp -d)}
 IMAGE=travelwrt-test:$VERSION
 ID=tw-test-$$
-[ $# -gt 0 ] || set -- wifi more address cache guest
-trap 'for s in wifi more address cache guest; do docker rm -f "$ID-$s"; done >/dev/null 2>&1' EXIT
+[ $# -gt 0 ] || set -- wifi more address cache guest bar forms
+trap 'for s in wifi more address cache guest bar forms; do docker rm -f "$ID-$s"; done >/dev/null 2>&1' EXIT
 trap 'exit 1' HUP INT TERM
 
 if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
@@ -63,6 +63,8 @@ config wifi-iface default_radio_5g
 F
 uci set luci.main.mediaurlbase=/luci-static/controlroom; uci commit luci
 rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache; /etc/init.d/rpcd restart; /etc/init.d/network restart
+# as on the router: what follows after an apply
+/etc/init.d/mg1300-apply enable; /etc/init.d/mg1300-apply start
 E
 	sid=; i=0
 	while [ -z "$sid" ] && [ $i -lt 30 ]; do

@@ -12,6 +12,15 @@
 					"uplink",
 					"clients"
 				]
+			},
+			"uci": [
+				"travelmate",
+				"wireless"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
 			}
 		},
 		"write": {
@@ -22,14 +31,16 @@
 					"move",
 					"enable",
 					"connect",
-					"proactive",
 					"band5",
-					"minsignal",
 					"mac",
 					"pin",
 					"autologin"
 				]
-			}
+			},
+			"uci": [
+				"travelmate",
+				"wireless"
+			]
 		}
 	},
 	"luci-app-mg1300-switch": {
@@ -48,7 +59,12 @@
 			},
 			"uci": [
 				"mg1300"
-			]
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
 		},
 		"write": {
 			"ubus": {
@@ -207,6 +223,14 @@
 				"mg1300-state": [
 					"clients"
 				]
+			},
+			"uci": [
+				"mg1300"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
 			}
 		},
 		"write": {
@@ -217,7 +241,10 @@
 					"exception_device",
 					"device_times"
 				]
-			}
+			},
+			"uci": [
+				"mg1300"
+			]
 		}
 	},
 	"luci-app-mg1300-network": {
@@ -303,7 +330,11 @@
 			},
 			"uci": [
 				"network",
-				"mg1300"
+				"mg1300",
+				"firewall",
+				"dhcp",
+				"system",
+				"ddns"
 			],
 			"file": {
 				"/usr/libexec/luci-peeraddr": [
@@ -336,7 +367,11 @@
 			},
 			"uci": [
 				"network",
-				"mg1300"
+				"mg1300",
+				"firewall",
+				"dhcp",
+				"system",
+				"ddns"
 			]
 		}
 	},

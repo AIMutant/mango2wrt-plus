@@ -9,7 +9,7 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, sh }) => {
 	/* no radio here, so no list of countries: added by hand */
 	await ev(`(() => { const r = [...document.querySelectorAll('#mg1300-wifi-settings .cbi-value')].find(r => /Country/.test(r.textContent)); const s = r.querySelector('select'); if (![...s.options].some(o => o.value === 'DE')) s.appendChild(new Option('DE', 'DE')); s.value = 'DE'; })()`);
 	await shot('form');
-	check(!(await click('Save & Apply')), 'the page has no Save & Apply of its own');
+	check(await ev(`(() => { const b = [...document.querySelectorAll('#view .cbi-page-actions')]; return b.length === 1 && /Save & Apply[\\s\\S]*Save[\\s\\S]*Reset/.test(b[0].textContent); })()`), 'the bar at the bottom as on every LuCI page: Save & Apply, Save, Reset');
 	check(await click('Save'), 'Save clicked'); await sleep(2500); await shot('saved');
 	const ind = await ev(`(document.querySelector('#indicators [data-indicator=uci-changes]') || {}).textContent`);
 	check(/Unsaved Changes: \d+/.test(ind || ''), 'at the top: ' + ind);

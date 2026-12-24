@@ -15,6 +15,7 @@
 #                                          [DOMAIN], [USERNAME], [PASSWORD]: a token belongs in the
 #                                          password, the URL is shown on the page)
 #   mg1300-ddns off
+#   mg1300-ddns follow [init]              after a change of the settings (/etc/init.d/mg1300-apply)
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
@@ -82,7 +83,8 @@ cmd_set() { # provider name user; password on stdin
 	[ -n "$pw" ] || [ "$p" != "$(get $S.service_name)$(get $S.update_url)" ] || pw=$(get $S.password)
 	[ -n "$pw" ] || case $p in http*) ;; *) die "the password or token of the provider is missing" ;; esac
 	host=$(get mg1300.wgserver.host)
-	uci -q batch <<UCI
+	ucs delete $S.service_name; ucs delete $S.update_url
+	ucs_batch <<UCI
 set ddns.global=ddns
 set $S=service
 set $S.enabled=1
@@ -91,38 +93,53 @@ set $S.lookup_host=$name
 set $S.use_ipv6=0
 set $S.ip_source=web
 set $S.interface=wan
-delete $S.service_name
-delete $S.update_url
 UCI
 	# every value set apart: a space or quote in a token must not end the batch line
-	uci set "$S.username=$user"; uci set "$S.password=$pw"
-	if is_url "$p"; then uci set "$S.update_url=$p"; else uci set "$S.service_name=$p"; fi
+	ucs set "$S.username=$user"; ucs set "$S.password=$pw"
+	if is_url "$p"; then ucs set "$S.update_url=$p"; else ucs set "$S.service_name=$p"; fi
 	# https, also for a provider whose URL in ddns-scripts says http; an own URL as written.
 	# The certificates are those of ca-bundle
-	case $p in http://*) uci set $S.use_https=0 ;; *) uci set $S.use_https=1 ;; esac
-	uci set "$S.cacert=$CERTS"
-	uci commit ddns
+	case $p in http://*) ucs set $S.use_https=0 ;; *) ucs set $S.use_https=1 ;; esac
+	ucs set "$S.cacert=$CERTS"
 	# the WireGuard server's address from outside: this name, unless one was set by hand
 	if [ -n "$(get mg1300.wgserver)" ] && { [ -z "$host" ] || is_ip4 "$host" || [ "$host" = "$(get mg1300.ddns_name.name)" ]; }; then
-		uci set "mg1300.wgserver.host=$name"
+		ucs set "mg1300.wgserver.host=$name"
 	fi
-	uci set mg1300.ddns_name=ddns; uci set "mg1300.ddns_name.name=$name"
-	uci commit mg1300
+	ucs set mg1300.ddns_name=ddns; ucs set "mg1300.ddns_name.name=$name"
+	if planned; then plan_ok; return; fi
+	uci commit ddns; uci commit mg1300
+	settings > "$FOLLOW"
 	restart
 	done_ok
 }
 
 cmd_off() {
 	[ -n "$(get $S)" ] || { done_ok; return; }
-	uci set $S.enabled=0; uci commit ddns
+	ucs set $S.enabled=0
+	if planned; then plan_ok; return; fi
+	uci commit ddns
+	settings > "$FOLLOW"
+	stop_restart
+	done_ok
+}
+stop_restart() {
 	[ -x "$UPDATER" ] && "$UPDATER" -S mg1300 stop >/dev/null 2>&1
 	restart
-	done_ok
+}
+
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-ddns.follow
+# only their sum: the password is among them
+settings() { ucs show $S | md5sum; }
+cmd_follow() {
+	moved "$FOLLOW" "$(settings)" "$1" || return 0
+	installed || return 0
+	if [ "$(get $S.enabled)" = 1 ]; then restart; else stop_restart; fi
 }
 
 case $1 in
 	status) cmd_status ;;
 	set) cmd_set "$2" "$3" "$4" ;;
 	off) cmd_off ;;
-	*) echo "usage: mg1300-ddns status|set PROVIDER NAME USER (password on stdin)|off" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: mg1300-ddns status|set PROVIDER NAME USER (password on stdin)|off|follow [init]" >&2; exit 2 ;;
 esac

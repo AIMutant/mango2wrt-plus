@@ -4,6 +4,7 @@
 'require ui';
 'require mg1300.toggle as toggle';
 'require poll';
+'require uci';
 'require mg1300.portal as portalpage';
 'require mg1300.links as links';
 'require mg1300.tools as tools';
@@ -20,12 +21,10 @@ const callRemove = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method:
 const callMove = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'move', params: ['id', 'dir'], expect: { '': {} } });
 const callEnable = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'enable', params: ['id', 'on'], expect: { '': {} } });
 const callConnect = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'connect', params: ['id'], expect: { '': {} } });
-const callProactive = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'proactive', params: ['on'], expect: { '': {} } });
 const callBand5 = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'band5', params: ['on'], expect: { '': {} } });
-const callMinSignal = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'minsignal', params: ['dbm'], expect: { '': {} } });
 
 const callMac = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'mac', params: ['id', 'mac'], expect: { '': {} } });
-const callPin = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'pin', params: ['id', 'bssid'], expect: { '': {} } });
+const callPin = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'pin', params: ['id', 'bssid', 'now'], expect: { '': {} } });
 const callAutologin = rpc.declare({ nobatch: true, object: 'mg1300-uplink', method: 'autologin', params: ['id', 'on'], expect: { '': {} } });
 
 const SECURITY = ['WPA2', 'WPA2/WPA3', 'WPA3', 'WPA/WPA2', 'WPA', 'OWE', 'Open'];
@@ -136,12 +135,29 @@ function diagnose(k, nets, st) {
 const TONE_COLOR = { ok: 'var(--cr-nominal, #2e7d32)', warn: 'var(--cr-warn, #b26a00)', bad: 'var(--cr-alert, #c62828)' };
 
 return view.extend({
-	handleSaveApply: null,
-	handleSave: null,
-	handleReset: null,
+	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295), for the options; connecting,
+	   scanning and the list of networks act at once */
+	handleSave(ev) { return tools.formSave(this); },
+
+	handleSaveApply(ev, mode) { return tools.formApply(this, mode); },
+
+	handleReset() { return this.loadOptions().then(() => this.drawOptions()); },
+
+	/* the options as saved, also when they wait to be applied */
+	loadOptions() {
+		uci.unload(['travelmate', 'wireless']);
+		return Promise.all([L.resolveDefault(uci.load(['travelmate', 'wireless']), null), tools.pending(['travelmate', 'wireless'])]).then(r => { this.pending = r[1]; });
+	},
+
+	/* with unsaved input they stay as they are */
+	drawOptions(keep) {
+		const old = document.getElementById('mg1300-uplink-options');
+		if (!old || (keep && (this.parts || []).some(p => p.value() !== p.was))) return;
+		old.replaceWith(this.renderOptions(this.status || {}));
+	},
 
 	load() {
-		return L.resolveDefault(callStatus(), {});
+		return Promise.all([L.resolveDefault(callStatus(), {}), this.loadOptions()]).then(r => r[0]);
 	},
 
 	statusText(st) {
@@ -158,7 +174,7 @@ return view.extend({
 	redraw(force) {
 		const el = document.activeElement;
 		const busy = !force && el && el.tagName === 'SELECT';
-		[['mg1300-uplink-top', this.renderTop], ['mg1300-uplink-options', this.renderOptions]].forEach(([id, fn]) => {
+		[['mg1300-uplink-top', this.renderTop]].forEach(([id, fn]) => {
 			const old = document.getElementById(id);
 			if (!old || (busy && old.contains(el))) return;
 			const node = fn.call(this, this.status || {});
@@ -237,28 +253,41 @@ return view.extend({
 	},
 
 	renderOptions(st) {
-		/* options that act at once: switches (#228) */
-		const flag = (label, on, fn, help) => toggle.row(!!on, label, want => this.act(fn(want ? 1 : 0)).then(() => true), help);
+		const T = 'travelmate', get = o => uci.get(T, 'global', o);
+		const set = (o, v) => Promise.resolve({ changes: [v == null ? ['unset', T, 'global', o] : ['set', T, 'global', o, String(v)]] });
+		const flag = (id, label, on, plan, help) => {
+			const sw = toggle.field(on, label);
+			tools.part(this, id, () => sw.checked, () => plan(sw.checked));
+			return toggle.row(on, label, sw, help);
+		};
+		/* no radio named: Travelmate uses all */
+		const radios = [].concat(get('trm_radio') || []).join(' ').split(' ').filter(Boolean);
+		const band5 = !radios.length || radios.indexOf(st.radio_5g) >= 0;
 
-		/* weakest signal Travelmate connects to (#124); its default unless set lower here */
-		const cur = Number(st.min_signal), def = Number(st.min_signal_default);
+		/* weakest signal Travelmate connects to (#124), kept there as a quality in percent; its default
+		   unless set lower here */
+		const def = Number(st.min_signal_default), q = get('trm_minquality');
+		const cur = /^\d+$/.test(q || '') ? Math.floor((Number(q) + 1) / 2) - 100 : def;
 		const levels = [def, -85, -88, -91];
 		if (st.min_signal != null && levels.indexOf(cur) < 0) levels.push(cur);
+		const level = E('select', { 'class': 'cbi-input-select', 'style': 'width:auto' },
+			levels.map(v => E('option', { 'value': String(v), 'selected': v === cur ? '' : null },
+				[v === def ? _('%d dBm (default)').format(v) : _('%d dBm, also weak networks (slow)').format(v)])));
+		if (st.min_signal != null)
+			tools.part(this, 'signal', () => level.value, () => set('trm_minquality', Number(level.value) === def ? null : 2 * (Number(level.value) + 100)));
 		const minSignal = st.min_signal == null ? '' : E('div', { 'style': 'margin:.6em 0' }, [E('label', {}, [
-			_('Weakest signal to connect to') + ' ',
-			E('select', { 'class': 'cbi-input-select', 'style': 'width:auto', 'change': ev => this.act(callMinSignal(ev.target.value)) },
-				levels.map(v => E('option', { 'value': v === def ? 'default' : String(v), 'selected': v === cur ? '' : null },
-					[v === def ? _('%d dBm (default)').format(v) : _('%d dBm, also weak networks (slow)').format(v)])))]),
+			_('Weakest signal to connect to') + ' ', level]),
 			E('div', { 'class': 'cbi-value-description' }, [_('Travelmate skips networks weaker than this. Lower values also take weak networks; these are slow and drop often, and the router keeps them longer before it looks for a better one.')])
 		]);
 
 		return E('div', { 'id': 'mg1300-uplink-options', 'class': 'cbi-section' }, [
 			E('h3', {}, [_('Options')]),
-			flag(_('Switch to a better saved network on its own'), st.proactive, callProactive,
+			tools.pendingNote(this.pending),
+			flag('proactive', _('Switch to a better saved network on its own'), get('trm_proactive') === '1', on => set('trm_proactive', on ? 1 : 0),
 				_('Travelmate leaves a working network when a saved one higher up in the list is in range.') + ' ' +
 				/* the price, measured (#238): a scan about every minute takes the radio off its channel for seconds */
 				_('To find one it scans about once a minute, and every scan interrupts the Wi-Fi for a few seconds: short hangs in calls, games and SSH, for your devices too. Turn it on where you move between saved networks (a station, a mall), off where you stay.')),
-			st.radio_5g ? flag(_('Also use 5 GHz networks for the uplink'), st.band5, callBand5,
+			st.radio_5g ? flag('band5', _('Also use 5 GHz networks for the uplink'), band5, on => set('trm_radio', on ? (st.radio_2g + ' ' + st.radio_5g).trim() : st.radio_2g),
 				_('The router\'s own 5 GHz Wi-Fi then follows the channel of the uplink.')) : '',
 			minSignal
 		]);
@@ -270,7 +299,8 @@ return view.extend({
 		if (far && (this.status || {}).ssid && !confirm(_('%s was not in range at the last scan. Trying it interrupts the connection for up to a minute. Try anyway?').format(k.ssid))) return;
 		return this.act(callConnect(k.id).then(res => {
 			if (res && !res.error) ui.addNotification(null, E('p', {}, [_('Connecting to %s, this takes up to a minute. The router\'s own Wi-Fi may drop for a moment. If it does not work, the next one of the list is tried.').format(k.ssid)]), 'info');
-			return res;
+			/* it may have allowed 5 GHz */
+			return this.loadOptions().then(() => { this.drawOptions(true); return res; });
 		}));
 	},
 
@@ -288,7 +318,17 @@ return view.extend({
 		]);
 	},
 
+	/* its settings as saved, also when they wait to be applied */
+	savedOf(k) {
+		const dev = uci.get('wireless', k.id, 'device'), ssid = uci.get('wireless', k.id, 'ssid');
+		const t = uci.sections('travelmate', 'uplink').filter(u => u.device === dev && u.ssid === ssid);
+		return Object.assign({}, k, { mac: (t[0] || {}).macaddr || '', autologin: t.some(u => /mg1300-click\.login$/.test(u.script || '')),
+			pin: [].concat(uci.get('wireless', k.id, 'bssid_whitelist') || [])[0] || '' });
+	},
+
+	/* a dialog as LuCI's own: its Save stages, the bar or "Unsaved Changes" applies */
 	moreDialog(k) {
+		k = this.savedOf(k);
 		const want = k.band === '5g' ? '5' : '2.4';
 		const aps = (this.nets || []).filter(n => n.ssid === k.ssid && n.band === want && n.bssid).sort((a, b) => b.signal - a.signal);
 		const mac = E('select', { 'class': 'cbi-input-select' }, [
@@ -308,14 +348,15 @@ return view.extend({
 		const save = () => {
 			const steps = [];
 			if (mac.value === 'other' ? other.value.trim() : (mac.value === 'random' || (mac.value === 'real' && k.mac)))
-				steps.push(() => callMac(k.id, mac.value === 'other' ? other.value.trim() : mac.value).then(check));
-			if (pin.value !== (k.pin || 'off')) steps.push(() => callPin(k.id, pin.value).then(check));
-			if (auto.checked !== !!k.autologin) steps.push(() => callAutologin(k.id, auto.checked ? 1 : 0).then(check));
-			return steps.reduce((p, f) => p.then(f), Promise.resolve()).then(() => {
+				steps.push(() => callMac(k.id, mac.value === 'other' ? other.value.trim() : mac.value));
+			if (pin.value !== (k.pin || 'off')) steps.push(() => callPin(k.id, pin.value));
+			if (auto.checked !== !!k.autologin) steps.push(() => callAutologin(k.id, auto.checked ? 1 : 0));
+			const all = [];
+			return steps.reduce((p, f) => p.then(ok => ok && tools.check(f()).then(res => res && all.push.apply(all, res.changes))), Promise.resolve(1)).then(ok => {
+				if (ok == null) return;
 				ui.hideModal();
-				if (steps.length && k.active) tools.info(_('Saved. The connection is made anew, this takes up to a minute.'));
-				return this.refresh(true);
-			}).catch(() => {});
+				return tools.stage({ changes: all }).then(() => this.loadOptions()).then(() => this.drawOptions(true));
+			});
 		};
 		ui.showModal([k.ssid], [
 			tools.field(_('MAC address'), E('div', {}, [mac, other, macs]), _('What this network sees. Some networks tie the login to it: with the address of a device that is already logged in, the router is logged in too. Switch that device\'s Wi-Fi to this router only afterwards.')),
@@ -376,12 +417,13 @@ return view.extend({
 							/* "Only this one" ties the network to that access point; plain Connect unties a saved one */
 							.then(res => {
 								const had = !manual && (st.known || []).some(k => k.ssid === net.ssid && k.band === b && k.pin);
-								return (pin ? callPin(res.id, pin).then(check) : (had ? callPin(res.id, 'off').then(check) : Promise.resolve())).then(() => res);
+								return (pin ? callPin(res.id, pin, 1).then(check) : (had ? callPin(res.id, 'off', 1).then(check) : Promise.resolve())).then(() => res);
 							})
 							.then(res => (allow5(b) ? callBand5(1).then(check) : Promise.resolve()).then(() => callConnect(res.id)).then(check)).then(() => {
 							ui.hideModal();
 							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');
-							return this.refresh(true);
+							/* 5 GHz may be on now */
+							return this.loadOptions().then(() => { this.drawOptions(true); return this.refresh(true); });
 						}).catch(() => {});
 					})
 				}, [_('Connect')])

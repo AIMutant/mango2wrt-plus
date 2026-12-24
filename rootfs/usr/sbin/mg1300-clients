@@ -75,7 +75,10 @@ facts() {
 		col["mac"] && NF >= 3 { gsub(/[" ]/, ""); print "T", $col["mac"], $col["rx_bytes"], $col["tx_bytes"] }'
 	for s in $(sections); do
 		m=$(get "mg1300.$s.mac"); [ -n "$m" ] || continue
-		printf 'C %s %s %s\n' "$m" "$(get "mg1300.$s.blocked" || echo 0)" "$(get "mg1300.$s.name" | tr -d '\000-\037')"
+		n=$(get "mg1300.$s.name" | tr -d '\000-\037'); p=$(get "mg1300.$s.blocked" || echo 0)
+		# nothing remembered (a name taken back in LuCI leaves the section)
+		[ -n "$n" ] || [ "$p" = 1 ] || continue
+		printf 'C %s %s %s\n' "$m" "$p" "$n"
 	done
 }
 
@@ -130,14 +133,10 @@ section() {
 	is_mac "$1" || die "not a MAC address"
 	s=$(sec_of "$1")
 	if [ -z "$(get "mg1300.$s")" ]; then
-		uci set "mg1300.$s=client"
-		uci set "mg1300.$s.mac=$(lower "$1")"
+		ucs set "mg1300.$s=client"
+		ucs set "mg1300.$s.mac=$(lower "$1")"
 	fi
 	echo "$s"
-}
-tidy() { # nothing left to remember
-	[ -z "$(get "mg1300.$1.name")" ] && [ "$(get "mg1300.$1.blocked")" != 1 ] && uci -q delete "mg1300.$1"
-	uci commit mg1300
 }
 
 cmd_name() {
@@ -146,8 +145,11 @@ cmd_name() {
 	[ "$(printf '%s' "$2" | wc -c)" -le 60 ] || die "name: at most 60 bytes"
 	is_mac "$1" || die "not a MAC address"
 	s=$(section "$1")
-	if [ -n "$2" ]; then uci set "mg1300.$s.name=$2"; else uci -q delete "mg1300.$s.name"; fi
-	tidy "$s"
+	if [ -n "$2" ]; then ucs set "mg1300.$s.name=$2"; else ucs delete "mg1300.$s.name"; fi
+	# planned, never the whole section: "Internet" acts at once, and a block set meanwhile must stay
+	if planned; then plan_ok; return; fi
+	[ -n "$2" ] || [ "$(get "mg1300.$s.blocked")" = 1 ] || uci delete "mg1300.$s"
+	uci commit mg1300
 	done_ok
 }
 
@@ -157,7 +159,8 @@ cmd_block() {
 	is_mac "$1" || die "not a MAC address"
 	s=$(section "$1")
 	uci set "mg1300.$s.blocked=$2"
-	tidy "$s"
+	# the section stays, also without a name: one may wait in LuCI for its apply
+	uci commit mg1300
 	cmd_apply || die "could not load the rules"
 	done_ok
 }

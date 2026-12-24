@@ -18,17 +18,29 @@ done_ok() { echo '{"ok":true}'; }
 # does. LuCI then shows "Unsaved changes" at the top, whose Save & Apply commits it with rollback.
 # (Where rpcd keeps the staged changes of a session is its secret since 2026-10.) From the shell a
 # change is committed at once.
+# MG1300_SID is the LuCI session: what waits in it under "Unsaved changes" counts as set then, for the
+# next change (it builds on it) and for a status that fills a form (it shows it), as on LuCI's pages.
 PLAN=
-if [ "$MG1300_PLAN" = 1 ]; then
-	PLAN=$(mktemp -d) && mkdir "$PLAN/delta" && : > "$PLAN/ops" || die "no space in /tmp"
-	trap 'rm -rf "$PLAN"' EXIT
+VIEW=
+SID=$MG1300_SID
+case $SID in *[!0-9a-f]*) SID= ;; esac
+waiting=
+[ -z "$SID" ] || waiting=$(ubus -t 5 call uci changes "{\"ubus_rpc_session\":\"$SID\"}" 2>/dev/null)
+# no list in the answer: nothing waits
+case $waiting in *'['*) ;; *) waiting= ;; esac
+if [ "$MG1300_PLAN" = 1 ] || [ -n "$waiting" ]; then
+	VIEW=$(mktemp -d) && mkdir "$VIEW/delta" && : > "$VIEW/ops" || die "no space in /tmp"
+	trap 'rm -rf "$VIEW"' EXIT
 	trap 'exit 1' HUP INT TERM
+	[ -z "$waiting" ] || printf '%s' "$waiting" | "${MG1300_STAGED_BIN:-/usr/libexec/mg1300-staged}" | uci -q -P "$VIEW/delta" batch
+	[ "$MG1300_PLAN" != 1 ] || PLAN=$VIEW
 fi
-unset MG1300_PLAN
+unset MG1300_PLAN MG1300_SID waiting
 planned() { [ -n "$PLAN" ]; }
 # uci on the planned view: reads see what is planned, writes are noted for the answer
 ucs() {
-	planned || { uci -q "$@"; return; }
+	[ -n "$VIEW" ] || { uci -q "$@"; return; }
+	planned || { uci -q -P "$VIEW/delta" "$@"; return; }
 	uci -q -P "$PLAN/delta" "$@" || return
 	case $1 in set|delete|add_list|del_list) plan_note "$1" "$2" ;; esac
 }
@@ -55,6 +67,27 @@ ucs_batch() {
 	cat > "$PLAN/batch"
 	uci -q -P "$PLAN/delta" batch < "$PLAN/batch" || return
 	while IFS= read -r l; do plan_note set "${l#set }"; done < "$PLAN/batch"
+}
+# a whole list in one go: config.section.option and its values (without spaces)
+ucs_list() {
+	local at=$1 i
+	shift
+	if ! planned; then
+		uci -q delete "$at"
+		for i in "$@"; do uci -q add_list "$at=$i"; done
+		return 0
+	fi
+	uci -q -P "$PLAN/delta" delete "$at"
+	for i in "$@"; do echo "add_list $at='$i'"; done | uci -q -P "$PLAN/delta" batch
+	plan_note add_list "$at"
+}
+# the "follow" commands (/etc/init.d/mg1300-apply): notes the settings $2 in the file $1 and tells
+# whether they changed since the last time; never at the start ($3 init)
+moved() {
+	local old had=0
+	[ ! -f "$1" ] || { had=1; old=$(cat "$1"); }
+	printf '%s\n' "$2" > "$1"
+	[ $had = 1 ] && [ "$3" != init ] && [ "$old" != "$2" ]
 }
 # the answer of a planned change; $1: more members, with a leading comma
 plan_ok() { local l; l=$(cat "$PLAN/ops"); printf '{"ok":true,"changes":[%s]%s}\n' "${l#,}" "$1"; }

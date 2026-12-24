@@ -47,14 +47,14 @@ The router's internet from a Wi-Fi (hotel, train, phone hotspot), with [Travelma
 | 1 | **Now**: the network in use with signal, channel, speed, time, address, gateway, DNS and device | `mg1300-uplink status` (Travelmate's state, `iwinfo`, netifd `trm_wwan`) |
 | 2 | **Connect now**: drop the connection and try the saved networks from the top | `mg1300-uplink connect` restarts Travelmate |
 | 3 | **Saved networks** in the order Travelmate tries them: *Connect* takes one right away and puts it first; the row menu **⋯** moves it (*Try earlier*, *Try later*), skips it for now (*Do not use for now*), opens its settings or forgets it | `mg1300-uplink connect ID`, `move ID up/down`, `enable ID 0/1`, `remove ID`; the order is the order of the stations in `wireless` |
-| 4 | **⋯ ➔ MAC address, access point, login…** per network: MAC address (own, random per network, that of a device), one access point only, log in by itself | `mg1300-uplink mac`, `pin`, `autologin`; [19. Per network](19-internet.md#per-wi-fi-network-more) |
+| 4 | **⋯ ➔ MAC address, access point, login…** per network: MAC address (own, random per network, that of a device), one access point only, log in by itself; **Save** of the dialog keeps it for the apply | `mg1300-uplink mac`, `pin`, `autologin`; [19. Per network](19-internet.md#per-wi-fi-network-more) |
 | 5 | **Networks in range**: both radios scan at once; a row is itself the button and asks for the password if there is one | `mg1300-uplink scan` (`iw scan` via `mg1300-sniffer scan`); `mg1300-uplink add SSID SECURITY BAND`, the password goes over stdin, never on a command line |
 | 6 | **Hidden network…**: name, password and the BSSID, which Travelmate needs to find it | `mg1300-uplink add … BSSID` |
 | 7 | **Hide networks that need a password**: only open and OWE networks; kept in the browser | the page only |
-| 8 | **Options** for all networks | `/etc/config/travelmate` |
-| 9 | Switch to a better saved network on its own; the note says what it costs: a scan about once a minute, short hangs | `mg1300-uplink proactive 0/1` (`trm_proactive`) |
-| 10 | Also use 5 GHz networks; the router's own 5 GHz Wi-Fi then follows the uplink's channel | `mg1300-uplink band5 0/1` (Travelmate's radio list) |
-| 11 | Weakest signal to connect to | `mg1300-uplink minsignal DBM` (`trm_minquality`) |
+| 8 | **Options** for all networks, saved with OpenWrt's bar at the bottom | `/etc/config/travelmate` |
+| 9 | Switch to a better saved network on its own; the note says what it costs: a scan about once a minute, short hangs | `trm_proactive` (shell: `mg1300-uplink proactive 0/1`) |
+| 10 | Also use 5 GHz networks; the router's own 5 GHz Wi-Fi then follows the uplink's channel | `trm_radio` (shell: `mg1300-uplink band5 0/1`) |
+| 11 | Weakest signal to connect to | `trm_minquality` (shell: `mg1300-uplink minsignal DBM`) |
 
 The failover decides whether the Wi-Fi or another uplink carries the traffic ([19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)). Details: [19. The page Wi-Fi uplink](19-internet.md#the-page-wi-fi-uplink).
 
@@ -69,9 +69,9 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 3 | **Password**: empty keeps it; after a flash the public password `TravelWrt` is refused | `mg1300-setup wifi`, the password on stdin |
 | 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
 | 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
-| 6 | **Save** keeps the change under *Unsaved Changes* at the top; **Save & Apply** there applies it with LuCI's rollback ([#235](../../../issues/235), [#294](../../../issues/294)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi` checks the values and answers with the changes, the page stages them with LuCI's `uci.js` |
+| 6 | OpenWrt's own bar: **Save** keeps the change under *Unsaved Changes* at the top, **Reset** drops the input, **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235), [#294](../../../issues/294)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi` checks the values and answers with the changes, the page stages them with LuCI's `uci.js` |
 | 7 | **Address of my Wi-Fi**: the address (BSSID) the access points send ([#202](../../../issues/202)) | `mg1300-wifi` |
-| 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones; saved like the name, applied under *Unsaved Changes* at the top | `mg1300-wifi bssid on\|off\|new`; after the apply `/etc/init.d/mg1300-apply` restarts the Wi-Fi fully |
+| 8 | **Random addresses** on or off; *Make new addresses* makes new ones; saved with the bar, like the name | `mg1300-wifi bssid on\|off\|new`; after the apply `/etc/init.d/mg1300-apply` restarts the Wi-Fi fully |
 
 After a flash, while the router has no admin password, the page asks for it first, above the Wi-Fi: both are set in one step, the admin password at once (`mg1300-setup wifi` refuses a Wi-Fi without one). While the admin password or the Wi-Fi is missing, the dashboard shows the card *Finish setup* (`mg1300-setup state`) with a button to this page. Details: [6. First things after the flash](06-tweaks.md#first-things-after-the-flash).
 
@@ -105,10 +105,10 @@ Details: [17. Network map](17-more-functions.md#network-map).
 |---|---|---|
 | 1 | **Connected now**: Wi-Fi devices from the access points' station lists (with band and signal), wired ones when they answer; guests are marked | `mg1300-clients list` (`iwinfo assoclist`, ARP/neighbours, DHCP leases for names) |
 | 2 | **A row** is a button: it opens the panel of the device beside the list (below it on a phone); the row shows *no internet*, *past the VPN* and the internet times as labels | [#233](../../../issues/233) |
-| 3 | **Name**: a name of your own, empty for the one the device sends | `mg1300-clients name MAC NAME`, a section `client` in `/etc/config/mg1300` |
+| 3 | **Name**: a name of your own, empty for the one the device sends; saved with OpenWrt's bar at the bottom | `mg1300-clients name MAC NAME`, a section `client` in `/etc/config/mg1300` |
 | 4 | **Internet** (switch): off, the device still reaches the router and the other devices, not the internet | `mg1300-clients block MAC 1/0`; an nftables table of its own that a firewall restart cannot drop |
 | 5 | **Past the VPN** (switch, on asks first): this device goes out directly while the VPN is on | `mg1300-split device MAC 1/0`, [VPN exceptions](17-more-functions.md#vpn-exceptions) |
-| 6 | **Internet times** (switch; on opens the times, *Save and turn on*): no internet for this device at fixed times; the row shows them, red while they apply. A device with times stays listed while it is away | `mg1300-schedule device MAC 1 OFF ON DAYS` |
+| 6 | **Internet times** (switch; on opens the times; saved with the bar): no internet for this device at fixed times; the row shows them, red while they apply. A device with times stays listed while it is away | `mg1300-schedule device MAC 1 OFF ON DAYS` |
 | 7 | **Seen before**: devices with a name, a block or times that are not connected now | the `client` sections |
 
 The column **Down / up** shows each device's traffic through the router this month, since the last restart at most: `rx` and `tx` of `mg1300-clients list`, from `nlbw -c json -g mac` of OpenWrt's `nlbwmon` ([#201](../../../issues/201)).
@@ -130,7 +130,7 @@ Everything goes by the MAC address: a phone with a new random address per networ
 | 3 | **Settings** | the first save creates the sections `guest…` in `wireless`, `network` (a free range, here `192.168.9.1/24`), `dhcp` and the firewall zone `guest` |
 | 4 | **Suggest one**: a random password, made in the browser | the page only |
 | 5 | **WPA3**: WPA2 and WPA3 side by side (`sae-mixed`) | `mg1300-guest set SSID 1` |
-| 6 | **Save**, then *Unsaved Changes* at the top ➔ **Save & Apply**: turns it on too | `mg1300-guest set SSID WPA3` with the password on stdin; from LuCI it answers with the changes and the page stages them |
+| 6 | OpenWrt's own bar: **Save & Apply** (turns it on too), **Save**, **Reset** | `mg1300-guest set SSID WPA3` with the password on stdin; from LuCI it answers with the changes and the page stages them |
 
 Guests reach the internet but neither your devices, nor the router's pages, nor each other (zone `guest`, client isolation); with the VPN on they go through it, and the kill switch holds for them. A network `guest` made by hand or by another tool is left alone. Details: [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi).
 
@@ -170,7 +170,7 @@ Details: [8. VPN setup](08-slide-switch.md#vpn-setup), [8. DNS](08-slide-switch.
 
 ![Switch and kill switch with numbers](images/screens/tunnels-switch-marked.png)
 
-Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This tab is a LuCI form: **Save** stages the options, **Save & Apply** under *Unsaved Changes* at the top writes them, and the daemon reloads them.
+Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This tab is a LuCI form with OpenWrt's bar at the bottom: **Save** stages the options, **Save & Apply** writes them, and the daemon reloads them.
 
 | # | What | Behind it |
 |---|---|---|
@@ -182,7 +182,7 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 | 6 | **Wait for the clock (NTP)**: the tunnel starts only with a set clock | `wait_ntp` |
 | 7 | **Expert** (folded): uplink check, waiting times; *start anyway after* (without the clock) | `ntp_timeout` |
 | 8 | **Uplink check**: this address has to answer a ping first; *wait after the check* | `probe_host`, `settle` |
-| 9 | **Save**, then *Unsaved Changes* at the top ➔ **Save & Apply** | `uci commit mg1300`, LuCI's apply with rollback |
+| 9 | OpenWrt's own bar: **Save & Apply**, **Save**, **Reset** | `uci commit mg1300`, LuCI's apply with rollback |
 
 Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
 
@@ -204,23 +204,25 @@ Details: [22. Tor](22-tor.md).
 
 ![More functions with numbers](images/screens/more-marked.png)
 
+One form with OpenWrt's bar at the bottom: **Save & Apply**, **Save**, **Reset**. From LuCI the commands below answer with their changes and the page stages them; from the shell they act at once. After the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`, `wireless`, `system`, `mg1300`, `ddns`, `travelmate`) runs `mg1300-… follow` for what changed.
+
 | # | What | Behind it |
 |---|---|---|
-| 1 | **Router**: the admin password and the time zone; **Save** sets both at once (neither can cut the browser off) | `mg1300-setup system` |
+| 1 | **Router**: the admin password (set at once with **Save**) and the time zone | `mg1300-setup system` |
 | 2 | **Admin password**: the password of `root` for LuCI and SSH; empty keeps it; at least 6 characters; after a flash it is set on [My Wi-Fi](#my-wi-fi) | `passwd root`, the password on stdin |
 | 3 | **Time zone**: the clock and the schedules; sent only when changed; crond starts again with it | `/etc/config/system` (`zonename`, `timezone`) |
 | 4 | **Parts of this router**: slide switch, LEDs, USB 3 port, each with a switch and *found* or *not found*; pages and cards show only what is on; a part not found links to the hardware support request | `mg1300-hw`, `/etc/config/mg1300` section `hw` ([details](17-more-functions.md#parts-of-this-router)) |
 | 5 | **Schedule**: own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times; the days are the ones on which it goes off | `mg1300-schedule set wifi/guest/leds 0/1 OFF ON DAYS`; lines marked `# mg1300-schedule` in `/etc/crontabs/root` |
-| 6 | one row per thing, each with its own switch (off at once; on opens its times, *Save and turn on*) and *Save* | – |
+| 6 | one row per thing, each with its own switch; on opens its times | – |
 | 7 | **Restart the router** at a time; skipped when it started less than an hour ago | `mg1300-schedule set reboot …` |
 | 8 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run by `mg1300-switch` (at once on a change, else every 15 s with the VPN on, every 60 s with it off) |
-| 9 | **Switch** of the card: **LEDs by state**; off at once, on opens the settings with *Save and turn on*; the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
+| 9 | **Switch** of the card: **LEDs by state**; on opens the settings: the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
 | 10 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
 | 11 | **Whole devices** past the VPN: chosen on [Devices](#devices); below it **Reach the uplink's network directly** (switch, off by default): the network the router is in goes past the VPN instead of through it | `mg1300-split device MAC 1`; `mg1300-split uplink direct/vpn` ([the network of the uplink](17-more-functions.md#the-network-of-the-uplink)) |
-| 12 | **WireGuard server** with its switch (off at once, asks while devices are set up; on opens address and port with *Save and turn on*): reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
-| 13 | **Dynamic DNS** with its switch (off at once; on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
-| 14 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. **Save** stages it, **Save & Apply** under *Unsaved Changes* at the top applies it; LuCI asks whether with rollback (*Apply checked*) or without ([#235](../../../issues/235)) | `mg1300-lan address ADDRESS`: from LuCI it answers with the changes and the page stages them, from the shell it acts at once; after the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`) restarts DHCP and the Wi-Fi |
-| 15 | **Use as a second LAN socket** (switch; on asks first): the WAN socket joins the LAN; saved like the address, applied under *Unsaved Changes* | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
+| 12 | **WireGuard server** with its switch (on opens address and port; off asks while devices are set up): reach the router from outside; once it runs, devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
+| 13 | **Dynamic DNS** with its switch (on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
+| 14 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. LuCI asks at the apply whether with rollback (*Apply checked*) or without ([#235](../../../issues/235)) | `mg1300-lan address ADDRESS`; after the apply DHCP and the Wi-Fi restart |
+| 15 | **Use as a second LAN socket** (switch; asks before it is saved): the WAN socket joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
 
 Details: [17. More functions](17-more-functions.md#more-functions).
 

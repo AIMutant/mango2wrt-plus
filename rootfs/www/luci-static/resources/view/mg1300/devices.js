@@ -2,6 +2,7 @@
 'require view';
 'require ui';
 'require poll';
+'require uci';
 'require mg1300.tools as tools';
 'require mg1300.links as links';
 'require mg1300.vpnstate as vs';
@@ -17,23 +18,48 @@ const DAYS = [[1, _('Mon')], [2, _('Tue')], [3, _('Wed')], [4, _('Thu')], [5, _(
 const dayNames = days => DAYS.filter(([n]) => String(days).split(' ').indexOf(String(n)) >= 0).map(d => d[1]).join(' ');
 
 return view.extend({
-	handleSaveApply: null,
-	handleSave: null,
-	handleReset: null,
+	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295), for names and internet times;
+	   the switches Internet and Past the VPN act at once */
+	handleSave(ev) { return tools.formSave(this); },
+
+	handleSaveApply(ev, mode) { return tools.formApply(this, mode); },
+
+	handleReset() {
+		this.parts = [];
+		this.panels = {};
+		return this.loadSaved().then(() => this.refresh(true));
+	},
+
+	/* what the form shows: also names and times that are saved and wait to be applied */
+	loadSaved() {
+		uci.unload('mg1300');
+		return Promise.all([tools.pending(['mg1300']).then(p => { this.pending = p; return p ? L.resolveDefault(tools.schedule(1), null) : null; }),
+			L.resolveDefault(uci.load('mg1300'), null)]).then(([s]) => {
+			this.savedTimes = s && s.devices;
+			const note = document.getElementById('mg1300-devices-note');
+			if (note) note.replaceChildren(tools.pendingNote(this.pending));
+		});
+	},
+
+	/* unsaved input for this device */
+	dirty(mac) { return this.parts.some(p => p.id.slice(-17) === mac && p.value() !== p.was); },
 
 	load() {
+		return Promise.all([this.now(), this.loadSaved()]).then(r => r[0]);
+	},
+
+	now() {
 		return Promise.all([L.resolveDefault(tools.clients(), {}), L.resolveDefault(tools.exceptions(), {}), L.resolveDefault(tools.schedule(), {})]);
 	},
 
 	refresh(force) {
-		return this.load().then(([c, x, s]) => {
+		return this.now().then(([c, x, s]) => {
 			const old = document.getElementById('mg1300-devices');
 			if (!old || !c.clients) return;
 			const node = this.list(c, x, s);
 			if (!old.isEqualNode(node)) old.replaceWith(node);
-			/* the panel with the latest data, unless something in it was changed and not saved yet
-			   (a flag, not the focus: Safari does not focus a ticked box); after a change always */
-			if (force || !this.dirty) this.drawPanel();
+			/* the panel with the latest data; one with unsaved input stays as it is */
+			if (force || !this.sel || !this.dirty(this.sel)) this.drawPanel();
 			this.markRows();
 		});
 	},
@@ -60,42 +86,34 @@ return view.extend({
 		const d = this.sel && this.all && this.all.find(c => c.mac.toLowerCase() === this.sel);
 		if (!d) { box.replaceChildren(); box.hidden = true; this.sel = null; return; }
 		box.hidden = false;
-		box.replaceChildren(...this.panel(d));
-		/* typing or ticking (not a switch: it acts at once) keeps the panel until saved */
-		if (!box.mg1300Watch) {
-			box.mg1300Watch = true;
-			const mark = ev => { if (ev.target.getAttribute('role') !== 'switch') this.dirty = true; };
-			box.addEventListener('input', mark);
-			box.addEventListener('change', mark);
-		}
+		/* unsaved input stays, also after a look at another device */
+		if (!this.panels[this.sel] || !this.dirty(this.sel)) this.panels[this.sel] = this.panel(d);
+		box.replaceChildren(...this.panels[this.sel]);
 	},
 
 	panel(c) {
-		const past = this.past.indexOf(c.mac) >= 0, t = (this.sched.devices || {})[c.mac.toLowerCase()] || {}, clock = this.sched.clock;
-		this.dirty = false;
+		const past = this.past.indexOf(c.mac) >= 0, mac = c.mac.toLowerCase(), t = (this.savedTimes || this.sched.devices || {})[mac] || {}, clock = this.sched.clock;
 		const again = res => { if (res) return this.refresh(true).then(() => res); return res; };
-		const name = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'maxlength': '60', 'value': c.own_name || '', 'placeholder': c.host || _('Name') });
+		const name = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'style': 'width:100%', 'maxlength': '60', 'value': uci.get('mg1300', 'client_' + mac.replace(/:/g, ''), 'name') || '', 'placeholder': c.host || _('Name') });
 		const days = String(t.days || '0 1 2 3 4 5 6').split(' ');
 		const time = (v, label) => E('input', { 'type': 'time', 'value': v, 'aria-label': label, 'style': 'width:auto' });
 		const t1 = time(t.off || '22:00', _('no internet from')), t2 = time(t.on || '07:00', _('until'));
 		const boxes = DAYS.map(([n, label]) => [n, E('input', { 'type': 'checkbox', 'checked': days.indexOf(String(n)) >= 0 ? '' : null, 'aria-label': label }), label]);
-		const setTimes = enabled => tools.check(tools.deviceTimes(c.mac, String(enabled), t1.value, t2.value, boxes.filter(b => b[1].checked).map(b => b[0]).join(' ')));
-		let timesBox;
-		timesBox = E('div', { 'hidden': t.enabled ? null : '' }, [
+		const timesBox = E('div', { 'hidden': t.enabled ? null : '' }, [
 			E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.6em;align-items:center;margin:.4em 0' }, [
 				E('span', {}, [_('no internet from'), ' ', t1]), E('span', {}, [_('until'), ' ', t2])
-			].concat(boxes.map(b => E('label', { 'style': 'white-space:nowrap' }, [b[1], ' ', b[2]])))),
-			E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => setTimes(1).then(again)) }, [t.enabled ? _('Save') : _('Save and turn on')])
+			].concat(boxes.map(b => E('label', { 'style': 'white-space:nowrap' }, [b[1], ' ', b[2]]))))
 		]);
+		const times = toggle.field(!!t.enabled, _('Internet times'), timesBox), daysOn = () => boxes.filter(b => b[1].checked).map(b => b[0]).join(' ');
+		tools.part(this, 'name-' + mac, () => name.value.trim(), () => tools.check(tools.clientName(c.mac, name.value.trim())));
+		tools.part(this, 'times-' + mac, () => [times.checked, t1.value, t2.value, daysOn()], () => tools.check(tools.deviceTimes(c.mac, times.checked ? '1' : '0', t1.value, t2.value, daysOn())));
 		return [
 			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
 				E('h3', { 'tabindex': '-1' }, [c.name || _('no name')]),
 				E('button', { 'class': 'btn cbi-button', 'title': _('Close'), 'aria-label': _('Close'), 'click': () => this.open(null) }, ['×'])
 			]),
 			E('p', { 'style': 'opacity:.75;font-size:.9em' }, [c.mac + (/^.[26ae]/i.test(c.mac) ? ' ' + _('(random)') : '') + (c.ip ? ' · ' + c.ip : '')]),
-			tools.field(_('Name'), E('div', { 'style': 'display:flex;gap:.4em' }, [name,
-				E('button', { 'class': 'btn cbi-button-action', 'click': ui.createHandlerFn(this, () => tools.check(tools.clientName(c.mac, name.value.trim())).then(again)) }, [_('Save')])]),
-				_('Empty: the name the device sends itself.')),
+			tools.field(_('Name'), name, _('Empty: the name the device sends itself.')),
 			toggle.row(!c.blocked, _('Internet'), want => tools.check(tools.clientBlock(c.mac, want ? 0 : 1)).then(again),
 				_('Off: the device reaches the router and the other devices, not the internet.')),
 			toggle.row(past, _('Past the VPN'), want => {
@@ -103,10 +121,7 @@ return view.extend({
 				return tools.check(tools.exceptionDevice(c.mac, want ? 1 : 0)).then(again);
 			}, _('On: this device goes out directly, without the VPN.')),
 			E('div', { 'style': 'margin-top:.8em' }, [
-				toggle.row(!!t.enabled, _('Internet times'), want => {
-					if (want) { timesBox.hidden = false; this.dirty = true; t1.focus(); return false; }
-					return setTimes(0).then(again);
-				}, _('On the days ticked the device has no internet from the first time until the second, also past midnight; it still reaches the router and the other devices.')
+				toggle.row(!!t.enabled, _('Internet times'), times, _('On the days ticked the device has no internet from the first time until the second, also past midnight; it still reaches the router and the other devices.')
 					+ (clock === false ? ' ' + _('The clock is not set yet: the times wait for it.') : '')),
 				timesBox
 			])
@@ -162,10 +177,13 @@ return view.extend({
 	},
 
 	render([c, x, s]) {
+		this.parts = [];
+		this.panels = {};
 		poll.add(() => this.refresh(), 10);
 		return E('div', {}, [
 			E('h2', {}, [_('Devices')]),
 			E('p', { 'class': 'cbi-map-descr' }, [_('A quiet device on the cable can take one refresh to show up. Names, blocks and exceptions go by the MAC address: phones use a random one per Wi-Fi, usually always the same for this router.')]),
+			E('div', { 'id': 'mg1300-devices-note' }, [tools.pendingNote(this.pending)]),
 			/* list and panel side by side, the panel below on a narrow screen (#233) */
 			E('div', { 'class': 'mg1300-devices-wrap', 'style': 'display:flex;flex-wrap:wrap;gap:1em;align-items:flex-start' }, [
 				E('div', { 'style': 'flex:3 1 36em;min-width:0' }, [this.list(c, x, s)]),

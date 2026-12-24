@@ -7,6 +7,7 @@
 #   mg1300-wgserver off                 keeps the devices
 #   mg1300-wgserver add NAME [all|lan]  a device; prints its configuration once
 #   mg1300-wgserver remove ID
+#   mg1300-wgserver follow [init]       after a change of the settings (/etc/init.d/mg1300-apply)
 #
 # The private key of a device is made here, shown once and not stored. Its traffic follows the
 # kill switch (firewall zone "wgserver", see lan_devs in mg1300-killswitch). The server's own
@@ -22,15 +23,18 @@ FW_INITD=${MG1300_FIREWALL_INITD:-/etc/init.d/firewall}
 IFUP=${MG1300_IFUP:-ifup}
 I=wgs0
 
-peers() { uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"; }
+peers() { ucs show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"; }
 exists() { [ "$(get network.$I.proto)" = wireguard ]; }
+
+# in the settings in use, not only in what waits to be applied: only then a device can be added
+running() { [ "$(uci -q get network.$I.proto)" = wireguard ] && [ "$(uci -q get network.$I.disabled)" != 1 ] && echo true || echo false; }
 
 cmd_status() {
 	local p first=1 hs now a
-	exists || { echo '{"on":false,"devices":[]}'; return; }
+	exists || { printf '{"on":false,"running":%s,"devices":[]}\n' "$(running)"; return; }
 	hs=$("$WG" show $I latest-handshakes 2>/dev/null); now=$(date +%s)
-	printf '{"on":%s,"host":%s,"port":%s,"network":%s,"devices":[' \
-		"$([ "$(get network.$I.disabled)" = 1 ] && echo false || echo true)" "$(js "$(get mg1300.wgserver.host)")" \
+	printf '{"on":%s,"running":%s,"host":%s,"port":%s,"network":%s,"devices":[' \
+		"$([ "$(get network.$I.disabled)" = 1 ] && echo false || echo true)" "$(running)" "$(js "$(get mg1300.wgserver.host)")" \
 		"$(js "$(get network.$I.listen_port)")" "$(js "$(own_net $I)")"
 	for p in $(peers); do
 		a=$(printf '%s\n' "$hs" | awk -v k="$(get "network.$p.public_key")" -v now="$now" '$1 == k && $2 > 0 { print now - $2 }')
@@ -44,6 +48,7 @@ cmd_status() {
 
 reload() {
 	uci commit network; uci commit firewall; uci commit mg1300
+	settings > "$FOLLOW"
 	later start_all "$1"
 }
 start_all() { # peers: the devices changed
@@ -52,9 +57,18 @@ start_all() { # peers: the devices changed
 	# netifd only looks at the interface itself: without this a new device is unknown to the
 	# running server, and a removed one still gets in
 	[ "$1" != peers ] || "$IFUP" $I
+	follow_all
+}
+
+# after LuCI's Save & Apply (/etc/init.d/mg1300-apply): netifd and the firewall have the settings
+# already, the routes of the server's own packets and the kill switch follow
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-wgserver.follow
+settings() { echo "$(get network.$I.proto) $(get network.$I.disabled) $(get network.$I.listen_port) $(get network.$I.addresses)"; }
+follow_all() {
 	[ -x "$SPLIT" ] && "$SPLIT" apply
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply
 }
+cmd_follow() { if moved "$FOLLOW" "$(settings)" "$1"; then later follow_all; fi; }
 
 cmd_on() {
 	local host=$1 port=${2:-51820} a
@@ -63,12 +77,12 @@ cmd_on() {
 	[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "port: 1 to 65535"
 	if ! exists; then
 		a=$(free_addr $I) || die "no free address range"
-		uci set network.$I=interface
-		uci set network.$I.proto=wireguard
-		uci set "network.$I.private_key=$("$WG" genkey)"
-		uci -q delete network.$I.addresses; uci add_list "network.$I.addresses=$a/24"
-		uci set network.$I.fwmark=0x10000
-		uci -q batch <<UCI
+		ucs set network.$I=interface
+		ucs set network.$I.proto=wireguard
+		ucs set "network.$I.private_key=$("$WG" genkey)"
+		ucs delete network.$I.addresses; ucs add_list "network.$I.addresses=$a/24"
+		ucs set network.$I.fwmark=0x10000
+		ucs_batch <<UCI
 set firewall.wgserver=zone
 set firewall.wgserver.name=wgserver
 set firewall.wgserver.input=ACCEPT
@@ -86,27 +100,29 @@ set firewall.wgserver_port.src=wan
 set firewall.wgserver_port.proto=udp
 set firewall.wgserver_port.target=ACCEPT
 UCI
-		uci -q delete firewall.wgserver.network; uci add_list firewall.wgserver.network=$I
+		ucs delete firewall.wgserver.network; ucs add_list firewall.wgserver.network=$I
 	fi
 	forward_to_vpn wgserver
-	uci set "network.$I.listen_port=$port"
-	uci set "firewall.wgserver_port.dest_port=$port"
-	uci -q delete firewall.wgserver_port.enabled
-	uci -q delete network.$I.disabled
-	uci set mg1300.wgserver=wgserver; uci set "mg1300.wgserver.host=$host"
+	ucs set "network.$I.listen_port=$port"
+	ucs set "firewall.wgserver_port.dest_port=$port"
+	ucs delete firewall.wgserver_port.enabled
+	ucs delete network.$I.disabled
+	ucs set mg1300.wgserver=wgserver; ucs set "mg1300.wgserver.host=$host"
+	if planned; then plan_ok; return; fi
 	reload
 	done_ok
 }
 
 cmd_off() {
 	exists || { done_ok; return; }
-	uci set network.$I.disabled=1
-	uci set firewall.wgserver_port.enabled=0
+	ucs set network.$I.disabled=1
+	ucs set firewall.wgserver_port.enabled=0
 	# without devices nothing is worth keeping; a new start takes a free range
 	if [ -z "$(peers)" ]; then
-		uci delete network.$I
-		for a in wgserver wgserver_lan wgserver_wan wgserver_vpn wgserver_port; do uci -q delete firewall.$a; done
+		ucs delete network.$I
+		for a in wgserver wgserver_lan wgserver_wan wgserver_vpn wgserver_port; do ucs delete firewall.$a; done
 	fi
+	if planned; then plan_ok; return; fi
 	reload
 	done_ok
 }
@@ -158,5 +174,6 @@ case $1 in
 	off) cmd_off ;;
 	add) cmd_add "$2" "$3" ;;
 	remove) cmd_remove "$2" ;;
-	*) echo "usage: mg1300-wgserver status|on HOST [PORT]|off|add NAME [all|lan]|remove ID" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: mg1300-wgserver status|on HOST [PORT]|off|add NAME [all|lan]|remove ID|follow [init]" >&2; exit 2 ;;
 esac

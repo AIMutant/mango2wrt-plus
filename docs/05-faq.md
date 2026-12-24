@@ -54,6 +54,12 @@ The router is connected (the start page shows an address) but no page loads, not
 
 Before the login, a ping to the internet fails; that is normal for these networks.
 
+**A name of my home or office network does not resolve behind the router ("unknown host").**
+The name points to a private address (`nas.corp.example` → `192.168.1.10`), and OpenWrt drops private addresses in answers of other DNS servers (DNS rebind protection). `logread | grep rebind` then shows *possible DNS-rebind attack detected* with the name. Allow the domain, the protection stays on for all others:
+
+- **Through the VPN:** put the domain into the `DNS =` line of the WireGuard configuration or into the internal domains of the profile ([Internal domains of the VPN](08-slide-switch.md#internal-domains-of-the-vpn)).
+- **Without a VPN**, the router connected to that network itself: **Network ➔ DHCP and DNS ➔ Filter ➔ Domain whitelist**, or `uci add_list dhcp.@dnsmasq[0].rebind_domain='corp.example'; uci commit dhcp; /etc/init.d/dnsmasq restart`.
+
 **A saved Wi-Fi is in range, but the router does not connect.**
 `logread -e trm-` shows only *uplink connection could not be established … '-/-/-'*: Travelmate found none of the saved networks good enough. Open **TravelWrt ➔ Wi-Fi uplink**: when nothing is connected the page scans and says for every saved network why ([#124](../../../issues/124)):
 - **Too weak** or **At the limit:** Travelmate skips every access point below its minimum signal (default about −82 dBm). At a station or in a large building the same name comes from many access points, often all weak; one scan a bit weaker and the network is skipped. Move closer to an access point, or choose a lower *Weakest signal to connect to* on the page. Weak links are slow and drop often.

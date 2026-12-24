@@ -21,7 +21,7 @@ grep -q "tr.classList.add('wide')" "$H" && grep -q "tr { display: flex; flex-dir
 grep -q "'click': () => this.open(c.mac)" "$D" && grep -q "id': 'mg1300-device-panel'" "$D" && ok "devices: a row opens the panel" || fail "device panel"
 grep -q "toggle.row(!c.blocked, _('Internet')" "$D" && grep -q "toggle.row(past, _('Past the VPN')" "$D" && grep -q "toggle.row(!!t.enabled, _('Internet times')" "$D" && ok "devices: Internet, Past the VPN, Internet times are switches" || fail "device switches"
 ! grep -q "_('Block internet')\|_('Times')\]" "$D" && ok "devices: no row of four buttons" || fail "devices: old buttons"
-grep -q "if (force || !this.dirty) this.drawPanel()" "$D" && grep -q "h.focus({ preventScroll: true })" "$D" && ok "devices: the refresh does not overwrite a field being edited" || fail "panel refresh"
+grep -q "if (force || !this.sel || !this.dirty(this.sel)) this.drawPanel()" "$D" && grep -q "h.focus({ preventScroll: true })" "$D" && ok "devices: the refresh does not overwrite a field being edited" || fail "panel refresh"
 
 # help: one line, "more" opens the rest
 T=$R/mg1300/toggle.js

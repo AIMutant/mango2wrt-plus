@@ -8,6 +8,7 @@
 #   mg1300-hw detect force    look again and set all three to what is found
 #   mg1300-hw status          JSON: switch, leds, usb3 (in use) and found.{switch,leds,usb3}
 #   mg1300-hw set PART 0|1    PART: switch, leds or usb3
+#   mg1300-hw follow [init]   after a change of the parts (/etc/init.d/mg1300-apply)
 #   mg1300-hw has PART        exit 0 when the part is in use (for scripts)
 #
 # Found means:
@@ -23,6 +24,7 @@ DT=${MG1300_DT:-/sys/firmware/devicetree/base}
 LEDS=${MG1300_LEDS_DIR:-/sys/class/leds}
 USB=${MG1300_SYSUSB:-/sys/bus/usb/devices}
 PARTS="switch leds usb3"
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-hw.follow
 SWITCH_INITD=${MG1300_SWITCH_INITD:-/etc/init.d/mg1300-switch}
 LED_INITD=${MG1300_LED_INITD:-/etc/init.d/led}
 LEDS_BIN=${MG1300_LEDS_BIN:-/usr/sbin/mg1300-leds}
@@ -61,13 +63,13 @@ found() { if "found_$1"; then echo 1; else echo 0; fi; }
 # without a slide switch in use it has no function (mg1300.switch.action none, as on routers that
 # are not GL.iNet's): the VPN is turned on and off on the pages. Its function comes back with it.
 switch_function() { # 0|1
-	uci -q get mg1300.switch >/dev/null || return 0
-	local a; a=$(uci -q get mg1300.switch.action)
+	[ -n "$(get mg1300.switch)" ] || return 0
+	local a; a=$(get mg1300.switch.action)
 	if [ "$1" = 0 ]; then
-		[ "$a" = none ] || { uci set "mg1300.hw.switch_action=${a:-wireguard}"; uci set mg1300.switch.action=none; }
-	elif [ "$a" = none ] && [ -n "$(uci -q get mg1300.hw.switch_action)" ]; then
-		uci set "mg1300.switch.action=$(uci -q get mg1300.hw.switch_action)"
-		uci -q delete mg1300.hw.switch_action
+		[ "$a" = none ] || { ucs set "mg1300.hw.switch_action=${a:-wireguard}"; ucs set mg1300.switch.action=none; }
+	elif [ "$a" = none ] && [ -n "$(get mg1300.hw.switch_action)" ]; then
+		ucs set "mg1300.switch.action=$(get mg1300.hw.switch_action)"
+		ucs delete mg1300.hw.switch_action
 	fi
 }
 
@@ -105,11 +107,12 @@ cmd_detect() {
 		fi
 	done
 	uci commit mg1300
+	parts > "$FOLLOW"
 	for p in $changed; do follow "${p%:*}" "${p#*:}"; done
 }
 
 # not looked yet (a router updated from before): in use as before, so nothing disappears
-use() { local v; v=$(uci -q get "mg1300.hw.$1"); [ "${v:-1}" = 1 ]; }
+use() { local v; v=$(get "mg1300.hw.$1"); [ "${v:-1}" = 1 ]; }
 
 cmd_status() {
 	local p out='' f=''
@@ -123,18 +126,32 @@ cmd_status() {
 cmd_set() {
 	part "$1"
 	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
-	uci -q get mg1300.hw >/dev/null || uci set mg1300.hw=hw
-	uci set "mg1300.hw.$1=$2"
+	[ -n "$(get mg1300.hw)" ] || ucs set mg1300.hw=hw
+	ucs set "mg1300.hw.$1=$2"
 	[ "$1" = switch ] && switch_function "$2"
+	if planned; then plan_ok; return; fi
 	uci commit mg1300
+	parts > "$FOLLOW"
 	follow "$1" "$2"
 	done_ok
+}
+
+parts() { local p; for p in $PARTS; do use "$p" && echo "$p:1" || echo "$p:0"; done; }
+cmd_follow() {
+	local old l
+	old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$(parts)" "$1" || return 0
+	for l in $(parts); do
+		case $NL$old$NL in *"$NL$l$NL"*) ;; *) follow "${l%:*}" "${l#*:}" ;; esac
+	done
+	return 0
 }
 
 case $1 in
 	detect) cmd_detect "$2" ;;
 	status) cmd_status ;;
 	set) cmd_set "$2" "$3" ;;
+	follow) cmd_follow "$2" ;;
 	has) part "$2"; use "$2" ;;
-	*) echo "usage: mg1300-hw detect [force]|status|set PART 0|1|has PART" >&2; exit 2 ;;
+	*) echo "usage: mg1300-hw detect [force]|status|set PART 0|1|follow [init]|has PART" >&2; exit 2 ;;
 esac

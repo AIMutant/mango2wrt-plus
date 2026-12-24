@@ -5,6 +5,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 L=$ROOT/rootfs/usr/sbin/mg1300-leds
 D=$ROOT/rootfs/etc/uci-defaults/52-mg1300-leds
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+export MG1300_FOLLOW_DIR=$T
 FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }

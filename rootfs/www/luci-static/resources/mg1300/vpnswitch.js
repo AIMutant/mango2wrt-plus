@@ -1,10 +1,8 @@
 'use strict';
 'require baseclass';
 'require form';
-'require ui';
 'require rpc';
 'require uci';
-'require mg1300.tools as tools';
 
 /*
  * What the slide switch does (#69), the tab "Switch & kill switch" of TravelWrt ➔ Tunnels. Uplink
@@ -81,20 +79,22 @@ return baseclass.extend({
 		o.datatype = 'range(0,60)';
 		o.placeholder = '3';
 
-		return m.render().then(node => {
-			/* the second section folded: most never need it */
+		/* the second section folded: most never need it; again after the form was drawn anew */
+		const fold = node => {
 			const parts = node.querySelectorAll('.cbi-section');
-			if (parts[1]) {
-				const fold = E('details', { 'class': 'mg1300-expert' }, [E('summary', {}, [_('Expert: uplink check, waiting times')])]);
-				parts[1].replaceWith(fold);
-				const h = parts[1].querySelector('h3');
-				if (h) h.remove();
-				fold.appendChild(parts[1]);
-			}
-			const save = () => m.save().then(() => tools.saved());
-			return E('div', {}, [node, E('div', { 'class': 'cbi-page-actions' }, [
-				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
-			])]);
-		});
+			if (!parts[1] || parts[1].closest('.mg1300-expert')) return node;
+			const box = E('details', { 'class': 'mg1300-expert' }, [E('summary', {}, [_('Expert: uplink check, waiting times')])]);
+			parts[1].replaceWith(box);
+			const h = parts[1].querySelector('h3');
+			if (h) h.remove();
+			box.appendChild(parts[1]);
+			return node;
+		};
+		/* save and reset: for LuCI's own bar of the page (#295) */
+		return m.render().then(node => ({
+			node: fold(node),
+			save: () => m.save().then(() => fold(node)),
+			reset: () => m.reset().then(() => fold(node))
+		}));
 	}
 });

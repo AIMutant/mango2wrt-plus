@@ -246,6 +246,7 @@ cmd_add() { # ssid security band [bssid]; key on stdin
 	radio_order
 	uci commit wireless
 	uci commit travelmate
+	note
 	printf '{"ok":true,"id":%s}\n' "$(js "$s")"
 }
 
@@ -350,6 +351,7 @@ cmd_remove() {
 	radio_order
 	uci commit wireless
 	uci commit travelmate
+	note
 	# the connection in use ends with it
 	[ -n "$used" ] && reconnect gone
 	echo '{"ok":true}'
@@ -390,15 +392,62 @@ cmd_enable() {
 	echo '{"ok":true}'
 }
 
+# Sections without a name are known by their position: a change that waits in LuCI would go to
+# another network once one before it is forgotten. So they get names before one is staged; this
+# changes no setting. From the last one, so that the numbers of the others stay
+trm_name() ( # station device ssid
+	# shellcheck disable=SC2034 # read by lib.sh: here the settings in use
+	VIEW=
+	for t in $(trm_of "$2" "$3" | sed 's/^@uplink\[\([0-9]*\)\]$/\1/' | sort -n -r); do
+		# uci shows an id (cfg and six digits) where there is no name
+		uci -q -X show "travelmate.@uplink[$t]" | grep -Eq '^travelmate\.(cfg[0-9a-f]{6}|@uplink\[[0-9]+\])=uplink$' || continue
+		n=mg1300_$1; i=1
+		while [ -n "$(uci -q get "travelmate.$n")" ]; do i=$((i + 1)); n=mg1300_$1_$i; done
+		uci rename "travelmate.@uplink[$t]=$n" && uci commit travelmate
+	done
+)
+
 # the Travelmate section of a station, made when it has none
 trm_need() {
-	local dev ssid
+	local dev ssid b
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
+	planned && trm_name "$1" "$dev" "$ssid"
+	if planned && [ -z "$(trm_of "$dev" "$ssid")" ]; then
+		# with a name: what LuCI stages needs one
+		b=$(get "wireless.$1.bssid")
+		ucs set "travelmate.mg1300_$1=uplink"; ucs set "travelmate.mg1300_$1.enabled=1"
+		ucs set "travelmate.mg1300_$1.device=$dev"; ucs set "travelmate.mg1300_$1.ssid=$ssid"
+		[ -z "$b" ] || ucs set "travelmate.mg1300_$1.bssid=$b"
+	fi
 	[ -n "$(trm_of "$dev" "$ssid")" ] || { trm_section "$dev" "$ssid" "$(get "wireless.$1.bssid")"; uci set "travelmate.@uplink[-1].enabled=1"; }
-	trm_of "$dev" "$ssid"
+	# by name: see trm_name
+	for b in $(trm_of "$dev" "$ssid"); do ucs -X show "travelmate.$b" | sed -n '1s/^travelmate\.\([^=]*\)=.*/\1/p'; done
 }
+# what a connection is made with, a line per network: "id|name|MAC address|access point"
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-uplink.follow
+settings() {
+	local s t
+	for s in $(stations); do
+		t=$(trm_of "$(get "wireless.$s.device")" "$(get "wireless.$s.ssid")" | head -n 1)
+		echo "$s|$(get "wireless.$s.ssid")|$([ -z "$t" ] || get "travelmate.$t.macaddr")|$(get "wireless.$s.bssid_whitelist")"
+	done
+}
+note() { [ ! -f "$FOLLOW" ] || settings > "$FOLLOW"; }
 # a changed setting of the network in use: connect anew
-again_if_used() { in_use | grep -qxF "$1" && reconnect gone; }
+again_if_used() { note; in_use | grep -qxF "$1" && reconnect gone; }
+# the same after LuCI's apply: Travelmate starts again then, but keeps a working connection
+cmd_follow() {
+	local old now s was
+	old=$(cat "$FOLLOW" 2>/dev/null); now=$(settings)
+	moved "$FOLLOW" "$now" "$1" || return 0
+	for s in $(in_use); do
+		s=$(printf '%s\n' "$now" | grep "^$s|"); was=${s%|*}; was=${was%|*}
+		printf '%s\n' "$old" | grep -qxF -- "$s" && continue
+		# not one that was only added or connected now
+		case $NL$old in *"$NL$was|"*) reconnect gone; return ;; esac
+	done
+	return 0
+}
 
 is_mac() { printf '%s' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'; }
 
@@ -417,8 +466,9 @@ cmd_mac() {
 		[ $((0x${m%%:*} & 1)) = 0 ] || die "this is a group address, not one of a device"
 	fi
 	for t in $(trm_need "$1"); do
-		if [ -n "$m" ]; then uci set "travelmate.$t.macaddr=$m"; else uci -q delete "travelmate.$t.macaddr"; fi
+		if [ -n "$m" ]; then ucs set "travelmate.$t.macaddr=$m"; else ucs delete "travelmate.$t.macaddr"; fi
 	done
+	if planned; then plan_ok; return; fi
 	uci commit travelmate
 	again_if_used "$1"
 	printf '{"ok":true,"mac":%s}\n' "$(js "$m")"
@@ -428,11 +478,12 @@ cmd_mac() {
 # soon as it hears another access point of the same name
 cmd_pin() {
 	valid_id "$1" || die "unknown network"
-	uci -q delete "wireless.$1.bssid_whitelist"
+	ucs delete "wireless.$1.bssid_whitelist"
 	if [ "$2" != off ]; then
 		is_mac "$2" || die "BSSID: like 02:00:00:00:00:01"
-		uci add_list "wireless.$1.bssid_whitelist=$2"
+		ucs add_list "wireless.$1.bssid_whitelist=$2"
 	fi
+	if planned; then plan_ok; return; fi
 	uci commit wireless
 	again_if_used "$1"
 	echo '{"ok":true}'
@@ -443,9 +494,10 @@ cmd_autologin() {
 	valid_id "$1" || die "unknown network"
 	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
 	for t in $(trm_need "$1"); do
-		if [ "$2" = 1 ]; then uci set "travelmate.$t.script=$CLICK"
-		elif [ "$(get "travelmate.$t.script")" = "$CLICK" ]; then uci -q delete "travelmate.$t.script"; fi
+		if [ "$2" = 1 ]; then ucs set "travelmate.$t.script=$CLICK"
+		elif [ "$(get "travelmate.$t.script")" = "$CLICK" ]; then ucs delete "travelmate.$t.script"; fi
 	done
+	if planned; then plan_ok; return; fi
 	uci commit travelmate
 	echo '{"ok":true}'
 }
@@ -575,5 +627,6 @@ case $1 in
 	autologin) cmd_autologin "$2" "$3" ;;
 	power) cmd_power "$2" ;;
 	connect) cmd_connect "$2" ;;
-	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal|portal|mac|pin|autologin|power" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;   # after LuCI's Save & Apply, from /etc/init.d/mg1300-apply
+	*) echo "usage: mg1300-uplink status|scan|add|remove|move|enable|connect|proactive|band5|minsignal|portal|mac|pin|autologin|power|follow" >&2; exit 2 ;;
 esac

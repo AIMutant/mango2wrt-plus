@@ -1,4 +1,5 @@
 usr/libexec/rpcd/mg1300
+usr/libexec/mg1300-staged
 usr/libexec/rpcd/mg1300-setup
 usr/libexec/rpcd/mg1300-tools
 usr/libexec/rpcd/mg1300-uplink

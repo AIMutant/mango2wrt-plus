@@ -36,7 +36,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 			let last = '', same = 0;
 			for (let i = 0; i < 160; i++) {
 				await sleep(250);
-				const s = await ev(`(() => { const v = document.querySelector('#view'); if (!v || v.querySelector('.spinning')) return ''; return String(v.innerHTML.length); })()`);
+				const s = await ev(`(() => { const v = document.querySelector('#view'); if (!v || !v.children.length || v.querySelector('.spinning')) return ''; return String(v.innerHTML.length); })()`);
 				if (s && s === last) { if (++same >= 6) return true; } else same = 0;
 				last = s;
 			}

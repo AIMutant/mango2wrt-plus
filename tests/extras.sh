@@ -5,6 +5,7 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 S=$ROOT/rootfs/usr/sbin
 T=$(mktemp -d); trap 'kill $SRV 2>/dev/null; rm -rf "$T"' EXIT
+export MG1300_FOLLOW_DIR=$T
 SRV=""
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -249,6 +250,15 @@ eq "$(printf '%s\n' "$out" | J "sorted(set(c[1] for c in d['changes']))")" "['dh
 eq "$(printf '%s\n' "$out" | J "[c[4] for c in d['changes'] if c[0]=='set' and c[2:4]==['guest_dns','proto']][-1]")" "['tcp', 'udp']" "guest from LuCI: lists whole"
 eq "$(MG1300_PLAN=1 sh "$S/mg1300-wifi" bssid on | J "len([c for c in d['changes'] if c[3:4]==['macaddr']])")" 3 "random addresses from LuCI: in the answer, not where one is set by hand"
 settle; cmp -s "$UCI_DB" "$T/db.plan" && [ ! -s "$T/log" ] && ok "nothing live, nothing restarted" || fail "nothing live ($(cat "$T/log"))"
+# what waits in the LuCI session counts as set: the next change builds on it, a form shows it
+printf '#!/bin/sh\nshift 2; [ "$1 $2 $3" = "call uci changes" ] && echo "{\\"changes\\":{\\"wireless\\":[[\\"x\\"]]}}"\n' > "$T/ubus-staged"; mkdir -p "$T/sb"; cp "$T/ubus-staged" "$T/sb/ubus"; chmod +x "$T/sb/ubus"
+printf '#!/bin/sh\ncat >/dev/null; printf "%%s\\n" "set network.guest.ipaddr=192.168.77.1" "set wireless.guest_radio_2g.ssid=Waiting" "set mg1300.wifi=wifi" "set mg1300.wifi.random_bssid=1"\n' > "$T/staged"; chmod +x "$T/staged"
+st() { PATH=$T/sb:$PATH MG1300_STAGED_BIN=$T/staged MG1300_SID=0123456789abcdef0123456789abcdef "$@"; }
+eq "$(st sh "$S/mg1300-guest" status | J "(d['ssid'], d['network'])")" "('Waiting', '192.168.77.1/24')" "a form shows what waits"
+eq "$(sh "$S/mg1300-guest" status | J "d['ssid']!='Waiting'")" True "without the session: what is in use"
+has "$(PATH=$T/sb:$PATH MG1300_STAGED_BIN=$T/staged MG1300_SID=0123456789abcdef0123456789abcdef MG1300_PLAN=1 sh "$S/mg1300-lan" address 192.168.77.1 lan)" error "a range that waits for the guest Wi-Fi is taken"
+eq "$(PATH=$T/sb:$PATH MG1300_STAGED_BIN=$T/staged MG1300_SID=0123456789abcdef0123456789abcdef MG1300_PLAN=1 sh "$S/mg1300-wifi" bssid off | J "[c for c in d['changes'] if c[1]=='mg1300']")" "[['set', 'mg1300', 'wifi', 'random_bssid', '0']]" "random addresses that wait can be taken back"
+cmp -s "$UCI_DB" "$T/db.plan" && ok "and nothing live changed" || fail "live changed by the staged view"
 # after the apply: only a changed address of a known access point needs a full restart
 BW follow init; : > "$T/log"; BW follow; settle; eq "$(cat "$T/log")" "" "addresses unchanged: no restart"
 uci set wireless.guest_radio_2g.macaddr=02:00:00:00:00:77; BW follow; waitwifi; grep -qx "wifi " "$T/log" && ok "address changed: a full Wi-Fi restart" || fail "follow: $(cat "$T/log")"
@@ -449,7 +459,7 @@ has "$(cat "$T/log")" "dnsinit restart" "rollback: the devices follow back"
 ) > "$T/tz.out" 2>&1
 has "$(cat "$T/tz.out")" same "time zone unchanged: cron left alone"
 has "$(cat "$T/tz.out")" "cron restart" "time zone changed: cron restarts"
-grep -q "procd_add_reload_trigger network wireless system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network, wireless and system, in travelwrt" || fail "mg1300-apply trigger or package"
+grep -q "procd_add_reload_trigger network wireless system mg1300 ddns travelmate" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network, wireless and system, in travelwrt" || fail "mg1300-apply trigger or package"
 
 # ---- WireGuard server (#168) ----
 W() { sh "$S/mg1300-wgserver" "$@"; }

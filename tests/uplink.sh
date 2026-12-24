@@ -162,7 +162,7 @@ for v in -96 -49 -100 85 abc '-8a' '' '-88;reboot'; do
 done
 cmp -s "$UCI_DB" "$T/before" && ok "refused minimum changes nothing" || fail "refused minimum changes nothing"
 sh "$BIN" minsignal default >/dev/null; get travelmate.global.trm_minquality >/dev/null && fail "default: option removed" || ok "default: option removed"
-echo '{"dbm":"-91"}' | sh "$RPC" call minsignal >/dev/null; eq "$(get travelmate.global.trm_minquality)" 18 "rpcd minsignal"
+sh "$BIN" minsignal -91 >/dev/null; eq "$(get travelmate.global.trm_minquality)" 18 "minsignal -91"
 sh "$BIN" minsignal default >/dev/null
 # connect (#151): Travelmate keeps a working connection, so it is dropped before another one is tried
 printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"; printf '#!/bin/sh\necho "{}"\n' > "$T/bin/ubus"

@@ -4,7 +4,6 @@
 'require ui';
 'require mg1300.links as links';
 'require mg1300.tools as tools';
-'require mg1300.toggle as toggle';
 
 /*
  * TravelWrt ➔ My network ➔ My Wi-Fi: name, password, WPA3 and country of the router's own Wi-Fi, and
@@ -16,7 +15,7 @@
  * rollback (#235, #294): over Wi-Fi, connect again within the time or the change comes back.
  */
 
-const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', params: ['staged'], expect: { '': {} } });
 const callWifi = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'wifi', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'wpa3'], expect: { '': {} } });
 
 /* the countries the Wi-Fi driver knows, with names, as LuCI's own Wi-Fi page uses them (#116) */
@@ -34,17 +33,21 @@ function browserCountry() {
 	return '';
 }
 
-const button = (cls, label, fn) => E('button', { 'class': 'btn cbi-button ' + cls, 'click': fn }, [label]);
 
 return view.extend({
-	handleSaveApply: null,
-	handleSave: null,
-	handleReset: null,
+	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295) */
+	handleSave(ev) { return tools.formSave(this); },
+
+	handleSaveApply(ev, mode) { return tools.formApply(this, mode); },
+
+	handleReset() {
+		return this.load().then(d => document.getElementById('mg1300-mywifi').replaceWith(this.render(d)));
+	},
 
 	load() {
-		return Promise.all([L.resolveDefault(callState(), {}),
+		return Promise.all([L.resolveDefault(callState(1), {}),
 			L.resolveDefault(callCountries('radio_2g'), []).then(l => (l && l.length) ? l : L.resolveDefault(callCountries('phy0'), [])),
-			L.resolveDefault(tools.wifi(), {}), tools.pending(['wireless'])]);
+			L.resolveDefault(tools.wifi(1), {}), tools.pending(['wireless'])]);
 	},
 
 	/* name, password, WPA3, country */
@@ -72,27 +75,29 @@ return view.extend({
 		const country = E('select', { 'class': 'cbi-input-select' },
 			[E('option', { 'value': '', 'selected': pick ? null : '' }, [_('-- choose your country --')])].concat(list.map(c =>
 				E('option', { 'value': c.code, 'selected': c.code === pick ? '' : null }, [c.name + ' (' + c.code + ')']))));
+		/* switched off, by hand or by the schedule: any change of the settings turns it on, or this */
+		const on = E('input', { 'type': 'checkbox' });
 		const row5 = tools.field(_('5 GHz name'), ssid5);
 		/* style, not hidden: .cbi-value sets its own display */
 		row5.style.display = same.checked ? 'none' : '';
 		same.addEventListener('change', () => { row5.style.display = same.checked ? 'none' : ''; });
 
-		const submit = () => {
+		const wrong = msg => { ui.addNotification(null, E('p', {}, [msg]), 'error'); return null; };
+		this.staged = () => ui.addNotification(null, E('p', {}, [_('After the apply the Wi-Fi restarts. If you are connected over Wi-Fi, connect again to "%s" with its password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
+		const save = () => {
 			if (first && !pw1.value)
-				return ui.addNotification(null, E('p', {}, [_('Please set an admin password first.')]), 'error');
+				return wrong(_('Please set an admin password first.'));
 			if (pw1.value !== pw2.value)
-				return ui.addNotification(null, E('p', {}, [_('The two admin passwords differ.')]), 'error');
+				return wrong(_('The two admin passwords differ.'));
 			if (!country.value)
-				return ui.addNotification(null, E('p', {}, [_('Please choose the country you use the router in.')]), 'error');
+				return wrong(_('Please choose the country you use the router in.'));
 			return tools.check(callWifi(first ? pw1.value : '', key.value, ssid.value || 'MG1300', same.checked ? '' : ssid5.value, country.value, wpa3.checked ? 1 : 0)).then(res => {
-				if (!res) return;
 				/* the admin password is set at once: not asked again */
-				if (first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
-				return tools.stage(res).then(wait => {
-					if (wait) ui.addNotification(null, E('p', {}, [_('After the apply the Wi-Fi restarts. If you are connected over Wi-Fi, connect again to "%s" with its password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
-				});
+				if (res && first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
+				return res;
 			});
 		};
+		tools.part(this, 'wifi', () => [ssid, ssid5, key, pw1, pw2, country].map(i => i.value).concat([same, wpa3, on].map(i => i.checked)), save);
 
 		const adm = E('div', { 'id': 'mg1300-wifi-admin', 'hidden': first ? null : '' }, [
 			E('h3', {}, [_('Admin password')]),
@@ -104,45 +109,42 @@ return view.extend({
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-settings' }, [
 			adm,
 			E('h3', {}, [_('Name and password')]),
+			st.wifi_on === false && !first ? tools.field(_('Switch it on'), on) : '',
 			tools.field(_('Name'), ssid),
 			tools.field(_('Same name on 2.4 and 5 GHz'), same),
 			row5,
 			tools.field(_('Password'), E('span', {}, [key, ' ', E('label', {}, [show, ' ', _('show')])]),
 				st.wifi_key ? _('Leave empty to keep the current one.') : _('8 to 63 characters.')),
 			tools.field(_('WPA3'), wpa3, _('WPA2/WPA3 mixed. Leave it off if older devices cannot connect.')),
-			tools.field(_('Country'), country, _('Sets the allowed channels and transmit power.')),
-			E('div', { 'class': 'cbi-page-actions' }, [
-				button('cbi-button-action', _('Save'), ui.createHandlerFn(this, submit))
-			])
+			tools.field(_('Country'), country, _('Sets the allowed channels and transmit power.'))
 		]);
 	},
 
 	/* the address the Wi-Fi sends (#202), from More functions */
 	address(w) {
-		/* staged like the name (#295); worked out from the settings in use, so not on top of one that waits */
-		const set = mode => tools.macWaits().then(waits => {
-			if (waits) { tools.info(_('Another change of the addresses or the guest Wi-Fi waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
-			return tools.check(tools.wifiBssid(mode)).then(res => res && tools.stage(res));
-		});
+		const random = E('input', { 'type': 'checkbox', 'checked': w.random_bssid ? '' : null });
+		const fresh = E('input', { 'type': 'checkbox' });
+		/* what to ask for; nothing when it is as before (random off, "new" ticked by mistake) */
+		const mode = () => random.checked ? (!w.random_bssid ? 'on' : (fresh.checked ? 'new' : '')) : (w.random_bssid ? 'off' : '');
+		tools.part(this, 'address', mode, () => tools.check(tools.wifiBssid(mode())));
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-address' }, [
-			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
-				E('h3', {}, [_('Address of my Wi-Fi')]),
-				toggle.input(!!w.random_bssid, _('Random addresses'), want => set(want ? 'on' : 'off'))
-			]),
+			E('h3', {}, [_('Address of my Wi-Fi')]),
 			E('p', { 'class': 'cbi-section-descr' }, [_('Every Wi-Fi sends its address (BSSID). With the factory address anyone who logs Wi-Fi networks can recognise this router from place to place. A random address is made once and kept until you make a new one; devices that know the Wi-Fi connect as before.')]),
 			E('p', {}, [w.random_bssid ? _('Random addresses are on.') : _('The access points use the factory address.')]),
-			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: press "Make new addresses", or restart the router.')]) : '',
+			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: tick "Make new addresses" and save, or restart the router.')]) : '',
 			(w.aps || []).length ? E('ul', {}, w.aps.map(a => E('li', {}, [(a.ssid || a.section) + (a.network === 'guest' ? ' (' + _('guest') + ')' : '') + ': ' + (KIND[a.address] || a.address)]))) : '',
-			w.random_bssid ? E('div', { 'style': 'margin:.6em 0' }, [button('', _('Make new addresses'), ui.createHandlerFn(this, () => set('new')))]) : ''
+			tools.field(_('Random addresses'), random),
+			w.random_bssid ? tools.field(_('Make new addresses'), fresh, _('Once, with the next Save.')) : ''
 		]);
 	},
 
 	render([st, clist, w, pending]) {
+		this.parts = [];
 		const missing = [];
 		if (!st.wifi_on) missing.push(_('Wi-Fi is off'));
 		else if (!st.wifi_key) missing.push(_('Wi-Fi without password'));
-		return E('div', {}, [
+		return E('div', { 'id': 'mg1300-mywifi' }, [
 			E('h2', {}, [_('My Wi-Fi')]),
 			E('p', { 'class': 'cbi-map-descr' }, [missing.length ? _('Still missing: %s.').format(missing.join(', '))
 				: _('The Wi-Fi your devices connect to. The guest Wi-Fi has its own page.')]),

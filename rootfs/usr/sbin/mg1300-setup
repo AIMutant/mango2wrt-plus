@@ -188,6 +188,7 @@ cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admi
 	# first Wi-Fi at once, that would lock out who has no cable (#294); five more starts, as its
 	# password is public and the change may never be applied
 	# looked up in the settings in use: a Wi-Fi of your own that only waits is not there yet
+	# shellcheck disable=SC2034 # VIEW is read by lib.sh
 	if planned && ( VIEW=; first_wifi ); then echo 5 > "$FIRST_KEEP" || die "could not save the change"; fi
 	set_pw "$pw"
 	set_wifi "$1" "$2" "$3" "$4" "$key"

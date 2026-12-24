@@ -15,7 +15,7 @@ printf '#!/bin/sh\nexit 0\n' > "$T/bin/logger"
 printf '#!/bin/sh\necho "sleep $1" >> "$UCI_LOG"\n' > "$T/bin/sleep"
 chmod +x "$T/bin/"*
 echo '02:00:00:00:a1:b2' > "$T/mac"
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_SHADOW=$T/shadow MG1300_MAC_FILE=$T/mac MG1300_WIFI=wifi
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_SHADOW=$T/shadow MG1300_MAC_FILE=$T/mac MG1300_WIFI=wifi MG1300_FIRST_KEEP=$T/keep
 get() { uci -q get "$1"; }
 
 fresh() {
@@ -137,5 +137,17 @@ eq "$(get wireless.default_radio_2g.ssid)" Mango2 "no MAC: Mango2"
 for f in etc/uci-defaults/15-mg1300-first-wifi etc/init.d/mg1300-first-wifi usr/libexec/mg1300-first-wifi; do
 	grep -qx "$f" "$ROOT/packages/travelwrt-mango2/files.list" && ok "travelwrt-mango2: $f" || fail "travelwrt-mango2: $f"
 done
+
+# My Wi-Fi set the admin password, the Wi-Fi of your own waits to be applied (#294)
+fresh
+sh "$BIN" setup
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"; : > "$T/keep"
+sh "$BIN" expire
+eq "$(get wireless.default_radio_2g.disabled)$(get wireless.default_radio_2g.mg1300_first)" 11 "waiting for the apply: off after 15 minutes, not for good"
+sh "$BIN" boot
+eq "$(get wireless.default_radio_2g.disabled)" 0 "waiting for the apply: on again after a restart"
+uci set wireless.default_radio_2g.key=my-own-pass; uci delete wireless.default_radio_2g.mg1300_first
+sh "$BIN" boot
+[ -e "$T/keep" ] && fail "applied: the mark goes" || ok "applied: the mark goes"
 
 exit $FAIL

@@ -120,7 +120,7 @@ Details, and what works on which router: [Flash ➔ the installer](docs/03-flash
 | **Guest Wi-Fi** | a separate network with its own QR code ([details](docs/17-more-functions.md#guest-wi-fi)) |
 | **More functions** | schedules for Wi-Fi, LEDs, single devices and restarts, VPN exceptions by device or domain, a WireGuard server with dynamic DNS, LEDs by state ([details](docs/17-more-functions.md)) |
 | **Diagnose** | checks the way to the internet step by step and says where it hangs ([details](docs/17-more-functions.md#diagnose)) |
-| **Safe changes** | risky settings wait for *Save & Apply* and come back by themselves if the router is no longer reachable ([details](docs/16-control-room-theme.md)) |
+| **Safe changes** | risky settings wait under *Unsaved Changes*, as in OpenWrt, and after *Save & Apply* there they come back by themselves if the router is no longer reachable ([details](docs/16-control-room-theme.md)) |
 | **Control Room theme** | dark, light and mono; an easy view for the road and the full LuCI menu one click away; works on a phone ([details](docs/16-control-room-theme.md)) |
 | **Move from GL.iNet** | [export and import](docs/13-config-migration.md) of Wi-Fi, WireGuard and LAN settings, dry run first |
 | **Capture** | `tcpdump`, monitor mode and a capture page, for **your own** network ([details](docs/14-sniffing.md)) |

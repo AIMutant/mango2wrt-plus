@@ -69,7 +69,7 @@ The failover decides whether the Wi-Fi or another uplink carries the traffic ([1
 | 3 | **Password**: empty keeps it; after a flash the public password `TravelWrt` is refused | `mg1300-setup wifi`, the password on stdin |
 | 4 | **WPA3**: WPA2/WPA3 mixed | `encryption sae-mixed` instead of `psk2` |
 | 5 | **Country**: the allowed channels and transmit power; the list is the driver's | `iwinfo countrylist`, `country` of both radios |
-| 6 | **Save** keeps the change under *Unsaved changes*; **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi`: from LuCI into the session's staging area |
+| 6 | **Save** keeps the change under *Unsaved Changes* at the top; **Save & Apply** there applies it with LuCI's rollback ([#235](../../../issues/235), [#294](../../../issues/294)): over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back | `mg1300-setup wifi` checks the values and answers with the changes, the page stages them with LuCI's `uci.js` |
 | 7 | **Address of my Wi-Fi**: the address (BSSID) the access points send ([#202](../../../issues/202)) | `mg1300-wifi` |
 | 8 | its **switch**: random addresses on or off; *Make new addresses* makes new ones | `mg1300-wifi bssid on\|off\|new` |
 
@@ -170,7 +170,7 @@ Details: [8. VPN setup](08-slide-switch.md#vpn-setup), [8. DNS](08-slide-switch.
 
 ![Switch and kill switch with numbers](images/screens/tunnels-switch-marked.png)
 
-Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This tab is a LuCI form: **Save & Apply** writes the options, and the daemon reloads them.
+Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-switch`) and the section `switch` in `/etc/config/mg1300`. This tab is a LuCI form: **Save** stages the options, **Save & Apply** under *Unsaved Changes* at the top writes them, and the daemon reloads them.
 
 | # | What | Behind it |
 |---|---|---|
@@ -182,7 +182,7 @@ Everything here is the daemon `mg1300-switch` (init script `/etc/init.d/mg1300-s
 | 6 | **Wait for the clock (NTP)**: the tunnel starts only with a set clock | `wait_ntp` |
 | 7 | **Expert** (folded): uplink check, waiting times; *start anyway after* (without the clock) | `ntp_timeout` |
 | 8 | **Uplink check**: this address has to answer a ping first; *wait after the check* | `probe_host`, `settle` |
-| 9 | **Save & Apply** | `uci commit mg1300`, LuCI's apply with rollback |
+| 9 | **Save**, then *Unsaved Changes* at the top ➔ **Save & Apply** | `uci commit mg1300`, LuCI's apply with rollback |
 
 Details: [8. Slide switch, VPN and kill switch](08-slide-switch.md).
 
@@ -219,8 +219,8 @@ Details: [22. Tor](22-tor.md).
 | 11 | **Whole devices** past the VPN: chosen on [Devices](#devices); below it **Reach the uplink's network directly** (switch, off by default): the network the router is in goes past the VPN instead of through it | `mg1300-split device MAC 1`; `mg1300-split uplink direct/vpn` ([the network of the uplink](17-more-functions.md#the-network-of-the-uplink)) |
 | 12 | **WireGuard server** with its switch (off at once, asks while devices are set up; on opens address and port with *Save and turn on*): reach the router from outside; address and port, then devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
 | 13 | **Dynamic DNS** with its switch (off at once; on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
-| 14 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. **Save** stages it, **Save & Apply** applies it after a question, without rollback (the page at the old address could never confirm it; [#235](../../../issues/235)) | `mg1300-lan address ADDRESS`: from LuCI into the session's changes (`/var/run/rpcd/uci-SESSION`), from the shell at once; after the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`) restarts DHCP and the Wi-Fi |
-| 15 | **Use as a second LAN socket** (switch; on asks first): the WAN socket joins the LAN, applied at once with rollback | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
+| 14 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. **Save** stages it, **Save & Apply** under *Unsaved Changes* at the top applies it; LuCI asks whether with rollback (*Apply checked*) or without ([#235](../../../issues/235)) | `mg1300-lan address ADDRESS`: from LuCI it answers with the changes and the page stages them, from the shell it acts at once; after the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`) restarts DHCP and the Wi-Fi |
+| 15 | **Use as a second LAN socket** (switch; on asks first): the WAN socket joins the LAN; saved like the address, applied under *Unsaved Changes* | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
 
 Details: [17. More functions](17-more-functions.md#more-functions).
 

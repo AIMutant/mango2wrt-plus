@@ -42,6 +42,11 @@ module.exports = async ({ go, check, ev, click, shot, sleep, sh }) => {
 	await saveApply(); await sleep(13000);
 	check(uci('mg1300.client_020000000001.name') === "Tom's TV" && uci('mg1300.sched_dev_020000000001.enabled') === '1', 'devices: applied');
 
+	/* Tunnels: the bar only on the tab that is a form */
+	const bar = () => ev(`(() => { const e = document.querySelector('#mg1300-footer .cbi-page-actions'); return !!(e && e.offsetParent); })()`);
+	await go('admin/travel/tunnels'); check(!(await bar()), 'tunnels: no bar under the list of profiles');
+	await go('admin/travel/vpn-switch'); check(await bar(), 'switch: with the bar');
+
 	/* Wi-Fi uplink: the options (the container has no Travelmate, so no weakest signal) */
 	sh('touch /etc/config/travelmate; uci set travelmate.global=travelmate; uci commit travelmate');
 	await go('admin/travel/uplink');

@@ -224,6 +224,8 @@ return view.extend({
 			tools.field(_('Port (UDP)'), port)
 		]);
 		const sw = toggle.field(!!s.on, _('WireGuard server'), box);
+		/* an address typed here counts more than the name of dynamic DNS from the same Save */
+		this.hostTyped = () => sw.checked && host.value.trim() !== (s.host || '');
 		tools.part(this, 'server', () => [sw.checked].concat(sw.checked ? [host.value, port.value] : []), () => {
 			const devices = (s.devices || []).length;
 			if (!sw.checked) {
@@ -288,7 +290,11 @@ return view.extend({
 		]);
 		const sw = toggle.field(!!d.on, _('Dynamic DNS'), box);
 		tools.part(this, 'ddns', () => [sw.checked].concat(sw.checked ? [provider, url, name, user, pw].map(i => i.value) : []), () => tools.check(sw.checked
-			? tools.ddnsSet(provider.value === 'url' ? url.value.trim() : provider.value, name.value.trim(), user.value.trim(), pw.value) : tools.ddnsOff()));
+			? tools.ddnsSet(provider.value === 'url' ? url.value.trim() : provider.value, name.value.trim(), user.value.trim(), pw.value) : tools.ddnsOff()).then(res => {
+			if (res && res.changes && this.hostTyped && this.hostTyped())
+				res.changes = res.changes.filter(c => !(c[1] === 'mg1300' && c[2] === 'wgserver' && c[3] === 'host'));
+			return res;
+		}));
 		const node = this.section('ddns', _('Dynamic DNS'), about, [
 			state ? E('p', {}, [state]) : '',
 			d.on && d.error ? E('p', { 'style': 'color:#c62828' }, [d.error]) : '',

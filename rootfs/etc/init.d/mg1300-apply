@@ -6,6 +6,7 @@
 # - the addresses of the access points: only a full restart of the Wi-Fi changes them
 # - a new guest network or VPN exception: the kill switch covers it
 # - schedule, LEDs, parts of the router, USB port, WireGuard server, dynamic DNS
+# - MAC address or access point of the Wi-Fi network in use: connected anew
 # - the time zone: cron runs by the new one
 # shellcheck disable=SC2034 # read by /etc/rc.common
 START=99
@@ -13,7 +14,7 @@ USE_PROCD=1
 
 BIN=${MG1300_BIN_DIR:-/usr/sbin}
 # the parts first: the LEDs and the USB port ask whether they are in use
-FOLLOWERS="hw lan wifi split wgserver schedule leds usb ddns"
+FOLLOWERS="hw lan wifi split wgserver schedule leds usb ddns uplink"
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 TZ_FOLLOW=${MG1300_TZ_FOLLOW:-/var/run/mg1300-tz.follow}
@@ -34,4 +35,4 @@ reload_service() {
 	[ ! -x "$KILLSWITCH" ] || "$KILLSWITCH" apply >/dev/null 2>&1
 	follow
 }
-service_triggers() { procd_add_reload_trigger network wireless system mg1300 ddns; }
+service_triggers() { procd_add_reload_trigger network wireless system mg1300 ddns travelmate; }

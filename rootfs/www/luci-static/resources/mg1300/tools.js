@@ -126,9 +126,9 @@ return baseclass.extend({
 		return this.formSave(page, true).then(ok => { if (ok) return ui.changes.apply(mode == '0'); });
 	},
 
-	/* does a change of one of these configurations wait to be applied? */
-	pending(confs) {
-		return L.resolveDefault(uci.changes(), {}).then(ch => confs.some(c => ((ch || {})[c] || []).length > 0));
+	/* does a change of one of these configurations wait to be applied? mine(section): only these */
+	pending(confs, mine) {
+		return L.resolveDefault(uci.changes(), {}).then(ch => confs.some(c => ((ch || {})[c] || []).some(e => !mine || mine(e[1]))));
 	},
 
 	/* above the settings of a page while saved ones wait */

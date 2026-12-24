@@ -84,6 +84,8 @@ same() { # name script args...   (the text of IN on stdin)
 	sed -i "/^wireless\.sta\.disabled=/d" "$T/live" "$T/staged"
 	diff "$T/live" "$T/staged" > "$T/diff" && ok "$n: nothing live, the same settings after the apply" || fail "$n: $(head -5 "$T/diff")"
 }
+# planned, then applied, where the result differs from the shell's on purpose
+staged() { local s=$1; shift; MG1300_PLAN=1 sh "$S/mg1300-$s" "$@" | python3 -I "$T/stage.py"; }
 IN=
 same "schedule" schedule set wifi 1 23:00 06:30 "1 2 3"
 same "schedule off" schedule set wifi 0 23:00 06:30 "1 2 3"
@@ -108,11 +110,31 @@ same "USB 2.0 only" usb speed usb2
 same "slide switch not in use" hw set switch 0
 same "slide switch in use" hw set switch 1
 same "name of a device" clients name 02:00:00:00:00:02 "Living room"
-same "no name again" clients name 02:00:00:00:00:02 ""
+staged clients name 02:00:00:00:00:02 ""
+eq "$(uci -q get mg1300.client_020000000002)/$(uci -q get mg1300.client_020000000002.name)" client/ "no name again: only the name goes"
 same "uplink: one access point" uplink pin sta 02:00:00:00:00:09
-same "uplink: MAC address" uplink mac sta 02:00:00:00:00:0a >/dev/null # the section gets a name of its own when staged
+staged uplink mac sta 02:00:00:00:00:0a # the section gets a name of its own
 eq "$(uci -q get travelmate.mg1300_sta.macaddr)/$(uci -q get travelmate.mg1300_sta.ssid)" "02:00:00:00:00:0a/Cafe" "uplink: MAC address, with a section for a network that had none"
 same "uplink: login by itself" uplink autologin sta 1
+# what waits must fit what acts at once in the meantime
+apply() { printf '%s\n' "$1" | python3 -I "$T/stage.py"; }
+M=02:00:00:00:00:03; C=mg1300.client_020000000003
+sh "$S/mg1300-clients" name $M Tablet >/dev/null; out=$(MG1300_PLAN=1 sh "$S/mg1300-clients" name $M "")
+sh "$S/mg1300-clients" block $M 1 >/dev/null; apply "$out"
+eq "$(uci -q get $C.blocked)/$(uci -q get $C.name)" "1/" "a name taken back, then blocked: still blocked after the apply"
+out=$(MG1300_PLAN=1 sh "$S/mg1300-clients" name $M TV)
+sh "$S/mg1300-clients" block $M 0 >/dev/null; apply "$out"
+eq "$(uci -q get $C)/$(uci -q get $C.name)" "client/TV" "a name saved, then unblocked: the name has its section"
+sh "$S/mg1300-clients" name $M "" >/dev/null; eq "$(uci -q get $C)" "" "no name, not blocked, from the shell: the section goes"
+for n in 1 2; do
+	for l in =wifi-iface .device=radio_2g .mode=sta .network=trm_wwan .ssid=Net$n .disabled=1; do uci set "wireless.net$n$l"; done
+	uci add travelmate uplink >/dev/null; uci set 'travelmate.@uplink[-1].device=radio_2g'; uci set "travelmate.@uplink[-1].ssid=Net$n"
+done
+MG1300_PLAN=1 sh "$S/mg1300-uplink" mac net2 02:00:00:00:00:0b >/dev/null   # the stand-in's view is a copy: it knows the name from the next call on
+out=$(MG1300_PLAN=1 sh "$S/mg1300-uplink" mac net2 02:00:00:00:00:0b)
+has "$out" '"travelmate","mg1300_net2","macaddr"' "uplink: a section without a name gets one before a change waits for it"
+sh "$S/mg1300-uplink" remove net1 >/dev/null; apply "$out"
+eq "$(uci -q get travelmate.mg1300_net2.ssid)/$(uci -q get travelmate.mg1300_net2.macaddr)" "Net2/02:00:00:00:00:0b" "another network forgotten before the apply: the MAC address stays with its own"
 # refused also when planned
 for c in "schedule set wifi 1 25:00 06:30 1" "leds names nosuch x" "split domains a_b" "wgserver on vpn.example.net 0" "usb speed usb9" "uplink mac sta 01:00:00:00:00:01"; do
 	# shellcheck disable=SC2086 # a command in words
@@ -124,8 +146,8 @@ done
 # what runs detached may take a moment on a busy computer
 logged() { local i=0; until grep -qF -- "$1" "$T/log" || [ $i -ge 50 ]; do sleep 0.1; i=$((i + 1)); done; has "$(cat "$T/log")" "$1" "$2"; }
 F() { sh "$S/mg1300-$1" follow "$2"; sleep 0.2; }
-for b in schedule leds split wgserver ddns usb hw; do F $b init; done
-quiet() { : > "$T/log"; for b in schedule leds split wgserver ddns usb hw; do F $b; done; [ ! -s "$T/log" ] && ok "$1" || fail "$1 ($(cat "$T/log"))"; }
+for b in schedule leds split wgserver ddns usb hw uplink; do F $b init; done
+quiet() { : > "$T/log"; for b in schedule leds split wgserver ddns usb hw uplink; do F $b; done; [ ! -s "$T/log" ] && ok "$1" || fail "$1 ($(cat "$T/log"))"; }
 quiet "nothing changed: nothing done"
 : > "$T/log"; uci set mg1300.sched_leds=schedule; uci set mg1300.sched_leds.enabled=1; uci set mg1300.sched_leds.off=22:15; uci set mg1300.sched_leds.on=07:00; uci set mg1300.sched_leds.days=1
 F schedule; has "$(cat "$T/crontab")" "15 22 * * * /usr/sbin/mg1300-schedule sync" "schedule: cron has the new times"; logged "cron restart" "and runs by them"
@@ -134,6 +156,8 @@ logged "led turnon" "schedule off while the LEDs are off: on again"
 : > "$T/log"; uci set mg1300.leds.enabled=0; F leds; logged "led turnon" "LEDs by state off: OpenWrt's signals again"
 : > "$T/log"; uci add_list mg1300.split.domain=example.org; F split; logged "dnsinit restart" "new domains: dnsmasq hands out their addresses"; logged "killswitch apply" "and the kill switch"
 : > "$T/log"; uci set network.wgs0=interface; uci set network.wgs0.proto=wireguard; F wgserver; logged "killswitch apply" "server on: the kill switch covers it"
+: > "$T/log"; uci set travelmate.mg1300_net2.macaddr=02:00:00:00:00:0c; F uplink; [ ! -s "$T/log" ] && ok "MAC address of a network not in use: nothing to do" || fail "MAC address, not in use ($(cat "$T/log"))"
+uci delete wireless.net2.disabled; uci set travelmate.mg1300_net2.macaddr=02:00:00:00:00:0d; F uplink; logged "trm stop" "MAC address of the network in use: connected anew"; logged "trm restart" "and Travelmate goes on"
 : > "$T/log"; uci set ddns.mg1300=service; uci set ddns.mg1300.enabled=1; F ddns; logged "ddnsinit restart" "dynamic DNS on: started"
 : > "$T/log"; uci set ddns.mg1300.enabled=0; F ddns; logged "updater -S mg1300 stop" "dynamic DNS off: stopped"
 P=$T/usb/usb2/2-0:1.0/usb2-port1/disable

@@ -17,7 +17,7 @@ return view.extend({
 	handleReset() { return this.refresh(); },
 
 	load() {
-		return Promise.all([L.resolveDefault(tools.guest(1), {}), tools.pending(['network', 'dhcp', 'firewall', 'mg1300', 'wireless'])])
+		return Promise.all([L.resolveDefault(tools.guest(1), {}), tools.pending(['network', 'dhcp', 'firewall', 'mg1300', 'wireless'], s => /^guest/.test(s))])
 			.then(([g, pending]) => Object.assign({}, g, { pending: pending }));
 	},
 

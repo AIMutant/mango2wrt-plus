@@ -204,7 +204,7 @@ Details: [22. Tor](22-tor.md).
 
 ![More functions with numbers](images/screens/more-marked.png)
 
-One form with OpenWrt's bar at the bottom: **Save & Apply**, **Save**, **Reset**. From LuCI the commands below answer with their changes and the page stages them; from the shell they act at once. After the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`, `wireless`, `system`, `mg1300`, `ddns`) runs `mg1300-… follow` for what changed.
+One form with OpenWrt's bar at the bottom: **Save & Apply**, **Save**, **Reset**. From LuCI the commands below answer with their changes and the page stages them; from the shell they act at once. After the apply `/etc/init.d/mg1300-apply` (procd trigger on `network`, `wireless`, `system`, `mg1300`, `ddns`, `travelmate`) runs `mg1300-… follow` for what changed.
 
 | # | What | Behind it |
 |---|---|---|

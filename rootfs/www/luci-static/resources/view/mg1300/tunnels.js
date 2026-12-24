@@ -74,12 +74,13 @@ return view.extend({
 	handleReset() { return this.switchForm.reset(); },
 
 	addFooter() {
-		this.footer = this.switchForm ? this.super('addFooter', []) : E([]);
+		/* LuCI's is a fragment: in an element of its own it can be hidden */
+		this.footer = E('div', { 'id': 'mg1300-footer' }, [this.switchForm ? this.super('addFooter', []) : '']);
 		this.showFooter();
 		return this.footer;
 	},
 
-	showFooter() { if (this.footer && this.footer.style) this.footer.style.display = this.tab === 'switch' ? '' : 'none'; },
+	showFooter() { if (this.footer) this.footer.style.display = this.tab === 'switch' ? '' : 'none'; },
 
 	load() {
 		/* the tab Switch needs its own rights (luci-app-mg1300-switch) */

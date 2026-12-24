@@ -299,7 +299,8 @@ return view.extend({
 		if (far && (this.status || {}).ssid && !confirm(_('%s was not in range at the last scan. Trying it interrupts the connection for up to a minute. Try anyway?').format(k.ssid))) return;
 		return this.act(callConnect(k.id).then(res => {
 			if (res && !res.error) ui.addNotification(null, E('p', {}, [_('Connecting to %s, this takes up to a minute. The router\'s own Wi-Fi may drop for a moment. If it does not work, the next one of the list is tried.').format(k.ssid)]), 'info');
-			return res;
+			/* it may have allowed 5 GHz */
+			return this.loadOptions().then(() => { this.drawOptions(true); return res; });
 		}));
 	},
 

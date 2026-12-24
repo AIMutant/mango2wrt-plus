@@ -8,7 +8,7 @@
 SD=
 while :; do
 	case $1 in
-	-q) shift ;;
+	-q|-X) shift ;;
 	-P) SD=$2; shift 2 ;;
 	*) break ;;
 	esac

@@ -18,17 +18,29 @@ done_ok() { echo '{"ok":true}'; }
 # does. LuCI then shows "Unsaved changes" at the top, whose Save & Apply commits it with rollback.
 # (Where rpcd keeps the staged changes of a session is its secret since 2026-10.) From the shell a
 # change is committed at once.
+# MG1300_SID is the LuCI session: what waits in it under "Unsaved changes" counts as set then, for the
+# next change (it builds on it) and for a status that fills a form (it shows it), as on LuCI's pages.
 PLAN=
-if [ "$MG1300_PLAN" = 1 ]; then
-	PLAN=$(mktemp -d) && mkdir "$PLAN/delta" && : > "$PLAN/ops" || die "no space in /tmp"
-	trap 'rm -rf "$PLAN"' EXIT
+VIEW=
+SID=$MG1300_SID
+case $SID in *[!0-9a-f]*) SID= ;; esac
+waiting=
+[ -z "$SID" ] || waiting=$(ubus -t 5 call uci changes "{\"ubus_rpc_session\":\"$SID\"}" 2>/dev/null)
+# no list in the answer: nothing waits
+case $waiting in *'['*) ;; *) waiting= ;; esac
+if [ "$MG1300_PLAN" = 1 ] || [ -n "$waiting" ]; then
+	VIEW=$(mktemp -d) && mkdir "$VIEW/delta" && : > "$VIEW/ops" || die "no space in /tmp"
+	trap 'rm -rf "$VIEW"' EXIT
 	trap 'exit 1' HUP INT TERM
+	[ -z "$waiting" ] || printf '%s' "$waiting" | "${MG1300_STAGED_BIN:-/usr/libexec/mg1300-staged}" | uci -q -P "$VIEW/delta" batch
+	[ "$MG1300_PLAN" != 1 ] || PLAN=$VIEW
 fi
-unset MG1300_PLAN
+unset MG1300_PLAN MG1300_SID waiting
 planned() { [ -n "$PLAN" ]; }
 # uci on the planned view: reads see what is planned, writes are noted for the answer
 ucs() {
-	planned || { uci -q "$@"; return; }
+	[ -n "$VIEW" ] || { uci -q "$@"; return; }
+	planned || { uci -q -P "$VIEW/delta" "$@"; return; }
 	uci -q -P "$PLAN/delta" "$@" || return
 	case $1 in set|delete|add_list|del_list) plan_note "$1" "$2" ;; esac
 }

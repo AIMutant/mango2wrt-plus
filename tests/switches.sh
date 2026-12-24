@@ -28,7 +28,7 @@ for c in "_('LEDs by state')" "_('WireGuard server')" "_('Dynamic DNS')"; do
 	grep -q "toggle.input(.*$c, want => want ? this.open(box)" "$X" && ok "more functions: $c opens its settings when turned on" || fail "more functions: $c"
 done
 grep -q "const sw = toggle.input(!!c.enabled, title, want => want ? this.open(box)" "$X" && ok "schedule: a switch per line" || fail "schedule switch"
-grep -q "toggle.input(!!w.random_bssid" "$R/view/mg1300/mywifi.js" && grep -q "toggle.row(!!u.usb2_only" "$X" && grep -q "toggle.row(l.wanport === 'lan'" "$X" && ok "random address (My Wi-Fi), USB 2.0, WAN socket act at once" || fail "direct switches: random address, USB, WAN socket"
+grep -q "toggle.row(!!u.usb2_only" "$X" && grep -q "toggle.row(l.wanport === 'lan'" "$X" && ok "USB 2.0 and WAN socket are switches" || fail "direct switches: USB, WAN socket"
 n=$(grep -c "_('Save and turn on')" "$X"); [ "$n" -ge 4 ] && ok "more functions: Save and turn on while off ($n)" || fail "more functions: Save and turn on ($n)"
 grep -q "settings(on, body)" "$X" && grep -q "'hidden': on ? null : ''" "$X" && ok "more functions: the settings of a card that is off stay hidden" || fail "hidden settings"
 ! grep -qE "_\('Turn (on|off)'\)" "$V"/*.js && ok "no Turn on / Turn off buttons left on the Travel pages" || fail "Turn on / Turn off buttons left"

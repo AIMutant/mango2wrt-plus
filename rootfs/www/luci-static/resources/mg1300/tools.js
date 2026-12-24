@@ -25,7 +25,8 @@ return baseclass.extend({
 	path: state('path'),
 	pathTrace: call('path_trace', ['target', 'way']),
 	pathPublicip: call('path_publicip', ['way']),
-	guest: call('guest'),
+	/* guest, lan, wifi: with 1 as the form shows it, with what waits under Unsaved Changes */
+	guest: call('guest', ['staged']),
 	guestSet: call('guest_set', ['ssid', 'key', 'wpa3']),
 	guestPower: call('guest_power', ['on']),
 	leds: call('leds'),
@@ -34,7 +35,7 @@ return baseclass.extend({
 	schedule: call('schedule'),
 	scheduleSet: call('schedule_set', ['what', 'enabled', 'off', 'on', 'days']),
 	deviceTimes: call('device_times', ['mac', 'enabled', 'off', 'on', 'days']),
-	lan: call('lan'),
+	lan: call('lan', ['staged']),
 	lanAddress: call('lan_address', ['address', 'network']),
 	lanWanport: call('lan_wanport', ['role']),
 	server: call('server'),
@@ -45,7 +46,7 @@ return baseclass.extend({
 	ddns: call('ddns'),
 	ddnsSet: call('ddns_set', ['provider', 'name', 'user', 'password']),
 	ddnsOff: call('ddns_off'),
-	wifi: call('wifi'),
+	wifi: call('wifi', ['staged']),
 	wifiBssid: call('wifi_bssid', ['mode']),
 	usb: call('usb'),
 	usbSpeed: call('usb_speed', ['speed']),
@@ -90,10 +91,29 @@ return baseclass.extend({
 		});
 	},
 
-	/* "Save & Apply" of LuCI's own bar at the bottom, for a page whose handleSave(ev, quiet) answers
-	   whether the input was right: a mistake applies nothing. mode "0": with the rollback, as in LuCI */
-	saveApply(page, ev, mode) {
-		return page.handleSave(ev, true).then(ok => { if (ok) return ui.changes.apply(mode == '0'); });
+	/* a part of a page that is one form: value() its input as text, plan() asks the backend for the
+	   changes (nothing when the input is wrong; the message is shown already) */
+	part(value, plan) { return { value: value, plan: plan, was: value() }; },
+
+	/* LuCI's own bar at the bottom. Save: the parts of page.parts whose input was changed, first all
+	   checked, then staged together. Answers whether the input was right. One at a time: the button
+	   "Save & Apply" is not blocked by LuCI while it runs */
+	formSave(page, quiet) {
+		if (page.saving) return page.saving;
+		page.saving = page.parts.filter(p => p.value() !== p.was).reduce(
+			(before, p) => before.then(all => all && Promise.resolve(p.plan()).then(res => res ? all.concat(res.changes || []) : null)), Promise.resolve([])
+		).then(all => all ? this.stage({ changes: all }, quiet).then(wait => {
+			if (all.length && wait && page.staged) page.staged();
+			/* the form anew, with what waits now */
+			return Promise.resolve(page.handleReset()).then(() => true);
+		}) : false).finally(() => { page.saving = null; });
+		return page.saving;
+	},
+
+	/* Save & Apply: a mistake applies nothing. mode "0": with the rollback, as in LuCI */
+	formApply(page, mode) {
+		if (page.saving) return page.saving;
+		return this.formSave(page, true).then(ok => { if (ok) return ui.changes.apply(mode == '0'); });
 	},
 
 	/* does a change of one of these configurations wait to be applied? */
@@ -101,24 +121,9 @@ return baseclass.extend({
 		return L.resolveDefault(uci.changes(), {}).then(ch => confs.some(c => ((ch || {})[c] || []).length > 0));
 	},
 
-	/* does the address of another network than this one wait? The backend checks for overlaps with
-	   the settings in use only */
-	otherAddress(net) {
-		return L.resolveDefault(uci.changes(), {}).then(ch => ((ch || {}).network || []).some(c => c[1] !== net && /^(ipaddr|addresses)$/.test(c[2])));
-	},
-
-	/* does a change of the access points' addresses wait? The guest Wi-Fi gets addresses of its own with
-	   its Save: for that one (guest) only the others count, for the addresses its access points do too */
-	macWaits(guest) {
-		return L.resolveDefault(uci.changes(), {}).then(ch => {
-			const aps = (ch || {}).wireless || [], ours = c => /^guest_/.test(c[1]), mac = c => /^(macaddr|mg1300_random)$/.test(c[2]);
-			return ((ch || {}).mg1300 || []).some(c => c[1] === 'wifi') || aps.some(c => guest ? (mac(c) && !ours(c)) : (mac(c) || ours(c)));
-		});
-	},
-
 	/* above the settings of a page while saved ones wait */
 	pendingNote(waits) {
-		return waits ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Below are the settings in use. Apply or drop the saved ones under "Unsaved Changes" at the top.')]) : '';
+		return waits ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('The page shows the saved settings. Apply or drop them under "Unsaved Changes" at the top.')]) : '';
 	},
 
 	field(label, el, help) {

@@ -10,7 +10,7 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, dialogs, sh }
 	check(dialogs.length === 1, 'WAN socket on: asks first');
 	check(/Unsaved/.test(await ind()), 'WAN socket: ' + await ind()); check(br() === before, 'not live');
 	await wan(); await sleep(1500);
-	check(/Another change of the network waits/.test(await ev('document.body.innerText')), 'a second click while it waits is refused');
+	check(await ev(`!([...document.querySelectorAll('#mg1300-x-lan .cbi-value')].find(r => /WAN socket/.test(r.textContent)).querySelector('input').checked)`) && br() === before, 'a second click takes it back');
 	console.log('     revert:', await modal('/^Revert/')); await sleep(4000);
 	check(!(await ind()) && br() === before, 'revert: nothing left, nothing live');
 	await go('admin/travel/more'); await wan(); await sleep(2500);

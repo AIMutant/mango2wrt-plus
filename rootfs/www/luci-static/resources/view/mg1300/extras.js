@@ -31,7 +31,7 @@ return view.extend({
 
 	/* the address range, and whether a change of it waits to be applied */
 	lanState() {
-		return Promise.all([tools.lan(), tools.pending(['network', 'mg1300'])]).then(([l, pending]) => Object.assign({}, l, { pending: pending }));
+		return Promise.all([tools.lan(1), tools.pending(['network', 'mg1300'])]).then(([l, pending]) => Object.assign({}, l, { pending: pending }));
 	},
 
 	/* a card; sw: its switch at the right of the head (#228) */
@@ -333,13 +333,10 @@ return view.extend({
 		const c = l.conflict, other = c && c.network !== 'lan';
 		/* staged with LuCI's uci.js (#235, #294); "Unsaved changes" at the top applies it with LuCI's
 		   rollback. For the router's own address LuCI asks there: checked or unchecked */
-		const move = (a, net) => tools.otherAddress(net).then(waits => {
-			if (waits) return tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.'));
-			return tools.check(tools.lanAddress(a, net)).then(res => res && tools.stage(res)).then(wait => {
+		const move = (a, net) => tools.check(tools.lanAddress(a, net)).then(res => res && tools.stage(res)).then(wait => {
 				if (wait && net === 'lan')
 					ui.addNotification(null, E('p', {}, [_('After the apply the router is at %s: connect your device to it again, open the address and log in within %d seconds, otherwise the old address comes back. "Apply unchecked" keeps the new one in any case.').format(a, L.env.apply_rollback || 90), ' ',
 						E('a', { 'href': 'http://' + a + '/' }, ['http://' + a + '/'])]), 'info');
-			});
 		});
 		return this.section('lan', _('Address range and WAN socket'),
 			_('The router\'s own network. If the network it connects to uses the same range, nothing works: choose another one then.'), [
@@ -350,13 +347,11 @@ return view.extend({
 			tools.field(_('Address of the router'), E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;align-items:center' }, [addr,
 				button('cbi-button-action', _('Save'), ui.createHandlerFn(this, () => move(addr.value.trim(), 'lan')))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
 			/* saved as the address is, applied at the top; turning it on asks first */
-			tools.field(_('WAN socket'), toggle.row(l.wanport === 'lan', _('Use as a second LAN socket'), want => tools.pending(['network', 'mg1300']).then(waits => {
-				/* worked out from the settings in use: not on top of a change that waits */
-				if (waits) { tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
+			tools.field(_('WAN socket'), toggle.row(l.wanport === 'lan', _('Use as a second LAN socket'), want => {
 				if (want && !confirm((l.wan_up ? _('The cable in the WAN socket is in use right now; the router loses that internet connection.') + ' ' : '')
 					+ _('Plug only your own devices into it from now on. With a hotel\'s or another router\'s cable in it, the two networks would be joined: no protection, and devices get wrong addresses. Continue?'))) return false;
 				return tools.check(tools.lanWanport(want ? 'lan' : 'wan')).then(res => res && tools.stage(res));
-			})), _('For when the internet comes over Wi-Fi or the phone and the socket is free.'))
+			}), _('For when the internet comes over Wi-Fi or the phone and the socket is free.'))
 		]);
 	},
 

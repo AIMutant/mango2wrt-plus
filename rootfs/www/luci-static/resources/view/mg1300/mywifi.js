@@ -15,7 +15,7 @@
  * rollback (#235, #294): over Wi-Fi, connect again within the time or the change comes back.
  */
 
-const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', params: ['staged'], expect: { '': {} } });
 const callWifi = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'wifi', params: ['password', 'key', 'ssid', 'ssid5', 'country', 'wpa3'], expect: { '': {} } });
 
 /* the countries the Wi-Fi driver knows, with names, as LuCI's own Wi-Fi page uses them (#116) */
@@ -36,20 +36,18 @@ function browserCountry() {
 
 return view.extend({
 	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295) */
-	handleSave(ev, quiet) {
-		return this.saveSettings().then(ok => ok && this.saveAddress()).then(ok => ok ? tools.saved(quiet === true).then(wait => { if (wait) this.reconnect(); return true; }) : false);
-	},
+	handleSave(ev) { return tools.formSave(this); },
 
-	handleSaveApply(ev, mode) { return tools.saveApply(this, ev, mode); },
+	handleSaveApply(ev, mode) { return tools.formApply(this, mode); },
 
 	handleReset() {
 		return this.load().then(d => document.getElementById('mg1300-mywifi').replaceWith(this.render(d)));
 	},
 
 	load() {
-		return Promise.all([L.resolveDefault(callState(), {}),
+		return Promise.all([L.resolveDefault(callState(1), {}),
 			L.resolveDefault(callCountries('radio_2g'), []).then(l => (l && l.length) ? l : L.resolveDefault(callCountries('phy0'), [])),
-			L.resolveDefault(tools.wifi(), {}), tools.pending(['wireless'])]);
+			L.resolveDefault(tools.wifi(1), {}), tools.pending(['wireless'])]);
 	},
 
 	/* name, password, WPA3, country */
@@ -77,14 +75,16 @@ return view.extend({
 		const country = E('select', { 'class': 'cbi-input-select' },
 			[E('option', { 'value': '', 'selected': pick ? null : '' }, [_('-- choose your country --')])].concat(list.map(c =>
 				E('option', { 'value': c.code, 'selected': c.code === pick ? '' : null }, [c.name + ' (' + c.code + ')']))));
+		/* switched off, by hand or by the schedule: any change of the settings turns it on, or this */
+		const on = E('input', { 'type': 'checkbox' });
 		const row5 = tools.field(_('5 GHz name'), ssid5);
 		/* style, not hidden: .cbi-value sets its own display */
 		row5.style.display = same.checked ? 'none' : '';
 		same.addEventListener('change', () => { row5.style.display = same.checked ? 'none' : ''; });
 
-		const wrong = msg => { ui.addNotification(null, E('p', {}, [msg]), 'error'); return Promise.resolve(false); };
-		this.reconnect = () => ui.addNotification(null, E('p', {}, [_('After the apply the Wi-Fi restarts. If you are connected over Wi-Fi, connect again to "%s" with its password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
-		this.saveSettings = () => {
+		const wrong = msg => { ui.addNotification(null, E('p', {}, [msg]), 'error'); return null; };
+		this.staged = () => ui.addNotification(null, E('p', {}, [_('After the apply the Wi-Fi restarts. If you are connected over Wi-Fi, connect again to "%s" with its password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
+		const save = () => {
 			if (first && !pw1.value)
 				return wrong(_('Please set an admin password first.'));
 			if (pw1.value !== pw2.value)
@@ -92,12 +92,12 @@ return view.extend({
 			if (!country.value)
 				return wrong(_('Please choose the country you use the router in.'));
 			return tools.check(callWifi(first ? pw1.value : '', key.value, ssid.value || 'MG1300', same.checked ? '' : ssid5.value, country.value, wpa3.checked ? 1 : 0)).then(res => {
-				if (!res) return false;
 				/* the admin password is set at once: not asked again */
-				if (first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
-				return tools.stage(res, true).then(() => true);
+				if (res && first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
+				return res;
 			});
 		};
+		this.parts.push(tools.part(() => JSON.stringify([ssid, ssid5, key, pw1, pw2, country].map(i => i.value).concat([same, wpa3, on].map(i => i.checked))), save));
 
 		const adm = E('div', { 'id': 'mg1300-wifi-admin', 'hidden': first ? null : '' }, [
 			E('h3', {}, [_('Admin password')]),
@@ -109,6 +109,7 @@ return view.extend({
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-settings' }, [
 			adm,
 			E('h3', {}, [_('Name and password')]),
+			st.wifi_on === false && !first ? tools.field(_('Switch it on'), on) : '',
 			tools.field(_('Name'), ssid),
 			tools.field(_('Same name on 2.4 and 5 GHz'), same),
 			row5,
@@ -121,18 +122,11 @@ return view.extend({
 
 	/* the address the Wi-Fi sends (#202), from More functions */
 	address(w) {
-		/* staged like the name (#295); worked out from the settings in use, so not on top of one that waits */
 		const random = E('input', { 'type': 'checkbox', 'checked': w.random_bssid ? '' : null });
 		const fresh = E('input', { 'type': 'checkbox' });
-		const set = mode => tools.macWaits().then(waits => {
-			if (waits) { tools.info(_('Another change of the addresses or the guest Wi-Fi waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
-			return tools.check(tools.wifiBssid(mode)).then(res => res ? tools.stage(res, true).then(() => true) : false);
-		});
-		let done = ''; /* staged from this page already: saving again changes nothing */
-		this.saveAddress = () => {
-			const mode = random.checked ? (!w.random_bssid ? 'on' : (fresh.checked ? 'new' : '')) : (w.random_bssid ? 'off' : '');
-			return mode === done ? Promise.resolve(true) : set(mode).then(ok => { if (ok) done = mode; return ok; });
-		};
+		/* what to ask for; nothing when it is as before (random off, "new" ticked by mistake) */
+		const mode = () => random.checked ? (!w.random_bssid ? 'on' : (fresh.checked ? 'new' : '')) : (w.random_bssid ? 'off' : '');
+		this.parts.push(tools.part(mode, () => tools.check(tools.wifiBssid(mode()))));
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-address' }, [
 			E('h3', {}, [_('Address of my Wi-Fi')]),
@@ -146,6 +140,7 @@ return view.extend({
 	},
 
 	render([st, clist, w, pending]) {
+		this.parts = [];
 		const missing = [];
 		if (!st.wifi_on) missing.push(_('Wi-Fi is off'));
 		else if (!st.wifi_key) missing.push(_('Wi-Fi without password'));

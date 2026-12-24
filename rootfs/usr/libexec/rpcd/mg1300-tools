@@ -3,6 +3,10 @@
 # Diagnose (#158 to #170). Each method hands its arguments to the script behind it.
 BIN=${MG1300_BIN_DIR:-/usr/sbin}
 
+# plan: the answer lists the changes and the page stages them; view: a form shows what waits, too
+session() { MG1300_SID=$(arg ubus_rpc_session); export MG1300_SID; }
+plan() { session; MG1300_PLAN=1; export MG1300_PLAN; }
+view() { [ "$(arg staged)" != 1 ] || session; }
 arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
 
 case $1 in
@@ -17,7 +21,7 @@ list)
 	"exception_uplink": { "way": "x" },
 	"path_trace": { "target": "x", "way": "x" },
 	"path_publicip": { "way": "x" },
-	"guest": {},
+	"guest": { "staged": 1 },
 	"guest_set": { "ssid": "x", "key": "x", "wpa3": 1 },
 	"guest_power": { "on": 1 },
 	"leds": {},
@@ -26,7 +30,7 @@ list)
 	"schedule": {},
 	"schedule_set": { "what": "x", "enabled": 1, "off": "x", "on": "x", "days": "x" },
 	"device_times": { "mac": "x", "enabled": "x", "off": "x", "on": "x", "days": "x" },
-	"lan": {},
+	"lan": { "staged": 1 },
 	"lan_address": { "address": "x", "network": "x" },
 	"lan_wanport": { "role": "x" },
 	"server": {},
@@ -37,7 +41,7 @@ list)
 	"ddns": {},
 	"ddns_set": { "provider": "x", "name": "x", "user": "x", "password": "x" },
 	"ddns_off": {},
-	"wifi": {},
+	"wifi": { "staged": 1 },
 	"wifi_bssid": { "mode": "x" },
 	"usb": {},
 	"usb_speed": { "speed": "x" },
@@ -61,9 +65,9 @@ call)
 		set -f
 		# shellcheck disable=SC2046 # one word per domain; no globbing
 		"$BIN/mg1300-split" domains $(arg domains | tr ',;' '  ') ;;
-	guest) "$BIN/mg1300-guest" status ;;
+	guest) view; "$BIN/mg1300-guest" status ;;
 	# the password goes through stdin, not the command line
-	guest_set) arg key | tr -d '\n' | MG1300_PLAN=1 "$BIN/mg1300-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
+	guest_set) plan; arg key | tr -d '\n' | "$BIN/mg1300-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
 	guest_power) "$BIN/mg1300-guest" "$([ "$(arg on)" = 1 ] && echo on || echo off)" ;;
 	leds) "$BIN/mg1300-leds" status ;;
 	leds_set) "$BIN/mg1300-leds" set "$(arg enabled)" "$(arg vpn)" "$(arg vpn_starting)" "$(arg online)" "$(arg offline)" ;;
@@ -72,9 +76,9 @@ call)
 	schedule_set) "$BIN/mg1300-schedule" set "$(arg what)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
 	device_times) "$BIN/mg1300-schedule" device "$(arg mac)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
 	# address and wanport answer with the changes, the page stages them (#235, #294)
-	lan) "$BIN/mg1300-lan" status ;;
-	lan_address) MG1300_PLAN=1 "$BIN/mg1300-lan" address "$(arg address)" "$(arg network)" ;;
-	lan_wanport) MG1300_PLAN=1 "$BIN/mg1300-lan" wanport "$(arg role)" ;;
+	lan) view; "$BIN/mg1300-lan" status ;;
+	lan_address) plan; "$BIN/mg1300-lan" address "$(arg address)" "$(arg network)" ;;
+	lan_wanport) plan; "$BIN/mg1300-lan" wanport "$(arg role)" ;;
 	server) "$BIN/mg1300-wgserver" status ;;
 	server_on) "$BIN/mg1300-wgserver" on "$(arg host)" "$(arg port)" ;;
 	server_off) "$BIN/mg1300-wgserver" off ;;
@@ -83,8 +87,8 @@ call)
 	ddns) "$BIN/mg1300-ddns" status ;;
 	ddns_set) arg password | tr -d '\n' | "$BIN/mg1300-ddns" set "$(arg provider)" "$(arg name)" "$(arg user)" ;;
 	ddns_off) "$BIN/mg1300-ddns" off ;;
-	wifi) "$BIN/mg1300-wifi" status ;;
-	wifi_bssid) MG1300_PLAN=1 "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
+	wifi) view; "$BIN/mg1300-wifi" status ;;
+	wifi_bssid) plan; "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
 	usb) "$BIN/mg1300-usb" status ;;
 	usb_speed) "$BIN/mg1300-usb" speed "$(arg speed)" ;;
 	# which parts the router has: slide switch, LEDs, USB 3 (found once, switchable by hand)

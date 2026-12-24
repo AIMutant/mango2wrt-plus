@@ -10,14 +10,14 @@
 
 return view.extend({
 	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295) */
-	handleSave(ev, quiet) { return this.saveSettings(quiet === true); },
+	handleSave(ev) { return tools.formSave(this); },
 
-	handleSaveApply(ev, mode) { return tools.saveApply(this, ev, mode); },
+	handleSaveApply(ev, mode) { return tools.formApply(this, mode); },
 
 	handleReset() { return this.refresh(); },
 
 	load() {
-		return Promise.all([L.resolveDefault(tools.guest(), {}), tools.pending(['network', 'dhcp', 'firewall', 'mg1300', 'wireless'])])
+		return Promise.all([L.resolveDefault(tools.guest(1), {}), tools.pending(['network', 'dhcp', 'firewall', 'mg1300', 'wireless'])])
 			.then(([g, pending]) => Object.assign({}, g, { pending: pending }));
 	},
 
@@ -31,6 +31,7 @@ return view.extend({
 	},
 
 	page(g) {
+		this.parts = [];
 		if (g.foreign)
 			return E('div', { 'id': 'mg1300-guest', 'class': 'cbi-section' }, [E('p', {}, [_('There already is a network "guest" that this page did not make. It is left alone; see Network ➔ Interfaces.')])]);
 		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': '32', 'value': g.ssid || '', 'placeholder': _('Name of the guest Wi-Fi') });
@@ -43,16 +44,12 @@ return view.extend({
 			while (out.length < 12) window.crypto.getRandomValues(new Uint8Array(24)).forEach(b => { if (b < 248 && out.length < 12) out.push(abc[b % 31]); });
 			key.value = out.join('');
 		} }, [_('Suggest one')]);
-		/* staged as on every LuCI page (#295) */
-		this.saveSettings = quiet => Promise.all([tools.otherAddress('guest'), tools.macWaits(true)]).then(([address, mac]) => {
-			if (address || mac) { tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
-			return tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res ? tools.stage(res, quiet).then(() => true) : false);
-		});
+		this.parts = [tools.part(() => JSON.stringify([ssid.value, key.value, wpa3.checked]), () => tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)))];
 		const code = E('div', { 'style': 'width:12em;height:12em;background:#fff;padding:.3em;border-radius:.3em' });
 		try { if (g.on) code.appendChild(qr.svg(qr.wifiText(g.ssid, g.key, g.encryption, false))); } catch (e) { code.style.display = 'none'; }
 		return E('div', { 'id': 'mg1300-guest' }, [
-			g.configured ? E('div', { 'class': 'cbi-section' }, [
-				/* on and off at once (#228) */
+			/* on and off at once (#228), as Disable on LuCI's Wireless page; not while settings wait */
+			g.configured && !g.pending ? E('div', { 'class': 'cbi-section' }, [
 				E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
 					E('h3', {}, [g.on ? _('On') : (g.by_schedule ? _('Switched off by the schedule') : _('Off'))]),
 					toggle.input(!!g.on, _('Guest Wi-Fi'), want => tools.check(tools.guestPower(want ? 1 : 0)).then(res => { if (res) this.restarting(); return res; }))

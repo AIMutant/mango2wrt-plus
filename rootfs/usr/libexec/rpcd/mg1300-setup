@@ -2,13 +2,17 @@
 # rpcd plugin: ubus object "mg1300-setup", the setup assistant (#70)
 BIN=${MG1300_SETUP_BIN:-/usr/sbin/mg1300-setup}
 
+# plan: the answer lists the changes and the page stages them; view: a form shows what waits, too
+session() { MG1300_SID=$(arg ubus_rpc_session); export MG1300_SID; }
+plan() { session; MG1300_PLAN=1; export MG1300_PLAN; }
+view() { [ "$(arg staged)" != 1 ] || session; }
 arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
 
 case $1 in
 list)
 	cat <<'JSON'
 {
-	"state": {},
+	"state": { "staged": 1 },
 	"wifi": { "password": "x", "ssid": "x", "ssid5": "x", "key": "x", "country": "x", "wpa3": 1 },
 	"system": { "password": "x", "zonename": "x", "timezone": "x" }
 }
@@ -17,11 +21,11 @@ JSON
 call)
 	read -r input
 	case $2 in
-	# the live state: the card "Finish setup" stays until the Wi-Fi is applied, not only staged
-	state) "$BIN" state ;;
+	# the live state for the card "Finish setup": it stays until the Wi-Fi is applied, not only staged
+	state) view; "$BIN" state ;;
 	# My Wi-Fi: answers with the changes, the page stages them (#235, #294); the passwords go
 	# through stdin, not the command line
-	wifi) { printf '%s\n' "$(arg key)"; printf '%s\n' "$(arg password)"; } | MG1300_PLAN=1 "$BIN" wifi "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg wpa3)" ;;
+	wifi) plan; { printf '%s\n' "$(arg key)"; printf '%s\n' "$(arg password)"; } | "$BIN" wifi "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg wpa3)" ;;
 	# admin password and time zone: at once
 	system) arg password | "$BIN" system "$(arg zonename)" "$(arg timezone)" ;;
 	*) echo '{"error":"Unsupported method"}' ;;

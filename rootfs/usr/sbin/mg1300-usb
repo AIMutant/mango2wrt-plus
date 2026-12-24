@@ -7,6 +7,7 @@
 #
 #   mg1300-usb status        JSON: usb2_only, superspeed ports, devices with their speed
 #   mg1300-usb speed usb2|usb3
+#   mg1300-usb follow [init]  after a change of the setting (/etc/init.d/mg1300-apply)
 #   mg1300-usb apply         as set in mg1300.usb.usb2_only (at boot)
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
@@ -65,12 +66,22 @@ cmd_speed() {
 	local n v
 	case $1 in usb2) v=1 ;; usb3) v=0 ;; *) die "usb2 or usb3" ;; esac
 	[ "$v" = 0 ] || ! ss_mounted || die "a USB 3 disk is mounted: unmount it first (System ➔ Mount Points), then try again"
-	n=$(set_ports "$v")
+	if planned; then n=$(ss_ports | wc -l); else n=$(set_ports "$v"); fi
 	[ "$v" = 0 ] || [ "$n" -gt 0 ] || die "no USB 3 port found"
-	uci -q get mg1300.usb >/dev/null || uci set mg1300.usb=usb
-	uci set "mg1300.usb.usb2_only=$v"
+	[ -n "$(get mg1300.usb)" ] || ucs set mg1300.usb=usb
+	ucs set "mg1300.usb.usb2_only=$v"
+	if planned; then plan_ok; return; fi
 	uci commit mg1300
+	echo "$v" > "$FOLLOW"
 	done_ok
+}
+
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-usb.follow
+cmd_follow() {
+	local v
+	v=$(get mg1300.usb.usb2_only); v=${v:-0}
+	moved "$FOLLOW" "$v" "$1" || return 0
+	if [ "$v" = 1 ]; then cmd_apply; else set_ports 0 >/dev/null; fi
 }
 
 # at boot (before fstab mounts the disks) and when a USB 3 hub appears (hotplug)
@@ -85,5 +96,6 @@ case $1 in
 	status) cmd_status ;;
 	speed) cmd_speed "$2" ;;
 	apply) cmd_apply ;;
-	*) echo "usage: mg1300-usb status|speed usb2|usb3|apply" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: mg1300-usb status|speed usb2|usb3|apply|follow [init]" >&2; exit 2 ;;
 esac

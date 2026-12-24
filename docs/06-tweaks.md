@@ -9,7 +9,7 @@ What to do first after the flash, and every function this image adds to OpenWrt:
   - The country list is the one of the Wi-Fi driver. The page suggests the country already set, else the one of the browser's language, and otherwise asks.
   - An empty password field keeps the current password. The public password of the first Wi-Fi after a flash (`TravelWrt`; `mango2setup` up to `v25.12.7-mg1300.4`) is not accepted. The WPA3 box also applies when the password stays.
   - At the bottom is the bar of every OpenWrt settings page: **Save** keeps the change under *Unsaved Changes* at the top, **Reset** drops what you typed, **Save & Apply** applies it with LuCI's rollback ([#235](../../../issues/235), [#294](../../../issues/294)). The admin password is set at once; the first Wi-Fi then stays, 15 minutes per start and for at most five more starts, until the Wi-Fi of your own is applied. Over Wi-Fi, connect again to the new name within 90 seconds and keep the page open, or the router takes it back by itself.
-- **TravelWrt ➔ More functions ➔ Router** changes the admin password and the time zone later; both are set at once.
+- **TravelWrt ➔ More functions ➔ Router** changes the admin password (at once) and the time zone later.
 - The dashboard shows the card *Finish setup* with a button to *My Wi-Fi* as long as the admin password or the Wi-Fi password is missing.
 - Add your SSH public key under **System ➔ Administration**; afterwards you can switch off password login for SSH.
 - Host name and more under **System ➔ System**, the Wi-Fi in detail under **Network ➔ Wireless**. To roam like at home, use the same name and password as your home network and the same encryption.

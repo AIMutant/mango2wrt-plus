@@ -26,8 +26,8 @@ call)
 	# My Wi-Fi: answers with the changes, the page stages them (#235, #294); the passwords go
 	# through stdin, not the command line
 	wifi) plan; { printf '%s\n' "$(arg key)"; printf '%s\n' "$(arg password)"; } | "$BIN" wifi "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg wpa3)" ;;
-	# admin password and time zone: at once
-	system) arg password | "$BIN" system "$(arg zonename)" "$(arg timezone)" ;;
+	# the admin password at once; the time zone planned
+	system) plan; arg password | "$BIN" system "$(arg zonename)" "$(arg timezone)" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac
 	;;

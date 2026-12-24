@@ -36,8 +36,7 @@ Verified on a Mango 2: *My Wi-Fi* saved and applied; a restart with the settings
 
 ### Changed
 
-- **Guest Wi-Fi** and **random addresses**: saved the same way ([#295](../../issues/295)); the switch of the guest Wi-Fi still acts at once.
-- **My Wi-Fi** and **Guest Wi-Fi** have the bar of every OpenWrt settings page at the bottom: *Save & Apply*, *Save*, *Reset*. The cards of *More functions* keep one **Save** each for now; *Unsaved Changes* at the top applies or drops what waits.
+- **One way of saving, as in OpenWrt** ([#295](../../issues/295)): *My Wi-Fi*, *Guest Wi-Fi*, *More functions*, *Devices*, *Wi-Fi uplink* and *Switch & kill switch* have the bar *Save & Apply*, *Save*, *Reset* at the bottom, and no card has a *Save* of its own. *Save* checks all changed fields first; what is saved shows on the page, waits under *Unsaved Changes* and is applied with LuCI's rollback. Switches on *More functions* are fields of the form. At once, as before: turning the guest Wi-Fi, the VPN or a device's internet on or off, connecting, the profiles of *Tunnels*, the admin password.
 
 ### Breaking changes
 

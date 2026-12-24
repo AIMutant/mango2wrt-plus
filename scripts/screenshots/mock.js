@@ -40,7 +40,7 @@ sect('network', 'wgpeer', 'wireguard_wg0', { public_key: 'not-a-real-key', endpo
 
 sect('system', 'system', 'system', { hostname: hostname, zonename: 'Europe/Berlin', timezone: 'CET-1CEST,M3.5.0,M10.5.0/3' });
 sect('luci', 'main', 'core', { lang: 'en', mediaurlbase: '/luci-static/controlroom' });
-sect('travelmate', 'global', 'travelmate', { trm_enabled: '1', trm_radio: 'radio_2g', trm_captive: '1', trm_proactive: '1' });
+sect('travelmate', 'global', 'travelmate', { trm_enabled: '1', trm_radio: 'radio_2g radio_5g', trm_captive: '1', trm_proactive: '1' });
 sect('dhcp', 'lan', 'dhcp', { interface: 'lan', start: '100', limit: '150', leasetime: '12h' });
 
 /* ---- what the router reports ---- */
@@ -137,7 +137,7 @@ const CALLS = {
 	'mg1300-tools.leds': () => ({ enabled: true, one: 'blue:run', two: 'white:system', have_one: true, have_two: true, off: false, state: 'vpn',
 		looks: { vpn: 'one on', vpn_starting: 'one blink', online: 'two on', offline: 'two blink' }, all: ['blue:run', 'white:system', 'red:status', 'green:status', 'mt76-phy0'] }),
 	'mg1300-tools.schedule': () => ({ clock: true, now: 'Sat 11:00', wifi: { enabled: false, off: '', on: '', days: '' },
-		guest: { enabled: true, off: '23:00', on: '07:00', days: 'daily' }, leds: { enabled: true, off: '22:00', on: '07:00', days: 'daily' }, reboot: { enabled: false, off: '', on: '', days: '' },
+		guest: { enabled: true, off: '23:00', on: '07:00', days: '0 1 2 3 4 5 6' }, leds: { enabled: true, off: '22:00', on: '07:00', days: '0 1 2 3 4 5 6' }, reboot: { enabled: false, off: '', on: '', days: '' },
 		devices: { '02:00:00:00:00:13': { enabled: true, off: '21:00', on: '07:00', days: '0 1 2 3 4', blocked_now: false } } }),
 	'mg1300-tools.lan': () => ({ address: '192.168.8.1/24', conflict: null, free: '192.168.9.1', wanport: 'wan', wan_up: false }),
 	'mg1300-tools.server': () => ({ on: false, devices: [] }),

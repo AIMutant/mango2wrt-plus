@@ -266,7 +266,7 @@ else
 	echo "skip Wi-Fi uplink connected for (no node)"
 fi
 grep -q "linkDetails(st.link)" "$U" && ok "Wi-Fi uplink: Now shows the connection details" || fail "Wi-Fi uplink: details in Now"
-grep -q "method: 'minsignal'" "$U" && grep -q '"minsignal"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
+grep -q "trm_minquality" "$U" && grep -q '"travelmate"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced
 if command -v node >/dev/null 2>&1; then
@@ -310,7 +310,7 @@ else
 	echo "skip name decoding (no node)"
 fi
 # several access points of one name and band (#174): listed, each one connectable and pinned
-grep -q "access points with this name" "$U" && grep -q "this.connectDialog(a, a.bssid)" "$U" && grep -q "pin ? callPin(res.id, pin)" "$U" \
+grep -q "access points with this name" "$U" && grep -q "this.connectDialog(a, a.bssid)" "$U" && grep -q "pin ? callPin(res.id, pin, 1)" "$U" \
 	&& ok "access points of one name listed, connect pins one (#174)" || fail "access point list (#174)"
-grep -q "callPin(res.id, 'off')" "$U" && ok "plain Connect unties a network tied to one access point" || fail "plain Connect unpin"
+grep -q "callPin(res.id, 'off', 1)" "$U" && ok "plain Connect unties a network tied to one access point" || fail "plain Connect unpin"
 exit $FAIL

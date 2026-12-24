@@ -44,7 +44,7 @@ return view.extend({
 			while (out.length < 12) window.crypto.getRandomValues(new Uint8Array(24)).forEach(b => { if (b < 248 && out.length < 12) out.push(abc[b % 31]); });
 			key.value = out.join('');
 		} }, [_('Suggest one')]);
-		this.parts = [tools.part(() => JSON.stringify([ssid.value, key.value, wpa3.checked]), () => tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)))];
+		tools.part(this, 'guest', () => [ssid.value, key.value, wpa3.checked], () => tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)));
 		const code = E('div', { 'style': 'width:12em;height:12em;background:#fff;padding:.3em;border-radius:.3em' });
 		try { if (g.on) code.appendChild(qr.svg(qr.wifiText(g.ssid, g.key, g.encryption, false))); } catch (e) { code.style.display = 'none'; }
 		return E('div', { 'id': 'mg1300-guest' }, [

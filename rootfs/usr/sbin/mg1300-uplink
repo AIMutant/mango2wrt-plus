@@ -392,12 +392,19 @@ cmd_enable() {
 
 # the Travelmate section of a station, made when it has none
 trm_need() {
-	local dev ssid
+	local dev ssid b
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
+	if planned && [ -z "$(trm_of "$dev" "$ssid")" ]; then
+		# with a name: what LuCI stages needs one
+		b=$(get "wireless.$1.bssid")
+		ucs set "travelmate.mg1300_$1=uplink"; ucs set "travelmate.mg1300_$1.enabled=1"
+		ucs set "travelmate.mg1300_$1.device=$dev"; ucs set "travelmate.mg1300_$1.ssid=$ssid"
+		[ -z "$b" ] || ucs set "travelmate.mg1300_$1.bssid=$b"
+	fi
 	[ -n "$(trm_of "$dev" "$ssid")" ] || { trm_section "$dev" "$ssid" "$(get "wireless.$1.bssid")"; uci set "travelmate.@uplink[-1].enabled=1"; }
 	trm_of "$dev" "$ssid"
 }
-# a changed setting of the network in use: connect anew
+# a changed setting of the network in use: connect anew (after LuCI's apply its triggers do it)
 again_if_used() { in_use | grep -qxF "$1" && reconnect gone; }
 
 is_mac() { printf '%s' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'; }
@@ -417,8 +424,9 @@ cmd_mac() {
 		[ $((0x${m%%:*} & 1)) = 0 ] || die "this is a group address, not one of a device"
 	fi
 	for t in $(trm_need "$1"); do
-		if [ -n "$m" ]; then uci set "travelmate.$t.macaddr=$m"; else uci -q delete "travelmate.$t.macaddr"; fi
+		if [ -n "$m" ]; then ucs set "travelmate.$t.macaddr=$m"; else ucs delete "travelmate.$t.macaddr"; fi
 	done
+	if planned; then plan_ok; return; fi
 	uci commit travelmate
 	again_if_used "$1"
 	printf '{"ok":true,"mac":%s}\n' "$(js "$m")"
@@ -428,11 +436,12 @@ cmd_mac() {
 # soon as it hears another access point of the same name
 cmd_pin() {
 	valid_id "$1" || die "unknown network"
-	uci -q delete "wireless.$1.bssid_whitelist"
+	ucs delete "wireless.$1.bssid_whitelist"
 	if [ "$2" != off ]; then
 		is_mac "$2" || die "BSSID: like 02:00:00:00:00:01"
-		uci add_list "wireless.$1.bssid_whitelist=$2"
+		ucs add_list "wireless.$1.bssid_whitelist=$2"
 	fi
+	if planned; then plan_ok; return; fi
 	uci commit wireless
 	again_if_used "$1"
 	echo '{"ok":true}'
@@ -443,9 +452,10 @@ cmd_autologin() {
 	valid_id "$1" || die "unknown network"
 	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
 	for t in $(trm_need "$1"); do
-		if [ "$2" = 1 ]; then uci set "travelmate.$t.script=$CLICK"
-		elif [ "$(get "travelmate.$t.script")" = "$CLICK" ]; then uci -q delete "travelmate.$t.script"; fi
+		if [ "$2" = 1 ]; then ucs set "travelmate.$t.script=$CLICK"
+		elif [ "$(get "travelmate.$t.script")" = "$CLICK" ]; then ucs delete "travelmate.$t.script"; fi
 	done
+	if planned; then plan_ok; return; fi
 	uci commit travelmate
 	echo '{"ok":true}'
 }

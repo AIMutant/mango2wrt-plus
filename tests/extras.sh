@@ -5,6 +5,7 @@
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 S=$ROOT/rootfs/usr/sbin
 T=$(mktemp -d); trap 'kill $SRV 2>/dev/null; rm -rf "$T"' EXIT
+export MG1300_FOLLOW_DIR=$T
 SRV=""
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -458,7 +459,7 @@ has "$(cat "$T/log")" "dnsinit restart" "rollback: the devices follow back"
 ) > "$T/tz.out" 2>&1
 has "$(cat "$T/tz.out")" same "time zone unchanged: cron left alone"
 has "$(cat "$T/tz.out")" "cron restart" "time zone changed: cron restarts"
-grep -q "procd_add_reload_trigger network wireless system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network, wireless and system, in travelwrt" || fail "mg1300-apply trigger or package"
+grep -q "procd_add_reload_trigger network wireless system mg1300 ddns" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network, wireless and system, in travelwrt" || fail "mg1300-apply trigger or package"
 
 # ---- WireGuard server (#168) ----
 W() { sh "$S/mg1300-wgserver" "$@"; }

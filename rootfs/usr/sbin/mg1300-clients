@@ -130,14 +130,14 @@ section() {
 	is_mac "$1" || die "not a MAC address"
 	s=$(sec_of "$1")
 	if [ -z "$(get "mg1300.$s")" ]; then
-		uci set "mg1300.$s=client"
-		uci set "mg1300.$s.mac=$(lower "$1")"
+		ucs set "mg1300.$s=client"
+		ucs set "mg1300.$s.mac=$(lower "$1")"
 	fi
 	echo "$s"
 }
 tidy() { # nothing left to remember
-	[ -z "$(get "mg1300.$1.name")" ] && [ "$(get "mg1300.$1.blocked")" != 1 ] && uci -q delete "mg1300.$1"
-	uci commit mg1300
+	[ -z "$(get "mg1300.$1.name")" ] && [ "$(get "mg1300.$1.blocked")" != 1 ] && ucs delete "mg1300.$1"
+	planned || uci commit mg1300
 }
 
 cmd_name() {
@@ -146,9 +146,9 @@ cmd_name() {
 	[ "$(printf '%s' "$2" | wc -c)" -le 60 ] || die "name: at most 60 bytes"
 	is_mac "$1" || die "not a MAC address"
 	s=$(section "$1")
-	if [ -n "$2" ]; then uci set "mg1300.$s.name=$2"; else uci -q delete "mg1300.$s.name"; fi
+	if [ -n "$2" ]; then ucs set "mg1300.$s.name=$2"; else ucs delete "mg1300.$s.name"; fi
 	tidy "$s"
-	done_ok
+	if planned; then plan_ok; else done_ok; fi
 }
 
 cmd_block() {

@@ -68,6 +68,27 @@ ucs_batch() {
 	uci -q -P "$PLAN/delta" batch < "$PLAN/batch" || return
 	while IFS= read -r l; do plan_note set "${l#set }"; done < "$PLAN/batch"
 }
+# a whole list in one go: config.section.option and its values (without spaces)
+ucs_list() {
+	local at=$1 i
+	shift
+	if ! planned; then
+		uci -q delete "$at"
+		for i in "$@"; do uci -q add_list "$at=$i"; done
+		return 0
+	fi
+	uci -q -P "$PLAN/delta" delete "$at"
+	for i in "$@"; do echo "add_list $at='$i'"; done | uci -q -P "$PLAN/delta" batch
+	plan_note add_list "$at"
+}
+# the "follow" commands (/etc/init.d/mg1300-apply): notes the settings $2 in the file $1 and tells
+# whether they changed since the last time; never at the start ($3 init)
+moved() {
+	local old had=0
+	[ ! -f "$1" ] || { had=1; old=$(cat "$1"); }
+	printf '%s\n' "$2" > "$1"
+	[ $had = 1 ] && [ "$3" != init ] && [ "$old" != "$2" ]
+}
 # the answer of a planned change; $1: more members, with a leading comma
 plan_ok() { local l; l=$(cat "$PLAN/ops"); printf '{"ok":true,"changes":[%s]%s}\n' "${l#,}" "$1"; }
 get() { ucs get "$1"; }

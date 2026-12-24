@@ -9,6 +9,7 @@
 'require mg1300.wgedit as wgedit';
 'require mg1300.links as links';
 'require mg1300.profiles as profiles';
+'require mg1300.tools as tools';
 'require network';
 
 /*
@@ -57,9 +58,28 @@ const LIMITS = [
 ];
 
 return view.extend({
-	handleSaveApply: null,
-	handleSave: null,
-	handleReset: null,
+	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295), for the tab "Switch & kill
+	   switch"; the other tabs are lists of profiles, without it */
+	handleSave(ev, quiet) {
+		if (!this.saving)
+			this.saving = this.switchForm.save().then(() => tools.saved(quiet === true)).finally(() => { this.saving = null; });
+		return this.saving;
+	},
+
+	handleSaveApply(ev, mode) {
+		if (this.saving) return this.saving;
+		return this.handleSave(ev, true).then(() => ui.changes.apply(mode == '0'));
+	},
+
+	handleReset() { return this.switchForm.reset(); },
+
+	addFooter() {
+		this.footer = this.switchForm ? this.super('addFooter', []) : E([]);
+		this.showFooter();
+		return this.footer;
+	},
+
+	showFooter() { if (this.footer && this.footer.style) this.footer.style.display = this.tab === 'switch' ? '' : 'none'; },
 
 	load() {
 		/* the tab Switch needs its own rights (luci-app-mg1300-switch) */
@@ -278,6 +298,8 @@ return view.extend({
 			tab.className = p === id ? 'cbi-tab' : 'cbi-tab-disabled';
 			tab.firstChild.setAttribute('aria-selected', p === id ? 'true' : 'false');
 		});
+		this.tab = id;
+		this.showFooter();
 		if (history.replaceState) history.replaceState(null, '', '#' + id);
 		/* LuCI's Save & Apply reloads the page without the #part: the tab stays open */
 		try { window.sessionStorage.setItem('mg1300-tunnels-tab', id); } catch (e) {}
@@ -324,14 +346,15 @@ return view.extend({
 		const types = st.types || ['wireguard'];
 		this.tabs = types.map(t => [t, profiles.NAMES[t] || t]);
 		if (switchOk) this.tabs.push(['switch', hasSwitch ? _('Switch & kill switch') : _('Kill switch')]);
-		return (switchOk ? vswitch.render(st.profiles || [], !hasSwitch) : Promise.resolve(null)).then(switchNode => {
+		return (switchOk ? vswitch.render(st.profiles || [], !hasSwitch) : Promise.resolve(null)).then(switchForm => {
+			this.switchForm = switchForm;
 			this.panes = {};
 			this.heads = {};
 			const menu = E('ul', { 'class': 'cbi-tabmenu', 'role': 'tablist' }, this.tabs.map(([id, label]) =>
 				this.heads[id] = E('li', { 'class': 'cbi-tab-disabled' }, [
 					E('a', { 'href': '#' + id, 'role': 'tab', 'click': ev => { ev.preventDefault(); this.show(id); } }, [label])])));
 			this.tabs.forEach(([id]) => {
-				this.panes[id] = E('div', { 'role': 'tabpanel' }, id === 'switch' ? [switchNode] : [this.pane(id)]);
+				this.panes[id] = E('div', { 'role': 'tabpanel' }, id === 'switch' ? [switchForm.node] : [this.pane(id)]);
 			});
 			const page = E('div', {}, [
 				E('h2', {}, [_('Tunnels')]),

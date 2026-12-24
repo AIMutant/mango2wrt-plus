@@ -21,6 +21,14 @@ function input(on, label, fn) {
 	return el;
 }
 
+/* a switch that is a field of a form (#295): nothing happens until the form is saved. With box it
+   shows the settings that belong to it only while it is on */
+function field(on, label, box) {
+	const el = E('input', { 'type': 'checkbox', 'role': 'switch', 'class': 'mg1300-switch', 'aria-label': label, 'title': label, 'checked': on ? '' : null });
+	if (box) el.addEventListener('change', () => { box.hidden = !el.checked; });
+	return el;
+}
+
 /* help under an option (#233): one line; a longer text shows its first sentence and "more" opens
    the rest */
 function help(text) {
@@ -34,10 +42,11 @@ function help(text) {
 	]);
 }
 
-/* the switch with its words beside it, the whole line clickable */
+/* the switch with its words beside it, the whole line clickable; fn: what it does at once, or the
+   switch of a form (field) */
 function row(on, label, fn, help) {
 	return E('div', { 'class': 'mg1300-switch-row' }, [
-		E('label', {}, [input(on, label, fn), ' ', E('span', {}, [label])]),
+		E('label', {}, [typeof fn === 'function' ? input(on, label, fn) : fn, ' ', E('span', {}, [label])]),
 		help ? (typeof help === 'string' ? helpText(help) : help) : ''
 	]);
 }
@@ -46,6 +55,7 @@ const helpText = help;
 
 return baseclass.extend({
 	input: input,
+	field: field,
 	row: row,
 	help: help
 });

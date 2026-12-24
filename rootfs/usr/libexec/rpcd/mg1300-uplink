@@ -2,6 +2,8 @@
 # rpcd plugin: ubus object "mg1300-uplink", the page TravelWrt ➔ Wi-Fi uplink (#68)
 BIN=${MG1300_UPLINK_BIN:-/usr/sbin/mg1300-uplink}
 
+# the answer lists the changes and the page stages them (#295)
+plan() { MG1300_SID=$(arg ubus_rpc_session); MG1300_PLAN=1; export MG1300_SID MG1300_PLAN; }
 arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
 
 case $1 in
@@ -16,11 +18,9 @@ list)
 	"enable": { "id": "x", "on": 1 },
 	"connect": { "id": "x" },
 	"portal": {},
-	"proactive": { "on": 1 },
 	"band5": { "on": 1 },
-	"minsignal": { "dbm": "x" },
 	"mac": { "id": "x", "mac": "x" },
-	"pin": { "id": "x", "bssid": "x" },
+	"pin": { "id": "x", "bssid": "x", "now": 1 },
 	"autologin": { "id": "x", "on": 1 }
 }
 JSON
@@ -35,11 +35,11 @@ call)
 	remove) "$BIN" remove "$(arg id)" ;;
 	move) "$BIN" move "$(arg id)" "$(arg dir)" ;;
 	enable) "$BIN" enable "$(arg id)" "$(arg on)" ;;
-	proactive|band5) "$BIN" "$2" "$(arg on)" ;;
-	minsignal) "$BIN" minsignal "$(arg dbm)" ;;
-	mac) "$BIN" mac "$(arg id)" "$(arg mac)" ;;
-	pin) "$BIN" pin "$(arg id)" "$(arg bssid)" ;;
-	autologin) "$BIN" autologin "$(arg id)" "$(arg on)" ;;
+	band5) "$BIN" "$2" "$(arg on)" ;;
+	mac) plan; "$BIN" mac "$(arg id)" "$(arg mac)" ;;
+	# at once as a part of connecting to one access point
+	pin) [ "$(arg now)" = 1 ] || plan; "$BIN" pin "$(arg id)" "$(arg bssid)" ;;
+	autologin) plan; "$BIN" autologin "$(arg id)" "$(arg on)" ;;
 	*) echo '{"error":"Unsupported method"}' ;;
 	esac
 	;;

@@ -8,13 +8,13 @@ Everything on this page is **off until you switch it on**, except the device lis
 
 **TravelWrt ➔ Devices** ([#160](../../../issues/160)) shows who is connected right now: Wi-Fi devices from the access points' station lists, wired ones when they answer. A DHCP lease alone does not count, it lasts for hours after a device has left. The start page counts the same way.
 
-A row opens the panel of that device, beside the list or below it on a phone ([#233](../../../issues/233)). Per device:
+A row opens the panel of that device, beside the list or below it on a phone ([#233](../../../issues/233)). Per device (*Name* and *Internet times* are saved with the bar at the bottom, the two switches act at once):
 
 - **Name:** one of your own.
 - **Internet** (switch): off, the device still reaches the router and the other devices, but not the internet.
 - **Past the VPN** (switch): see [VPN exceptions](#vpn-exceptions).
 - **Down / up** ([#201](../../../issues/201)): what the device received and sent through the router this month: its internet traffic and its traffic with the router, not what two devices send each other. It comes from OpenWrt's `nlbwmon` (30 KB, about 1 MB of RAM, a dependency of `travelwrt`), which counts the connections by MAC address. Its database is in RAM: the counters start again with every restart. As set by OpenWrt, all private address ranges count as local: traffic to a private address beyond the router (a hotel's login page, a NAS in the network the router connects to) is not counted, the internet is. `/etc/sysctl.d/21-mg1300-nlbwmon.conf` raises the kernel's limit for its receive buffer, so that no connection is lost when many end at once. Measured on a Mango 2: within 2 % of the interface's own byte counters (the rest are Ethernet headers), no loss of throughput.
-- **Internet times** ([#208](../../../issues/208), a switch that opens the times): no internet for this device at fixed times, e.g. a child's tablet from 21:00 until 07:00 on school days. The days are the ones on which it starts; the end can be the next morning. The device still reaches the router and the other devices. Unlike the [schedule](#schedule) it takes effect at once when you save inside the time, and the switch *Internet* stays as it is. After a restart the device has internet until the router's clock is set. A device with times stays on the page while it is away. Shell: `mg1300-schedule device MAC 1 21:00 07:00 "0 1 2 3 4"`, `mg1300-schedule device MAC delete`.
+- **Internet times** ([#208](../../../issues/208), a switch that opens the times): no internet for this device at fixed times, e.g. a child's tablet from 21:00 until 07:00 on school days. The days are the ones on which it starts; the end can be the next morning. The device still reaches the router and the other devices. Unlike the [schedule](#schedule) it takes effect at once when you apply it inside the time, and the switch *Internet* stays as it is. After a restart the device has internet until the router's clock is set. A device with times stays on the page while it is away. Shell: `mg1300-schedule device MAC 1 21:00 07:00 "0 1 2 3 4"`, `mg1300-schedule device MAC delete`.
 
 All of it goes by the MAC address. Phones use a random one per Wi-Fi, normally always the same for this router; a device that makes up a new one is a new device. Shell: `mg1300-clients`.
 
@@ -51,7 +51,7 @@ Every point of the page: [20. Guest Wi-Fi](20-screens.md#guest-wi-fi).
 
 ## More functions
 
-All on **TravelWrt ➔ More functions**; every point of the page with a picture: [20. More functions](20-screens.md#more-functions).
+All on **TravelWrt ➔ More functions**, one form with OpenWrt's bar at the bottom: **Save & Apply**, **Save**, **Reset** ([how it works](16-control-room-theme.md)). A switch opens the settings of its card; it takes effect with the apply. Every point of the page with a picture: [20. More functions](20-screens.md#more-functions).
 
 ![More functions page](images/screens/more.png)
 
@@ -59,7 +59,7 @@ All on **TravelWrt ➔ More functions**; every point of the page with a picture:
 
 > **Where:** **TravelWrt ➔ More functions ➔ Router** · **Default:** no admin password after a flash; the time zone UTC
 
-The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. **Save** sets both at once: neither can cut the browser off, so there is no rollback. After a flash, while no admin password is set, the card points to *My Wi-Fi*, which asks for it together with the Wi-Fi: set alone, the admin password would end the first Wi-Fi at the next start, before a Wi-Fi of your own exists. The time zone is only sent when you changed it.
+The **admin password** of the web interface and of SSH (user `root`), at least 6 characters; empty keeps it. The **time zone** the router keeps its clock and its schedules in. The admin password is set at once with **Save**, as on OpenWrt's own page; the time zone is applied like every setting. After a flash, while no admin password is set, the card points to *My Wi-Fi*, which asks for it together with the Wi-Fi: set alone, the admin password would end the first Wi-Fi at the next start, before a Wi-Fi of your own exists. The time zone is only sent when you changed it.
 
 #### Parts of this router
 
@@ -126,7 +126,7 @@ The network the router itself is in (the hotel's, a phone's, or your home networ
 
 > **Where:** **TravelWrt ➔ More functions ➔ WireGuard server** · **Default:** off · **Undo:** switch it off there · **Issue:** [#168](../../../issues/168)
 
-Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn its switch on and press *Save and turn on*, add a device, scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
+Reach the router and its network from outside ([#168](../../../issues/168)). Enter the name or address under which the internet connection can be reached, turn its switch on, press **Save & Apply**, then add a device and scan the QR code with the WireGuard app. The code is shown once: the router does not store the private key in it.
 
 The internet connection has to let the packets in: a public IPv4 address, or a port forward (UDP, 51820 by default) in the router in front of this one. At home that address usually changes: see [Dynamic DNS](#dynamic-dns). In hotels, trains and on mobile networks that is usually not possible. The server is independent of the VPN of the slide switch; with that VPN on, devices that send everything through the router go on through it, and the kill switch holds for them.
 
@@ -150,9 +150,9 @@ Tested on a Mango 2 with an update URL of a test server in the LAN: the update a
 
 > **Where:** **TravelWrt ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
 
-When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). **Save** keeps the new address under *Unsaved Changes* at the top; **Save & Apply** there applies it ([#235](../../../issues/235)). LuCI then asks: with *Apply checked* log in at the new address within 90 seconds, otherwise the old one comes back; with *Apply unchecked* the new address stays in any case. Moving the guest Wi-Fi to a free range and the WAN socket are saved and applied the same way. After the change all devices get new addresses (DHCP restarts, the Wi-Fi reconnects; `/etc/init.d/mg1300-apply` does this also after a change under **Network ➔ Interfaces** and after a rollback), and the pages are at the new address.
+When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). **Save & Apply** applies the new address ([#235](../../../issues/235)). LuCI then asks: with *Apply checked* log in at the new address within 90 seconds, otherwise the old one comes back; with *Apply unchecked* the new address stays in any case. Moving the guest Wi-Fi to a free range and the WAN socket are saved and applied the same way. After the change all devices get new addresses (DHCP restarts, the Wi-Fi reconnects; `/etc/init.d/mg1300-apply` does this also after a change under **Network ➔ Interfaces** and after a rollback), and the pages are at the new address.
 
-**Use as a second LAN socket** makes the WAN socket a LAN socket, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks. The switch applies at once with LuCI's rollback: if the browser loses the router (because it came over that socket), the socket goes back by itself after 90 seconds. While a change of the address range waits for its apply, the switch is refused, so the address does not go live without its own question.
+**Use as a second LAN socket** makes the WAN socket a LAN socket, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks. The page asks before it saves this. It is applied with LuCI's rollback: if the browser loses the router (because it came over that socket), the socket goes back by itself after 90 seconds.
 
 ### Address of my Wi-Fi
 

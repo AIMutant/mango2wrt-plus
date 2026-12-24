@@ -200,6 +200,7 @@ sleep 2.5; : > "$T/pw"
 echo 'root::0:0:99999:7:::' > "$T/shadow"
 eq "$(printf 'own key 99\n\n' | sh "$BIN" wifi Mine "" DE 1 | grep -c 'no admin password')" 1 "wifi: refused while the router has no admin password"
 eq "$(printf '\n\n' | sh "$BIN" system Europe/Paris CET | grep -c 'no admin password')" 1 "system: no password yet and none given: refused"
+has_tz=$(printf '\n' | MG1300_PLAN=1 sh "$BIN" system Europe/Paris CET); case $has_tz in *'"zonename","Europe/Paris"'*) ok "system: planned, the time zone alone needs no admin password" ;; *) fail "system: time zone alone ($has_tz)" ;; esac
 # after a flash both in one step: the admin password at once, the Wi-Fi staged
 cp "$UCI_DB" "$T/before"
 out=$(echo '{"password":"first pass","key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1}' | sh "$RPC" call wifi)
@@ -213,8 +214,9 @@ eq "$(printf "%s\n" "$out" | J "d['ok']")" True "wifi with an admin password set
 eq "$(cat "$T/pw")" "" "wifi: an empty admin password keeps it"
 eq "$(printf '\n\n' | sh "$BIN" wifi "" "" DE 0)" '{"error":"Wi-Fi name is empty"}' "wifi: an empty name refused"
 out=$(echo '{"password":"","zonename":"Europe/Paris","timezone":"CET-1CEST,M3.5.0,M10.5.0/3"}' | sh "$RPC" call system)
-eq "$out" '{"ok":true}' "system: at once, also from LuCI"
-eq "$(get system.@system[0].zonename)" Europe/Paris "system: time zone live"
+echo "$out" | grep -q '"zonename","Europe/Paris"' && [ "$(get system.@system[0].zonename)" != Europe/Paris ] && ok "system: from LuCI the time zone is planned" || fail "system: time zone planned ($out)"
+printf '\n' | sh "$BIN" system Europe/Paris CET-1CEST,M3.5.0,M10.5.0/3 >/dev/null
+eq "$(get system.@system[0].zonename)" Europe/Paris "system: from the shell live"
 eq "$(cat "$T/pw")" "" "system: an empty password keeps it"
 echo '{"password":"rpc pass 3","zonename":"","timezone":""}' | sh "$RPC" call system >/dev/null
 eq "$(head -n 1 "$T/pw")" "rpc pass 3" "system: a new admin password"

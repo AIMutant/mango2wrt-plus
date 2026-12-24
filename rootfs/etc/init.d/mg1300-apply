@@ -1,17 +1,19 @@
 #!/bin/sh /etc/rc.common
-# After LuCI's Save & Apply (#235), and after its rollback: what a changed setting needs besides the
-# reload of its own service. procd calls reload when the configuration network, wireless or system
-# changed, also from LuCI's own pages:
+# After LuCI's Save & Apply (#235, #295), and after its rollback: what a changed setting needs besides
+# the reload of its own service. procd calls reload when one of these configurations changed, also
+# from LuCI's own pages. Each script behind a page notes its settings and follows only a change:
 # - the router's address range: the devices get new addresses (DHCP again, the Wi-Fi reconnects)
 # - the addresses of the access points: only a full restart of the Wi-Fi changes them
-# - a new guest network: the kill switch covers it
+# - a new guest network or VPN exception: the kill switch covers it
+# - schedule, LEDs, parts of the router, USB port, WireGuard server, dynamic DNS
 # - the time zone: cron runs by the new one
 # shellcheck disable=SC2034 # read by /etc/rc.common
 START=99
 USE_PROCD=1
 
-LAN=${MG1300_LAN_BIN:-/usr/sbin/mg1300-lan}
-WIFI_BIN=${MG1300_WIFI_BIN:-/usr/sbin/mg1300-wifi}
+BIN=${MG1300_BIN_DIR:-/usr/sbin}
+# the parts first: the LEDs and the USB port ask whether they are in use
+FOLLOWERS="hw lan wifi split wgserver schedule leds usb ddns"
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
 CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 TZ_FOLLOW=${MG1300_TZ_FOLLOW:-/var/run/mg1300-tz.follow}
@@ -25,10 +27,11 @@ tz_follow() {
 		( sleep 2; "$CRON" restart ) >/dev/null 2>&1 </dev/null &
 }
 
-start_service() { "$LAN" follow init; "$WIFI_BIN" follow init; tz_follow init; }
+follow() { local s; for s in $FOLLOWERS; do [ ! -x "$BIN/mg1300-$s" ] || "$BIN/mg1300-$s" follow "$1" >/dev/null 2>&1; done; tz_follow "$1"; }
+start_service() { follow init; }
 reload_service() {
 	# first, so that it knows a new guest network
 	[ ! -x "$KILLSWITCH" ] || "$KILLSWITCH" apply >/dev/null 2>&1
-	"$LAN" follow; "$WIFI_BIN" follow; tz_follow
+	follow
 }
-service_triggers() { procd_add_reload_trigger network wireless system; }
+service_triggers() { procd_add_reload_trigger network wireless system mg1300 ddns; }

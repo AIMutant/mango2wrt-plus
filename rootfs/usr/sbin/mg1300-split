@@ -7,6 +7,7 @@
 #   mg1300-split uplink vpn|direct         the network of the uplink itself: through the VPN (default)
 #                                          or directly, past it (a printer in the hotel network)
 #   mg1300-split nets                      that network now, one per line (the kill switch)
+#   mg1300-split follow [init]             after a change of the settings (/etc/init.d/mg1300-apply)
 #   mg1300-split apply                     rules and routes as wanted (mg1300-switch, hotplug)
 #
 # A table of its own marks the packets of exactly these devices, and those to the addresses
@@ -231,12 +232,32 @@ apply() {
 
 # a change: kill switch and rules follow at once
 changed() {
+	if planned; then plan_ok; return; fi
 	uci commit mg1300
+	settings > "$FOLLOW"
 	cmd_apply || die "could not load the rules"
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
 	done_ok
 }
-section() { get mg1300.split >/dev/null || uci set mg1300.split=split; }
+section() { get mg1300.split >/dev/null || ucs set mg1300.split=split; }
+
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-split.follow
+# the domains, then the rest
+# shellcheck disable=SC2005,SC2046 # one line each
+settings() { echo $(domains); echo $(uplink_mode) $(macs); }
+cmd_follow() {
+	local old now
+	now=$(settings); old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$now" "$1" || return 0
+	# an address of a domain no longer on the list must not stay in the set
+	if [ "${old%%"$NL"*}" != "${now%%"$NL"*}" ]; then
+		: > "$APPLIED"
+		later "$DNSMASQ_INITD" restart
+	fi
+	cmd_apply
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	return 0
+}
 
 cmd_device() {
 	local m
@@ -257,21 +278,24 @@ cmd_domains() {
 		case " $l " in *" $d "*) ;; *) l="$l $d" ;; esac
 	done
 	section
-	uci -q delete mg1300.split.domain
-	uci -q delete dhcp.mg1300_split
-	for d in $l; do uci add_list "mg1300.split.domain=$d"; done
+	# shellcheck disable=SC2086 # domains have no spaces
 	if [ -n "$l" ]; then
-		uci set dhcp.mg1300_split=ipset
-		uci set dhcp.mg1300_split.table=$TABLE
-		uci set dhcp.mg1300_split.table_family=inet
-		uci add_list dhcp.mg1300_split.name=dom4
-		uci add_list dhcp.mg1300_split.name=dom6
-		for d in $l; do uci add_list "dhcp.mg1300_split.domain=$d"; done
+		ucs_list mg1300.split.domain $l
+		ucs set dhcp.mg1300_split=ipset
+		ucs set dhcp.mg1300_split.table=$TABLE
+		ucs set dhcp.mg1300_split.table_family=inet
+		ucs_list dhcp.mg1300_split.name dom4 dom6
+		ucs_list dhcp.mg1300_split.domain $l
+	else
+		ucs delete mg1300.split.domain
+		ucs delete dhcp.mg1300_split
 	fi
+	if planned; then plan_ok; return; fi
 	uci commit dhcp
 	# an address of a domain no longer on the list must not stay in the set
 	rm -f "$APPLIED"
 	uci commit mg1300
+	settings > "$FOLLOW"
 	cmd_apply || die "could not load the rules"
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
 	later "$DNSMASQ_INITD" restart
@@ -281,7 +305,7 @@ cmd_domains() {
 list() { local s="" i; for i in "$@"; do s="$s${s:+,}$(js "$i")"; done; printf '[%s]' "$s"; }
 cmd_uplink() {
 	case $1 in vpn|direct) ;; *) die "uplink: vpn or direct" ;; esac
-	uci set "mg1300.switch.uplink_net=$1"
+	ucs set "mg1300.switch.uplink_net=$1"
 	changed
 }
 
@@ -299,5 +323,6 @@ case $1 in
 	uplink) cmd_uplink "$2" ;;
 	nets) nets ;;
 	apply) cmd_apply ;;
-	*) echo "usage: mg1300-split status|device MAC 0|1|domains [DOMAIN...]|uplink vpn|direct|nets|apply" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: mg1300-split status|device MAC 0|1|domains [DOMAIN...]|uplink vpn|direct|nets|apply|follow [init]" >&2; exit 2 ;;
 esac

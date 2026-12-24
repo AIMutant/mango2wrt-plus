@@ -7,6 +7,7 @@
 #                                         or "off": e.g. set 1 "one on" "one blink" "two on" "two blink"
 #   mg1300-leds apply                     set the LEDs for the state now (mg1300-switch watch, every 3 s)
 #   mg1300-leds names ONE TWO             which LEDs are one and two (names in /sys/class/leds, or "")
+#   mg1300-leds follow [init]             after a change of the settings (/etc/init.d/mg1300-apply)
 #   mg1300-leds off | on                  all LEDs off and back (slide switch, schedule): off wins
 #
 # States: vpn (tunnel up and answering), vpn_starting (tunnel set up but no handshake yet, or the
@@ -142,15 +143,30 @@ cmd_set() { # enabled vpn vpn_starting online offline
 	[ $# = 4 ] || die "four looks: vpn, vpn starting, online, offline"
 	for s in "$@"; do look_ok "$s" || die "look '$s': off, or one/two/both and on/blink/heartbeat"; done
 	was=$(opt enabled)
-	uci -q get mg1300.leds >/dev/null || uci set mg1300.leds=leds
-	uci set "mg1300.leds.enabled=$e"
-	for s in $STATES; do uci set "mg1300.leds.$s=$1"; shift; done
+	[ -n "$(get mg1300.leds)" ] || ucs set mg1300.leds=leds
+	ucs set "mg1300.leds.enabled=$e"
+	for s in $STATES; do ucs set "mg1300.leds.$s=$1"; shift; done
+	if planned; then plan_ok; return; fi
 	uci commit mg1300
+	settings > "$FOLLOW"
+	show_again "$was"
+	done_ok
+}
+
+show_again() { # were the LEDs by state on before?
 	rm -f "$RUN/shown"
 	# switched off: OpenWrt's LED settings (System > LED Configuration) again
-	if [ "$e" = 0 ] && [ "$was" = 1 ] && [ ! -f "$RUN/off" ]; then "$LED_INITD" turnon >/dev/null 2>&1; fi
+	if [ "$(opt enabled)" != 1 ] && [ "$1" = 1 ] && [ ! -f "$RUN/off" ]; then "$LED_INITD" turnon >/dev/null 2>&1; fi
 	cmd_apply
-	done_ok
+}
+
+FOLLOW=${MG1300_FOLLOW_DIR:-/var/run}/mg1300-leds.follow
+settings() { local o; for o in enabled one two $STATES; do printf '%s|' "$(opt "$o")"; done; echo; }
+cmd_follow() {
+	local old
+	old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$(settings)" "$1" && show_again "${old%%|*}"
+	return 0
 }
 
 cmd_names() { # one two
@@ -158,9 +174,11 @@ cmd_names() { # one two
 	for n in "$1" "$2"; do
 		[ -z "$n" ] || { case $n in */*|.*) die "unknown LED: $n" ;; esac; [ -d "$SYS/$n" ] || die "unknown LED: $n"; }
 	done
-	uci -q get mg1300.leds >/dev/null || uci set mg1300.leds=leds
-	uci set "mg1300.leds.one=$1"; uci set "mg1300.leds.two=$2"
+	[ -n "$(get mg1300.leds)" ] || ucs set mg1300.leds=leds
+	ucs set "mg1300.leds.one=$1"; ucs set "mg1300.leds.two=$2"
+	if planned; then plan_ok; return; fi
 	uci commit mg1300
+	settings > "$FOLLOW"
 	rm -f "$RUN/shown"
 	done_ok
 }
@@ -181,7 +199,8 @@ case $1 in
 	set) shift; cmd_set "$@" ;;
 	names) cmd_names "$2" "$3" ;;
 	apply) cmd_apply ;;
+	follow) cmd_follow "$2" ;;
 	off) cmd_off ;;
 	on) cmd_on ;;
-	*) echo "usage: mg1300-leds status | set ENABLED VPN STARTING ONLINE OFFLINE | names ONE TWO | apply | off | on" >&2; exit 1 ;;
+	*) echo "usage: mg1300-leds status | set ENABLED VPN STARTING ONLINE OFFLINE | names ONE TWO | apply | follow [init] | off | on" >&2; exit 1 ;;
 esac

@@ -196,16 +196,18 @@ cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admi
 	echo '{"ok":true}'
 }
 
-# More functions ➔ Router: admin password and time zone, at once (neither can lock you out)
+# More functions ➔ Router: the admin password at once, as on LuCI's own page; the time zone planned,
+# when called from LuCI
 cmd_system() { # zonename timezone (both empty: the time zone stays); stdin: the admin password, empty keeps it
 	local pw
 	IFS= read -r pw
-	check_pw "$pw"
+	# the time zone alone, on a page with more settings: also before there is an admin password
+	{ planned && [ -z "$pw" ] && [ -n "$1$2" ]; } || check_pw "$pw"
 	[ -z "$1$2" ] || check_tz "$1" "$2"
 	set_pw "$pw"
-	[ -n "$1$2" ] || { echo '{"ok":true}'; return; }
-	uci -q set "system.@system[0].zonename=$1"
-	uci -q set "system.@system[0].timezone=$2"
+	[ -n "$1$2" ] || { if planned; then plan_ok; else echo '{"ok":true}'; fi; return; }
+	set_tz "$1" "$2"
+	if planned; then plan_ok; return; fi
 	uci commit system
 	tz_live
 	echo '{"ok":true}'

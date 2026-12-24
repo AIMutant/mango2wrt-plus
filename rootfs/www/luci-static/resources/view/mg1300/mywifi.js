@@ -97,7 +97,7 @@ return view.extend({
 				return res;
 			});
 		};
-		this.parts.push(tools.part(() => JSON.stringify([ssid, ssid5, key, pw1, pw2, country].map(i => i.value).concat([same, wpa3, on].map(i => i.checked))), save));
+		tools.part(this, 'wifi', () => [ssid, ssid5, key, pw1, pw2, country].map(i => i.value).concat([same, wpa3, on].map(i => i.checked)), save);
 
 		const adm = E('div', { 'id': 'mg1300-wifi-admin', 'hidden': first ? null : '' }, [
 			E('h3', {}, [_('Admin password')]),
@@ -126,7 +126,7 @@ return view.extend({
 		const fresh = E('input', { 'type': 'checkbox' });
 		/* what to ask for; nothing when it is as before (random off, "new" ticked by mistake) */
 		const mode = () => random.checked ? (!w.random_bssid ? 'on' : (fresh.checked ? 'new' : '')) : (w.random_bssid ? 'off' : '');
-		this.parts.push(tools.part(mode, () => tools.check(tools.wifiBssid(mode()))));
+		tools.part(this, 'address', mode, () => tools.check(tools.wifiBssid(mode())));
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-address' }, [
 			E('h3', {}, [_('Address of my Wi-Fi')]),

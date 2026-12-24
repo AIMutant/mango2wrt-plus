@@ -29,7 +29,7 @@ waiting=
 # no list in the answer: nothing waits
 case $waiting in *'['*) ;; *) waiting= ;; esac
 if [ "$MG1300_PLAN" = 1 ] || [ -n "$waiting" ]; then
-	VIEW=$(mktemp -d) && mkdir "$VIEW/delta" && : > "$VIEW/ops" || die "no space in /tmp"
+	VIEW=$(mktemp -d) && mkdir "$VIEW/delta" && : > "$VIEW/ops" || die "There is not enough free memory."
 	trap 'rm -rf "$VIEW"' EXIT
 	trap 'exit 1' HUP INT TERM
 	[ -z "$waiting" ] || printf '%s' "$waiting" | "${MG1300_STAGED_BIN:-/usr/libexec/mg1300-staged}" | uci -q -P "$VIEW/delta" batch

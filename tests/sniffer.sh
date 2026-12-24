@@ -46,7 +46,7 @@ o=$(S ifaces);  has "$o" '"phys":["phy0","phy1"]' "radios listed, once each"; ha
 o=$(S start nope);                        has "$o" 'unknown interface' "unknown interface"
 o=$(S start br-lan /etc);                 has "$o" 'directory must be' "directory outside the allowed ones"
 o=$(S start br-lan "$T/mnt/../etc");      has "$o" 'directory must be' "no .. in the directory"
-o=$(S start br-lan "$T/tmpcap" 10 5);     has "$o" 'in RAM at most' "RAM limit"
+o=$(S start br-lan "$T/tmpcap" 10 5);     has "$o" 'Captures in RAM are limited' "RAM limit"
 o=$(S start br-lan "$T/tmpcap" x 4);      has "$o" 'must be numbers' "numbers only"
 o=$(S start br-lan "$T/tmpcap" 10 4 0 '; reboot'); has "$o" 'filter:' "filter with ;"
 o=$(S start br-lan "$T/tmpcap" 10 4 0 '-w /etc/x'); has "$o" 'must not start with' "filter starting with -"
@@ -255,7 +255,7 @@ mkdir -p "$T/s7"; flock "$T/s7/scan.lock" sleep 4 &
 sleep 1; t0=$(date +%s)
 OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" MG1300_SCAN_WAIT=1 sh "$BIN" scan)
 t1=$(date +%s); wait
-has "$OUT" 'another scan is still running' "scan: a held lock is waited for only SCAN_WAIT seconds"
+has "$OUT" 'Another scan is still running.' "scan: a held lock is waited for only SCAN_WAIT seconds"
 [ $((t1 - t0)) -le 2 ] && ok "scan: gives up in time" || fail "scan: gives up in time ($((t1 - t0)) s)"
 OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" sh "$BIN" scan)
 has "$OUT" '"networks"' "scan: the lock of a finished process is free again"

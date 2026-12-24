@@ -130,7 +130,7 @@ cmd_list() {
 # the section of a device; only created when there is something to store
 section() {
 	local s
-	is_mac "$1" || die "not a MAC address"
+	is_mac "$1" || die "This is not a valid MAC address."
 	s=$(sec_of "$1")
 	if [ -z "$(get "mg1300.$s")" ]; then
 		ucs set "mg1300.$s=client"
@@ -141,9 +141,9 @@ section() {
 
 cmd_name() {
 	local s
-	case $2 in *[[:cntrl:]]*) die "name with control characters" ;; esac
-	[ "$(printf '%s' "$2" | wc -c)" -le 60 ] || die "name: at most 60 bytes"
-	is_mac "$1" || die "not a MAC address"
+	case $2 in *[[:cntrl:]]*) die "The name contains characters that are not allowed." ;; esac
+	[ "$(printf '%s' "$2" | wc -c)" -le 60 ] || die "The name is too long (at most 60 bytes)."
+	is_mac "$1" || die "This is not a valid MAC address."
 	s=$(section "$1")
 	if [ -n "$2" ]; then ucs set "mg1300.$s.name=$2"; else ucs delete "mg1300.$s.name"; fi
 	# planned, never the whole section: "Internet" acts at once, and a block set meanwhile must stay
@@ -156,12 +156,12 @@ cmd_name() {
 cmd_block() {
 	local s
 	is_flag "$2"
-	is_mac "$1" || die "not a MAC address"
+	is_mac "$1" || die "This is not a valid MAC address."
 	s=$(section "$1")
 	uci set "mg1300.$s.blocked=$2"
 	# the section stays, also without a name: one may wait in LuCI for its apply
 	uci commit mg1300
-	cmd_apply || die "could not load the rules"
+	cmd_apply || die "The firewall rules could not be loaded."
 	done_ok
 }
 
@@ -200,12 +200,12 @@ cmd_ensure() {
 cmd_timeblock() {
 	local m
 	is_flag "$2"
-	is_mac "$1" || die "not a MAC address"
+	is_mac "$1" || die "This is not a valid MAC address."
 	m=$(lower "$1")
 	exec 9>"$TIMEBLOCK.lock"; flock 9
 	{ grep -vx "$m" "$TIMEBLOCK" 2>/dev/null; [ "$2" = 1 ] && echo "$m"; } > "$TIMEBLOCK.$$"
 	mv "$TIMEBLOCK.$$" "$TIMEBLOCK"
-	cmd_apply || die "could not load the rules"
+	cmd_apply || die "The firewall rules could not be loaded."
 	done_ok
 }
 

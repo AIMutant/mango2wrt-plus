@@ -23,7 +23,7 @@ Set on the first boot by the scripts in `rootfs/etc/uci-defaults/` and `rootfs/e
 
 | Change | Default | Undo | Details |
 |---|---|---|---|
-| LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **TravelWrt ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-socket) |
+| LAN address `192.168.8.1` instead of `192.168.1.1` (the address of GL's firmware) | on | **TravelWrt ➔ More functions ➔ Address range**, or **Network ➔ Interfaces ➔ lan** | [Address range](17-more-functions.md#address-range-and-wan-port) |
 | First Wi-Fi `TravelWrt-XXXX` (password `TravelWrt`) on 2.4 GHz for 15 minutes after a fresh flash, until a Wi-Fi password of your own is set; OpenWrt starts with Wi-Fi off (only `travelwrt-mango2`, the TravelWrt image) | on | set a Wi-Fi password of your own (**TravelWrt ➔ My Wi-Fi**), or `/usr/libexec/mg1300-first-wifi off` | [Flash](03-flash.md#first-flash-from-gls-firmware) |
 | Radios named `radio_2g` and `radio_5g` instead of `radio0`/`radio1`; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` instead of `phy0-ap0`… (on a router being set up; by hand on one in use, [#193](../../../issues/193)) | on | rename them in `/etc/config/wireless` (and in every setting that points to them); `uci set wireless.radio_2g.ifname_prefix='phy0-'` (`radio_5g`: `phy1-`) for the old interface names | [Limits and names](19-internet.md#limits) |
 | Wi-Fi uplink with Travelmate ready to use: 2.4 GHz, login page detection on, own internet check off | on | **Services ➔ Travelmate ➔ Enabled** off | [Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi) |

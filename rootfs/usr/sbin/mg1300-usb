@@ -65,9 +65,9 @@ cmd_status() {
 cmd_speed() {
 	local n v
 	case $1 in usb2) v=1 ;; usb3) v=0 ;; *) die "usb2 or usb3" ;; esac
-	[ "$v" = 0 ] || ! ss_mounted || die "a USB 3 disk is mounted: unmount it first (System ➔ Mount Points), then try again"
+	[ "$v" = 0 ] || ! ss_mounted || die "A USB 3 drive is in use. Unmount it first under System ➔ Mount Points, then try again."
 	if planned; then n=$(ss_ports | wc -l); else n=$(set_ports "$v"); fi
-	[ "$v" = 0 ] || [ "$n" -gt 0 ] || die "no USB 3 port found"
+	[ "$v" = 0 ] || [ "$n" -gt 0 ] || die "No USB 3 port was found."
 	[ -n "$(get mg1300.usb)" ] || ucs set mg1300.usb=usb
 	ucs set "mg1300.usb.usb2_only=$v"
 	if planned; then plan_ok; return; fi

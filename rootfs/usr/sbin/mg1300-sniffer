@@ -108,15 +108,15 @@ cmd_status() {
 cmd_start() {
 	iface=$1 dir=${2:-$TMPDIR_CAP} size=${3:-10} files=${4:-4} dur=${5:-0}
 	[ $# -ge 6 ] && { shift 5; filter=$*; } || filter=
-	running_pid >/dev/null && err "a capture is already running"
+	running_pid >/dev/null && err "A capture is already running."
 	[ -d "$SYSNET/$iface" ] || err "unknown interface"
 	case $iface in *[!A-Za-z0-9_.-]*|-*) err "bad interface name" ;; esac
 	check_dir "$dir" || err "directory must be /tmp/sniffer or below /mnt"
-	on_drive "$dir" || err "no drive mounted at $dir: the capture would fill the router's flash"
+	on_drive "$dir" || err "no drive mounted at $dir: the capture would fill the router's internal storage"
 	num "$size" && num "$files" && num "$dur" || err "size, files and duration must be numbers"
 	[ "$size" -ge 1 ] && [ "$size" -le 1000 ] && [ "$files" -ge 1 ] && [ "$files" -le 100 ] || err "size 1-1000 MB, files 1-100"
 	case $dir in "$TMPDIR_CAP"*)
-		[ $((size * files)) -le $RAM_LIMIT_MB ] || err "in RAM at most $RAM_LIMIT_MB MB (size x files)" ;;
+		[ $((size * files)) -le $RAM_LIMIT_MB ] || err "Captures in RAM are limited to $RAM_LIMIT_MB MB in total (file size x number of files)." ;;
 	esac
 	case $filter in -*) err "filter must not start with -" ;; esac
 	printf '%s' "$filter" | grep -q '[^][A-Za-z0-9 .:/()!&|<>=_-]' && err "filter: letters, digits and . : / ( ) ! & | < > = _ [ ] - only"
@@ -185,9 +185,9 @@ cmd_monitor_add() {
 	case $1 in ''|*[!A-Za-z0-9_-]*) err "bad phy" ;; esac
 	num "$2" || err "bad channel"
 	[ -d "$SYSNET/mon0" ] && err "mon0 exists"
-	"$IW" phy "$1" interface add mon0 type monitor >/dev/null 2>&1 || err "iw failed (is the radio busy with an access point?)"
+	"$IW" phy "$1" interface add mon0 type monitor >/dev/null 2>&1 || err "The radio could not be switched to capture mode. An access point may be using it."
 	ip link set mon0 up >/dev/null 2>&1 || err "cannot bring mon0 up"
-	"$IW" dev mon0 set channel "$2" >/dev/null 2>&1 || err "cannot set channel (the channel follows the access point on this radio)"
+	"$IW" dev mon0 set channel "$2" >/dev/null 2>&1 || err "The channel cannot be changed, because an access point is running on this radio."
 	echo '{"ok":true,"iface":"mon0"}'
 }
 
@@ -223,7 +223,7 @@ cmd_scan() {
 	waited=0
 	# BusyBox flock has no -w (wait with a limit): ask every second
 	while ! flock -n 9; do
-		[ "$waited" -lt "$SCAN_WAIT" ] || err "another scan is still running"
+		[ "$waited" -lt "$SCAN_WAIT" ] || err "Another scan is still running."
 		sleep 1; waited=$((waited + 1))
 	done
 	trap 'rm -f "$STATE"/scan.$$.*' EXIT

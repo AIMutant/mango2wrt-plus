@@ -144,7 +144,7 @@ return view.extend({
 		return E('div', { 'class': 'cbi-map' }, [
 			E('h2', {}, _('Packet capture')),
 			E('div', { 'class': 'alert-message warning' }, E('p', {},
-				_('Record traffic only on networks and devices you own or may test. Recordings can contain passwords and personal data; delete them when done.'))),
+				_('Only record traffic on networks and devices that you own or are allowed to test. Recordings can contain passwords and personal data. Delete them when you no longer need them.'))),
 			statusBox,
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, _('New capture')),
@@ -173,7 +173,7 @@ return view.extend({
 		this.autoScan = E('input', { type: 'checkbox' });
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, _('Wi-Fi networks around you')),
-			E('p', { 'class': 'cbi-section-descr' }, _('The router listens on both radios while its own access points keep running. Tick the networks you own or may test and press "Use for capture".') + ' '),
+			E('p', { 'class': 'cbi-section-descr' }, _('The router scans on both radios while its own Wi-Fi keeps running. Select networks that you own or are allowed to test, then press "Use for capture".') + ' '),
 			E('p', {}, [ _('To connect the router to one of them: '), E('a', { 'href': L.url('admin/travel/uplink') }, [ _('Wi-Fi uplink') ]) ]),
 			E('div', {}, [
 				E('button', { 'class': 'btn cbi-button cbi-button-action', click: function(ev) { ev.preventDefault(); return self.doScan(); } }, _('Scan now')), ' ',
@@ -205,7 +205,7 @@ return view.extend({
 			var chans = {};
 			sel.forEach(function(n) { chans[n.band + '/' + n.channel] = true; });
 			summary.textContent = sel.length ? (_('%d selected').format(sel.length) +
-				(Object.keys(chans).length > 1 ? ' ' + _('on different channels: one radio listens to one channel at a time, the first selected network sets it.') : '')) : _('Nothing selected.');
+				(Object.keys(chans).length > 1 ? ' ' + _('The selected networks use different channels. A radio can only listen on one channel at a time, so the channel of the first network is used.') : '')) : _('Nothing selected.');
 			useBtn.disabled = !sel.length;
 		}
 
@@ -272,7 +272,7 @@ return view.extend({
 		if (!ifs.iw)
 			return E('p', {}, _('The package iw is not installed (apk add iw).'));
 		return E('div', {}, [
-			E('p', {}, _('Creates mon0 on a radio. It shares the radio with an access point, so the channel may not be changeable while the AP runs there. Find the radio with: iw dev')),
+			E('p', {}, _('Creates the monitoring interface mon0 on a radio. If an access point is running on the same radio, the channel may be fixed. To list the radios, run: iw dev')),
 			E('label', {}, _('Radio') + ' '), phy, ' ', E('label', {}, _('Channel') + ' '), ch, ' ',
 			E('button', { 'class': 'btn cbi-button', click: function() {
 				callMonAdd(phy.value, +ch.value).then(function(r) { report(r); location.reload(); });

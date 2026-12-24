@@ -118,17 +118,17 @@ function diagnose(k, nets, st) {
 	const here = same.filter(n => n.band === want);
 	const min = Number(st.min_signal);
 	if (k.band === '5g' && !st.band5)
-		return { tone: 'warn', text: _('5 GHz uplinks are off (option below).') };
+		return { tone: 'warn', text: _('5 GHz networks are turned off for the uplink (see the options below).') };
 	if (!here.length)
 		return same.length
-			? { tone: 'warn', text: _('Not heard on %s, only on %s.').format(bandName(k.band), want === '5' ? '2.4 GHz' : '5 GHz') }
+			? { tone: 'warn', text: _('Not found on %s, only on %s.').format(bandName(k.band), want === '5' ? '2.4 GHz' : '5 GHz') }
 			: { tone: 'bad', text: _('Not in range.') };
 	const best = Math.max.apply(null, here.map(n => Number(n.signal)));
 	const aps = here.length > 1 ? ' ' + _('(%d access points)').format(here.length) : '';
 	if (best < min)
-		return { tone: 'bad', text: _('Too weak: %d dBm, the minimum is %d dBm.').format(Math.round(best), min) + aps };
+		return { tone: 'bad', text: _('Signal too weak: %d dBm, the minimum is %d dBm.').format(Math.round(best), min) + aps };
 	if (best < min + 6)
-		return { tone: 'warn', text: _('At the limit: %d dBm, the minimum is %d dBm. A scan a bit weaker and it is skipped.').format(Math.round(best), min) + aps };
+		return { tone: 'warn', text: _('Weak signal: %d dBm, the minimum is %d dBm. If it gets any weaker, this network is skipped.').format(Math.round(best), min) + aps };
 	return { tone: 'ok', text: _('In range: %d dBm.').format(Math.round(best)) + aps };
 }
 
@@ -162,10 +162,10 @@ return view.extend({
 
 	statusText(st) {
 		const s = st.status || '';
-		if (!st.enabled) return _('Travelmate is off. Connecting to a network turns it on.');
+		if (!st.enabled) return _('The Wi-Fi uplink is off. It turns on when you connect to a network.');
 		if (/^connected/.test(s)) return _('Connected to %s').format(st.ssid || '?') + (/net ok/.test(s) ? ', ' + _('internet works') : (/net cp/.test(s) ? ', ' + _('login needed (captive portal)') : ''));
 		if (/^running|^starting/.test(s)) return _('Looking for a saved network…');
-		if (!st.known || !st.known.length) return _('No network saved yet. Scan below and tap a network.');
+		if (!st.known || !st.known.length) return _('No networks saved yet. Scan below and tap a network to connect.');
 		return _('Not connected') + (s ? ' (' + s + ')' : '');
 	},
 
@@ -205,7 +205,7 @@ return view.extend({
 			const look = lookAlikes(k.ssid, nets);
 			return E('div', {}, [
 				E('div', { 'style': 'color:' + TONE_COLOR[d.tone] }, [d.text]),
-				look.length ? E('div', { 'style': 'color:' + TONE_COLOR.warn }, ['⚠ ' + _('Nearby: "%s" looks like this name but is spelled differently, so it is a different network. Do not use it unless you know whose it is.').format(look[0].ssid)]) : ''
+				look.length ? E('div', { 'style': 'color:' + TONE_COLOR.warn }, ['⚠ ' + _('Nearby there is a network "%s" with a similar but different name. Do not use it unless you know who runs it.').format(look[0].ssid)]) : ''
 			]);
 		};
 		/* settings of this network that differ from the usual */
@@ -237,14 +237,14 @@ return view.extend({
 				linkDetails(st.link),
 				/* no login page seen by Travelmate does not mean there is none (#85, #148) */
 				/^connected/.test(st.status || '') && !/net ok/.test(st.status) ? E('div', { 'style': 'margin:.6em 0' }, [
-					E('p', {}, [_('No internet after connecting? Hotels, trains and airports want a login first. With the VPN switch on, tap "Hotel login" on the start page before.')]),
+					E('p', {}, [_('No internet after connecting? Hotels, trains and airports often require a login. If the VPN is on, tap "Hotel login" on the start page first.')]),
 					portalpage.link()
 				]) : '',
-				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.act(callConnect()).then(() => ui.addNotification(null, E('p', {}, [_('Trying the saved networks from the top, this takes up to a minute.')]), 'info'))) }, [_('Connect now')])
+				E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.act(callConnect()).then(() => ui.addNotification(null, E('p', {}, [_('Trying the saved networks from top to bottom. This can take up to a minute.')]), 'info'))) }, [_('Connect now')])
 			]),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Saved networks')]),
-				E('p', { 'class': 'cbi-section-descr' }, [_('Tried from top to bottom. Moving one (⋯) does not interrupt a working connection: "Connect now" goes through the list from the top, "Connect" takes that network right away and puts it first.')]),
+				E('p', { 'class': 'cbi-section-descr' }, [_('The router tries these networks from top to bottom. Use ⋯ to change the order; this does not interrupt a working connection. "Connect now" starts again at the top of the list. "Connect" switches to that network immediately and moves it to the top.')]),
 				known.length ? E('table', { 'class': 'table' }, [
 					E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
 				].concat(rows)) : E('em', {}, [_('None yet.')])
@@ -272,23 +272,23 @@ return view.extend({
 		if (st.min_signal != null && levels.indexOf(cur) < 0) levels.push(cur);
 		const level = E('select', { 'class': 'cbi-input-select', 'style': 'width:auto' },
 			levels.map(v => E('option', { 'value': String(v), 'selected': v === cur ? '' : null },
-				[v === def ? _('%d dBm (default)').format(v) : _('%d dBm, also weak networks (slow)').format(v)])));
+				[v === def ? _('%d dBm (default)').format(v) : _('%d dBm (includes weak, slow networks)').format(v)])));
 		if (st.min_signal != null)
 			tools.part(this, 'signal', () => level.value, () => set('trm_minquality', Number(level.value) === def ? null : 2 * (Number(level.value) + 100)));
 		const minSignal = st.min_signal == null ? '' : E('div', { 'style': 'margin:.6em 0' }, [E('label', {}, [
 			_('Weakest signal to connect to') + ' ', level]),
-			E('div', { 'class': 'cbi-value-description' }, [_('Travelmate skips networks weaker than this. Lower values also take weak networks; these are slow and drop often, and the router keeps them longer before it looks for a better one.')])
+			E('div', { 'class': 'cbi-value-description' }, [_('Networks with a weaker signal are skipped. With a lower value the router also uses weak networks, which are slow and often disconnect, and it takes longer to switch to a better one.')])
 		]);
 
 		return E('div', { 'id': 'mg1300-uplink-options', 'class': 'cbi-section' }, [
 			E('h3', {}, [_('Options')]),
 			tools.pendingNote(this.pending),
-			flag('proactive', _('Switch to a better saved network on its own'), get('trm_proactive') === '1', on => set('trm_proactive', on ? 1 : 0),
-				_('Travelmate leaves a working network when a saved one higher up in the list is in range.') + ' ' +
+			flag('proactive', _('Switch to a better saved network automatically'), get('trm_proactive') === '1', on => set('trm_proactive', on ? 1 : 0),
+				_('The router leaves the current network when one higher up in the list comes into range.') + ' ' +
 				/* the price, measured (#238): a scan about every minute takes the radio off its channel for seconds */
-				_('To find one it scans about once a minute, and every scan interrupts the Wi-Fi for a few seconds: short hangs in calls, games and SSH, for your devices too. Turn it on where you move between saved networks (a station, a mall), off where you stay.')),
+				_('For this the router scans about once a minute, and every scan interrupts the Wi-Fi for a few seconds. Calls, games and SSH may stall briefly. Turn it on if you move between saved networks, and off if you stay in one place.')),
 			st.radio_5g ? flag('band5', _('Also use 5 GHz networks for the uplink'), band5, on => set('trm_radio', on ? (st.radio_2g + ' ' + st.radio_5g).trim() : st.radio_2g),
-				_('The router\'s own 5 GHz Wi-Fi then follows the channel of the uplink.')) : '',
+				_('Your own 5 GHz Wi-Fi then uses the same channel as the uplink.')) : '',
 			minSignal
 		]);
 	},
@@ -296,9 +296,9 @@ return view.extend({
 	/* one saved network, now (#151): the current connection is dropped for it */
 	connectSaved(k) {
 		const far = this.nets && !this.nets.some(n => n.ssid === k.ssid);
-		if (far && (this.status || {}).ssid && !confirm(_('%s was not in range at the last scan. Trying it interrupts the connection for up to a minute. Try anyway?').format(k.ssid))) return;
+		if (far && (this.status || {}).ssid && !confirm(_('%s was not in range during the last scan. Connecting to it interrupts the current connection for up to a minute. Try anyway?').format(k.ssid))) return;
 		return this.act(callConnect(k.id).then(res => {
-			if (res && !res.error) ui.addNotification(null, E('p', {}, [_('Connecting to %s, this takes up to a minute. The router\'s own Wi-Fi may drop for a moment. If it does not work, the next one of the list is tried.').format(k.ssid)]), 'info');
+			if (res && !res.error) ui.addNotification(null, E('p', {}, [_('Connecting to %s. This can take up to a minute, and your own Wi-Fi may be interrupted for a moment. If it does not work, the router tries the next network in the list.').format(k.ssid)]), 'info');
 			/* it may have allowed 5 GHz */
 			return this.loadOptions().then(() => { this.drawOptions(true); return res; });
 		}));
@@ -359,9 +359,9 @@ return view.extend({
 			});
 		};
 		ui.showModal([k.ssid], [
-			tools.field(_('MAC address'), E('div', {}, [mac, other, macs]), _('What this network sees. Some networks tie the login to it: with the address of a device that is already logged in, the router is logged in too. Switch that device\'s Wi-Fi to this router only afterwards.')),
-			tools.field(_('Access point'), pin, aps.length || this.nets ? _('When several have this name and a far one is taken. It is then not used where this access point is missing.') : _('Scan first: then the access points in range are listed here.')),
-			tools.field(_('Log in by itself'), auto, _('For login pages that only want a click on "accept": the router sends the form and thereby agrees to the terms in your name. Pages that want a name, a room number or a code stay yours.')),
+			tools.field(_('MAC address'), E('div', {}, [mac, other, macs]), _('The MAC address this network sees. Some networks link the login to it. If you use the address of a device that is already logged in, the router is logged in too. Connect that device to this router only after that.')),
+			tools.field(_('Access point'), pin, aps.length || this.nets ? _('Choose one if several access points share this name and the router picks a distant one. The network is then only used where this access point is in range.') : _('Scan first to see the access points in range.')),
+			tools.field(_('Log in by itself'), auto, _('For login pages that only need a click on "accept". The router submits the form and thereby accepts the terms on your behalf. If a page asks for a name, room number or code, you still have to log in yourself.')),
 			E('div', { 'class': 'right' }, [
 				E('button', { 'class': 'btn', 'click': ui.hideModal }, [_('Cancel')]), ' ',
 				E('button', { 'class': 'btn cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
@@ -390,16 +390,16 @@ return view.extend({
 
 		/* a single string would be inserted as HTML: the name comes from the air (#137) */
 		ui.showModal([manual ? _('Hidden network') : (pin ? _('Connect to %s, access point %s').format(net.ssid, pin) : _('Connect to %s').format(net.ssid))], [
-			pin ? E('p', {}, [_('Only this access point is used. Out of its range the network does not connect; remove the choice under ⋯ ➔ MAC address, access point, login… ➔ Access point of the saved network.')]) : '',
+			pin ? E('p', {}, [_('Only this access point will be used. The network does not connect where it is out of range. To undo this, open ⋯ ➔ MAC address, access point, login… ➔ Access point of the saved network.')]) : '',
 			manual ? field(_('Network name'), ssid) : '',
 			manual ? field(_('BSSID'), E('div', {}, [bssid,
 				E('datalist', { 'id': 'mg1300-hidden' }, (this.hidden || []).map(n => E('option', { 'value': n.bssid }, ['%s GHz, %d dBm, %s'.format(n.band, n.signal, n.security)]))),
-				E('div', { 'class': 'cbi-value-description' }, [_('Address of the access point; a hidden network is found only by it. After a scan the field offers the hidden ones in range.')])])) : '',
+				E('div', { 'class': 'cbi-value-description' }, [_('The address of the access point. It is needed to find a hidden network. After a scan you can choose from the hidden networks in range.')])])) : '',
 			manual ? field(_('Security'), sec) : '',
 			manual ? field(_('Band'), band) : '',
-			!manual && imitates(net, st.known) ? E('p', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation. Connecting replaces the saved network and its password.')]) : '',
-			(open && !manual) ? E('p', {}, [_('Open network: anyone nearby can read what is not encrypted. With the slide switch on, your devices go through the tunnel.')]) : field(_('Password'), key),
-			!manual && allow5(net.band === '5' ? '5g' : '2g') ? E('p', {}, [_('This network is on 5 GHz. Connecting allows 5 GHz for the uplink; the router\'s own 5 GHz Wi-Fi then follows its channel, and devices on it may reconnect.')]) : '',
+			!manual && imitates(net, st.known) ? E('p', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network with this name has a password, but this one does not. It may be a fake. If you connect, it replaces the saved network and its password.')]) : '',
+			(open && !manual) ? E('p', {}, [_('This is an open network: anyone nearby can read unencrypted traffic. Turn on the VPN to protect your devices.')]) : field(_('Password'), key),
+			!manual && allow5(net.band === '5' ? '5g' : '2g') ? E('p', {}, [_('This network uses 5 GHz. If you connect, 5 GHz is turned on for the uplink. Your own 5 GHz Wi-Fi then switches to the same channel, and connected devices may be interrupted for a moment.')]) : '',
 			E('div', { 'class': 'right' }, [
 				E('button', { 'class': 'btn', 'click': ui.hideModal }, [_('Cancel')]), ' ',
 				E('button', {
@@ -409,7 +409,7 @@ return view.extend({
 						const security = manual ? sec.value : net.security;
 						const b = manual ? band.value : (net.band === '5' ? '5g' : '2g');
 						if (manual && !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(bssid.value.trim())) {
-							ui.addNotification(null, E('p', {}, [_('A hidden network needs the BSSID of its access point, like 02:00:00:00:00:01.')]), 'error');
+							ui.addNotification(null, E('p', {}, [_('A hidden network requires the BSSID of its access point, for example 02:00:00:00:00:01.')]), 'error');
 							bssid.focus();
 							return;
 						}
@@ -421,7 +421,7 @@ return view.extend({
 							})
 							.then(res => (allow5(b) ? callBand5(1).then(check) : Promise.resolve()).then(() => callConnect(res.id)).then(check)).then(() => {
 							ui.hideModal();
-							ui.addNotification(null, E('p', {}, [_('Saved. Travelmate connects within a minute.')]), 'info');
+							ui.addNotification(null, E('p', {}, [_('Saved. The router connects within a minute.')]), 'info');
 							/* 5 GHz may be on now */
 							return this.loadOptions().then(() => { this.drawOptions(true); return this.refresh(true); });
 						}).catch(() => {});
@@ -436,7 +436,7 @@ return view.extend({
 	emptyText(all) {
 		const names = all.filter(n => /Enterprise|WEP/.test(n.security)).map(n => n.ssid).filter((x, i, a) => a.indexOf(x) === i);
 		if (!names.length) return _('No network found.');
-		return _('No network this page can join. Enterprise or WEP: %s. Use Services ➔ Travelmate for these.').format(names.slice(0, 3).join(', ') + (names.length > 3 ? ', …' : ''));
+		return _('None of the networks found can be used here. Enterprise or WEP: %s. Use Services ➔ Travelmate for these.').format(names.slice(0, 3).join(', ') + (names.length > 3 ? ', …' : ''));
 	},
 
 	scan(target) {
@@ -493,7 +493,7 @@ return view.extend({
 		if (res.error) { target.replaceChildren(E('p', {}, [res.error])); return; }
 		/* one radio busy (e.g. while Travelmate reloads the Wi-Fi): its band is missing, say so */
 		const partial = res.failed ? E('p', { 'style': 'color:' + TONE_COLOR.warn },
-			['⚠ ' + _('Not every radio could scan (%s). Networks may be missing: scan again in a few seconds.').format(res.failed)]) : '';
+			['⚠ ' + _('Not all radios could scan (%s), so networks may be missing. Scan again in a few seconds.').format(res.failed)]) : '';
 		const note = hidden ? E('p', { 'class': 'cbi-value-description' }, [(list.length ? '' : _('No network without a password in range.') + ' ') + _('Hidden because they need a password: %d.').format(hidden)]) : '';
 		target.replaceChildren(partial, note, list.length ? E('table', { 'class': 'table' }, [
 			E('tr', { 'class': 'tr table-titles' }, [E('th', { 'class': 'th' }, [_('Network')]), E('th', { 'class': 'th' }, [_('Signal')]), E('th', { 'class': 'th' }, [_('Band')]), E('th', { 'class': 'th' }, [_('Security')]), E('th', { 'class': 'th' }, [''])])
@@ -502,9 +502,9 @@ return view.extend({
 			'click': ev => { if (!ev.target.closest('details, button, a')) this.connectDialog(n); },
 			'keydown': ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === ev.currentTarget) { ev.preventDefault(); this.connectDialog(n); } } }, [
 			E('td', { 'class': 'td', 'data-title': _('Network') }, [E('strong', {}, [n.ssid]),
-				imitates(n, st.known) ? E('div', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network of this name has a password, this one has none: possibly an imitation.')]) : '',
+				imitates(n, st.known) ? E('div', { 'style': 'color:' + TONE_COLOR.bad }, ['⚠ ' + _('Your saved network with this name has a password, but this one does not. It may be a fake.')]) : '',
 				saved.filter(s => s !== n.ssid && nameKey(s) === nameKey(n.ssid)).slice(0, 1).map(s => E('div', { 'style': 'color:' + TONE_COLOR.warn },
-					['⚠ ' + _('Looks like your saved "%s" but is spelled differently: a different network.').format(s)])), apList(n)]),
+					['⚠ ' + _('Similar to your saved network "%s", but not the same one.').format(s)])), apList(n)]),
 			E('td', { 'class': 'td', 'data-title': _('Signal') }, [bars(n.signal)]),
 			E('td', { 'class': 'td', 'data-title': _('Band') }, [n.band === '5' ? '5 GHz' : '2.4 GHz']),
 			/* words instead of lock emoji (#233); an open network in the warning colour */
@@ -525,7 +525,7 @@ return view.extend({
 		return E('div', {}, [
 			E('h2', {}, [_('Wi-Fi uplink')]),
 			E('p', { 'class': 'cbi-map-descr' }, [
-				_('Connects the router to an existing Wi-Fi (hotel, airport, phone hotspot) as its internet. Your devices stay on the router\'s own Wi-Fi.')
+				_('Connects the router to the internet through an existing Wi-Fi, for example in a hotel, at an airport or from a phone hotspot. Your devices stay connected to your own Wi-Fi.')
 			]),
 			this.renderTop(st),
 			E('div', { 'class': 'cbi-section' }, [

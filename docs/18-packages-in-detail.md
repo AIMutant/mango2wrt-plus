@@ -83,7 +83,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 | `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
 | `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
 | `mg1300-ddns` | Dynamic DNS for it, with the optional `ddns-scripts` | [Dynamic DNS](17-more-functions.md#dynamic-dns) |
-| `mg1300-lan` | address range of the router, WAN socket as LAN socket | [Address range](17-more-functions.md#address-range-and-wan-socket) |
+| `mg1300-lan` | address range of the router, WAN port as LAN port | [Address range](17-more-functions.md#address-range-and-wan-port) |
 | `mg1300-adblock` | adblock-fast on and off | [ad blocking](17-more-functions.md#ad-blocking) |
 | `mg1300-path` | network map, trace route, public address | [Network map](17-more-functions.md#network-map) |
 | `mg1300-hw` | parts of the router: slide switch, LEDs, USB 3 port | [Parts of this router](17-more-functions.md#parts-of-this-router) |

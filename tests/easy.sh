@@ -170,7 +170,7 @@ if command -v node >/dev/null 2>&1; then
 		const n = (ssid, security) => ({ ssid, band: "5", security });
 		console.log([f([n("Corp", "WPA2-Enterprise"), n("Corp", "WPA2-Enterprise"), n("Old", "WEP")]), f([])].join("|"));
 	' "$U")
-	[ "$out" = "No network this page can join. Enterprise or WEP: Corp, Old. Use Services ➔ Travelmate for these.|No network found." ] &&
+	[ "$out" = "None of the networks found can be used here. Enterprise or WEP: Corp, Old. Use Services ➔ Travelmate for these.|No network found." ] &&
 		ok "Wi-Fi uplink: an empty list names the Enterprise and WEP networks" || fail "Wi-Fi uplink empty text (got '$out')"
 else
 	echo "skip Wi-Fi uplink empty text (no node)"
@@ -241,7 +241,7 @@ if command -v node >/dev/null 2>&1; then
 		new Function("view", "rpc", "ui", "poll", "vs", "links", "E", "_", s.replace("return baseclass.extend(", "view.extend("))({ extend: x => Object.assign(o, x) }, { declare: () => null }, {}, {}, {}, {}, E, x => x);
 		o.traffic = () => "";
 		const r = { interface: "wg0", peers: [], addresses: [], warnings: [] };
-		console.log([{ dns: ["10.0.0.1"], domains: [] }, { dns: ["10.0.0.1"], domains: ["corp.example"] }, { dns: ["9.9.9.9"] }].map(x => /home or office VPN/.test(o.preview(Object.assign({}, r, x)))).join("|"));
+		console.log([{ dns: ["10.0.0.1"], domains: [] }, { dns: ["10.0.0.1"], domains: ["corp.example"] }, { dns: ["9.9.9.9"] }].map(x => /VPN to your home or office/.test(o.preview(Object.assign({}, r, x)))).join("|"));
 	' "$R/mg1300/wgedit.js" 2>&1)
 	[ "$out" = "true|false|false" ] && ok "VPN setup: preview without warnings, hint for internal domains" || fail "VPN setup: preview (got '$out')"
 else
@@ -267,7 +267,7 @@ else
 fi
 grep -q "linkDetails(st.link)" "$U" && ok "Wi-Fi uplink: Now shows the connection details" || fail "Wi-Fi uplink: details in Now"
 grep -q "trm_minquality" "$U" && grep -q '"travelmate"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
-grep -q "No saved Wi-Fi is connected" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
+grep -q "Not connected to any saved Wi-Fi" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced
 if command -v node >/dev/null 2>&1; then
 	out=$(node -e '

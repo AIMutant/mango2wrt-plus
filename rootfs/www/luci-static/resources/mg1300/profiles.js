@@ -41,7 +41,7 @@ return baseclass.extend({
 			'click': ui.createHandlerFn(this, () => {
 				/* off: the devices then go out without this protection */
 				if (p.on && (p.type === 'tor' || (p.type !== 'zerotier' && p.active)) &&
-					!confirm(_('Turn %s off? Your devices then go out without it.').format(p.name))) return;
+					!confirm(_('Turn %s off? Your devices will then use the internet without it.').format(p.name))) return;
 				return (p.on ? callOff : callOn)(p.id).then(report).then(done);
 			}) }, [p.on ? _('Turn off') : _('Turn on')]);
 	}

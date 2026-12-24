@@ -234,15 +234,15 @@ return view.extend({
 			const saved = (up.known || []).filter(k => k.enabled).length;
 			return tile('bad', icon('internet'), _('Internet'), _('No internet'), [
 				E('div', {}, [_('Plug in a cable, share the phone\'s internet over USB, or connect to a Wi-Fi.')]),
-				up.enabled && saved ? E('div', {}, [_('No saved Wi-Fi is connected: out of range or too weak. The Wi-Fi uplink page shows which, and why.')]) : ''
+				up.enabled && saved ? E('div', {}, [_('Not connected to any saved Wi-Fi. They may be out of range or too weak. See the page Wi-Fi uplink for details.')]) : ''
 			], [go], page);
 		}
 		const wifi = rows.find(r => r.u.id === 'trm_wwan');
 		if (!working && portal && wifi) {
 			const m = trm.match(/net cp '([^']*)'/);
 			return tile('warn', icon('internet'), _('Internet'), _('Login needed'), [
-				E('div', {}, [up.ssid ? _('The Wi-Fi "%s" wants a login (hotel, train, airport).').format(up.ssid) : _('This Wi-Fi wants a login (hotel, train, airport).')]),
-				E('div', {}, [_('Open the login page on your phone or laptop and log in. With the VPN switch on, tap "Hotel login" on the VPN tile first.')]),
+				E('div', {}, [up.ssid ? _('The Wi-Fi "%s" requires a login, as is common in hotels, trains and airports.').format(up.ssid) : _('This Wi-Fi requires a login, as is common in hotels, trains and airports.')]),
+				E('div', {}, [_('Open the login page on your phone or laptop and log in. If the VPN is on, tap "Hotel login" on the VPN tile first.')]),
 				m && m[1] ? E('div', {}, [_('Login page: %s').format(m[1])]) : '',
 				netDetails(wifi.net, up.link)
 			], [
@@ -252,8 +252,8 @@ return view.extend({
 		}
 		if (!working)
 			return tile('warn', icon('internet'), _('Internet'), _('Connected, but no internet'), [
-				E('div', {}, [_('Maybe a login page (hotel, airport): open any website on your phone or laptop.')]),
-				E('div', {}, [E('a', { 'href': L.url('admin/travel/diagnose') }, [_('Find out where it hangs')])]),
+				E('div', {}, [_('This network may require a login. Open any website on your phone or laptop to see the login page.')]),
+				E('div', {}, [E('a', { 'href': L.url('admin/travel/diagnose') }, [_('Find the problem')])]),
 				netDetails(rows[0].net, rows[0] === wifi ? up.link : null)
 			], wifi ? [portalpage.link(), go] : [go], page);
 		const viaWifi = working.u.id === 'trm_wwan';
@@ -284,33 +284,33 @@ return view.extend({
 		if (!v)
 			return tile('warn', icon('vpn'), _('Tunnels'), _('Unknown'), [E('div', {}, [_('The router did not answer. Trying again.')])], [], page);
 		if (s.state === 'none')
-			return tile('info', icon('vpn'), _('Tunnels'), s.text, [E('div', {}, [_('Paste the WireGuard configuration of your VPN provider; then the slide switch turns it on and off.')]), list],
+			return tile('info', icon('vpn'), _('Tunnels'), s.text, [E('div', {}, [_('Add the WireGuard configuration from your VPN provider. You can then turn the VPN on and off with the slide switch.')]), list],
 				[E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url(page) }, [_('Set up VPN')])], page);
 		const actions = vs.buttons(v, () => this.refreshVpn());
 		const open = ks.state === 'open' ? countdown(ks.open_left, Math.max(300, Math.ceil(ks.open_left / 300) * 300)) : '';
 		const kill = E('div', {}, [E('a', { 'href': L.url(page) + '#switch' }, [_('Kill switch')]), ': ' + vs.killText(ks)]);
 		const sub = [];
 		if (s.state === 'silent')
-			sub.push(_('The tunnel is on, but the server has not answered yet. Check the internet above and the configuration.'));
+			sub.push(_('The VPN is on, but the server has not answered yet. Check the internet connection above and the VPN configuration.'));
 		else if (s.state === 'up') {
 			sub.push(vs.traffic(v));
-			if (s.quiet) sub.push(_('The server has not answered for a while: the tunnel is idle, or the server cannot be reached.'));
+			if (s.quiet) sub.push(_('The server has not answered for a while. The VPN is either idle or the server cannot be reached.'));
 		} else if (s.state === 'starting')
-			sub.push(ks.state === 'blocking' ? _('Your devices wait for the tunnel and have no internet until then.') : _('Waiting for the internet.'));
+			sub.push(ks.state === 'blocking' ? _('Your devices have no internet access until the VPN is connected.') : _('Waiting for the internet.'));
 		else if (v.has_switch === false)
 			sub.push(_('Turn it on here.'));
 		else if (v.action !== 'wireguard')
-			sub.push(_('Turn it on here: the slide switch has another function or none (see Tunnels ➔ Switch & kill switch).'));
+			sub.push(_('Turn the VPN on here. The slide switch is set to a different function (see Tunnels ➔ Switch & kill switch).'));
 		else if (v.override)
-			sub.push(_('Your devices go out without the VPN.'));
+			sub.push(_('Your devices use the internet without the VPN.'));
 		else
 			sub.push(_('Push the slide switch on the side of the router to turn it on.'));
 		if (v.has_switch === false) {
 			if (v.override) sub.push(_('Turned %s here.').format(v.position === 'on' ? _('on') : _('off')));
 		} else if (v.override && v.position === v['switch'])
-			sub.push(_('Turned %s here, also for Travelmate. Moving the switch or a restart ends this.').format(v.position === 'on' ? _('on') : _('off')));
+			sub.push(_('Turned %s here, also for Travelmate. This applies until you move the slide switch or restart the router.').format(v.position === 'on' ? _('on') : _('off')));
 		else if (v.override)
-			sub.push(_('Turned %s here; the slide switch says %s. Moving the switch or a restart ends this.').format(
+			sub.push(_('Turned %s here, although the slide switch is %s. This applies until you move the slide switch or restart the router.').format(
 				v.position === 'on' ? _('on') : _('off'), v['switch'] === 'on' ? _('on') : (v['switch'] === 'off' ? _('off') : _('unknown'))));
 		const details = v.up ? E('table', { 'class': 'mg1300-details' }, [
 			v.server ? [_('Server'), v.server] : null,
@@ -357,7 +357,7 @@ return view.extend({
 		const c = l && l.conflict;
 		return E('div', {}, [c ? E('div', { 'class': 'alert-message warning' }, [
 			E('h4', {}, [_('Address conflict')]),
-			E('p', {}, [_('%s uses the same address range (%s) as %s. Until one of them changes, nothing works reliably.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]),
+			E('p', {}, [_('%s uses the same address range (%s) as %s. The connection will not work reliably until one of them is changed.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]),
 			E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': L.url('admin/travel/more') + '#mg1300-x-lan' }, [_('Choose another range')])
 		]) : '']);
 	},
@@ -386,8 +386,8 @@ return view.extend({
 
 	routerTile([upg, info, pkgver]) {
 		const reboot = E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, () => {
-			if (!confirm(_('Restart the router now? Internet and Wi-Fi are gone for about a minute.'))) return;
-			return callReboot().then(() => ui.showModal(_('Restarting…'), [E('p', { 'class': 'spinning' }, [_('The router restarts. Reload this page in about a minute.')])]));
+			if (!confirm(_('Restart the router now? Internet and Wi-Fi will be unavailable for about a minute.'))) return;
+			return callReboot().then(() => ui.showModal(_('Restarting…'), [E('p', { 'class': 'spinning' }, [_('The router is restarting. Reload this page in about a minute.')])]));
 		}) }, [_('Restart')]);
 		/* without the online upgrade (another router than the GL-MG1300): OpenWrt's own flash page */
 		const ota = !!upg.local_version;
@@ -412,7 +412,7 @@ return view.extend({
 	diagnoseTile() {
 		const page = 'admin/travel/diagnose';
 		return tile('neutral', icon('diagnose'), _('Diagnose'), _('Something not working?'), [
-			E('div', {}, [_('Checks the way to the internet step by step and says where it hangs. Changes nothing.')])
+			E('div', {}, [_('Checks the connection to the internet step by step and shows where the problem is. No settings are changed.')])
 		], [E('a', { 'class': 'btn cbi-button', 'href': L.url(page) }, [_('Check now')])], page);
 	},
 
@@ -456,7 +456,7 @@ return view.extend({
 			]),
 			links.more(['admin/network/network', 'admin/network/mwan3', 'admin/network/wireless', 'admin/network/dhcp']),
 			E('div', { 'class': 'mg1300-foot' }, [
-				E('span', {}, [_('Everything else, for experts: ')]),
+				E('span', {}, [_('All other settings, for advanced users: ')]),
 				E('a', { 'href': '#', 'click': ev => {
 					ev.preventDefault();
 					setMode('advanced');

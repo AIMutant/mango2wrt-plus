@@ -123,9 +123,9 @@ parse() {
 		case $line in
 		\[[Ii]nterface\]) sec=i; continue ;;
 		\[[Pp]eer\]) sec=p; n=$((n + 1)); NPEERS=$n; continue ;;
-		\[*) ERR=${ERR:-"unknown section $line"}; sec=x; continue ;;
+		\[*) ERR=${ERR:-"The section $line is not known."}; sec=x; continue ;;
 		*=*) ;;
-		*) ERR=${ERR:-"line without '=': $(printf '%s' "$line" | cut -c1-30)"}; continue ;;
+		*) ERR=${ERR:-"This line has no equals sign: $(printf '%s' "$line" | cut -c1-30)"}; continue ;;
 		esac
 		k=$(printf '%s' "${line%%=*}" | sed 's/[[:space:]]*$//' | tr 'A-Z' 'a-z')
 		v=$(printf '%s' "${line#*=}" | sed 's/^[[:space:]]*//')
@@ -136,18 +136,18 @@ parse() {
 		i:mtu) MTU=$v ;;
 		i:listenport) LPORT=$v ;;
 		i:preup|i:postup|i:predown|i:postdown|i:saveconfig) WARN="$WARN
-ignored: $k (scripts in the file are never run)" ;;
+$k was ignored: commands in the file are never run." ;;
 		i:table|i:fwmark) WARN="$WARN
-ignored: $k" ;;
+$k was ignored." ;;
 		p:publickey) eval "PUB_$n=\$v" ;;
 		p:presharedkey) eval "PSK_$n=\$v" ;;
 		p:endpoint) eval "EP_$n=\$v" ;;
 		p:allowedips) eval "AIPS_$n=\"\$AIPS_$n \$(words \"\$v\")\"" ;;
 		p:persistentkeepalive) eval "KA_$n=\$v" ;;
-		'':*) ERR=${ERR:-"\"$k\" before [Interface]"} ;;
+		'':*) ERR=${ERR:-"\"$k\" is outside of a section. The configuration must start with [Interface]."} ;;
 		x:*) ;;
 		*) WARN="$WARN
-ignored: unknown option $k" ;;
+The unknown option $k was ignored." ;;
 		esac
 	done
 	validate
@@ -155,14 +155,14 @@ ignored: unknown option $k" ;;
 
 validate() {
 	local a d i pub ep host port aips ka psk ps
-	[ -n "$PRIV" ] || { ERR=${ERR:-"no PrivateKey in [Interface]"}; return; }
+	[ -n "$PRIV" ] || { ERR=${ERR:-"The private key is missing in [Interface]."}; return; }
 	if [ "$PRIV" = "$KEEP" ]; then
 		PRIV=$(get "network.$(iface).private_key")
-		[ -n "$PRIV" ] || { ERR=${ERR:-"PrivateKey $KEEP, but no VPN is set up to keep it from"}; return; }
+		[ -n "$PRIV" ] || { ERR=${ERR:-"The private key is missing. $KEEP only stands for a key that is already stored in this profile. Please use the original configuration, which contains the key."}; return; }
 	fi
-	is_key "$PRIV" || { ERR=${ERR:-"PrivateKey is not a WireGuard key"}; return; }
-	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"no Address in [Interface]"}; return; }
-	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"Address $a is not an IP address"}; return; }; done
+	is_key "$PRIV" || { ERR=${ERR:-"The private key is not a valid WireGuard key."}; return; }
+	[ -n "$(echo $ADDR)" ] || { ERR=${ERR:-"The Address line is missing in [Interface]."}; return; }
+	for a in $ADDR; do is_cidr "$a" || { ERR=${ERR:-"The address $a is not a valid IP address."}; return; }; done
 	# servers and internal domains (search domains, as wg-quick reads them) (#116)
 	local good=''
 	SEARCH=''
@@ -170,36 +170,36 @@ validate() {
 		if is_ip "$d"; then good="$good $d"
 		elif is_domain "$d"; then SEARCH="$SEARCH $(printf '%s' "$d" | tr 'A-Z' 'a-z')"
 		else WARN="$WARN
-ignored: DNS $d (neither an IP address nor a domain)"; fi
+The DNS entry $d was ignored: it is neither an IP address nor a domain."; fi
 	done
 	DNS=$good
-	[ -z "$MTU" ] || { is_num "$MTU" && [ "$MTU" -ge 1280 ] && [ "$MTU" -le 9000 ]; } || { ERR=${ERR:-"MTU $MTU is out of range"}; return; }
-	[ -z "$LPORT" ] || is_port "$LPORT" || { ERR=${ERR:-"ListenPort $LPORT is not a port"}; return; }
-	[ "$NPEERS" -ge 1 ] || { ERR=${ERR:-"no [Peer] section"}; return; }
+	[ -z "$MTU" ] || { is_num "$MTU" && [ "$MTU" -ge 1280 ] && [ "$MTU" -le 9000 ]; } || { ERR=${ERR:-"The MTU $MTU is not allowed. Use a value from 1280 to 9000."}; return; }
+	[ -z "$LPORT" ] || is_port "$LPORT" || { ERR=${ERR:-"The ListenPort $LPORT is not a valid port."}; return; }
+	[ "$NPEERS" -ge 1 ] || { ERR=${ERR:-"The [Peer] section is missing."}; return; }
 	i=1
 	while [ "$i" -le "$NPEERS" ]; do
 		eval "pub=\$PUB_$i ep=\$EP_$i aips=\$AIPS_$i ka=\$KA_$i psk=\$PSK_$i"
-		[ -n "$pub" ] || { ERR=${ERR:-"peer $i: no PublicKey"}; return; }
-		is_key "$pub" || { ERR=${ERR:-"peer $i: PublicKey is not a WireGuard key"}; return; }
+		[ -n "$pub" ] || { ERR=${ERR:-"Peer $i: the public key is missing."}; return; }
+		is_key "$pub" || { ERR=${ERR:-"Peer $i: the public key is not a valid WireGuard key."}; return; }
 		if [ "$psk" = "$KEEP" ]; then
 			ps=$(peer_of "$(iface)" "$pub") && psk=$(get "network.$ps.preshared_key")
-			[ -n "$psk" ] || { ERR=${ERR:-"peer $i: PresharedKey $KEEP, but this peer has none stored"}; return; }
+			[ -n "$psk" ] || { ERR=${ERR:-"Peer $i: the preshared key is missing. $KEEP only stands for a key that is already stored, and none is stored for this peer."}; return; }
 			eval "PSK_$i=\$psk"
 		fi
-		[ -z "$psk" ] || is_key "$psk" || { ERR=${ERR:-"peer $i: PresharedKey is not a WireGuard key"}; return; }
-		[ -n "$ep" ] || { ERR=${ERR:-"peer $i: no Endpoint (the router has to know where to connect)"}; return; }
+		[ -z "$psk" ] || is_key "$psk" || { ERR=${ERR:-"Peer $i: the preshared key is not a valid WireGuard key."}; return; }
+		[ -n "$ep" ] || { ERR=${ERR:-"Peer $i: the Endpoint is missing. The router needs the address of the VPN server."}; return; }
 		case $ep in
 		\[*\]:*) host=${ep#\[}; host=${host%%\]*}; port=${ep##*\]:} ;;
-		*:*:*) ERR=${ERR:-"peer $i: IPv6 endpoint needs brackets: [address]:port"}; return ;;
+		*:*:*) ERR=${ERR:-"Peer $i: write an IPv6 endpoint in brackets, as [address]:port."}; return ;;
 		*:*) host=${ep%:*}; port=${ep##*:} ;;
-		*) ERR=${ERR:-"peer $i: Endpoint needs a port (host:port)"}; return ;;
+		*) ERR=${ERR:-"Peer $i: the Endpoint needs a port, for example vpn.example.net:51820."}; return ;;
 		esac
-		is_host "$host" || { ERR=${ERR:-"peer $i: Endpoint host is not valid"}; return; }
-		is_port "$port" || { ERR=${ERR:-"peer $i: Endpoint port is not valid"}; return; }
+		is_host "$host" || { ERR=${ERR:-"Peer $i: the host name of the Endpoint is not valid."}; return; }
+		is_port "$port" || { ERR=${ERR:-"Peer $i: the port of the Endpoint is not valid."}; return; }
 		eval "EPH_$i=\$host EPP_$i=\$port"
-		[ -n "$(echo $aips)" ] || { ERR=${ERR:-"peer $i: no AllowedIPs"}; return; }
-		for a in $aips; do is_cidr "$a" || { ERR=${ERR:-"peer $i: AllowedIPs $a is not a network"}; return; }; done
-		[ -z "$ka" ] || { is_num "$ka" && [ "$ka" -le 65535 ]; } || { ERR=${ERR:-"peer $i: PersistentKeepalive $ka is not a number"}; return; }
+		[ -n "$(echo $aips)" ] || { ERR=${ERR:-"Peer $i: the AllowedIPs line is missing."}; return; }
+		for a in $aips; do is_cidr "$a" || { ERR=${ERR:-"Peer $i: $a in AllowedIPs is not a valid network."}; return; }; done
+		[ -z "$ka" ] || { is_num "$ka" && [ "$ka" -le 65535 ]; } || { ERR=${ERR:-"Peer $i: the PersistentKeepalive value $ka is not valid. Use a number of seconds."}; return; }
 		i=$((i + 1))
 	done
 	coverage
@@ -215,7 +215,7 @@ coverage() {
 	case $all in *" 0.0.0.0/0 "*) ALL4=true ;; *" 0.0.0.0/1 "*) case $all in *" 128.0.0.0/1 "*) ALL4=true ;; esac ;; esac
 	case $all in *" ::/0 "*) ALL6=true ;; *" ::/1 "*) case $all in *" 8000::/1 "*) ALL6=true ;; esac ;; esac
 	if [ "$ALL4" = true ] && [ "$ALL6" = false ]; then WARN="$WARN
-IPv6 does not go through the tunnel (AllowedIPs has no ::/0)"; fi
+This VPN covers IPv4 only, because AllowedIPs does not include ::/0. IPv6 traffic is blocked while the kill switch is on; without it, IPv6 bypasses the VPN."; fi
 }
 
 # host:port, IPv6 hosts in brackets
@@ -413,8 +413,8 @@ cmd_remove() {
 cmd_domains() {
 	local I d
 	I=$(iface)
-	[ "$(get "network.$I.proto")" = wireguard ] || die "no VPN set up"
-	for d in "$@"; do is_domain "$d" || die "not a domain name: $d"; done
+	[ "$(get "network.$I.proto")" = wireguard ] || die "No VPN has been set up yet."
+	for d in "$@"; do is_domain "$d" || die "$d is not a valid domain name."; done
 	uci -q delete "network.$I.dns_search"
 	for d in "$@"; do uci add_list "network.$I.dns_search=$(printf '%s' "$d" | tr 'A-Z' 'a-z')"; done
 	commit_reload
@@ -436,7 +436,7 @@ cmd_direct() {
 cmd_export() {
 	local I s t a d h p v
 	I=$(iface)
-	[ "$(get "network.$I.proto")" = wireguard ] || die "no VPN set up"
+	[ "$(get "network.$I.proto")" = wireguard ] || die "No VPN has been set up yet."
 	t="[Interface]
 PrivateKey = $KEEP"
 	a=$(get "network.$I.addresses" | sed 's/ /, /g'); [ -z "$a" ] || t="$t

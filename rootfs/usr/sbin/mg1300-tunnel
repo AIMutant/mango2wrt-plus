@@ -260,7 +260,7 @@ cmd_remove() {
 	s=$(section "$id")
 	case $t in
 		tor)
-			[ "$id" != tor0 ] || die "the first Tor profile stays"
+			[ "$id" != tor0 ] || die "The first Tor profile cannot be deleted."
 			if [ "$(tor_active)" = "$id" ]; then
 				[ "$(get mg1300.tor.enabled)" != 1 ] || "$TOR" off
 				uci -q delete mg1300.tor.profile

@@ -35,7 +35,7 @@ return view.extend({
 			]))),
 			E('details', { 'style': 'margin-top:1em' }, [
 				E('summary', {}, [_('Report to copy')]),
-				E('p', { 'class': 'cbi-value-description' }, [_('Holds no names, addresses or keys.')]),
+				E('p', { 'class': 'cbi-value-description' }, [_('The report contains no names, addresses or keys.')]),
 				report,
 				E('button', { 'class': 'btn cbi-button', 'click': () => {
 					/* the clipboard API needs HTTPS, which the router does not have by default */
@@ -50,7 +50,7 @@ return view.extend({
 	render() {
 		return E('div', {}, [
 			E('h2', {}, [_('Diagnose')]),
-			E('p', { 'class': 'cbi-map-descr' }, [_('Checks the way to the internet step by step and says where it hangs. Changes nothing.')]),
+			E('p', { 'class': 'cbi-map-descr' }, [_('Checks the connection to the internet step by step and shows where the problem is. No settings are changed.')]),
 			E('p', {}, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.check()) }, [_('Check now')])]),
 			E('div', { 'class': 'cbi-section', 'id': 'mg1300-diagnose' }),
 			links.more(['admin/network/network', 'admin/network/mwan3'])

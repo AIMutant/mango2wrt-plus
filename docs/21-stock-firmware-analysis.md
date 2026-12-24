@@ -74,7 +74,7 @@ What became of each idea since the analysis. Everything was written from scratch
 | Traffic per device (`mpflow_statistics`) | **in** ([#201](../../../issues/201)): *Down / up* on [Devices](17-more-functions.md#devices), with OpenWrt's `nlbwmon` |
 | Random BSSID of the router's own Wi-Fi | **in**, off ([#202](../../../issues/202)): [Address of my Wi-Fi](17-more-functions.md#address-of-my-wi-fi) |
 | Wi-Fi on/off as a function of the slide switch | **in** ([#203](../../../issues/203)): [functions of the switch](08-slide-switch.md#other-functions-of-the-switch) |
-| USB 3 off to protect 2.4 GHz | **in**, off: [USB port](17-more-functions.md#usb-port); the interference itself is still to be measured ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)) |
+| USB 3 off to protect 2.4 GHz | **in**, off: [USB port](17-more-functions.md#usb-port); none seen in a measurement with a strong signal ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)) |
 | DDNS for the WireGuard server | **in**, off ([#206](../../../issues/206)): [Dynamic DNS](17-more-functions.md#dynamic-dns) |
 | Internet times per device (parental control) | **in**, off ([#208](../../../issues/208)): [Devices](17-more-functions.md#devices) |
 | USB stick as network share (`ksmbd`) | optional package ([#209](../../../issues/209)): [how](07-packages.md#optional-share-a-usb-stick-in-your-network-ksmbd) |

@@ -26,6 +26,8 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+Verified on a Mango 2: *My Wi-Fi* saved and applied; a restart with the settings kept, reachable over Wi-Fi again after 66 s; no effect of a busy USB 3 drive on 2.4 GHz at a strong signal ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)).
+
 ### Fixed
 
 - **My Wi-Fi, address range, WAN socket: saving works again** ([#294](../../issues/294)). *Save & Apply* changed nothing with the rpcd of OpenWrt 25.12.7, and nothing showed under *Unsaved Changes*.

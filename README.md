@@ -4,9 +4,7 @@
 
 # TravelWrt
 
-**The travel-router experience you know from GL.iNet, rebuilt from scratch on stock OpenWrt.**
-
-Start page · Wi-Fi uplink in three taps · WireGuard on the slide switch · kill switch · guest Wi-Fi · failover: on current OpenWrt 25.12, with every line of it open source.
+**TravelWrt is an add-on that turns your OpenWrt router into a capable travel router**, with simple Wi-Fi uplink, multiple tunnel types, a kill switch, physical switch support, guest Wi-Fi and automatic failover.
 
 [![Release](https://img.shields.io/github/v/release/AIMutant/travelwrt?display_name=tag&sort=semver)](https://github.com/AIMutant/travelwrt/releases)
 [![Build](https://github.com/AIMutant/travelwrt/actions/workflows/build.yml/badge.svg)](https://github.com/AIMutant/travelwrt/actions/workflows/build.yml)

@@ -24,13 +24,13 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
-## Unreleased
+## v25.12.7-mg1300.6
 
-Verified on a Mango 2: *My Wi-Fi* saved and applied; a restart with the settings kept, reachable over Wi-Fi again after 66 s; no effect of a busy USB 3 drive on 2.4 GHz at a strong signal ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)).
+Verified on a Mango 2 with the release candidates: *My Wi-Fi* saved and applied; *Save*, *Reset*, *Save & Apply* and LuCI's rollback; the WireGuard VPN; a restart with the settings kept, reachable over Wi-Fi again after 66 s; no effect of a busy USB 3 drive on 2.4 GHz at a strong signal ([openwrt-mango2 #8](https://github.com/AIMutant/openwrt-mango2/issues/8)).
 
 ### Fixed
 
-- **My Wi-Fi, address range, WAN socket: saving works again** ([#294](../../issues/294)). *Save & Apply* changed nothing with the rpcd of OpenWrt 25.12.7, and nothing showed under *Unsaved Changes*.
+- **My Wi-Fi, address range, WAN port: saving works again** ([#294](../../issues/294)). *Save & Apply* changed nothing with the rpcd of OpenWrt 25.12.7, and nothing showed under *Unsaved Changes*.
 - **First Wi-Fi after a flash**: setting the admin password on *My Wi-Fi* no longer ends it before the Wi-Fi of your own is applied. Without a cable the router was unreachable after the next restart.
 - *Same name on 2.4 and 5 GHz* is ticked after a flash.
 

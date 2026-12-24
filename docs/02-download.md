@@ -11,16 +11,18 @@ Every release of openwrt-mango2 has four files:
 
 | File | What it is |
 |---|---|
-| `mango2-travelwrt.bin` | **OpenWrt with TravelWrt ready to use** ([way B](03-flash.md#two-ways-to-install)), with the packages of TravelWrt's newest release at that time (the release notes name it) |
-| `mango2-openwrt.bin` | plain OpenWrt for the Mango 2 ([way A](03-flash.md#two-ways-to-install)): add TravelWrt afterwards with the installer |
+| `mango2-travelwrt-<version>.bin` | **OpenWrt with TravelWrt ready to use** ([way B](03-flash.md#two-ways-to-install)), with the packages of TravelWrt's newest release at that time (the release notes name it) |
+| `mango2-openwrt-<version>.bin` | plain OpenWrt for the Mango 2 ([way A](03-flash.md#two-ways-to-install)): add TravelWrt afterwards with the installer |
 | `sha256sums` | the checksums of both images |
 | `sha256sums.sig` | its signature |
+
+Releases up to `v25.12.7-mango2.4-rc1` have no version in the file names (`mango2-travelwrt.bin`). Later ones have the same images under those names too, for the online upgrade of older images.
 
 - Web: **openwrt-mango2 ➔ Releases ➔ the newest version ➔ Assets**, download the image you want, `sha256sums` and `sha256sums.sig`.
 - GitHub CLI (the newest release; add a tag like `v25.12.7-mango2.2` after `download` for another, `gh release list -R AIMutant/openwrt-mango2` shows them all):
 
   ```sh
-  $ gh release download -R AIMutant/openwrt-mango2 -p mango2-travelwrt.bin -p sha256sums -p sha256sums.sig
+  $ gh release download -R AIMutant/openwrt-mango2 -p 'mango2-travelwrt*.bin' -p sha256sums -p sha256sums.sig
   ```
 
 **Release candidates:** a tag ending in `-rcN` is a test build. It is marked as a **pre-release**, so it does not show up as "Latest" and the online upgrade offers it only to routers that run a release candidate themselves. Use it when you want to help testing.

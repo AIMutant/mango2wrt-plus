@@ -60,7 +60,7 @@ Pick the way that fits your router.
 ### On a GL.iNet Mango 2: the TravelWrt image
 
 1. **Back up** the original firmware: [MTD dump, keep `factory`](docs/01-backup.md).
-2. **Download** `mango2-travelwrt.bin` of the [newest release of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) and check its signature: [how](docs/02-download.md).
+2. **Download** `mango2-travelwrt-<version>.bin` of the [newest release of openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases) and check its signature: [how](docs/02-download.md).
 3. **Flash** it from GL's web interface or the U-Boot recovery page: [step by step](docs/03-flash.md).
 4. **Connect** to the Wi-Fi `TravelWrt-XXXX` (password `TravelWrt`; [older images](docs/03-flash.md#first-flash-from-gls-firmware): `Mango2-XXXX`; for the first 15 minutes) or a cable, and open `http://192.168.8.1`.
 5. **Set up** the admin password and your Wi-Fi in one step under *TravelWrt ➔ My Wi-Fi*. Then check the system over SSH:

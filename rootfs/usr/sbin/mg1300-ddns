@@ -76,12 +76,12 @@ cmd_set() { # provider name user; password on stdin
 	installed || die "ddns-scripts is not installed: apk add ddns-scripts"
 	if is_url "$p"; then :
 	elif providers | grep -qxF "$p"; then :
-	else die "provider: one of the list, or an update URL with [IP] in it"; fi
-	is_domain "$name" || die "name: like myhome.example.net"
+	else die "Please choose a provider from the list, or enter an update URL that contains [IP]."; fi
+	is_domain "$name" || die "Please enter a full host name, for example myhome.example.net."
 	case $user$pw in *[[:cntrl:]]*) die "no control characters" ;; esac
 	# the stored password only for the same provider: never one provider's token to another
 	[ -n "$pw" ] || [ "$p" != "$(get $S.service_name)$(get $S.update_url)" ] || pw=$(get $S.password)
-	[ -n "$pw" ] || case $p in http*) ;; *) die "the password or token of the provider is missing" ;; esac
+	[ -n "$pw" ] || case $p in http*) ;; *) die "Please enter the password or token of your provider." ;; esac
 	host=$(get mg1300.wgserver.host)
 	ucs delete $S.service_name; ucs delete $S.update_url
 	ucs_batch <<UCI

@@ -235,7 +235,7 @@ changed() {
 	if planned; then plan_ok; return; fi
 	uci commit mg1300
 	settings > "$FOLLOW"
-	cmd_apply || die "could not load the rules"
+	cmd_apply || die "The firewall rules could not be loaded."
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
 	done_ok
 }
@@ -261,7 +261,7 @@ cmd_follow() {
 
 cmd_device() {
 	local m
-	is_mac "$1" || die "not a MAC address"
+	is_mac "$1" || die "This is not a valid MAC address."
 	is_flag "$2"
 	section
 	m=$(lower "$1")
@@ -273,7 +273,7 @@ cmd_device() {
 cmd_domains() {
 	local d l=""
 	for d in "$@"; do
-		is_domain "$d" || die "not a domain: $d"
+		is_domain "$d" || die "$d is not a valid domain name."
 		d=$(printf '%s' "$d" | tr 'A-Z' 'a-z')
 		case " $l " in *" $d "*) ;; *) l="$l $d" ;; esac
 	done
@@ -296,7 +296,7 @@ cmd_domains() {
 	rm -f "$APPLIED"
 	uci commit mg1300
 	settings > "$FOLLOW"
-	cmd_apply || die "could not load the rules"
+	cmd_apply || die "The firewall rules could not be loaded."
 	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
 	later "$DNSMASQ_INITD" restart
 	done_ok

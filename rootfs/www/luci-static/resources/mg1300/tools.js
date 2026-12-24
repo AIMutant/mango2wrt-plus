@@ -86,7 +86,7 @@ return baseclass.extend({
 	saved(quiet) {
 		return Promise.resolve(ui.changes.init()).then(() => uci.changes()).then(ch => {
 			const wait = Object.keys(ch || {}).some(c => (ch[c] || []).length);
-			if (!quiet) this.info(wait ? _('Saved, not applied yet: click "Unsaved Changes" at the top, then "Save & Apply".') : _('Nothing to change: it is set like this already.'));
+			if (!quiet) this.info(wait ? _('Saved, but not active yet. To activate it, click "Unsaved Changes" at the top and then "Save & Apply".') : _('Nothing to save: these settings are already in use.'));
 			return wait;
 		});
 	},
@@ -133,7 +133,7 @@ return baseclass.extend({
 
 	/* above the settings of a page while saved ones wait */
 	pendingNote(waits) {
-		return waits ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('The page shows the saved settings. Apply or drop them under "Unsaved Changes" at the top.')]) : '';
+		return waits ? E('p', {}, [E('strong', {}, [_('Saved, but not active yet.')]), ' ', _('This page already shows the new settings. Apply or discard them under "Unsaved Changes" at the top.')]) : '';
 	},
 
 	field(label, el, help) {

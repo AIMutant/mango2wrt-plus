@@ -83,14 +83,14 @@ return view.extend({
 		same.addEventListener('change', () => { row5.style.display = same.checked ? 'none' : ''; });
 
 		const wrong = msg => { ui.addNotification(null, E('p', {}, [msg]), 'error'); return null; };
-		this.staged = () => ui.addNotification(null, E('p', {}, [_('After the apply the Wi-Fi restarts. If you are connected over Wi-Fi, connect again to "%s" with its password within %d seconds and keep this page open: otherwise the router takes the Wi-Fi settings back by itself.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
+		this.staged = () => ui.addNotification(null, E('p', {}, [_('The Wi-Fi restarts when you apply the settings. If you are connected over Wi-Fi, keep this page open and reconnect to "%s" with the new password within %d seconds. Otherwise the router restores the previous Wi-Fi settings.').format(ssid.value || 'MG1300', L.env.apply_rollback || 90)]), 'info');
 		const save = () => {
 			if (first && !pw1.value)
 				return wrong(_('Please set an admin password first.'));
 			if (pw1.value !== pw2.value)
-				return wrong(_('The two admin passwords differ.'));
+				return wrong(_('The two admin passwords do not match.'));
 			if (!country.value)
-				return wrong(_('Please choose the country you use the router in.'));
+				return wrong(_('Please choose the country in which you use the router.'));
 			return tools.check(callWifi(first ? pw1.value : '', key.value, ssid.value || 'MG1300', same.checked ? '' : ssid5.value, country.value, wpa3.checked ? 1 : 0)).then(res => {
 				/* the admin password is set at once: not asked again */
 				if (res && first && pw1.value) { pw1.value = pw2.value = ''; first = false; adm.hidden = true; }
@@ -101,7 +101,7 @@ return view.extend({
 
 		const adm = E('div', { 'id': 'mg1300-wifi-admin', 'hidden': first ? null : '' }, [
 			E('h3', {}, [_('Admin password')]),
-			E('p', { 'class': 'cbi-section-descr' }, [_('The router has no admin password yet. Set it here with your Wi-Fi: it protects this web interface and SSH (user root). Later you change it under More functions ➔ Router.')]),
+			E('p', { 'class': 'cbi-section-descr' }, [_('The router has no admin password yet. Set it here together with your Wi-Fi. It protects this web interface and SSH (user root). You can change it later under More functions ➔ Router.')]),
 			tools.field(_('Admin password'), pw1, _('At least 6 characters.')),
 			tools.field(_('Repeat'), pw2)
 		]);
@@ -114,9 +114,9 @@ return view.extend({
 			tools.field(_('Same name on 2.4 and 5 GHz'), same),
 			row5,
 			tools.field(_('Password'), E('span', {}, [key, ' ', E('label', {}, [show, ' ', _('show')])]),
-				st.wifi_key ? _('Leave empty to keep the current one.') : _('8 to 63 characters.')),
+				st.wifi_key ? _('Leave empty to keep the current password.') : _('8 to 63 characters.')),
 			tools.field(_('WPA3'), wpa3, _('WPA2/WPA3 mixed. Leave it off if older devices cannot connect.')),
-			tools.field(_('Country'), country, _('Sets the allowed channels and transmit power.'))
+			tools.field(_('Country'), country, _('Determines the permitted channels and transmit power.'))
 		]);
 	},
 
@@ -130,9 +130,9 @@ return view.extend({
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-address' }, [
 			E('h3', {}, [_('Address of my Wi-Fi')]),
-			E('p', { 'class': 'cbi-section-descr' }, [_('Every Wi-Fi sends its address (BSSID). With the factory address anyone who logs Wi-Fi networks can recognise this router from place to place. A random address is made once and kept until you make a new one; devices that know the Wi-Fi connect as before.')]),
+			E('p', { 'class': 'cbi-section-descr' }, [_('Every Wi-Fi broadcasts its hardware address (BSSID). With the factory address, anyone who records Wi-Fi networks can recognise this router in different places. A random address prevents this. It stays the same until you create a new one, and your devices connect as before.')]),
 			E('p', {}, [w.random_bssid ? _('Random addresses are on.') : _('The access points use the factory address.')]),
-			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('An access point added since still sends the factory address: tick "Make new addresses" and save, or restart the router.')]) : '',
+			w.random_bssid && (w.aps || []).some(a => a.address === 'factory') ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('One access point was added later and still uses the factory address. Tick "Make new addresses" and save, or restart the router.')]) : '',
 			(w.aps || []).length ? E('ul', {}, w.aps.map(a => E('li', {}, [(a.ssid || a.section) + (a.network === 'guest' ? ' (' + _('guest') + ')' : '') + ': ' + (KIND[a.address] || a.address)]))) : '',
 			tools.field(_('Random addresses'), random),
 			w.random_bssid ? tools.field(_('Make new addresses'), fresh, _('Once, with the next Save.')) : ''

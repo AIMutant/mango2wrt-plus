@@ -42,9 +42,9 @@ return baseclass.extend({
 	/* what goes through the tunnel, IPv4 and IPv6 separately */
 	traffic(res) {
 		if (res.all_traffic)
-			return _('everything through the tunnel (IPv4 and IPv6)');
+			return _('all traffic goes through the VPN (IPv4 and IPv6)');
 		if (res.all_ipv4)
-			return _('all IPv4 through the tunnel; IPv6 not');
+			return _('all IPv4 traffic goes through the VPN, IPv6 does not');
 		return _('only these networks: %s').format(list([].concat.apply([], (res.peers || []).map(p => p.allowed_ips))));
 	},
 
@@ -62,7 +62,7 @@ return baseclass.extend({
 			(res.warnings && res.warnings.length) ? E('ul', {}, res.warnings.map(w => E('li', {}, [w]))) : '',
 			/* a VPN in a private network without a domain: its names do not resolve by themselves (#130) */
 			(!(res.domains || []).length && (res.dns || []).some(d => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|f[cd])/i.test(d)))
-				? E('p', { 'class': 'cbi-value-description' }, [_('For a home or office VPN: to reach devices there by name, add the domain of that network to the DNS line, for example "DNS = 10.0.0.1, corp.example". A VPN provider needs none.')]) : ''
+				? E('p', { 'class': 'cbi-value-description' }, [_('Is this a VPN to your home or office? To reach devices there by name, add the domain of that network to the DNS line, for example "DNS = 10.0.0.1, corp.example". For a commercial VPN provider this is not needed.')]) : ''
 		]);
 	},
 
@@ -84,10 +84,10 @@ return baseclass.extend({
 		});
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, [_('Internal domains')]),
-			E('p', { 'class': 'cbi-section-descr' }, [_('Names of the network behind the VPN, for example your home or office network (nas.corp.example). They point to private addresses, which the router normally refuses as a protection; for these domains it accepts them from the VPN\'s DNS. Usually taken from the DNS line of the configuration. Separate several with spaces.')]),
+			E('p', { 'class': 'cbi-section-descr' }, [_('Domains of your home or office network behind the VPN, for example corp.example for nas.corp.example. Names in these domains usually point to private addresses. The router normally blocks such answers for security reasons and allows them only for the domains listed here. They are usually taken from the DNS line of the configuration. Separate several domains with spaces.')]),
 			input,
-			E('p', {}, [direct, ' ', E('label', { 'for': 'mg1300-vpn-direct' }, [_('While the VPN is off, ask the network the router is connected to for these names')])]),
-			E('p', { 'class': 'cbi-value-description' }, [_('For a home network that knows these names itself. Off (the default): without the VPN these names get no answer, so they never reach the DNS of a hotel or train network. On: they are asked there only while the VPN is switched off, not while it starts or is broken, and not during the hotel login; that network then sees which of these names you look up, and its answers for them are taken even when they point into a private network. Tick it only if you switch the VPN off at home and keep it on elsewhere.')]),
+			E('p', {}, [direct, ' ', E('label', { 'for': 'mg1300-vpn-direct' }, [_('While the VPN is off, look up these names in the network the router is connected to')])]),
+			E('p', { 'class': 'cbi-value-description' }, [_('Useful if you also use the router at home without the VPN. Off (default): without the VPN these names are not looked up, so a hotel or train network never sees them. On: while the VPN is switched off, the router asks the DNS server of the current network. That network can then see these names and answer them with any address, including private ones. Only turn this on if you switch the VPN off at home and leave it on everywhere else.')]),
 			E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])])
 		]);
 	},
@@ -109,7 +109,7 @@ return baseclass.extend({
 			return callCheck(text.value, id).then(res => {
 				out.innerHTML = '';
 				if (!res.ok)
-					return out.appendChild(E('div', { 'class': 'alert-message warning' }, [_('This configuration cannot be used: %s').format(res.error || '?')]));
+					return out.appendChild(E('div', { 'class': 'alert-message warning' }, [_('There is a problem with this configuration: %s').format(res.error || '?')]));
 				out.appendChild(this.preview(res));
 			});
 		};
@@ -119,7 +119,7 @@ return baseclass.extend({
 			/* so that picking the same file again fires "change" again */
 			ev.target.value = '';
 			if (f.size > 65536)
-				return ui.addNotification(null, E('p', {}, [_('That file is too large for a WireGuard configuration.')]), 'error');
+				return ui.addNotification(null, E('p', {}, [_('This file is too large to be a WireGuard configuration.')]), 'error');
 			const r = new FileReader();
 			r.onload = () => { text.value = r.result; check(); };
 			r.readAsText(f);
@@ -130,7 +130,7 @@ return baseclass.extend({
 			/* without a new text: only the name */
 			if (!text.value.trim()) {
 				if (st.configured) return done(id);
-				return ui.addNotification(null, E('p', {}, [_('Paste a configuration first.')]), 'error');
+				return ui.addNotification(null, E('p', {}, [_('Please paste a configuration first.')]), 'error');
 			}
 			if (st.configured && !confirm(editing ? _('Save the changes to this profile?') : _('Replace the configuration of this profile?')))
 				return;
@@ -167,9 +167,9 @@ return baseclass.extend({
 				file, ' ', _('or paste the text:')
 			]),
 			text,
-			E('p', { 'class': 'cbi-value-description' }, [_('Names in the DNS line (here corp.example) are the domains of the network behind the VPN; its DNS answers for them. Leave them out if your configuration has none.')]),
+			E('p', { 'class': 'cbi-value-description' }, [_('The DNS line may also contain the domains of the network behind the VPN (corp.example in this example). The DNS server of the VPN then answers for them. If your configuration has no such domains, leave them out.')]),
 			E('p', { 'class': 'cbi-value-description' }, [
-				_('The private key goes only to the router. Lines like PostUp are ignored: nothing from the file is run. When you edit, the keys show as (unchanged) and stay as they are; put a new key in their place to replace one.')
+				_('Your keys are stored on the router only and are never shown again. When you edit a profile, "(unchanged)" stands for a stored key; to replace the key, enter the new one there. Commands in the file, such as PostUp, are ignored for security reasons.')
 			]),
 			out,
 			E('div', { 'class': 'cbi-page-actions' }, [

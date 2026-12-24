@@ -43,7 +43,7 @@ Every point of the page: [20. Network map](20-screens.md#network-map).
 
 > **Where:** **TravelWrt ➔ Guest Wi-Fi** · **Default:** off · **Undo:** its switch on the page · **Issue:** [#162](../../../issues/162)
 
-**TravelWrt ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save & Apply** at the bottom; that turns it on. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Reach the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
+**TravelWrt ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save & Apply** at the bottom; that turns it on. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Access the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
 
 ![Guest Wi-Fi page](images/screens/guest.png)
 
@@ -82,9 +82,9 @@ A choice made here stays through updates. If the finding is wrong, switch the pa
 Own Wi-Fi, guest Wi-Fi and LEDs off and on at fixed times, and a restart of the router ([#164](../../../issues/164)); times for single devices are on [Devices](#devices). The days are the ones on which it goes off; it is on again at the next "on" time, also if that is the next morning.
 
 - Between the times nothing is touched: a Wi-Fi you switch on by hand at night stays on.
-- The Wi-Fi never stays off for good. After a restart it is on until the clock is set, and then goes off again if the schedule says so. The LAN socket always works.
+- The Wi-Fi never stays off for good. After a restart it is on until the clock is set, and then goes off again if the schedule says so. The LAN port always works.
 - The restart is skipped when the router was started less than an hour ago.
-- Switching a Wi-Fi off or on also interrupts the Wi-Fi uplink for a moment.
+- When a Wi-Fi is turned on or off, the Wi-Fi uplink is interrupted for a moment.
 
 The times are in `/etc/crontabs/root`, marked `# mg1300-schedule`; other lines there stay.
 
@@ -120,7 +120,7 @@ Shell: `mg1300-split`. Behind it: a table `inet mg1300_split` that marks the pac
 
 The network the router itself is in (the hotel's, a phone's, or your home network when you test at home) is a special case: mwan3 sends traffic to a network the router is directly connected to past its rules, so without more a device with the VPN on went there directly, and with the kill switch on it did not get there at all, even when that network is the one behind the VPN (at home, with the VPN to home). That network goes **through the VPN** like everything else while the VPN is wanted: a rule (`ip rule` priority 801, before mwan3's) sends what the router's own networks send there to routing table 211, which holds only the tunnel. With the tunnel down that table is empty and the kill switch decides as before. While the kill switch is open for the [hotel login](08-slide-switch.md#kill-switch-and-hotel-login) the rule is gone, so the login page in that network is reached directly. With the kill switch switched off the rule applies only while the tunnel answers (a handshake within the last 3 minutes): before that, a login page in that network is reached directly, as without the VPN. The rule follows the uplink: a new network, a new rule, within 3 seconds. An uplink network that covers one of the router's own networks (a hotel network `10.0.0.0/8` around the tunnel's address, a `192.168.0.0/16` around the LAN) gets no rule: it would catch them too.
 
-**Reach the uplink's network directly** (switch under **VPN exceptions**, off by default): devices reach that network directly, past the VPN, and the kill switch lets exactly that network through, e.g. for a printer or a TV in a holiday flat. Shell: `mg1300-split uplink direct` (`vpn` for the default), `mg1300.switch.uplink_net`. IPv4 only; IPv6 to that network goes through the VPN or the kill switch as before. **TravelWrt ➔ Network map** shows which applies.
+**Access the uplink's network directly** (switch under **VPN exceptions**, off by default): devices reach that network directly, past the VPN, and the kill switch lets exactly that network through, e.g. for a printer or a TV in a holiday flat. Shell: `mg1300-split uplink direct` (`vpn` for the default), `mg1300.switch.uplink_net`. IPv4 only; IPv6 to that network goes through the VPN or the kill switch as before. **TravelWrt ➔ Network map** shows which applies.
 
 ### WireGuard server
 
@@ -146,13 +146,13 @@ Only the section `mg1300` in `/etc/config/ddns` is touched; other services there
 
 Tested on a Mango 2 with an update URL of a test server in the LAN: the update arrived with the name, the user name and the router's public address; off stops the updater.
 
-### Address range and WAN socket
+### Address range and WAN port
 
-> **Where:** **TravelWrt ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN socket for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
+> **Where:** **TravelWrt ➔ More functions ➔ Address range** · **Default:** `192.168.8.1`, WAN port for the internet · **Undo:** set the range back there · **Issue:** [#165](../../../issues/165), [#169](../../../issues/169)
 
-When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). **Save & Apply** applies the new address ([#235](../../../issues/235)). LuCI then asks: with *Apply checked* log in at the new address within 90 seconds, otherwise the old one comes back; with *Apply unchecked* the new address stays in any case. Moving the guest Wi-Fi to a free range and the WAN socket are saved and applied the same way. After the change all devices get new addresses (DHCP restarts, the Wi-Fi reconnects; `/etc/init.d/mg1300-apply` does this also after a change under **Network ➔ Interfaces** and after a rollback), and the pages are at the new address.
+When the network the router connects to uses the router's own range (192.168.8.x), it is connected and still nothing works. The start page says so and leads here, where a free range is suggested ([#169](../../../issues/169)). **Save & Apply** applies the new address ([#235](../../../issues/235)). LuCI then asks: with *Apply checked* log in at the new address within 90 seconds, otherwise the old one comes back; with *Apply unchecked* the new address stays in any case. Moving the guest Wi-Fi to a free range and the WAN port are saved and applied the same way. After the change all devices get new addresses (DHCP restarts, the Wi-Fi reconnects; `/etc/init.d/mg1300-apply` does this also after a change under **Network ➔ Interfaces** and after a rollback), and the pages are at the new address.
 
-**Use as a second LAN socket** makes the WAN socket a LAN socket, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks. The page asks before it saves this. It is applied with LuCI's rollback: if the browser loses the router (because it came over that socket), the socket goes back by itself after 90 seconds.
+**Use as an additional LAN port** makes the WAN port a LAN port, for when the internet comes over Wi-Fi or a phone ([#165](../../../issues/165)). Plug only your own devices into it then: a hotel's cable in it would join the two networks. The page asks before it saves this. It is applied with LuCI's rollback: if the browser loses the router (because it came over that socket), the socket goes back by itself after 90 seconds.
 
 ### Address of my Wi-Fi
 

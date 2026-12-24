@@ -131,8 +131,8 @@ return baseclass.extend({
 				emptyText: _('No uplinks')
 			}),
 			E('p', {}, [
-				p.tunnel ? _('The tunnel (%s) is up: clients and the router go through it.').format(p.tunnelName)
-					: _('The tunnel is down: traffic takes the first uplink that works, in the order of this list.'),
+				p.tunnel ? _('The VPN (%s) is connected. Your devices and the router use it.').format(p.tunnelName)
+					: _('The VPN is not connected. Traffic uses the first working connection in this list.'),
 				' ',
 				p.failover ? '' : _('The failover (mwan3) is not running.')
 			]),

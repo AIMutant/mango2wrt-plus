@@ -72,11 +72,11 @@ cmd_follow() { if moved "$FOLLOW" "$(settings)" "$1"; then later follow_all; fi;
 
 cmd_on() {
 	local host=$1 port=${2:-51820} a
-	is_ip4 "$host" || is_domain "$host" || die "address: a name like vpn.example.net, or an IPv4 address"
-	case $port in ''|*[!0-9]*) die "port: 1 to 65535" ;; esac
-	[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "port: 1 to 65535"
+	is_ip4 "$host" || is_domain "$host" || die "Please enter a host name such as vpn.example.net, or an IPv4 address."
+	case $port in ''|*[!0-9]*) die "Please enter a port from 1 to 65535." ;; esac
+	[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "Please enter a port from 1 to 65535."
 	if ! exists; then
-		a=$(free_addr $I) || die "no free address range"
+		a=$(free_addr $I) || die "No free address range was found."
 		ucs set network.$I=interface
 		ucs set network.$I.proto=wireguard
 		ucs set "network.$I.private_key=$("$WG" genkey)"
@@ -129,15 +129,15 @@ cmd_off() {
 
 cmd_add() {
 	local name=$1 net base n p priv psk ips conf
-	exists && [ "$(get network.$I.disabled)" != 1 ] || die "switch the server on first"
-	case $name in *[[:cntrl:]]*) die "name with control characters" ;; esac
+	exists && [ "$(get network.$I.disabled)" != 1 ] || die "Please turn on the WireGuard server first."
+	case $name in *[[:cntrl:]]*) die "The name contains characters that are not allowed." ;; esac
 	[ -n "$name" ] && [ "$(printf '%s' "$name" | wc -c)" -le 40 ] || die "name: 1 to 40 bytes"
 	net=$(own_net $I); base=${net%/*}; base=${base%.*}
 	n=2
 	while uci -q show network | grep -qF "'$base.$n/32'"; do n=$((n + 1)); done
 	[ $n -le 250 ] || die "too many devices"
 	priv=$("$WG" genkey); psk=$("$WG" genpsk)
-	[ -n "$priv" ] && [ -n "$psk" ] || die "could not make a key"
+	[ -n "$priv" ] && [ -n "$psk" ] || die "The key could not be created."
 	p=wgs_peer$n
 	uci set "network.$p=wireguard_$I"
 	uci set "network.$p.description=$name"

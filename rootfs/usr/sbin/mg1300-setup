@@ -86,17 +86,17 @@ APS
 }
 
 check_text() { # value what max
-	case $1 in *[[:cntrl:]]*) die "$2 with control characters" ;; esac
-	[ "$(printf '%s' "$1" | wc -c)" -le "$3" ] || die "$2: at most $3 bytes"
+	case $1 in *[[:cntrl:]]*) die "The $2 contains characters that are not allowed." ;; esac
+	[ "$(printf '%s' "$1" | wc -c)" -le "$3" ] || die "The $2 is too long (at most $3 bytes)."
 }
 
 # ---- checks: everything is checked before anything changes ----
 check_pw() { # password: empty keeps it, but only when the router has one
 	if [ -n "$1" ]; then
 		check_text "$1" "admin password" 128
-		[ "$(printf '%s' "$1" | wc -c)" -ge 6 ] || die "admin password: at least 6 characters"
+		[ "$(printf '%s' "$1" | wc -c)" -ge 6 ] || die "The admin password must have at least 6 characters."
 	elif ! password_set; then
-		die "the router has no admin password yet: please set one"
+		die "The router has no admin password yet. Please set one."
 	fi
 }
 check_wifi() { # ssid ssid5 country key
@@ -107,14 +107,14 @@ check_wifi() { # ssid ssid5 country key
 	if [ -n "$4" ]; then
 		check_text "$4" "Wi-Fi password" 63
 		n=$(printf '%s' "$4" | wc -c)
-		[ "$n" -ge 8 ] || die "Wi-Fi password: 8 to 63 characters"
-		case $4 in TravelWrt|mango2setup) die "Wi-Fi password: $4 is public, please choose one of your own" ;; esac
+		[ "$n" -ge 8 ] || die "The Wi-Fi password must have 8 to 63 characters."
+		case $4 in TravelWrt|mango2setup) die "$4 is publicly known. Please choose a Wi-Fi password of your own." ;; esac
 	fi
 	case $3 in [A-Z][A-Z]) ;; *) die "country: two capital letters, for example DE" ;; esac
 	[ -n "$(aps)" ] || die "no access point in /etc/config/wireless"
 	if [ -z "$4" ]; then
 		aps | while read -r s r; do { [ -n "$(get "wireless.$s.key")" ] && ! public_key "$s"; } || echo missing; done | grep -q missing &&
-			die "the Wi-Fi has no password of its own yet: please set one"
+			die "Please set a Wi-Fi password of your own."
 	fi
 	return 0
 }
@@ -129,7 +129,7 @@ check_tz() { # zonename timezone
 set_pw() {
 	[ -n "$1" ] || return 0
 	# twice with a pause, as LuCI does: BusyBox passwd reads each answer from what has arrived
-	{ printf '%s\n' "$1"; sleep 1; printf '%s\n' "$1"; } | "$PASSWD" root >/dev/null 2>&1 || die "could not set the admin password"
+	{ printf '%s\n' "$1"; sleep 1; printf '%s\n' "$1"; } | "$PASSWD" root >/dev/null 2>&1 || die "The admin password could not be set."
 }
 set_wifi() { # ssid ssid5 country wpa3 key
 	local enc s r
@@ -189,7 +189,7 @@ cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admi
 	# password is public and the change may never be applied
 	# looked up in the settings in use: a Wi-Fi of your own that only waits is not there yet
 	# shellcheck disable=SC2034 # VIEW is read by lib.sh
-	if planned && ( VIEW=; first_wifi ); then echo 5 > "$FIRST_KEEP" || die "could not save the change"; fi
+	if planned && ( VIEW=; first_wifi ); then echo 5 > "$FIRST_KEEP" || die "The change could not be saved."; fi
 	set_pw "$pw"
 	set_wifi "$1" "$2" "$3" "$4" "$key"
 	if planned; then plan_ok; return; fi

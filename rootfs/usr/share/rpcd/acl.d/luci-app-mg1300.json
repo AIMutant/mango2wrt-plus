@@ -308,7 +308,7 @@
 		}
 	},
 	"luci-app-mg1300-extras": {
-		"description": "TravelWrt > More functions: router (admin password, time zone), schedule, LEDs, VPN exceptions, WireGuard server, address range and WAN socket, USB (#164, #165, #166, #168, #169, #172)",
+		"description": "TravelWrt > More functions: router (admin password, time zone), schedule, LEDs, VPN exceptions, WireGuard server, address range and WAN port, USB (#164, #165, #166, #168, #169, #172)",
 		"read": {
 			"ubus": {
 				"mg1300-tools": [

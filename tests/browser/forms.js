@@ -50,9 +50,9 @@ module.exports = async ({ go, check, ev, click, shot, sleep, sh }) => {
 	/* Wi-Fi uplink: the options (the container has no Travelmate, so no weakest signal) */
 	sh('touch /etc/config/travelmate; uci set travelmate.global=travelmate; uci commit travelmate');
 	await go('admin/travel/uplink');
-	await tick(sw('Switch to a better saved network on its own'));
+	await tick(sw('Switch to a better saved network automatically'));
 	await click('Save'); await sleep(4000); await shot('uplink');
-	check(await waits() && !uci('travelmate.global.trm_proactive') && await ev(`${sw('Switch to a better saved network on its own')}.checked`), 'uplink options: saved, wait, and shown');
+	check(await waits() && !uci('travelmate.global.trm_proactive') && await ev(`${sw('Switch to a better saved network automatically')}.checked`), 'uplink options: saved, wait, and shown');
 	await saveApply(); await sleep(12000);
 	check(uci('travelmate.global.trm_proactive') === '1', 'uplink options: applied');
 };

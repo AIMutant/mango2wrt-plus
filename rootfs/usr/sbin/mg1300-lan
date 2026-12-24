@@ -1,9 +1,9 @@
 #!/bin/sh
-# The router's own network: address range (#169) and the WAN socket as a LAN socket (#165).
+# The router's own network: address range (#169) and the WAN port as a LAN port (#165).
 #
-#   mg1300-lan status            JSON: address, conflict with an uplink, a free one, WAN socket
+#   mg1300-lan status            JSON: address, conflict with an uplink, a free one, WAN port
 #   mg1300-lan address ADDRESS   new address of the router (192.168.N.1 and the like, /24)
-#   mg1300-lan wanport lan|wan   what the WAN socket is
+#   mg1300-lan wanport lan|wan   what the WAN port is
 #   mg1300-lan follow [init]     after a change of the address range: the devices get new addresses
 #                                (from /etc/init.d/mg1300-apply, also after LuCI's Save & Apply)
 #
@@ -49,20 +49,20 @@ cmd_status() {
 cmd_address() { # address [network]
 	local a=$1 net=${2:-lan} o r
 	case $net in lan|guest|wgs0) ;; *) die "network: lan, guest or wgs0" ;; esac
-	is_ip4 "$a" || die "not an address"
+	is_ip4 "$a" || die "This is not a valid address."
 	case $a in
 		192.168.*.1|10.*.1) ;;
-		172.*.1) r=${a#172.}; r=${r%%.*}; [ "$r" -ge 16 ] && [ "$r" -le 31 ] || die "use a private range: 192.168.N.1, 10.N.N.1 or 172.16-31.N.1" ;;
-		*) die "use a private range: 192.168.N.1, 10.N.N.1 or 172.16-31.N.1" ;;
+		172.*.1) r=${a#172.}; r=${r%%.*}; [ "$r" -ge 16 ] && [ "$r" -le 31 ] || die "Please use a private address, for example 192.168.20.1 or 10.0.20.1." ;;
+		*) die "Please use a private address, for example 192.168.20.1 or 10.0.20.1." ;;
 	esac
 	for o in lan guest wgs0 "$(get mg1300.switch.interface || echo wg0)"; do
 		[ "$o" = "$net" ] && continue
 		r=$(own_net "$o") || continue
-		case $r in *.*/*) overlap "$a/24" "$r" && die "this range is in use by $o" ;; esac
+		case $r in *.*/*) overlap "$a/24" "$r" && die "This address range is already used by $o." ;; esac
 	done
-	uplink_nets | while read -r o r; do overlap "$a/24" "$r" && echo x; done | grep -q x && die "the uplink uses this range"
+	uplink_nets | while read -r o r; do overlap "$a/24" "$r" && echo x; done | grep -q x && die "The network the router is connected to already uses this address range."
 	if [ "$net" = wgs0 ]; then
-		die "switch the WireGuard server off and on again: it takes a free range, its devices need new codes"
+		die "Turn the WireGuard server off and on again. It then uses a free address range, and its devices need new QR codes."
 	fi
 	ucs delete "network.$net.ipaddr"
 	ucs set "network.$net.ipaddr=$a"
@@ -96,7 +96,7 @@ cmd_wanport() {
 	case $1 in lan|wan) ;; *) die "lan or wan" ;; esac
 	b=$(bridge); d=$(wan_dev)
 	[ -n "$b" ] || die "no bridge br-lan"
-	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "the WAN interface does not use the socket directly (own VLAN or bridge); not changed" ;; esac
+	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "Not changed: the WAN port is part of a VLAN or bridge of your own." ;; esac
 	if [ "$1" = lan ]; then
 		wan_is_lan && { done_ok; return; }
 		ucs set mg1300.wanport=wanport; ucs set "mg1300.wanport.device=$d"

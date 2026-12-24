@@ -149,7 +149,7 @@ const CALLS = {
 		address: '203.0.113.20', updated_age: 240, running: true, error: '', certificates: true, providers: ['dyn.example.com', 'dyn.example.net', 'dyn.example.org'] }),
 	'mg1300-tools.diagnose': () => ({ result: 'ok', summary: 'Everything works.', report: 'TravelWrt v25.12.7-mg1300.1\nuplink kind: Wi-Fi\nuptime: 205 min, free RAM: 28 MB',
 		steps: [['uplink', 'ok', 'Connection', 'Connected over the Wi-Fi uplink, the other side answers.'], ['address', 'ok', 'Address range', 'No conflict with the uplink.'],
-			['dns', 'ok', 'DNS', "The uplink's DNS answers."], ['login', 'ok', 'Login page', 'No login page in the way.'], ['internet', 'ok', 'Internet', 'The router reaches the internet.'],
+			['dns', 'ok', 'DNS', "The DNS server of the uplink answers."], ['login', 'ok', 'Login page', 'No login is required.'], ['internet', 'ok', 'Internet', 'The router reaches the internet.'],
 			['clock', 'ok', 'Clock', 'Set.'], ['vpn', 'ok', 'VPN', 'Up, the server answered 42 seconds ago.'], ['names', 'ok', 'DNS of the devices', 'The router answers.']]
 			.map(([id, state, title, text]) => ({ id, state, title, text })) }),
 	'mg1300-uplink.status': () => ({ enabled: true, proactive: true, band5: true, min_signal: -82, min_signal_default: -82, status: 'connected, net ok/100',

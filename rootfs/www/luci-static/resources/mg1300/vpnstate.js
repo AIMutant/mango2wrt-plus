@@ -51,15 +51,15 @@ function summary(v) {
 
 /* what goes through the tunnel */
 function traffic(v) {
-	if (v.all_ipv4 && v.all_ipv6) return _('Everything goes through the tunnel.');
-	if (v.all_ipv4) return _('All IPv4 goes through the tunnel; IPv6 does not.');
-	return _('Only some networks go through the tunnel, the rest goes out directly.');
+	if (v.all_ipv4 && v.all_ipv6) return _('All traffic goes through the VPN.');
+	if (v.all_ipv4) return _('All IPv4 traffic goes through the VPN, but IPv6 does not.');
+	return _('Only traffic to certain networks goes through the VPN. Everything else uses the internet directly.');
 }
 
 function killText(ks) {
 	ks = ks || {};
 	switch (ks.state) {
-	case 'blocking': return _('on, devices only through the tunnel');
+	case 'blocking': return _('on (VPN only)');
 	case 'open': return _('open for the hotel login, %d min left').format(Math.ceil((ks.open_left || 0) / 60));
 	case 'pending': return _('wanted, not loaded yet');
 	case 'off': return _('off');
@@ -115,14 +115,14 @@ function buttons(v, refresh) {
 	const ks = v.killswitch || {}, out = [];
 	if (!v.configured) return out;
 	if (ks.state === 'blocking' || ks.state === 'pending')
-		out.push(button('', _('Lets the devices out directly for 5 minutes, to log in to a hotel or airport Wi-Fi. Then the kill switch closes again.'),
+		out.push(button('', _('Opens the kill switch for 5 minutes, so that you can log in to a hotel or airport Wi-Fi. After that it closes again.'),
 			_('Hotel login (5 min)'), () => done(callKill('open', 5), refresh)));
 	else if (ks.state === 'open')
 		out.push(button('', '', _('Protect again now'), () => done(callKill('close', 0), refresh)));
 	/* on and off: the switch of power() (#228) */
 	if (v.override)
 		out.push(button('', '', _('Follow the switch again'), () => {
-			if (v['switch'] === 'off' && !confirm(_('The slide switch is off: the VPN turns off and your devices go out without it. Continue?'))) return;
+			if (v['switch'] === 'off' && !confirm(_('The slide switch is off. The VPN will be turned off, and your devices will use the internet without it. Continue?'))) return;
 			return done(callOverride('clear'), refresh);
 		}));
 	return out;
@@ -135,8 +135,8 @@ function power(v, refresh) {
 	if (!v.configured) return '';
 	const bySwitch = v.action === 'wireguard';
 	return toggle.input(v.position === 'on' || !!v.up, _('VPN on or off'), want => {
-		if (!want && !confirm(bySwitch ? _('Turn the VPN off? Your devices then go out without it, until you turn it on again, move the slide switch or restart the router.')
-			: _('Turn the VPN off? Your devices then go out without it, until you turn it on again.'))) return false;
+		if (!want && !confirm(bySwitch ? _('Turn the VPN off? Your devices will use the internet without it until you turn it on again, move the slide switch or restart the router.')
+			: _('Turn the VPN off? Your devices will use the internet without it until you turn it on again.'))) return false;
 		return done(callOverride(want ? 'on' : 'off'), refresh);
 	});
 }

@@ -98,4 +98,4 @@ Checks that are bound to one uplink, like Travelmate's login page and internet c
 
 ## When nothing works
 
-**TravelWrt ➔ Diagnose** checks the way to the internet step by step and names the first problem ([Diagnose](17-more-functions.md#diagnose)). When the network you connect to uses the router's own range (192.168.8.x), the start page says so: [address range](17-more-functions.md#address-range-and-wan-socket).
+**TravelWrt ➔ Diagnose** checks the way to the internet step by step and names the first problem ([Diagnose](17-more-functions.md#diagnose)). When the network you connect to uses the router's own range (192.168.8.x), the start page says so: [address range](17-more-functions.md#address-range-and-wan-port).

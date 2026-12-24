@@ -39,10 +39,10 @@ return baseclass.extend({
 			o.value('torvpn', _('VPN + Tor on/off (Tor over VPN)'));
 		}
 		o.value('none', _('Nothing'));
-		o.description = _('It takes effect right away, as the switch stands now. With another function than the tunnel, the VPN is turned on and off with the switch above the tabs and on the start page, and stays that way over a restart.');
+		o.description = _('What the slide switch controls. The current position of the switch applies immediately. If you choose something other than the VPN, turn the VPN on and off above the tabs or on the start page; it then keeps its state after a restart.');
 		o.default = 'wireguard';
 
-		o = s.option(form.ListValue, 'profile', _('Tunnel'), _('The profile the slide switch turns on.'));
+		o = s.option(form.ListValue, 'profile', _('Tunnel'), _('The VPN profile that the slide switch turns on.'));
 		o.value('', _('the one that is active'));
 		profiles.filter(p => p.type !== 'tor' && p.type !== 'zerotier').forEach(p => o.value(p.id, p.name));
 		o.depends('action', 'wireguard');
@@ -52,11 +52,11 @@ return baseclass.extend({
 		}
 
 		o = s.option(form.Flag, 'killswitch', _('Kill switch'),
-			_('While the switch is on, clients reach the internet only through the tunnel, also while it starts or after it failed. The router itself still reaches the uplink. For a hotel login, open it for a few minutes with the button above the tabs.'));
+			_('While the VPN is switched on, your devices can only reach the internet through it. If the VPN is still connecting or has failed, they are blocked. The router itself stays online. To log in to a hotel Wi-Fi, open the kill switch for a few minutes with the button above the tabs.'));
 		o.default = '1';
 
 		o = s.option(form.Flag, 'auto_login', _('Hotel login by itself'),
-			_('When the Wi-Fi uplink has a login page, open the kill switch on its own, once per connection, and close it as soon as the internet works. Off by default: any Wi-Fi with a login page can then make the router let your devices out directly for this time.'));
+			_('Opens the kill switch automatically when a Wi-Fi network shows a login page, once per connection, and closes it as soon as the internet works. Off by default, because any Wi-Fi with a login page could then make your devices bypass the VPN for a short time.'));
 		o.default = '0';
 		o.depends('killswitch', '1');
 		o = s.option(form.Value, 'auto_login_minutes', _('At most (min)'));
@@ -65,14 +65,14 @@ return baseclass.extend({
 		o.depends('auto_login', '1');
 
 		o = s.option(form.Flag, 'wait_ntp', _('Wait for the clock (NTP)'),
-			_('After a power cut the clock is behind and the server rejects the tunnel. Waits until NTP has set the clock.'));
+			_('After a power cut the router\'s clock is wrong, and VPN servers reject the connection. With this option the VPN waits until the clock has been set from the internet (NTP).'));
 		o.default = '1';
 
 		s = m.section(form.NamedSection, 'switch', 'switch', _('Expert'));
-		o = s.option(form.Value, 'ntp_timeout', _('Start anyway after (s)'), _('Without the clock, for networks that block NTP.'));
+		o = s.option(form.Value, 'ntp_timeout', _('Start anyway after (s)'), _('Starts the VPN after this time even if the clock is not set, for networks that block NTP.'));
 		o.datatype = 'range(10,3600)';
 		o.placeholder = '120';
-		o = s.option(form.Value, 'probe_host', _('Uplink check'), _('The tunnel starts once this address answers a ping.'));
+		o = s.option(form.Value, 'probe_host', _('Uplink check'), _('The VPN starts as soon as this address answers a ping.'));
 		o.datatype = 'host';
 		o.placeholder = '1.1.1.1';
 		o = s.option(form.Value, 'settle', _('Wait after the check (s)'));

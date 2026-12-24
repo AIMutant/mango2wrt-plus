@@ -70,19 +70,19 @@ return view.extend({
 				_('Address %s').format(u.address || '-') + (u.gateway ? ' · ' + _('gateway %s').format(u.gateway) : ''),
 				(u.dns || []).length ? _('DNS of the uplink: %s').format(u.dns.join(', ')) : '',
 				others ? _('Others: %s').format(others) : ''
-			]) : this.row('bad', _('Uplink'), [_('No uplink: no cable, no phone and no Wi-Fi network connected.'), E('a', { 'href': L.url('admin/travel/uplink') }, [_('Wi-Fi uplink')])]),
+			]) : this.row('bad', _('Uplink'), [_('No internet connection: no cable, phone or Wi-Fi network is connected.'), E('a', { 'href': L.url('admin/travel/uplink') }, [_('Wi-Fi uplink')])]),
 			v.configured ? this.row(vpnState, _('VPN (WireGuard)'), [
-				!v.wanted ? _('Off: the devices go out directly.') : v.up ? _('Up') + (v.handshake_age != null && (!v.proto || v.proto === 'wireguard') ? ', ' + _('last handshake %s').format(age(v.handshake_age)) : '') : _('Wanted, not up yet'),
+				!v.wanted ? _('Off: your devices use the internet directly.') : v.up ? _('Up') + (v.handshake_age != null && (!v.proto || v.proto === 'wireguard') ? ', ' + _('last handshake %s').format(age(v.handshake_age)) : '') : _('Wanted, not up yet'),
 				_('Tunnel address %s').format(v.address || '-') + (v.endpoint ? ' · ' + _('server %s').format(v.endpoint) : ''),
 				(v.dns || []).length ? _('DNS through the VPN: %s').format(v.dns.join(', ')) : '',
 				(v.domains || []).length ? _('Internal domains: %s').format(v.domains.join(', ')) : '',
-				v.wanted ? _('Kill switch: %s').format({ blocking: _('on, devices only through the tunnel'), open: _('open for the hotel login'), pending: _('starting'), off: _('off') }[p.killswitch] || p.killswitch) : '',
+				v.wanted ? _('Kill switch: %s').format({ blocking: _('on (VPN only)'), open: _('open for the hotel login'), pending: _('starting'), off: _('off') }[p.killswitch] || p.killswitch) : '',
 				v.wanted && (x.uplink_nets || []).length ? (x.uplink_net === 'direct'
-					? _('The uplink\'s network (%s) is reached directly.').format(x.uplink_nets.join(', '))
-					: x.uplink_vpn ? _('The uplink\'s network (%s) is reached through the VPN too.').format(x.uplink_nets.join(', '))
-					: _('The uplink\'s network (%s) is reached directly for now: the tunnel does not answer yet, or the kill switch is open for the hotel login.').format(x.uplink_nets.join(', '))) : ''
+					? _('Your devices reach the uplink\'s network (%s) directly.').format(x.uplink_nets.join(', '))
+					: x.uplink_vpn ? _('Traffic to the uplink\'s network (%s) also goes through the VPN.').format(x.uplink_nets.join(', '))
+					: _('Your devices currently reach the uplink\'s network (%s) directly, because the VPN is not connected yet or the kill switch is open for the hotel login.').format(x.uplink_nets.join(', '))) : ''
 			]) : this.row('off', _('VPN'), [_('No VPN set up.'), E('a', { 'href': L.url('admin/travel/tunnels') }, [_('Set up the VPN')])]),
-			this.row(u ? 'ok' : 'off', _('Internet'), [E('span', { 'id': 'mg1300-publicip' }, [_('The public address is asked only on the button: it asks %s.').format(p.ipcheck || '-')])],
+			this.row(u ? 'ok' : 'off', _('Internet'), [E('span', { 'id': 'mg1300-publicip' }, [_('Your public address is only looked up when you press the button. The router then asks %s.').format(p.ipcheck || '-')])],
 				E('div', { 'style': 'margin-top:.4em' }, [
 					v.configured && v.up ? E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.publicip('vpn')) }, [_('Public address through the VPN')]) : '',
 					' ',
@@ -112,7 +112,7 @@ return view.extend({
 		const out = document.getElementById('mg1300-publicip');
 		out.replaceChildren(E('span', { 'class': 'spinning' }, [_('Asking…')]));
 		return tools.check(tools.pathPublicip(way)).then(r => {
-			out.replaceChildren(r ? (way === 'vpn' ? _('Through the VPN the internet sees %s (asked at %s).') : _('Directly the internet sees %s (asked at %s).')).format(r.address, r.service) : _('No answer.'));
+			out.replaceChildren(r ? (way === 'vpn' ? _('Public address through the VPN: %s (according to %s).') : _('Public address without the VPN: %s (according to %s).')).format(r.address, r.service) : _('No answer.'));
 		});
 	},
 
@@ -142,7 +142,7 @@ return view.extend({
 				E('td', { 'class': 'td', 'data-title': _('Address') }, [h.ip || '*']),
 				E('td', { 'class': 'td', 'data-title': _('What it is') }, [this.what(h, i, r, p)]),
 				E('td', { 'class': 'td', 'data-title': _('Time') }, [h.ms != null ? Math.round(h.ms) + ' ms' : '–'])
-			])))), r.hops.every(h => h.ip !== r.address) ? E('p', { 'class': 'cbi-value-description' }, [_('The target did not answer within 12 hops; many hosts do not answer such probes.')]) : '');
+			])))), r.hops.every(h => h.ip !== r.address) ? E('p', { 'class': 'cbi-value-description' }, [_('The target did not answer within 12 hops. Many hosts ignore such requests.')]) : '');
 		});
 	},
 
@@ -170,12 +170,12 @@ return view.extend({
 		poll.add(() => this.refresh(), 10);
 		return E('div', {}, [
 			E('h2', {}, [_('Network map')]),
-			E('p', { 'class': 'cbi-map-descr' }, [_('The way of your devices\' traffic: from this router through the uplink and the VPN to the internet. Kept up to date; the trace route and the public address only run when you press their button.')]),
+			E('p', { 'class': 'cbi-map-descr' }, [_('Shows the path your traffic takes from this router to the internet. The map updates automatically. Trace route and public address are only checked when you press the button.')]),
 			E('div', { 'class': 'cbi-section' }, [E('h3', {}, [_('The way out')]), p.own ? this.chain(p, c) : E('p', {}, [_('The router did not answer.')])]),
 			E('div', { 'class': 'cbi-section' }, [E('h3', {}, [_('Devices and their way out')]), this.devices(p, c)]),
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Trace route')]),
-				E('p', { 'class': 'cbi-section-descr' }, [_('The routers on the way to a target, as seen from this router. Through the VPN the first hop is the VPN server; directly it is the gateway of the uplink.')]),
+				E('p', { 'class': 'cbi-section-descr' }, [_('Shows the routers between this router and a target. Through the VPN, the first hop is the VPN server. Without it, the first hop is the gateway of the uplink.')]),
 				E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.5em;align-items:center' }, [
 					target, way,
 					E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () => this.trace(this.p)) }, [_('Trace route')])

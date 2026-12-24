@@ -112,5 +112,5 @@ has "$(cat "$T/uci")" "mg1300.tor0.exit_only=ch" "the first keeps what was set b
 echo "exit_only=xx1" | run set tor tor1 >/dev/null 2>&1 && fail "bad country codes are refused" || ok "bad country codes are refused"
 run on tor1; has "$(cat "$T/tor.log")" "countries de " "turning it on hands its countries to Tor"
 has "$(cat "$T/uci")" "mg1300.tor.profile=tor1" "and remembers the profile"
-run remove tor0 >/dev/null 2>&1 && fail "the first Tor profile stays" || ok "the first Tor profile stays"
+run remove tor0 >/dev/null 2>&1 && fail "The first Tor profile cannot be deleted." || ok "The first Tor profile cannot be deleted."
 exit $FAIL

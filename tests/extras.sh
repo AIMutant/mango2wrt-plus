@@ -290,13 +290,13 @@ echo 1 > "$U/usb2/2-0:1.0/usb2-port1/disable"; US apply; eq "$(cat "$U/usb2/2-0:
 mkdir -p "$U/usb2/2-0:1.0/2-1/2-1:1.0/host0/block/sda" "$T/block"; ln -s "$U/usb2/2-0:1.0/2-1/2-1:1.0/host0/block/sda" "$T/block/sda"
 export MG1300_SYSBLOCK=$T/block MG1300_MOUNTS=$T/mounts
 echo "/dev/sda1 /mnt/sda1 ext4 rw 0 0" > "$T/mounts"; echo 0 > "$U/usb2/2-0:1.0/usb2-port1/disable"; uci set mg1300.usb.usb2_only=0
-has "$(US speed usb2)" "unmount it first" "a mounted USB 3 disk: refused"
+has "$(US speed usb2)" "Unmount it first" "a mounted USB 3 disk: refused"
 eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")$(get mg1300.usb.usb2_only)" 00 "and nothing changed"
 uci set mg1300.usb.usb2_only=1; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 0 "at boot with a disk mounted already (extroot): skipped"
 has "$(cat "$T/log")" "USB 2.0 only skipped" "and logged"
 : > "$T/mounts"; US apply; eq "$(cat "$U/usb2/2-0:1.0/usb2-port1/disable")" 1 "not mounted: applied"; US speed usb3 >/dev/null
 has "$(US speed fast)" error "unknown speed"
-rm -rf "$U/usb2"; has "$(US speed usb2)" "no USB 3 port" "a router without USB 3: refused"
+rm -rf "$U/usb2"; has "$(US speed usb2)" "No USB 3 port" "a router without USB 3: refused"
 eq "$(get mg1300.usb.usb2_only)" 0 "and not stored"
 
 # ---- devices (#160) ----
@@ -353,7 +353,7 @@ cat > "$T/bin/date" <<'SH'
 case $1 in "+%w %H %M") echo "$NOW" ;; "+%a %H:%M") echo "Mon 12:00" ;; *) exec /bin/date "$@" ;; esac
 SH
 chmod +x "$T/bin/date"; export NOW="1 12 00"
-has "$(P set wifi 1 23:00 23:00 1)" error "off and on at the same time"
+has "$(P set wifi 1 23:00 23:00 1)" error "The times for off and on must be different."
 has "$(P set wifi 1 24:00 06:30 1)" error "not a time"
 has "$(P set wifi 1 23:00 06:30 '')" error "no day"
 echo '15 3 * * * /root/own-job' > "$T/crontab"
@@ -409,7 +409,7 @@ eq "$(cat "$T/sched/dev_020000000005" 2>/dev/null)" on "rules did not load: not 
 rm -f "$T/nft/fail"; NOW="1 22 10" P sync; has "$(cat "$T/nft/mg1300_clients" 2>/dev/null)" "02:00:00:00:00:05" "and tried again by the next sync"
 P device 02:00:00:00:00:05 delete >/dev/null; eq "$(get mg1300.sched_dev_020000000005)" "" "device … delete"
 
-# ---- address range and WAN socket (#165, #169) ----
+# ---- address range and WAN port (#165, #169) ----
 L() { sh "$S/mg1300-lan" "$@"; }
 eq "$(L status | J "d['conflict']")" None "no conflict"
 echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"192.168.8.77","mask":24}]}' > "$T/if/trm_wwan"
@@ -420,7 +420,7 @@ echo '{"up":true,"l3_device":"w0","ipv4-address":[{"address":"10.20.30.4","mask"
 for bad in 8.8.8.1 192.168.8.2 192.168.300.1 192.168.08.1 10.20.30.1 192.168.9.1 "1;x"; do has "$(L address "$bad")" error "address refused: $bad"; done
 eq "$(L address 192.168.28.1 | J "d['address']")" 192.168.28.1 "new address"; settle
 eq "$(get network.lan.ipaddr) $(get network.lan.netmask)" "192.168.28.1 255.255.255.0" "stored"
-L wanport lan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)$(get network.wan6.disabled)" "lan wan 11" "WAN socket in the bridge"
+L wanport lan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)$(get network.wan6.disabled)" "lan wan 11" "WAN port in the bridge"
 eq "$(L status | J "d['wanport']")" lan "status says so"
 L wanport wan >/dev/null; eq "$(get network.br.ports) $(get network.wan.disabled)" "lan " "and back"
 uci set network.wan.device=br-wan; has "$(L wanport lan)" error "own bridge on the WAN side: not changed"; uci set network.wan.device=wan
@@ -431,8 +431,8 @@ eq "$(cat "$T/lan.follow")" "192.168.28.1 255.255.255.0 192.168.9.1 255.255.255.
 cp "$UCI_DB" "$T/db.before"; : > "$T/log"
 eq "$(LS address 192.168.38.1 | J "(d['address'], d['changes'][1:])")" "('192.168.38.1', [['set', 'network', 'lan', 'ipaddr', '192.168.38.1'], ['set', 'network', 'lan', 'netmask', '255.255.255.0']])" "from LuCI: the changes in the answer"; settle
 eq "$(get network.lan.ipaddr)" 192.168.28.1 "not live before the apply"
-eq "$(LS wanport lan | J "d['changes']")" "[['add', 'mg1300', 'wanport', 'wanport'], ['set', 'mg1300', 'wanport', 'device', 'wan'], ['set', 'network', 'br', 'ports', ['lan', 'wan']], ['set', 'network', 'wan', 'disabled', '1'], ['set', 'network', 'wan6', 'disabled', '1']]" "WAN socket from LuCI: the whole list of sockets"
-eq "$(LS wanport wan | J "d.get('changes', [])")" "[]" "WAN socket as it is: no changes"
+eq "$(LS wanport lan | J "d['changes']")" "[['add', 'mg1300', 'wanport', 'wanport'], ['set', 'mg1300', 'wanport', 'device', 'wan'], ['set', 'network', 'br', 'ports', ['lan', 'wan']], ['set', 'network', 'wan', 'disabled', '1'], ['set', 'network', 'wan6', 'disabled', '1']]" "WAN port from LuCI: the whole list of sockets"
+eq "$(LS wanport wan | J "d.get('changes', [])")" "[]" "WAN port as it is: no changes"
 uci set network.br.ports=wan
 eq "$(LS wanport wan | J "[c for c in d['changes'] if c[3:4]==['ports']]")" "[['unset', 'network', 'br', 'ports']]" "the last socket of the bridge: no empty list, rpcd refuses it"
 cp "$T/db.before" "$UCI_DB"
@@ -667,7 +667,7 @@ eq "$(sh -c "T='$T/page'; . '$T/form.sh'; form" | tr '\n' ' ')" "POST /accept p=
 echo '{"portal":true}' > "$T/portal"; touch "$T/time-valid"
 printf '#!/bin/sh\n:\n' > "$T/bin/nslookup"; chmod +x "$T/bin/nslookup"
 D() { MG1300_UPLINK_BIN=portal sh "$S/mg1300-diagnose"; }
-d=$(D); has "$(printf '%s\n' "$d" | J "d['summary']")" "wants a login" "login page named as the problem"
+d=$(D); has "$(printf '%s\n' "$d" | J "d['summary']")" "requires a login" "login page named as the problem"
 hasnt "$(printf '%s\n' "$d" | J "d['report']")" 192.0.2 "report without addresses"
 hasnt "$(printf '%s\n' "$d" | J "d['report']")" Own "report without names"
 printf '#!/bin/sh\nprintf "Server: x\\nAddress: 192.0.2.53\\n\\nName: openwrt.org\\nAddress: 192.0.2.99\\n"\n' > "$T/bin/nslookup"

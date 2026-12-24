@@ -113,16 +113,16 @@ return view.extend({
 				E('button', { 'class': 'btn cbi-button', 'title': _('Close'), 'aria-label': _('Close'), 'click': () => this.open(null) }, ['×'])
 			]),
 			E('p', { 'style': 'opacity:.75;font-size:.9em' }, [c.mac + (/^.[26ae]/i.test(c.mac) ? ' ' + _('(random)') : '') + (c.ip ? ' · ' + c.ip : '')]),
-			tools.field(_('Name'), name, _('Empty: the name the device sends itself.')),
+			tools.field(_('Name'), name, _('Leave empty to use the name reported by the device.')),
 			toggle.row(!c.blocked, _('Internet'), want => tools.check(tools.clientBlock(c.mac, want ? 0 : 1)).then(again),
-				_('Off: the device reaches the router and the other devices, not the internet.')),
+				_('When off, the device has no internet access, but can still reach the router and your other devices.')),
 			toggle.row(past, _('Past the VPN'), want => {
-				if (want && !confirm(_('This device then goes out directly, without the VPN, also while the kill switch protects the others. Continue?'))) return false;
+				if (want && !confirm(_('This device will then use the internet without the VPN, even while the kill switch protects the others. Continue?'))) return false;
 				return tools.check(tools.exceptionDevice(c.mac, want ? 1 : 0)).then(again);
-			}, _('On: this device goes out directly, without the VPN.')),
+			}, _('When on, this device uses the internet directly, without the VPN.')),
 			E('div', { 'style': 'margin-top:.8em' }, [
-				toggle.row(!!t.enabled, _('Internet times'), times, _('On the days ticked the device has no internet from the first time until the second, also past midnight; it still reaches the router and the other devices.')
-					+ (clock === false ? ' ' + _('The clock is not set yet: the times wait for it.') : '')),
+				toggle.row(!!t.enabled, _('Internet times'), times, _('On the selected days, the device has no internet access between these two times, also past midnight. It can still reach the router and your other devices.')
+					+ (clock === false ? ' ' + _('The router\'s clock is not set yet. The times apply as soon as it is.') : '')),
 				timesBox
 			])
 		];
@@ -169,8 +169,8 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [_('Connected now: %d').format(on.length)]),
 				on.length ? table(on) : E('em', {}, [_('No device.')]),
-				E('p', { 'class': 'cbi-value-description' }, [c.traffic_since == null ? _('No traffic counters: nlbwmon is not running (apk add nlbwmon).')
-					: _('Down / up: what each device received and sent through the router this month, since %s ago at most (the counters start again with every restart).').format('%t'.format(c.traffic_since))])
+				E('p', { 'class': 'cbi-value-description' }, [c.traffic_since == null ? _('Traffic is not being counted, because nlbwmon is not running (apk add nlbwmon).')
+					: _('Down / up shows how much data each device has received and sent through the router this month. The counters are reset at every restart; they currently cover the last %s at most.').format('%t'.format(c.traffic_since))])
 			]),
 			off.length ? E('div', { 'class': 'cbi-section' }, [E('h3', {}, [_('Seen before')]), table(off)]) : ''
 		]);
@@ -182,7 +182,7 @@ return view.extend({
 		poll.add(() => this.refresh(), 10);
 		return E('div', {}, [
 			E('h2', {}, [_('Devices')]),
-			E('p', { 'class': 'cbi-map-descr' }, [_('A quiet device on the cable can take one refresh to show up. Names, blocks and exceptions go by the MAC address: phones use a random one per Wi-Fi, usually always the same for this router.')]),
+			E('p', { 'class': 'cbi-map-descr' }, [_('Wired devices that are idle may take a moment to appear. Names, blocks and exceptions are stored for the MAC address of a device. Phones use a random MAC address for each Wi-Fi network, but normally keep the same one for this router.')]),
 			E('div', { 'id': 'mg1300-devices-note' }, [tools.pendingNote(this.pending)]),
 			/* list and panel side by side, the panel below on a narrow screen (#233) */
 			E('div', { 'class': 'mg1300-devices-wrap', 'style': 'display:flex;flex-wrap:wrap;gap:1em;align-items:flex-start' }, [

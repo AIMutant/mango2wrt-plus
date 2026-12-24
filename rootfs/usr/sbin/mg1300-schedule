@@ -160,9 +160,9 @@ cmd_set() { # what enabled off on days
 	for d in $5; do case $d in [0-6]) case " $n " in *" $d "*) ;; *) n="$n${n:+ }$d" ;; esac ;; *) die "days: 0 to 6" ;; esac; done
 	if [ "$2" = 1 ]; then
 		is_time "$3" || die "time: like 23:00"
-		[ -n "$n" ] || die "choose at least one day"
+		[ -n "$n" ] || die "Please choose at least one day."
 		[ "$1" = reboot ] || is_time "$4" || die "time: like 06:30"
-		[ "$3" != "$4" ] || die "off and on at the same time"
+		[ "$3" != "$4" ] || die "The times for off and on must be different."
 	fi
 	ucs set "$s=schedule"; ucs set "$s.enabled=$2"
 	case $1 in dev_*) ucs set "$s.mac=$(dev_mac "$1")" ;; esac
@@ -252,7 +252,7 @@ case $1 in
 	boot) cmd_boot ;;
 	reboot) cmd_reboot ;;
 	device)
-		is_mac "$2" || die "not a MAC address"
+		is_mac "$2" || die "This is not a valid MAC address."
 		cmd_set "dev_$(lower "$2" | tr -d :)" "$3" "$4" "$5" "$6" ;;
 	turn)
 		case "$2 $3" in wifi\ on|wifi\ off|guest\ on|guest\ off|leds\ on|leds\ off) exec 8>"$LOCK"; flock 8; turn "$2" "$3" ;; *) die "wifi, guest or leds, then on or off" ;; esac ;;

@@ -201,9 +201,9 @@ cmd_status() {
 cmd_add() { # ssid security band [bssid]; key on stdin
 	local ssid=$1 enc band=$3 bssid=$4 dev key s n t
 	key=$(head -c 200)
-	case $ssid in *[[:cntrl:]]*) die "network name with control characters" ;; esac
-	[ -n "$ssid" ] && [ "$(printf '%s' "$ssid" | wc -c)" -le 32 ] || die "network name: 1 to 32 bytes"
-	enc=$(encryption_of "$2") || die "security '$2' is not supported here (WEP, Enterprise: use Services ➔ Travelmate)"
+	case $ssid in *[[:cntrl:]]*) die "The network name contains characters that are not allowed." ;; esac
+	[ -n "$ssid" ] && [ "$(printf '%s' "$ssid" | wc -c)" -le 32 ] || die "The network name must have 1 to 32 bytes."
+	enc=$(encryption_of "$2") || die "Networks with $2 security cannot be added here. For WEP or Enterprise networks use Services ➔ Travelmate."
 	case $band in 2g|5g) ;; *) die "band: 2g or 5g" ;; esac
 	if [ -n "$bssid" ]; then
 		printf '%s' "$bssid" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}' || die "BSSID: like 02:00:00:00:00:01"
@@ -212,12 +212,12 @@ cmd_add() { # ssid security band [bssid]; key on stdin
 	case $enc in
 		none|owe) key="" ;;
 		*)
-			case $key in *[[:cntrl:]]*) die "password with control characters" ;; esac
+			case $key in *[[:cntrl:]]*) die "The password contains characters that are not allowed." ;; esac
 			n=$(printf '%s' "$key" | wc -c)
 			if [ "$n" -eq 64 ]; then
-				case $key in *[!0-9A-Fa-f]*) die "a 64 character password must be hexadecimal" ;; esac
+				case $key in *[!0-9A-Fa-f]*) die "A password with 64 characters may only contain 0-9 and a-f." ;; esac
 			elif [ "$n" -lt 8 ] || [ "$n" -gt 63 ]; then
-				die "password: 8 to 63 characters"
+				die "The password must have 8 to 63 characters."
 			fi ;;
 	esac
 	# the same network on the same radio: update it
@@ -319,7 +319,7 @@ trm_section() { # device ssid bssid
 cmd_connect() {
 	local s dev ssid t
 	if [ -n "$1" ]; then
-		valid_id "$1" || die "unknown network"
+		valid_id "$1" || die "This network is not in the list."
 		dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
 		[ -n "$(trm_of "$dev" "$ssid")" ] || trm_section "$dev" "$ssid" "$(get "wireless.$1.bssid")"
 		for t in $(trm_of "$dev" "$ssid"); do uci set "travelmate.$t.enabled=1"; done
@@ -342,7 +342,7 @@ cmd_connect() {
 
 cmd_remove() {
 	local dev ssid t used
-	valid_id "$1" || die "unknown network"
+	valid_id "$1" || die "This network is not in the list."
 	used=$(in_use | grep -xF "$1")
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
 	# from the last one, so the indexes of the others stay valid; by number, [10] after [9] (#100)
@@ -359,7 +359,7 @@ cmd_remove() {
 
 cmd_move() {
 	local list prev="" next="" found=0 s
-	valid_id "$1" || die "unknown network"
+	valid_id "$1" || die "This network is not in the list."
 	list=$(stations)
 	for s in $list; do
 		if [ "$found" = 1 ] && [ -z "$next" ]; then next=$s; fi
@@ -381,7 +381,7 @@ cmd_move() {
 
 cmd_enable() {
 	local dev ssid t
-	valid_id "$1" || die "unknown network"
+	valid_id "$1" || die "This network is not in the list."
 	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
 	dev=$(get "wireless.$1.device"); ssid=$(get "wireless.$1.ssid")
 	for t in $(trm_of "$dev" "$ssid"); do uci set "travelmate.$t.enabled=$2"; done
@@ -453,7 +453,7 @@ is_mac() { printf '%s' "$1" | grep -Eqx '([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'; }
 
 cmd_mac() {
 	local m=$2 t b
-	valid_id "$1" || die "unknown network"
+	valid_id "$1" || die "This network is not in the list."
 	case $m in
 		real) m="" ;;
 		random)
@@ -463,7 +463,7 @@ cmd_mac() {
 	esac
 	if [ -n "$m" ]; then
 		is_mac "$m" && [ "$m" != 00:00:00:00:00:00 ] || die "MAC address: like 02:00:00:00:00:01"
-		[ $((0x${m%%:*} & 1)) = 0 ] || die "this is a group address, not one of a device"
+		[ $((0x${m%%:*} & 1)) = 0 ] || die "This MAC address belongs to a group of devices. Please use the address of a single device."
 	fi
 	for t in $(trm_need "$1"); do
 		if [ -n "$m" ]; then ucs set "travelmate.$t.macaddr=$m"; else ucs delete "travelmate.$t.macaddr"; fi
@@ -477,7 +477,7 @@ cmd_mac() {
 # bssid_whitelist, not bssid: with a BSSID Travelmate switches a network off as an "evil twin" as
 # soon as it hears another access point of the same name
 cmd_pin() {
-	valid_id "$1" || die "unknown network"
+	valid_id "$1" || die "This network is not in the list."
 	ucs delete "wireless.$1.bssid_whitelist"
 	if [ "$2" != off ]; then
 		is_mac "$2" || die "BSSID: like 02:00:00:00:00:01"
@@ -491,7 +491,7 @@ cmd_pin() {
 
 cmd_autologin() {
 	local t
-	valid_id "$1" || die "unknown network"
+	valid_id "$1" || die "This network is not in the list."
 	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
 	for t in $(trm_need "$1"); do
 		if [ "$2" = 1 ]; then ucs set "travelmate.$t.script=$CLICK"
@@ -522,7 +522,7 @@ cmd_band5() {
 	local r2 r5
 	case $1 in 0|1) ;; *) die "0 or 1" ;; esac
 	r2=$(radio_of 2g); r5=$(radio_of 5g)
-	[ -n "$r5" ] || die "no 5 GHz radio"
+	[ -n "$r5" ] || die "This router has no 5 GHz radio."
 	if [ "$1" = 1 ]; then uci set "travelmate.global.trm_radio=$(echo "$r2 $r5")"
 	else uci set "travelmate.global.trm_radio=$r2"; fi
 	uci commit travelmate

@@ -263,7 +263,7 @@ out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 "0.0.0.0/1, 128.0.0.0/1, ::/1, 8000::/
 eq "$(J1 "$out" "d['all_traffic'], d['all_ipv4'], d['all_ipv6']")" "True True True" "halves /1 + /1 count as all traffic"
 out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 "0.0.0.0/0" | sh "$BIN" check)
 eq "$(J1 "$out" "d['all_traffic'], d['all_ipv4'], d['all_ipv6']")" "False True False" "IPv4 only: not all traffic"
-J1 "$out" "d['warnings']" | grep -q "IPv6 does not go through" && ok "warns that IPv6 bypasses the tunnel" || fail "warns that IPv6 bypasses the tunnel"
+J1 "$out" "d['warnings']" | grep -q "This VPN covers IPv4 only" && ok "warns that IPv6 bypasses the tunnel" || fail "warns that IPv6 bypasses the tunnel"
 out=$(conf 10.0.0.2/32 "" "[2001:db8::1]:51820" "0.0.0.0/0, ::/0" | sh "$BIN" import)
 eq "$(J1 "$out" "d['peers'][0]['endpoint']")" "[2001:db8::1]:51820" "preview: IPv6 endpoint in brackets"
 eq "$(sh "$BIN" status | J "d['endpoints'][0]")" "[2001:db8::1]:51820" "status: IPv6 endpoint in brackets"
@@ -283,7 +283,7 @@ Endpoint=192.0.2.1:51820
 AllowedIPs=0.0.0.0/0"
 out=$(printf '%s' "$CD" | sh "$BIN" check)
 eq "$(echo "$out" | J "d['dns'], d['domains']")" "['10.66.0.1'] ['corp.example', 'home.arpa']" "check: domains in the DNS line are internal domains, lower case"
-echo "$out" | grep -q "ignored: DNS -bad-" && ok "check: an invalid entry is ignored with a warning" || fail "check: invalid DNS entry warned"
+echo "$out" | grep -q "The DNS entry -bad- was ignored" && ok "check: an invalid entry is ignored with a warning" || fail "check: invalid DNS entry warned"
 : > "$UCI_LOG"; printf '%s' "$CD" | sh "$BIN" import >/dev/null
 eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "import: search domains of the interface"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "corp.example home.arpa" "import: private answers allowed for these domains only"

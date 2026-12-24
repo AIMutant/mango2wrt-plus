@@ -28,7 +28,7 @@ for c in "_('LEDs by state')" "_('WireGuard server')" "_('Dynamic DNS')"; do
 	grep -q "toggle.field(.*$c, box)" "$X" && ok "more functions: $c opens its settings when turned on" || fail "more functions: $c"
 done
 grep -q "const sw = toggle.field(!!c.enabled, title, box)" "$X" && ok "schedule: a switch per line" || fail "schedule switch"
-grep -q "toggle.row(!!u.usb2_only" "$X" && grep -q "toggle.row(l.wanport === 'lan'" "$X" && ok "USB 2.0 and WAN socket are switches" || fail "USB, WAN socket"
+grep -q "toggle.row(!!u.usb2_only" "$X" && grep -q "toggle.row(l.wanport === 'lan'" "$X" && ok "USB 2.0 and WAN port are switches" || fail "USB, WAN port"
 ! grep -q "toggle.input" "$X" && ok "more functions: nothing switches at once" || fail "more functions: a switch at once"
 grep -q "settings(on, body)" "$X" && grep -q "'hidden': on ? null : ''" "$X" && ok "more functions: the settings of a card that is off stay hidden" || fail "hidden settings"
 ! grep -qE "_\('Turn (on|off)'\)" "$V"/*.js && ok "no Turn on / Turn off buttons left on the Travel pages" || fail "Turn on / Turn off buttons left"

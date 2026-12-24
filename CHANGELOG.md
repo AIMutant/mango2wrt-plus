@@ -37,6 +37,7 @@ Verified on a Mango 2: *My Wi-Fi* saved and applied; a restart with the settings
 ### Changed
 
 - **One way of saving, as in OpenWrt** ([#295](../../issues/295)): *My Wi-Fi*, *Guest Wi-Fi*, *More functions*, *Devices*, *Wi-Fi uplink* and *Switch & kill switch* have the bar *Save & Apply*, *Save*, *Reset* at the bottom, and no card has a *Save* of its own. *Save* checks all changed fields first; what is saved shows on the page, waits under *Unsaved Changes* and is applied with LuCI's rollback. Switches on *More functions* are fields of the form. At once, as before: turning the guest Wi-Fi, the VPN or a device's internet on or off, connecting, the profiles of *Tunnels*, the admin password.
+- **Clearer texts:** the descriptions, notes and error messages of all pages are reworded in full, plain sentences; the *WAN socket* is now called *WAN port*.
 
 ### Breaking changes
 

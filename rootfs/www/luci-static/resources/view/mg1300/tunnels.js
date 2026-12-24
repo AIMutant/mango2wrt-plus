@@ -46,15 +46,15 @@ function link(href, text) {
 
 /* the same as "mg1300-tor info" */
 const CAPABILITIES = [
-	_('TCP and DNS of all devices go through Tor; .onion names resolve.'),
-	_('Tor over VPN: with the VPN on, Tor only leaves through the tunnel.')
+	_('TCP and DNS traffic of all devices goes through Tor, and .onion addresses work.'),
+	_('Tor over VPN: when the VPN is on, Tor connects through it only.')
 ];
 const LIMITS = [
-	_('No UDP (QUIC, VoIP, games), ICMP or IPv6: blocked while Tor is on.'),
-	_('No VPN over Tor: WireGuard needs UDP.'),
-	_('No bridges: the local network sees that you use Tor.'),
-	_('The exit relay reads what is not encrypted; many sites block Tor.'),
-	_('Tor on the router is not anonymity by itself: browser fingerprint, cookies and logins stay. Use Tor Browser for that, with this switched off.')
+	_('UDP (QUIC, VoIP, games), ICMP and IPv6 are blocked while Tor is on.'),
+	_('VPN over Tor is not possible, because WireGuard needs UDP.'),
+	_('Bridges are not supported: the local network can see that you use Tor.'),
+	_('The exit relay can read unencrypted traffic, and many websites block Tor.'),
+	_('Tor on the router alone does not make you anonymous: websites can still recognise you by your browser fingerprint, cookies and logins. For anonymity, turn this off and use Tor Browser.')
 ];
 
 return view.extend({
@@ -93,7 +93,7 @@ return view.extend({
 	stateBox(v) {
 		const btns = vs.buttons(v, () => this.refresh());
 		if (!(v && v.configured))
-			return E('div', { 'class': 'cbi-section', 'id': 'mg1300-vpn-state' }, [E('p', {}, [_('No tunnel set up yet: add a profile below.')])]);
+			return E('div', { 'class': 'cbi-section', 'id': 'mg1300-vpn-state' }, [E('p', {}, [_('No tunnel has been set up yet. Add a profile below.')])]);
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-vpn-state' }, [
 			E('div', { 'class': 'mg1300-card-head', 'style': 'display:flex;align-items:center;justify-content:space-between;gap:1em' }, [
 				E('h3', {}, [_('Active tunnel: %s').format(this.nameOf(this.st.selected))]), vs.power(v, () => this.refresh())
@@ -134,7 +134,7 @@ return view.extend({
 	remove(p) {
 		p = this.byId(p.id) || p;
 		const active = p.active && p.type !== 'tor' && p.type !== 'zerotier';
-		if (!confirm(_('Delete the profile %s?').format(p.name) + (active ? ' ' + _('It is the active tunnel: it is turned off first, and your devices then go out without a VPN.') : ''))) return;
+		if (!confirm(_('Delete the profile %s?').format(p.name) + (active ? ' ' + _('This profile is active. It will be turned off first, and your devices will then use the internet without a VPN.') : ''))) return;
 		const call = p.type === 'wireguard' ? callRemoveWg(p.id).then(r => r.ok ? {} : r) : callRemove(p.id);
 		return call.then(report).then(() => { this.editors[p.type].innerHTML = ''; return this.refresh(); });
 	},
@@ -174,15 +174,15 @@ return view.extend({
 				rows.push(row(_('Network ID'), fields.network));
 			} else
 				rows.push(E('p', {}, [_('Network ID'), ': ', p.network]));
-			rows.push(E('p', { 'class': 'cbi-value-description' }, [_('A private network to join, not a way to the internet: beside the tunnel, without slide switch and kill switch. Devices of the LAN reach it through the router.')]));
+			rows.push(E('p', { 'class': 'cbi-value-description' }, [_('Connects your router to a private ZeroTier network. It works alongside the VPN and is not affected by the slide switch or the kill switch. Your devices reach the ZeroTier network through the router; internet traffic does not use it.')]));
 		} else if (type === 'tor') {
 			fields.exit_only = input('text', t.exit_only, 'de,ch');
 			fields.exit_never = input('text', t.exit_never, 'us,gb');
 			const advanced = E('div', {}, [
-				E('p', {}, [_('ISO country codes, comma separated; empty: no restriction.'), ' ',
+				E('p', {}, [_('ISO country codes, separated by commas. Leave empty for no restriction.'), ' ',
 					link('https://manpages.debian.org/trixie/tor/torrc.5.en.html', 'ExitNodes, ExcludeExitNodes'), ', ',
 					link('https://metrics.torproject.org/rs.html', 'Relay Search')]),
-				E('p', {}, [_('A restriction loads the GeoIP database (about 10 MB of RAM), makes you easier to recognise and can be slower. Without a matching exit, connections fail.')]),
+				E('p', {}, [_('A restriction needs about 10 MB of additional RAM, makes you easier to recognise and can slow down the connection. If no matching exit relay is available, connections fail.')]),
 				row(_('Only these (ExitNodes)'), fields.exit_only),
 				row(_('Never these (ExcludeExitNodes)'), fields.exit_never)
 			]);
@@ -242,11 +242,11 @@ return view.extend({
 		let text;
 		/* never claim a protection that is not there */
 		if (typeof st.enabled !== 'boolean') text = _('Status unknown: the router did not answer.');
-		else if (!st.enabled) text = _('Off: the devices go out directly.');
-		else if (!st.blocking) text = _('Warning: Tor is switched on, but its rules are not loaded. The devices go out directly. Switch it off and start it again.');
-		else if (!st.running) text = _('On, but Tor is not running: the devices are blocked.');
-		else if (st.bootstrap < 100) text = _('Bootstrapping: %d %%. The devices are blocked until it is done.').format(st.bootstrap);
-		else text = _('On: the devices go through Tor.');
+		else if (!st.enabled) text = _('Off: your devices use the internet directly.');
+		else if (!st.blocking) text = _('Warning: Tor is switched on, but not active for your devices. They are using the internet directly. Turn Tor off and on again.');
+		else if (!st.running) text = _('Tor is switched on but not running. Your devices are blocked.');
+		else if (st.bootstrap < 100) text = _('Tor is connecting: %d %%. Your devices are blocked until it is ready.').format(st.bootstrap);
+		else text = _('On: your devices use Tor.');
 		el.innerHTML = '';
 		el.appendChild(E('p', {}, [text]));
 		if (st.enabled && st.blocking && st.running && st.bootstrap === 100) {
@@ -257,7 +257,7 @@ return view.extend({
 			el.appendChild(E('p', {}, [E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => callNewid().then(report).then(() => this.refresh())) }, [_('New identity')]), ' ', _('Other circuits; the exit country can stay the same.')]));
 		}
 		if (st.enabled && st.blocking && st.running && st.vpn)
-			el.appendChild(E('p', {}, [_('Tor over VPN: the local network sees only the VPN, its operator sees that you use Tor.')]));
+			el.appendChild(E('p', {}, [_('Tor over VPN: the local network only sees the VPN. The VPN operator can see that you use Tor.')]));
 	},
 
 	/* the types that are not installed, with the package of each and the way to it */
@@ -265,9 +265,9 @@ return view.extend({
 		const missing = ['openvpn', 'openconnect', 'ikev2', 'zerotier', 'tor'].filter(t => types.indexOf(t) < 0);
 		if (!missing.length) return '';
 		return E('p', { 'class': 'cbi-map-descr' }, [
-			_('More tunnel types are packages: %s.').format(missing.map(t => 'travelwrt-' + t).join(', ')), ' ',
+			_('More tunnel types are available as packages: %s.').format(missing.map(t => 'travelwrt-' + t).join(', ')), ' ',
 			E('a', { 'href': L.url('admin/system/package-manager') + '?query=travelwrt' }, [_('Install in Software')]), ' ',
-			_('(after a restart of the router: "Update lists…" there first)')
+			_('(after a router restart, press "Update lists…" there first)')
 		]);
 	},
 
@@ -360,8 +360,8 @@ return view.extend({
 			const page = E('div', {}, [
 				E('h2', {}, [_('Tunnels')]),
 				E('p', { 'class': 'cbi-map-descr' }, [hasSwitch
-					? _('One tunnel to the internet is active at a time: switching one on turns the other off. The slide switch on the side of the router turns the active one on and off.')
-					: _('One tunnel to the internet is active at a time: switching one on turns the other off.')]),
+					? _('Only one tunnel can be active at a time. Turning one on turns the other off. The slide switch on the side of the router turns the active tunnel on and off.')
+					: _('Only one tunnel can be active at a time. Turning one on turns the other off.')]),
 				st.types ? this.packagesHint(st.types) : '',
 				this.stateBox(v),
 				menu

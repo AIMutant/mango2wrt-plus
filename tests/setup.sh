@@ -147,7 +147,7 @@ eq "$(sh "$BIN" state | J "d['wifi_key']")" "False" "first Wi-Fi: TravelWrt is n
 out=$(apply adminpw1 TravelWrt Travel "" DE Europe/Berlin CET 0)
 echo "$out" | grep -q "is public" && ok "TravelWrt is refused as a new password" || fail "TravelWrt is refused as a new password ($out)"
 out=$(apply adminpw1 "" Travel "" DE Europe/Berlin CET 0)
-echo "$out" | grep -q "password of its own" && ok "first Wi-Fi: keeping its password is refused" || fail "first Wi-Fi: keeping its password is refused ($out)"
+echo "$out" | grep -q "password of your own" && ok "first Wi-Fi: keeping its password is refused" || fail "first Wi-Fi: keeping its password is refused ($out)"
 cp "$UCI_DB" "$T/before"
 out=$(apply adminpw1 mango2setup Travel "" DE Europe/Berlin CET 0)
 echo "$out" | grep -q "is public" && ok "the public password is refused as a new one" || fail "the public password is refused as a new one ($out)"

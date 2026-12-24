@@ -13,7 +13,7 @@ Use a LAN port, not WAN. Set your computer to DHCP or to a fixed `192.168.8.2/24
 In OpenWrt 25.12 the address needs its prefix: `uci set network.lan.ipaddr=192.168.9.1/24`. There is no `netmask` option any more, and a bare address means `/32`, which no device in the LAN can reach (the router still answers over IPv6 link-local, and in failsafe mode on `192.168.1.1`). Set the address in LuCI (**Network ➔ Interfaces ➔ lan**) and it is written correctly.
 
 **The Wi-Fi hangs for a few seconds about once a minute (SSH, calls, games).**
-Look at **TravelWrt ➔ Wi-Fi uplink ➔ Options**: with *Switch to a better saved network on its own* on, Travelmate scans for a better network about once a minute, and every scan takes the radio off its channel for some seconds, for the uplink and for your devices alike. Measured: pings to a device went from about 10 ms to up to 2.7 s during a scan. Turn it off where you stay; it is off by default ([#238](../../../issues/238)). A device far away on 2.4 GHz (signal around −80 dBm) also hangs now and then: use the 5 GHz Wi-Fi or come closer.
+Look at **TravelWrt ➔ Wi-Fi uplink ➔ Options**: with *Switch to a better saved network automatically* on, Travelmate scans for a better network about once a minute, and every scan takes the radio off its channel for some seconds, for the uplink and for your devices alike. Measured: pings to a device went from about 10 ms to up to 2.7 s during a scan. Turn it off where you stay; it is off by default ([#238](../../../issues/238)). A device far away on 2.4 GHz (signal around −80 dBm) also hangs now and then: use the 5 GHz Wi-Fi or come closer.
 
 **No Wi-Fi network is visible.**
 Enable the radios under **Network ➔ Wireless** and set a name and a password.

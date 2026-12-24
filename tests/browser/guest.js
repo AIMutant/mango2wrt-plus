@@ -31,7 +31,7 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, sh }) => {
 	check(await click('Save'), 'guest: Save'); await until(ind); await sleep(500); await shot('guest-saved');
 	check(/Unsaved/.test(await ind()) && !sh('uci -q get network.guest || true'), 'guest: ' + await ind() + ', nothing live');
 	sh('> /tmp/wifi.log');
-	await go('admin/travel/guest-wifi'); check(/not applied yet/i.test(await text()), 'guest: the page says that it waits');
+	await go('admin/travel/guest-wifi'); check(/not active yet/i.test(await text()), 'guest: the page says that it waits');
 	check(await ev(`document.querySelectorAll('#mg1300-guest input[type=text]')[0].value`) === 'Guests é', 'guest: the form shows the saved name');
 	await apply(); await sleep(3000);
 	await sleep(5000); check(!/^wifi\s*$/m.test(sh('cat /tmp/wifi.log')), 'guest: set up without a full restart of the Wi-Fi');

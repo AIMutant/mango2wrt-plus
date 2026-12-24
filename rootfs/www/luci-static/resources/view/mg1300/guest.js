@@ -26,14 +26,14 @@ return view.extend({
 	},
 
 	restarting() {
-		tools.info(_('The Wi-Fi restarts. Your device may lose the connection for a moment, the Wi-Fi uplink too.'));
+		tools.info(_('The Wi-Fi is restarting. Your device and the Wi-Fi uplink may be disconnected for a moment.'));
 		return this.refresh();
 	},
 
 	page(g) {
 		this.parts = [];
 		if (g.foreign)
-			return E('div', { 'id': 'mg1300-guest', 'class': 'cbi-section' }, [E('p', {}, [_('There already is a network "guest" that this page did not make. It is left alone; see Network ➔ Interfaces.')])]);
+			return E('div', { 'id': 'mg1300-guest', 'class': 'cbi-section' }, [E('p', {}, [_('A network named "guest" already exists, but was not created here. This page does not change it. You can find it under Network ➔ Interfaces.')])]);
 		const ssid = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': '32', 'value': g.ssid || '', 'placeholder': _('Name of the guest Wi-Fi') });
 		const key = E('input', { 'type': 'text', 'class': 'cbi-input-text', 'maxlength': '63', 'autocomplete': 'off', 'value': g.key || '', 'placeholder': _('8 to 63 characters') });
 		const wpa3 = E('input', { 'type': 'checkbox', 'checked': /^sae/.test(g.encryption || '') ? '' : null });
@@ -60,10 +60,10 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [g.configured ? _('Settings') : _('Set up')]),
 				tools.pendingNote(g.pending),
-				g.on ? '' : E('p', {}, [_('Applying the saved settings turns the guest Wi-Fi on.')]),
+				g.on ? '' : E('p', {}, [_('The guest Wi-Fi turns on when you apply the settings.')]),
 				tools.field(_('Name'), ssid),
 				tools.field(_('Password'), E('div', {}, [key, ' ', suggest])),
-				tools.field(_('WPA3'), wpa3, _('WPA2 and WPA3 side by side. Some older devices then do not connect.'))
+				tools.field(_('WPA3'), wpa3, _('Allows both WPA2 and WPA3. Some older devices may then be unable to connect.'))
 			])
 		]);
 	},
@@ -73,7 +73,7 @@ return view.extend({
 		if (g.foreign) this.handleSave = this.handleSaveApply = this.handleReset = null;
 		return E('div', {}, [
 			E('h2', {}, [_('Guest Wi-Fi')]),
-			E('p', { 'class': 'cbi-map-descr' }, [_('A second Wi-Fi with a network of its own. Guests reach the internet, but neither your devices nor this router\'s pages, nor each other. With the VPN on they go through it, and the kill switch holds for them too.')]),
+			E('p', { 'class': 'cbi-map-descr' }, [_('A separate Wi-Fi for guests. They can use the internet, but cannot access your devices, this router\'s settings or each other. When the VPN is on, guests use it too, and the kill switch also applies to them.')]),
 			this.page(g),
 			links.more(['admin/network/wireless', 'admin/network/firewall', 'admin/network/network'])
 		]);

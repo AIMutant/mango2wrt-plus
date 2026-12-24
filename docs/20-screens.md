@@ -52,7 +52,7 @@ The router's internet from a Wi-Fi (hotel, train, phone hotspot), with [Travelma
 | 6 | **Hidden network…**: name, password and the BSSID, which Travelmate needs to find it | `mg1300-uplink add … BSSID` |
 | 7 | **Hide networks that need a password**: only open and OWE networks; kept in the browser | the page only |
 | 8 | **Options** for all networks, saved with OpenWrt's bar at the bottom | `/etc/config/travelmate` |
-| 9 | Switch to a better saved network on its own; the note says what it costs: a scan about once a minute, short hangs | `trm_proactive` (shell: `mg1300-uplink proactive 0/1`) |
+| 9 | Switch to a better saved network automatically; the note says what it costs: a scan about once a minute, short hangs | `trm_proactive` (shell: `mg1300-uplink proactive 0/1`) |
 | 10 | Also use 5 GHz networks; the router's own 5 GHz Wi-Fi then follows the uplink's channel | `trm_radio` (shell: `mg1300-uplink band5 0/1`) |
 | 11 | Weakest signal to connect to | `trm_minquality` (shell: `mg1300-uplink minsignal DBM`) |
 
@@ -159,7 +159,7 @@ One page for every tunnel ([#283](../../../issues/283)). The address keeps the t
 | 2 | **Name** | `mg1300-tunnel name` |
 | 3 | **Edit the configuration**: loads it as text; the keys show as `(unchanged)` and never leave the router | `mg1300-vpn export` |
 | 4 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
-| 5 | **While the VPN is off, ask the network the router is connected to for these names**: for a home network that knows them; off by default | `mg1300-vpn direct 0/1` (`mg1300.switch.vpn_domains_direct`) |
+| 5 | **While the VPN is off, look up these names in the network the router is connected to**: for a home network that knows them; off by default | `mg1300-vpn direct 0/1` (`mg1300.switch.vpn_domains_direct`) |
 | 6 | **Replace with a new configuration**: paste the text that starts with `[Interface]` | – |
 | 7 | **Choose .conf file…**: read in the browser, nothing is uploaded before *Check* or *Save* | the page only |
 | 8 | **Check** shows what would be set up; **Save** sets it up | `mg1300-vpn check` and `mg1300-vpn import`, the text on stdin: an interface (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
@@ -218,11 +218,11 @@ One form with OpenWrt's bar at the bottom: **Save & Apply**, **Save**, **Reset**
 | 8 | **LEDs**: what the two LEDs show per state | `mg1300-leds`, run by `mg1300-switch` (at once on a change, else every 15 s with the VPN on, every 60 s with it off) |
 | 9 | **Switch** of the card: **LEDs by state**; on opens the settings: the two LEDs and a look per state (VPN on, VPN starting, online without VPN, no internet) | `mg1300-leds set …`, `mg1300-leds names …`; off: OpenWrt's **System ➔ LED Configuration** applies again |
 | 10 | **VPN exceptions**: domains that go out directly although the VPN is on | `mg1300-split domains`; `dnsmasq-full` puts their addresses into a set, the table `inet mg1300_split` marks the packets, routing table 210 |
-| 11 | **Whole devices** past the VPN: chosen on [Devices](#devices); below it **Reach the uplink's network directly** (switch, off by default): the network the router is in goes past the VPN instead of through it | `mg1300-split device MAC 1`; `mg1300-split uplink direct/vpn` ([the network of the uplink](17-more-functions.md#the-network-of-the-uplink)) |
+| 11 | **Devices that bypass the VPN**: chosen on [Devices](#devices); below it **Access the uplink's network directly** (switch, off by default): the network the router is in goes past the VPN instead of through it | `mg1300-split device MAC 1`; `mg1300-split uplink direct/vpn` ([the network of the uplink](17-more-functions.md#the-network-of-the-uplink)) |
 | 12 | **WireGuard server** with its switch (on opens address and port; off asks while devices are set up): reach the router from outside; once it runs, devices with a QR code shown once | `mg1300-wgserver on HOST PORT`, `add NAME all/lan`; interface `wgs0`, firewall zone `wgserver` |
 | 13 | **Dynamic DNS** with its switch (on opens the settings): a name that follows the address from outside, for the WireGuard server at home; a provider of ddns-scripts or an update URL of one's own. Shows the address and when it was last told, and the last error | `mg1300-ddns set PROVIDER NAME USER` (password on stdin), `off`; a section `mg1300` in `/etc/config/ddns`; needs `apk add ddns-scripts` |
 | 14 | **Address range** of the router's own network: change it when the uplink uses the same one; a free one is suggested. LuCI asks at the apply whether with rollback (*Apply checked*) or without ([#235](../../../issues/235)) | `mg1300-lan address ADDRESS`; after the apply DHCP and the Wi-Fi restart |
-| 15 | **Use as a second LAN socket** (switch; asks before it is saved): the WAN socket joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
+| 15 | **Use as an additional LAN port** (switch; asks before it is saved): the WAN port joins the LAN | `mg1300-lan wanport lan` (`mg1300.wanport`, the bridge's ports) |
 
 Details: [17. More functions](17-more-functions.md#more-functions).
 

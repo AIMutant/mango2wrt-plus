@@ -102,4 +102,7 @@ done
 grep -q '^modemmanager' "$ROOT/configs/packages-modem.txt" && ok "packages-modem.txt names modemmanager" || fail "packages-modem.txt"
 grep -q 'modules.txt' "$ROOT/docs/15-lte-modem.md" && grep -q '15-lte-modem' "$ROOT/docs/README.md" && ok "LTE doc is linked" || fail "LTE doc link"
 
+# in a double-quoted shell text the backslash of \' would show on the page
+! grep -rnE "[a-z]\\\\'[a-z] " "$ROOT/rootfs/usr/sbin" && ok "messages of the scripts: no backslash before an apostrophe" || fail "messages of the scripts: a backslash before an apostrophe"
+
 exit $FAIL

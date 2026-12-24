@@ -30,6 +30,10 @@ if [ "$FINAL" = 1 ] && ! awk '
 	echo "CHANGELOG.md needs \"## $TAG\" with a summary and the parts New, Changed, Fixed, Notes in this order (Notes always, \"- No breaking changes.\" if there are none; leave out other empty parts)" >&2
 	exit 1
 fi
+if ! grep -q '[^[:space:]]' "$L"; then
+	echo "CHANGELOG.md says nothing about $TAG: write what changed under \"## Unreleased\"" >&2
+	exit 1
+fi
 [ "$check" = 0 ] || exit 0
 
 if [ -z "$PREV" ]; then

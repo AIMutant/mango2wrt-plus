@@ -66,7 +66,9 @@ has "$N" "Release candidate for testing" "a candidate is marked"
 has "$N" "What comes next." "a candidate takes Unreleased"
 has "$N" "compare/v1.1-mg1300.1-rc1...v1.1-mg1300.1-rc2" "a candidate: changes since the tag before"
 : > CHANGELOG.md
-notes --check v1.3-mg1300.1-rc1 v25.12.6 && ok "check: a candidate needs no section" || fail "check: a candidate needs no section"
+notes --check v1.3-mg1300.1-rc1 v25.12.6 && fail "refused: a candidate without changes" || ok "refused: a candidate without changes"
+printf '## Unreleased\n\n### Fixed\n\n- a\n' > CHANGELOG.md
+notes --check v1.3-mg1300.1-rc1 v25.12.6 && ok "check: a candidate only needs Unreleased" || fail "check: a candidate only needs Unreleased"
 
 # the real changelog: every final release in it has the structure
 grep -oE '^## v[0-9.]+-mg1300\.[0-9]+$' "$ROOT/CHANGELOG.md" | cut -c4- | while read -r t; do

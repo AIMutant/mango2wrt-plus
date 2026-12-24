@@ -41,7 +41,8 @@ plan_note() { # command config.section[.option][=value]
 		delete) [ -n "$o" ] && l="\"unset\",$(js "$c"),$(js "$s"),$(js "$o")" || l="\"remove\",$(js "$c"),$(js "$s")" ;;
 		# the whole list as it is then; its values (socket names) hold no spaces
 		*) for i in $(uci -q -P "$PLAN/delta" get "$at"); do l="$l,$(js "$i")"; done
-			l="\"set\",$(js "$c"),$(js "$s"),$(js "$o"),[${l#,}]" ;;
+			# rpcd refuses an empty list
+			[ -n "$l" ] && l="\"set\",$(js "$c"),$(js "$s"),$(js "$o"),[${l#,}]" || l="\"unset\",$(js "$c"),$(js "$s"),$(js "$o")" ;;
 	esac
 	printf ',[%s]' "$l" >> "$PLAN/ops"
 }

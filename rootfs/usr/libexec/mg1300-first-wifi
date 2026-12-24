@@ -11,7 +11,7 @@
 # XXXX: the last four digits of the router's MAC address. The password is public (in the docs), so
 # the Wi-Fi is on only for 15 minutes after a start, and the setup assistant asks for a password of
 # your own; that ends it, as does a root password (unless My Wi-Fi set it and the Wi-Fi of your own
-# waits to be applied: then the first one stays until that, 15 minutes per start, #294). A flash with "Keep settings" never gets it, nor
+# waits to be applied: then the first one stays until that, for at most five more starts, #294). A flash with "Keep settings" never gets it, nor
 # the installer (it needs a root password).
 # shellcheck source=/dev/null
 KEY=TravelWrt
@@ -22,7 +22,7 @@ SHADOW=${MG1300_SHADOW:-/etc/shadow}
 WIFI=${MG1300_WIFI:-wifi}
 MACFILE=${MG1300_MAC_FILE:-}
 
-# written by mg1300-setup
+# written by mg1300-setup: for how many more starts
 KEEP=${MG1300_FIRST_KEEP:-/etc/mg1300-first-wifi.keep}
 
 get() { uci -q get "$1"; }
@@ -96,8 +96,12 @@ on() { # section radio
 }
 
 cmd_boot() {
-	local s r
+	local s r n
 	s=$(first_ap) || { rm -f "$KEEP"; return 0; }
+	if [ -e "$KEEP" ]; then
+		n=$(cat "$KEEP"); case $n in ''|*[!0-9]*) n=0 ;; esac
+		if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$KEEP"; else rm -f "$KEEP"; fi
+	fi
 	if ended; then cmd_off; return 0; fi
 	r=$(get "wireless.$s.device")
 	commit on "$s" "$r"
@@ -110,7 +114,8 @@ cmd_expire() {
 	local s
 	first_ap >/dev/null || return 0
 	sleep $((MINUTES * 60))
-	s=$(first_ap) || return 0
+	# just gone: LuCI may still take the Wi-Fi of your own back, and this one would stay on
+	s=$(first_ap) || { sleep $(($(get luci.apply.rollback || echo 90) + 60)); s=$(first_ap) || return 0; }
 	if ended; then commit switch_off "$s" forever
 	else commit switch_off "$s"
 	fi

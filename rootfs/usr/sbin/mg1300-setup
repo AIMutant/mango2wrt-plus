@@ -27,7 +27,8 @@ SYSTEM_INITD=${MG1300_SYSTEM_INITD:-/etc/init.d/system}
 PASSWD=${MG1300_PASSWD_BIN:-passwd}
 CRON=${MG1300_CRON_INITD:-/etc/init.d/cron}
 
-# there while the first Wi-Fi (mg1300-first-wifi) must outlive the admin password
+# there while the first Wi-Fi (mg1300-first-wifi) must outlive the admin password: for how many
+# more starts
 FIRST_KEEP=${MG1300_FIRST_KEEP:-/etc/mg1300-first-wifi.keep}
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
@@ -131,9 +132,9 @@ set_pw() {
 	{ printf '%s\n' "$1"; sleep 1; printf '%s\n' "$1"; } | "$PASSWD" root >/dev/null 2>&1 || die "could not set the admin password"
 }
 set_wifi() { # ssid ssid5 country wpa3 key
-	local enc=psk2 s r
-	[ "$4" = 1 ] && enc=sae-mixed
+	local enc s r
 	aps | while read -r s r; do
+		enc=psk2; [ "$4" = 1 ] && enc=sae-mixed
 		if [ "$(get "wireless.$r.band")" = 5g ] && [ -n "$2" ]; then
 			ucs set "wireless.$s.ssid=$2"
 		else
@@ -146,9 +147,11 @@ set_wifi() { # ssid ssid5 country wpa3 key
 			# the WPA3 choice also applies when the password stays (#100), but only when it differs
 			# from what is set: pure WPA3 and WPA/WPA2 stay as they are (#136)
 			case $(get "wireless.$s.encryption") in
-				sae*) [ "$4" = 1 ] || ucs set "wireless.$s.encryption=psk2" ;;
-				*) [ "$4" = 1 ] && ucs set "wireless.$s.encryption=sae-mixed" ;;
+				sae*) [ "$4" = 1 ] && enc=$(get "wireless.$s.encryption") ;;
+				*) [ "$4" = 1 ] || enc=$(get "wireless.$s.encryption") ;;
 			esac
+			# also when it stays: it replaces what an earlier Save may have staged
+			ucs set "wireless.$s.encryption=${enc:-psk2}"
 		fi
 		# not "=0": staged, that is no change while it is on, and the first Wi-Fi may go off until the
 		# apply (after 15 minutes)
@@ -182,8 +185,9 @@ cmd_wifi() { # ssid ssid5 country wpa3; stdin: the Wi-Fi password, then the admi
 	check_wifi "$1" "$2" "$3" "$key"
 	check_pw "$pw"
 	# the Wi-Fi of your own only comes with the apply: the admin password alone must not end the
-	# first Wi-Fi for good, that would lock out who has no cable (#294)
-	if planned && first_wifi; then : > "$FIRST_KEEP" || die "could not save the change"; fi
+	# first Wi-Fi at once, that would lock out who has no cable (#294); five more starts, as its
+	# password is public and the change may never be applied
+	if planned && first_wifi; then echo 5 > "$FIRST_KEEP" || die "could not save the change"; fi
 	set_pw "$pw"
 	set_wifi "$1" "$2" "$3" "$4" "$key"
 	if planned; then plan_ok; return; fi

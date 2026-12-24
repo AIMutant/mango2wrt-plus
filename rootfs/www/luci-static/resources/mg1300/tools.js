@@ -95,6 +95,12 @@ return baseclass.extend({
 		return L.resolveDefault(uci.changes(), {}).then(ch => confs.some(c => ((ch || {})[c] || []).length > 0));
 	},
 
+	/* does the address of another network than this one wait? The backend checks for overlaps with
+	   the settings in use only */
+	otherAddress(net) {
+		return L.resolveDefault(uci.changes(), {}).then(ch => ((ch || {}).network || []).some(c => c[1] !== net && /^(ipaddr|addresses)$/.test(c[2])));
+	},
+
 	field(label, el, help) {
 		return E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, [label]),

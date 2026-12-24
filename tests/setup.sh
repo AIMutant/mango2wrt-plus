@@ -181,7 +181,15 @@ eq "$(ls -d /tmp/tmp.*/delta 2>/dev/null | wc -l)" 0 "no working copy left behin
 # the first Wi-Fi outlives the admin password until the Wi-Fi of your own is applied
 uci set wireless.default_radio_2g.key=TravelWrt; uci set wireless.default_radio_2g.mg1300_first=1; uci set wireless.default_radio_2g.disabled=0
 out=$(echo '{"password":"rpc pass 2","key":"rpc wifi 2","ssid":"Own","ssid5":"","country":"CH","wpa3":0}' | sh "$RPC" call wifi)
-[ -e "$T/first.keep" ] && ok "first Wi-Fi: kept until the apply" || fail "first Wi-Fi: kept until the apply"
+eq "$(cat "$T/first.keep")" 5 "first Wi-Fi: kept until the apply, for five more starts"
+# a second Save replaces the first: the encryption is always in the answer
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"
+enc() { printf '\n\n' | MG1300_PLAN=1 sh "$BIN" wifi Own "" CH "$1" | J "[c[4] for c in d['changes'] if c[2:4]==['default_radio_2g','encryption']]"; }
+uci set wireless.default_radio_2g.key=my-own-pass; uci set wireless.default_radio_2g.encryption=psk2
+uci set wireless.default_radio_5g.key=my-own-pass
+eq "$(enc 1) $(enc 0)" "['sae-mixed'] ['psk2']" "WPA3 ticked, saved, unticked, saved: back to WPA2"
+uci set wireless.default_radio_2g.encryption=sae
+eq "$(enc 1)" "['sae']" "pure WPA3 stays as it is"
 eq "$(printf "%s\n" "$out" | J "sorted(c[3] for c in d['changes'] if c[0]=='unset' and c[2]=='default_radio_2g' and c[3]!='mg1300_off')")" "['disabled', 'mg1300_first']" "first Wi-Fi: its end is part of the changes"
 cp "$T/before" "$UCI_DB"
 

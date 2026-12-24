@@ -333,11 +333,14 @@ return view.extend({
 		const c = l.conflict, other = c && c.network !== 'lan';
 		/* staged with LuCI's uci.js (#235, #294); "Unsaved changes" at the top applies it with LuCI's
 		   rollback. For the router's own address LuCI asks there: checked or unchecked */
-		const move = (a, net) => tools.check(tools.lanAddress(a, net)).then(res => res && tools.stage(res).then(wait => {
-			if (wait && net === 'lan')
-				ui.addNotification(null, E('p', {}, [_('After the apply the router is at %s: connect your device to it again, open the address and log in within %d seconds, otherwise the old address comes back. "Apply unchecked" keeps the new one in any case.').format(res.address, L.env.apply_rollback || 90), ' ',
-					E('a', { 'href': 'http://' + res.address + '/' }, ['http://' + res.address + '/'])]), 'info');
-		}));
+		const move = (a, net) => tools.otherAddress(net).then(waits => {
+			if (waits) return tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.'));
+			return tools.check(tools.lanAddress(a, net)).then(res => res && tools.stage(res)).then(wait => {
+				if (wait && net === 'lan')
+					ui.addNotification(null, E('p', {}, [_('After the apply the router is at %s: connect your device to it again, open the address and log in within %d seconds, otherwise the old address comes back. "Apply unchecked" keeps the new one in any case.').format(a, L.env.apply_rollback || 90), ' ',
+						E('a', { 'href': 'http://' + a + '/' }, ['http://' + a + '/'])]), 'info');
+			});
+		});
 		return this.section('lan', _('Address range and WAN socket'),
 			_('The router\'s own network. If the network it connects to uses the same range, nothing works: choose another one then.'), [
 			c ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('%s uses the same address range (%s) as %s.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]) : '',

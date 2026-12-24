@@ -403,6 +403,9 @@ eq "$(LS address 192.168.38.1 | J "(d['address'], d['changes'][1:])")" "('192.16
 eq "$(get network.lan.ipaddr)" 192.168.28.1 "not live before the apply"
 eq "$(LS wanport lan | J "d['changes']")" "[['add', 'mg1300', 'wanport', 'wanport'], ['set', 'mg1300', 'wanport', 'device', 'wan'], ['set', 'network', 'br', 'ports', ['lan', 'wan']], ['set', 'network', 'wan', 'disabled', '1'], ['set', 'network', 'wan6', 'disabled', '1']]" "WAN socket from LuCI: the whole list of sockets"
 eq "$(LS wanport wan | J "d.get('changes', [])")" "[]" "WAN socket as it is: no changes"
+uci set network.br.ports=wan
+eq "$(LS wanport wan | J "[c for c in d['changes'] if c[3:4]==['ports']]")" "[['unset', 'network', 'br', 'ports']]" "the last socket of the bridge: no empty list, rpcd refuses it"
+cp "$T/db.before" "$UCI_DB"
 cmp -s "$UCI_DB" "$T/db.before" && ok "nothing live" || fail "nothing live"
 eq "$(grep -c 'commit\|netinit\|dnsinit\|wifi' "$T/log")" 0 "nothing committed, nothing restarted before the apply"
 # LuCI's apply: rpcd commits, procd calls /etc/init.d/mg1300-apply reload

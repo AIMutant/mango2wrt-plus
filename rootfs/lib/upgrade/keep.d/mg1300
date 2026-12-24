@@ -12,3 +12,4 @@
 /etc/profile.d/
 /etc/init.d/custom
 /etc/modules.d/mt7615e
+/etc/mg1300-first-wifi.keep

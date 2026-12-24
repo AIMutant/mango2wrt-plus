@@ -141,11 +141,22 @@ done
 # My Wi-Fi set the admin password, the Wi-Fi of your own waits to be applied (#294)
 fresh
 sh "$BIN" setup
-echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"; : > "$T/keep"
+echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"; echo 2 > "$T/keep"
 sh "$BIN" expire
 eq "$(get wireless.default_radio_2g.disabled)$(get wireless.default_radio_2g.mg1300_first)" 11 "waiting for the apply: off after 15 minutes, not for good"
 sh "$BIN" boot
 eq "$(get wireless.default_radio_2g.disabled)" 0 "waiting for the apply: on again after a restart"
+sh "$BIN" boot; sh "$BIN" boot
+eq "$(get wireless.default_radio_2g.disabled)$(get wireless.default_radio_2g.mg1300_first)$(ls "$T/keep" 2>/dev/null)" 1 "never applied: off for good after the starts are used up"
+grep -qx /etc/mg1300-first-wifi.keep "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "kept in an update with the settings" || fail "kept in an update with the settings"
+# applied just before the 15 minutes are over, then taken back by LuCI's rollback
+fresh
+sh "$BIN" setup
+cp "$UCI_DB" "$T/first"
+printf '#!/bin/sh\n[ "$1" = 900 ] && uci set wireless.default_radio_2g.key=my-own-pass || cp "%s" "$UCI_DB"\n' "$T/first" > "$T/bin/sleep"
+sh "$BIN" expire
+eq "$(get wireless.default_radio_2g.disabled)" 1 "rolled back after the 15 minutes: still switched off"
+echo 5 > "$T/keep"
 uci set wireless.default_radio_2g.key=my-own-pass; uci delete wireless.default_radio_2g.mg1300_first
 sh "$BIN" boot
 [ -e "$T/keep" ] && fail "applied: the mark goes" || ok "applied: the mark goes"

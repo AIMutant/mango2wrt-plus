@@ -277,7 +277,7 @@ return view.extend({
 		const show = () => { urlField.style.display = provider.value === 'url' ? '' : 'none'; };
 		provider.addEventListener('change', show);
 		const name = text(d.name, 'myhome.example.net'), user = text(d.user, _('as the provider says'));
-		const pw = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password', 'placeholder': d.password_set ? _('stored; leave empty to keep it') : '' });
+		const pw = E('input', { 'type': 'password', 'class': 'cbi-input-password', 'autocomplete': 'new-password', 'placeholder': d.password_set ? _('stored') : '' });
 		const state = !d.on || this.pending ? '' : d.address
 			? _('%s points to %s, last updated %s ago.').format(d.name, d.address, d.updated_age != null ? '%t'.format(d.updated_age) : '?')
 			: _('No update has been sent yet.') + (d.running ? '' : ' ' + _('The updater is not running.'));
@@ -286,7 +286,7 @@ return view.extend({
 			urlField,
 			tools.field(_('Name'), name, _('The host name from your provider. The WireGuard server uses it as its public address.')),
 			tools.field(_('User name'), user),
-			tools.field(_('Password or token'), pw)
+			tools.field(_('Password or token'), pw, d.password_set ? _('Leave empty to keep the stored one. If you change the provider or the update URL, enter it again.') : null)
 		]);
 		const sw = toggle.field(!!d.on, _('Dynamic DNS'), box);
 		tools.part(this, 'ddns', () => [sw.checked].concat(sw.checked ? [provider, url, name, user, pw].map(i => i.value) : []), () => tools.check(sw.checked

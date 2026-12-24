@@ -101,6 +101,16 @@ return baseclass.extend({
 		return L.resolveDefault(uci.changes(), {}).then(ch => ((ch || {}).network || []).some(c => c[1] !== net && /^(ipaddr|addresses)$/.test(c[2])));
 	},
 
+	/* does a change of the access points' addresses wait? */
+	macWaits() {
+		return L.resolveDefault(uci.changes(), {}).then(ch => ((ch || {}).wireless || []).some(c => /^(macaddr|mg1300_random)$/.test(c[2])) || ((ch || {}).mg1300 || []).some(c => c[1] === 'wifi'));
+	},
+
+	/* above the settings of a page while saved ones wait */
+	pendingNote(waits) {
+		return waits ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Below are the settings in use. Apply or drop the saved ones under "Unsaved Changes" at the top.')]) : '';
+	},
+
 	field(label, el, help) {
 		return E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, [label]),

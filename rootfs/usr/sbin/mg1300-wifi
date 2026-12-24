@@ -9,34 +9,21 @@
 #   mg1300-wifi bssid on|off|new
 #   mg1300-wifi apply           addresses for access points that have none yet (at boot, mg1300-guest);
 #                               prints "changed" then; no restart of the Wi-Fi
+#   mg1300-wifi follow [init]   after a change of the addresses: a full restart of the Wi-Fi
+#
+# Called from LuCI (MG1300_PLAN) bssid answers with the changes and the page stages them (#295).
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
 WIFI=${MG1300_WIFI:-wifi}
 
 aps() { aps_of lan; aps_of guest; }
-on() { [ "$(get mg1300.wifi.random_bssid)" = 1 ]; }
 # ours while the address is still the one made here: one set by hand later is left alone
 ours() { local m; m=$(get "wireless.$1.mg1300_random"); [ -n "$m" ] && [ "$m" = "$(get "wireless.$1.macaddr")" ]; }
 
-# a locally administered address of a single device: second digit 2, 6, a or e
-random_mac() {
-	local m b
-	m=$(head -c 6 /dev/urandom | hexdump -v -e '1/1 "%02x "')
-	b=$((0x${m%% *} & 252 | 2))
-	printf '%02x %s' "$b" "${m#* }" | sed 's/ *$//; s/ /:/g'
-}
-
-give() { # section: a new random address
-	local m
-	m=$(random_mac)
-	uci set "wireless.$1.macaddr=$m"
-	uci set "wireless.$1.mg1300_random=$m"
-}
-
 cmd_status() {
 	local s first=1 kind
-	printf '{"random_bssid":%s,"aps":[' "$(on && echo true || echo false)"
+	printf '{"random_bssid":%s,"aps":[' "$(random_macs && echo true || echo false)"
 	for s in $(aps); do
 		if ours "$s"; then kind=random; elif [ -n "$(get "wireless.$s.macaddr")" ]; then kind=manual; else kind=factory; fi
 		[ $first = 1 ] || printf ','; first=0
@@ -51,7 +38,7 @@ fill() {
 	local s changed=1
 	for s in $(aps); do
 		[ -z "$(get "wireless.$s.macaddr")" ] || continue
-		give "$s"; changed=0
+		give_mac "$s"; changed=0
 	done
 	return $changed
 }
@@ -60,33 +47,53 @@ cmd_bssid() {
 	local s
 	case $1 in
 		on)
-			uci -q get mg1300.wifi >/dev/null || uci set mg1300.wifi=wifi
-			uci set mg1300.wifi.random_bssid=1
+			[ -n "$(get mg1300.wifi)" ] || ucs set mg1300.wifi=wifi
+			ucs set mg1300.wifi.random_bssid=1
 			fill ;;
 		new)
-			on || die "random addresses are off"
-			for s in $(aps); do ours "$s" && give "$s"; done
+			random_macs || die "random addresses are off"
+			for s in $(aps); do ours "$s" && give_mac "$s"; done
 			fill ;;
 		off)
-			uci -q get mg1300.wifi >/dev/null && uci set mg1300.wifi.random_bssid=0
+			[ -n "$(get mg1300.wifi)" ] && ucs set mg1300.wifi.random_bssid=0
 			for s in $(aps); do
-				ours "$s" && uci -q delete "wireless.$s.macaddr"
-				uci -q delete "wireless.$s.mg1300_random"
+				ours "$s" && ucs delete "wireless.$s.macaddr"
+				ucs delete "wireless.$s.mg1300_random"
 			done ;;
 		*) die "on, off or new" ;;
 	esac
+	if planned; then plan_ok; return; fi
 	uci commit mg1300; uci commit wireless
+	macs > "$FOLLOW"
 	# the Wi-Fi restarts: the page's own connection may drop for a moment. A full "wifi", as
 	# "wifi reload" keeps the old address of a running access point (seen on the MT7615)
 	later "$WIFI"
 	done_ok
 }
 
+# after LuCI's apply or its rollback, and a change under Network ➔ Wireless (from
+# /etc/init.d/mg1300-apply): netifd reloads the Wi-Fi, but a running access point keeps its address
+FOLLOW=${MG1300_WIFI_FOLLOW:-/var/run/mg1300-wifi.follow}
+macs() { local s; for s in $(aps); do echo "$s=$(get "wireless.$s.macaddr")"; done; }
+restart_wifi() { sleep "${MG1300_WIFI_WAIT:-5}"; "$WIFI"; }
+cmd_follow() {
+	local now old l
+	now=$(macs); old=$(cat "$FOLLOW" 2>/dev/null)
+	echo "$now" > "$FOLLOW"
+	[ "$1" != init ] && [ -n "$old" ] || return 0
+	for l in $now; do
+		# known before, with another address: a new access point needs no restart
+		printf '%s\n' "$old" | grep -q "^${l%%=*}=" && ! printf '%s\n' "$old" | grep -qxF "$l" && { later restart_wifi; return 0; }
+	done
+	return 0
+}
+
 # prints "changed" when an access point got an address: a running one needs a full "wifi"
 cmd_apply() {
-	on || return 0
+	random_macs || return 0
 	fill || return 0
 	uci commit wireless
+	macs > "$FOLLOW"
 	echo changed
 }
 
@@ -94,5 +101,6 @@ case $1 in
 	status) cmd_status ;;
 	bssid) cmd_bssid "$2" ;;
 	apply) cmd_apply ;;
-	*) echo "usage: mg1300-wifi status|bssid on|off|new|apply" >&2; exit 2 ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: mg1300-wifi status|bssid on|off|new|apply|follow [init]" >&2; exit 2 ;;
 esac

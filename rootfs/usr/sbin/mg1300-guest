@@ -9,6 +9,8 @@
 #
 # The sections are created by the first "set" and named guest...; off only disables the access
 # points. A network "guest" that was made by hand or by another tool is left alone.
+# Called from LuCI (MG1300_PLAN) "set" answers with the changes and the page stages them (#295);
+# on and off act at once, like the slide switch and the schedule.
 # shellcheck source=/dev/null
 . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
 
@@ -20,7 +22,7 @@ DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
 WIFI_BIN=${MG1300_WIFI_BIN:-/usr/sbin/mg1300-wifi}
 
 ours() { [ "$(get mg1300.guest)" = guest ]; }
-radios() { uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"; }
+radios() { ucs show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-device$/\1/p"; }
 is_on() {
 	local s
 	for s in $(aps_of guest); do [ "$(get "wireless.$s.disabled")" = 1 ] || return 0; done
@@ -42,7 +44,7 @@ network_up() {
 	local a
 	a=$(own_net guest); a=${a%/*}
 	[ -n "$a" ] || a=$(free_addr guest) || die "no free address range"
-	uci -q batch <<UCI
+	ucs_batch <<UCI
 set network.guest_dev=device
 set network.guest_dev.type=bridge
 set network.guest_dev.name=br-guest
@@ -78,8 +80,8 @@ set firewall.guest_dns.src=guest
 set firewall.guest_dns.dest_port=53
 set firewall.guest_dns.target=ACCEPT
 UCI
-	uci -q delete firewall.guest.network; uci add_list firewall.guest.network=guest
-	uci -q delete firewall.guest_dns.proto; uci add_list firewall.guest_dns.proto=tcp; uci add_list firewall.guest_dns.proto=udp
+	ucs delete firewall.guest.network; ucs add_list firewall.guest.network=guest
+	ucs delete firewall.guest_dns.proto; ucs add_list firewall.guest_dns.proto=tcp; ucs add_list firewall.guest_dns.proto=udp
 	forward_to_vpn guest
 }
 
@@ -99,22 +101,27 @@ cmd_set() { # ssid wpa3; key on stdin
 	done
 	[ -n "$(radios)" ] || die "no Wi-Fi radio"
 	network_up
-	uci set mg1300.guest=guest
+	ucs set mg1300.guest=guest
 	for r in $(radios); do
 		s=guest_$r
-		uci set "wireless.$s=wifi-iface"
-		uci set "wireless.$s.device=$r"
-		uci set "wireless.$s.mode=ap"
-		uci set "wireless.$s.network=guest"
-		uci set "wireless.$s.ssid=$ssid"
-		uci set "wireless.$s.encryption=$enc"
-		uci set "wireless.$s.key=$key"
+		ucs set "wireless.$s=wifi-iface"
+		ucs set "wireless.$s.device=$r"
+		ucs set "wireless.$s.mode=ap"
+		ucs set "wireless.$s.network=guest"
+		ucs set "wireless.$s.ssid=$ssid"
+		ucs set "wireless.$s.encryption=$enc"
+		ucs set "wireless.$s.key=$key"
 		# not each other: on one radio, and through the bridge between the two
-		uci set "wireless.$s.isolate=1"
-		uci set "wireless.$s.bridge_isolate=1"
-		uci set "wireless.$s.disabled=0"
-		uci -q delete "wireless.$s.mg1300_off"
+		ucs set "wireless.$s.isolate=1"
+		ucs set "wireless.$s.bridge_isolate=1"
+		ucs set "wireless.$s.disabled=0"
+		ucs delete "wireless.$s.mg1300_off"
 	done
+	if planned; then
+		# random addresses (#202) also for the new access points
+		random_macs && for s in $(aps_of guest); do [ -n "$(get "wireless.$s.macaddr")" ] || give_mac "$s"; done
+		plan_ok; return
+	fi
 	for s in network dhcp firewall mg1300 wireless; do uci commit $s; done
 	# random addresses (#202) also for the new access points; a new address needs a full restart
 	[ -x "$WIFI_BIN" ] && [ "$("$WIFI_BIN" apply 2>/dev/null)" = changed ] && FULL_WIFI=1

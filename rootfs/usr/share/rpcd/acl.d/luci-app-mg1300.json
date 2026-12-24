@@ -81,7 +81,8 @@
 			},
 			"uci": [
 				"wireless",
-				"system"
+				"system",
+				"mg1300"
 			],
 			"file": {
 				"/usr/libexec/luci-peeraddr": [
@@ -101,7 +102,8 @@
 			},
 			"uci": [
 				"wireless",
-				"system"
+				"system",
+				"mg1300"
 			]
 		}
 	},
@@ -248,6 +250,18 @@
 				"mg1300-tools": [
 					"guest"
 				]
+			},
+			"uci": [
+				"dhcp",
+				"firewall",
+				"mg1300",
+				"network",
+				"wireless"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
 			}
 		},
 		"write": {
@@ -256,7 +270,14 @@
 					"guest_set",
 					"guest_power"
 				]
-			}
+			},
+			"uci": [
+				"dhcp",
+				"firewall",
+				"mg1300",
+				"network",
+				"wireless"
+			]
 		}
 	},
 	"luci-app-mg1300-extras": {

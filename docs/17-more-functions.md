@@ -43,7 +43,7 @@ Every point of the page: [20. Network map](20-screens.md#network-map).
 
 > **Where:** **TravelWrt ➔ Guest Wi-Fi** · **Default:** off · **Undo:** its switch on the page · **Issue:** [#162](../../../issues/162)
 
-**TravelWrt ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save and turn on**. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Reach the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
+**TravelWrt ➔ Guest Wi-Fi** ([#162](../../../issues/162)): name and password, then **Save** and *Unsaved Changes* at the top ➔ **Save & Apply**; that turns it on. Guests get a range of their own, reach the internet, and reach neither your devices, nor the router's pages, nor each other. A QR code lets them join. With the VPN on they go through it, and the kill switch holds for them too. Like your own devices they reach the network the router is connected to (the hotel's): with the VPN on through the VPN as well, unless [*Reach the uplink's network directly*](#the-network-of-the-uplink) is on. Shell: `mg1300-guest`.
 
 ![Guest Wi-Fi page](images/screens/guest.png)
 

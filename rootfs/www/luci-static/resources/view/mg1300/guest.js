@@ -13,7 +13,10 @@ return view.extend({
 	handleSave: null,
 	handleReset: null,
 
-	load() { return L.resolveDefault(tools.guest(), {}); },
+	load() {
+		return Promise.all([L.resolveDefault(tools.guest(), {}), tools.pending(['network', 'dhcp', 'firewall', 'mg1300', 'wireless'])])
+			.then(([g, pending]) => Object.assign({}, g, { pending: pending }));
+	},
 
 	refresh() {
 		return this.load().then(g => document.getElementById('mg1300-guest').replaceWith(this.page(g)));
@@ -37,6 +40,11 @@ return view.extend({
 			while (out.length < 12) window.crypto.getRandomValues(new Uint8Array(24)).forEach(b => { if (b < 248 && out.length < 12) out.push(abc[b % 31]); });
 			key.value = out.join('');
 		} }, [_('Suggest one')]);
+		/* staged as on every LuCI page (#295) */
+		const save = () => tools.otherAddress('guest').then(waits => {
+			if (waits) return tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.'));
+			return tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res && tools.stage(res));
+		});
 		const code = E('div', { 'style': 'width:12em;height:12em;background:#fff;padding:.3em;border-radius:.3em' });
 		try { if (g.on) code.appendChild(qr.svg(qr.wifiText(g.ssid, g.key, g.encryption, false))); } catch (e) { code.style.display = 'none'; }
 		return E('div', { 'id': 'mg1300-guest' }, [
@@ -51,11 +59,13 @@ return view.extend({
 			]) : '',
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, [g.configured ? _('Settings') : _('Set up')]),
+				tools.pendingNote(g.pending),
+				g.on ? '' : E('p', {}, [_('Applying the saved settings turns the guest Wi-Fi on.')]),
 				tools.field(_('Name'), ssid),
 				tools.field(_('Password'), E('div', {}, [key, ' ', suggest])),
 				tools.field(_('WPA3'), wpa3, _('WPA2 and WPA3 side by side. Some older devices then do not connect.')),
 				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, () =>
-					tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res && this.restarting())) }, [g.on ? _('Save') : _('Save and turn on')])])
+					save()) }, [_('Save')])])
 			])
 		]);
 	},

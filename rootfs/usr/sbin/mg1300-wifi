@@ -83,7 +83,11 @@ cmd_follow() {
 	[ "$1" != init ] && [ -n "$old" ] || return 0
 	for l in $now; do
 		# known before, with another address: a new access point needs no restart
-		printf '%s\n' "$old" | grep -q "^${l%%=*}=" && ! printf '%s\n' "$old" | grep -qxF "$l" && { later restart_wifi; return 0; }
+		# (names like @wifi-iface[0] as they are, no pattern)
+		case "$NL$old$NL" in
+			*"$NL$l$NL"*) ;;
+			*"$NL${l%%=*}="*) later restart_wifi; return 0 ;;
+		esac
 	done
 	return 0
 }

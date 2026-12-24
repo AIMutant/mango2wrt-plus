@@ -121,7 +121,7 @@ return view.extend({
 	address(w) {
 		/* staged like the name (#295); worked out from the settings in use, so not on top of one that waits */
 		const set = mode => tools.macWaits().then(waits => {
-			if (waits) { tools.info(_('Another change of the addresses waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
+			if (waits) { tools.info(_('Another change of the addresses or the guest Wi-Fi waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
 			return tools.check(tools.wifiBssid(mode)).then(res => res && tools.stage(res));
 		});
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };

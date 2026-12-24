@@ -239,10 +239,10 @@ BW bssid off >/dev/null; settle
 eq "$(get wireless.own.macaddr)$(get wireless.guest_radio_2g.macaddr)$(get wireless.own.mg1300_random)" "" "off: back to the factory addresses"
 : > "$T/log"; g Guests3 "" >/dev/null; waitwifi; grep -qx "wifi reload" "$T/log" && ok "guest: no new address, only a reload" || fail "guest reload: $(cat "$T/log")"
 eq "$(get wireless.own5.macaddr)" 02:00:00:00:00:55 "off: an address set by hand stays"
-g Guests3 "" >/dev/null; settle; eq "$(get wireless.guest_radio_2g.macaddr)" "" "off: a guest Wi-Fi set up later keeps the factory address"
+: > "$T/log"; g Guests3 "" >/dev/null; waitwifi; settle; eq "$(get wireless.guest_radio_2g.macaddr)" "" "off: a guest Wi-Fi set up later keeps the factory address"
 has "$(BW bssid maybe)" error "unknown mode"
 # from LuCI (#295): the answer lists the changes, nothing is live
-waitwifi; settle; cp "$UCI_DB" "$T/db.plan"; : > "$T/log"
+settle; cp "$UCI_DB" "$T/db.plan"; : > "$T/log"
 out=$(printf 'new "guest" pass' | MG1300_PLAN=1 sh "$S/mg1300-guest" set "New  Guests" 1)
 eq "$(printf '%s\n' "$out" | J "[c[4] for c in d['changes'] if c[2:4]==['guest_radio_2g','ssid'] or c[2:4]==['guest_radio_5g','key']]")" "['New  Guests', 'new \"guest\" pass']" "guest from LuCI: name and password in the answer"
 eq "$(printf '%s\n' "$out" | J "sorted(set(c[1] for c in d['changes']))")" "['dhcp', 'firewall', 'mg1300', 'network', 'wireless']" "guest from LuCI: every part"
@@ -252,7 +252,15 @@ settle; cmp -s "$UCI_DB" "$T/db.plan" && [ ! -s "$T/log" ] && ok "nothing live, 
 # after the apply: only a changed address of a known access point needs a full restart
 BW follow init; : > "$T/log"; BW follow; settle; eq "$(cat "$T/log")" "" "addresses unchanged: no restart"
 uci set wireless.guest_radio_2g.macaddr=02:00:00:00:00:77; BW follow; waitwifi; grep -qx "wifi " "$T/log" && ok "address changed: a full Wi-Fi restart" || fail "follow: $(cat "$T/log")"
+uci set wireless.@wifi-iface[0]=wifi-iface; uci set wireless.@wifi-iface[0].mode=ap; uci set wireless.@wifi-iface[0].network=lan; uci set wireless.@wifi-iface[0].ssid=Anon
+BW follow init; : > "$T/log"; uci set wireless.@wifi-iface[0].macaddr=02:00:00:00:00:78; BW follow; waitwifi; grep -qx "wifi " "$T/log" && ok "an access point without a name: restart too" || fail "follow, no name: $(cat "$T/log")"
 cp "$T/db.plan" "$UCI_DB"; BW follow init
+eq "$(printf '%s\n' "$out" | J "[c for c in d['changes'] if c[2:4]==['guest','ipaddr']]")" "[]" "guest from LuCI: its range is not touched, a new one may wait"
+# a new guest network: no renumbering, the own devices stay connected
+uci -q delete network.guest.ipaddr; uci -q delete network.guest.netmask; sh "$S/mg1300-lan" follow init; : > "$T/log"
+uci set network.guest.ipaddr=192.168.9.1; uci set network.guest.netmask=255.255.255.0; sh "$S/mg1300-lan" follow; settle; settle
+eq "$(cat "$T/log")" "" "guest network new: no restart of the Wi-Fi"
+cp "$T/db.plan" "$UCI_DB"; sh "$S/mg1300-lan" follow init
 uci -q delete wireless.own5.macaddr
 
 # ---- USB port at USB 2.0 (openwrt-mango2 #8) ----

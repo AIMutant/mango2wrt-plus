@@ -14,7 +14,7 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, sh }) => {
 	await go('admin/travel/wifi'); await random(); await sleep(2500);
 	check(/Unsaved/.test(await ind()) && !mac('default_radio_2g'), 'random addresses: ' + await ind() + ', nothing live');
 	await random(); await sleep(1200);
-	check(/Another change of the addresses waits/.test(await ev('document.body.innerText')), 'a second click while it waits is refused');
+	check(/Another change of the addresses or the guest Wi-Fi waits/.test(await ev('document.body.innerText')), 'a second click while it waits is refused');
 	await apply();
 	const m1 = mac('default_radio_2g');
 	check(/^.[26ae]:/.test(m1), 'random addresses: applied');
@@ -24,8 +24,12 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, sh }) => {
 	await ev(`(() => { const i = document.querySelectorAll('#mg1300-guest input[type=text]'); i[0].value = 'Guests é'; i[1].value = 'guest "pass" 1'; })()`);
 	check(await click('Save'), 'guest: Save'); await sleep(4000); await shot('guest-saved');
 	check(/Unsaved/.test(await ind()) && !sh('uci -q get network.guest || true'), 'guest: ' + await ind() + ', nothing live');
+	await go('admin/travel/wifi'); await random(); await sleep(1200);
+	check(/guest Wi-Fi waits/.test(await ev('document.body.innerText')), 'random addresses: refused while the guest Wi-Fi waits');
+	sh('> /tmp/wifi.log');
 	await go('admin/travel/guest-wifi'); check(/not applied yet/i.test(await text()), 'guest: the page says that it waits');
 	await apply(); await sleep(3000);
+	await sleep(5000); check(!/^wifi\s*$/m.test(sh('cat /tmp/wifi.log')), 'guest: set up without a full restart of the Wi-Fi');
 	check(sh('uci get wireless.guest_radio_2g.ssid') === 'Guests é' && sh('uci get wireless.guest_radio_5g.key') === 'guest "pass" 1', 'guest: name and password live');
 	check(/^.[26ae]:/.test(mac('guest_radio_2g')) && mac('default_radio_2g') === m1, 'guest: random addresses too, the own ones stay');
 	check(/192\.168\.\d+\.1/.test(sh('ip -4 a show br-guest')), 'guest: network up');

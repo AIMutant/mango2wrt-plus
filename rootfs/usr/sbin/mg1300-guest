@@ -42,8 +42,10 @@ cmd_status() {
 # network, DHCP and firewall; existing sections are brought to the wanted state
 network_up() {
 	local a
-	a=$(own_net guest); a=${a%/*}
-	[ -n "$a" ] || a=$(free_addr guest) || die "no free address range"
+	# an address there is stays, also a new one that waits in the LuCI session to be applied
+	if [ -z "$(own_net guest)" ]; then
+		a=$(free_addr guest) || die "no free address range"
+	fi
 	ucs_batch <<UCI
 set network.guest_dev=device
 set network.guest_dev.type=bridge
@@ -52,8 +54,6 @@ set network.guest_dev.bridge_empty=1
 set network.guest=interface
 set network.guest.proto=static
 set network.guest.device=br-guest
-set network.guest.ipaddr=$a
-set network.guest.netmask=255.255.255.0
 set dhcp.guest=dhcp
 set dhcp.guest.interface=guest
 set dhcp.guest.start=100
@@ -80,6 +80,7 @@ set firewall.guest_dns.src=guest
 set firewall.guest_dns.dest_port=53
 set firewall.guest_dns.target=ACCEPT
 UCI
+	[ -z "$a" ] || { ucs set "network.guest.ipaddr=$a"; ucs set "network.guest.netmask=255.255.255.0"; }
 	ucs delete firewall.guest.network; ucs add_list firewall.guest.network=guest
 	ucs delete firewall.guest_dns.proto; ucs add_list firewall.guest_dns.proto=tcp; ucs add_list firewall.guest_dns.proto=udp
 	forward_to_vpn guest
@@ -114,7 +115,8 @@ cmd_set() { # ssid wpa3; key on stdin
 		# not each other: on one radio, and through the bridge between the two
 		ucs set "wireless.$s.isolate=1"
 		ucs set "wireless.$s.bridge_isolate=1"
-		ucs set "wireless.$s.disabled=0"
+		# not "=0": staged, that is no change while it is on, and it may be switched off until the apply
+		ucs delete "wireless.$s.disabled"
 		ucs delete "wireless.$s.mg1300_off"
 	done
 	if planned; then

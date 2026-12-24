@@ -41,8 +41,8 @@ return view.extend({
 			key.value = out.join('');
 		} }, [_('Suggest one')]);
 		/* staged as on every LuCI page (#295) */
-		const save = () => tools.otherAddress('guest').then(waits => {
-			if (waits) return tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.'));
+		const save = () => Promise.all([tools.otherAddress('guest'), tools.macWaits(true)]).then(([address, mac]) => {
+			if (address || mac) return tools.info(_('Another change of the network waits to be applied: apply or drop it under "Unsaved Changes" at the top first.'));
 			return tools.check(tools.guestSet(ssid.value, key.value, wpa3.checked ? 1 : 0)).then(res => res && tools.stage(res));
 		});
 		const code = E('div', { 'style': 'width:12em;height:12em;background:#fff;padding:.3em;border-radius:.3em' });

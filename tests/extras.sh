@@ -78,7 +78,7 @@ export MG1300_UPLINK_BIN=$S/mg1300-uplink MG1300_GUEST_BIN=$S/mg1300-guest MG130
 export MG1300_TIMEBLOCK=$T/timeblock MG1300_SCHEDULE_BIN=$S/mg1300-schedule MG1300_WIFI_BIN=$S/mg1300-wifi MG1300_CLIENTS_BIN=$S/mg1300-clients MG1300_DNS_BIN=$S/mg1300-dns MG1300_MWAN3TRACK_DIR=$T/track
 export MG1300_UCI_SAVEDIR=$T/none MG1300_TRM_RUNTIME=$T/trm.json MG1300_GPIO_DEBUGFS=$T/gpio MG1300_DNSMASQ_HUP="echo hup >> $T/log"
 export MG1300_RESOLV_AUTO=$T/auto MG1300_RESOLV_OUT=$T/resolv MG1300_SERVERS_OUT=$T/servers
-export MG1300_LAN_FOLLOW=$T/lan.follow MG1300_TZ_FOLLOW=$T/tz.follow MG1300_RENUMBER_WAIT=0
+export MG1300_LAN_FOLLOW=$T/lan.follow MG1300_WIFI_FOLLOW=$T/wifi.follow MG1300_WIFI_WAIT=0 MG1300_TZ_FOLLOW=$T/tz.follow MG1300_RENUMBER_WAIT=0
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 # background work of "later"
@@ -239,8 +239,28 @@ BW bssid off >/dev/null; settle
 eq "$(get wireless.own.macaddr)$(get wireless.guest_radio_2g.macaddr)$(get wireless.own.mg1300_random)" "" "off: back to the factory addresses"
 : > "$T/log"; g Guests3 "" >/dev/null; waitwifi; grep -qx "wifi reload" "$T/log" && ok "guest: no new address, only a reload" || fail "guest reload: $(cat "$T/log")"
 eq "$(get wireless.own5.macaddr)" 02:00:00:00:00:55 "off: an address set by hand stays"
-g Guests3 "" >/dev/null; settle; eq "$(get wireless.guest_radio_2g.macaddr)" "" "off: a guest Wi-Fi set up later keeps the factory address"
+: > "$T/log"; g Guests3 "" >/dev/null; waitwifi; settle; eq "$(get wireless.guest_radio_2g.macaddr)" "" "off: a guest Wi-Fi set up later keeps the factory address"
 has "$(BW bssid maybe)" error "unknown mode"
+# from LuCI (#295): the answer lists the changes, nothing is live
+settle; cp "$UCI_DB" "$T/db.plan"; : > "$T/log"
+out=$(printf 'new "guest" pass' | MG1300_PLAN=1 sh "$S/mg1300-guest" set "New  Guests" 1)
+eq "$(printf '%s\n' "$out" | J "[c[4] for c in d['changes'] if c[2:4]==['guest_radio_2g','ssid'] or c[2:4]==['guest_radio_5g','key']]")" "['New  Guests', 'new \"guest\" pass']" "guest from LuCI: name and password in the answer"
+eq "$(printf '%s\n' "$out" | J "sorted(set(c[1] for c in d['changes']))")" "['dhcp', 'firewall', 'mg1300', 'network', 'wireless']" "guest from LuCI: every part"
+eq "$(printf '%s\n' "$out" | J "[c[4] for c in d['changes'] if c[0]=='set' and c[2:4]==['guest_dns','proto']][-1]")" "['tcp', 'udp']" "guest from LuCI: lists whole"
+eq "$(MG1300_PLAN=1 sh "$S/mg1300-wifi" bssid on | J "len([c for c in d['changes'] if c[3:4]==['macaddr']])")" 3 "random addresses from LuCI: in the answer, not where one is set by hand"
+settle; cmp -s "$UCI_DB" "$T/db.plan" && [ ! -s "$T/log" ] && ok "nothing live, nothing restarted" || fail "nothing live ($(cat "$T/log"))"
+# after the apply: only a changed address of a known access point needs a full restart
+BW follow init; : > "$T/log"; BW follow; settle; eq "$(cat "$T/log")" "" "addresses unchanged: no restart"
+uci set wireless.guest_radio_2g.macaddr=02:00:00:00:00:77; BW follow; waitwifi; grep -qx "wifi " "$T/log" && ok "address changed: a full Wi-Fi restart" || fail "follow: $(cat "$T/log")"
+uci set wireless.@wifi-iface[0]=wifi-iface; uci set wireless.@wifi-iface[0].mode=ap; uci set wireless.@wifi-iface[0].network=lan; uci set wireless.@wifi-iface[0].ssid=Anon
+BW follow init; : > "$T/log"; uci set wireless.@wifi-iface[0].macaddr=02:00:00:00:00:78; BW follow; waitwifi; grep -qx "wifi " "$T/log" && ok "an access point without a name: restart too" || fail "follow, no name: $(cat "$T/log")"
+cp "$T/db.plan" "$UCI_DB"; BW follow init
+eq "$(printf '%s\n' "$out" | J "[c for c in d['changes'] if c[2:4]==['guest','ipaddr']]")" "[]" "guest from LuCI: its range is not touched, a new one may wait"
+# a new guest network: no renumbering, the own devices stay connected
+uci -q delete network.guest.ipaddr; uci -q delete network.guest.netmask; sh "$S/mg1300-lan" follow init; : > "$T/log"
+uci set network.guest.ipaddr=192.168.9.1; uci set network.guest.netmask=255.255.255.0; sh "$S/mg1300-lan" follow; settle; settle
+eq "$(cat "$T/log")" "" "guest network new: no restart of the Wi-Fi"
+cp "$T/db.plan" "$UCI_DB"; sh "$S/mg1300-lan" follow init
 uci -q delete wireless.own5.macaddr
 
 # ---- USB port at USB 2.0 (openwrt-mango2 #8) ----
@@ -429,7 +449,7 @@ has "$(cat "$T/log")" "dnsinit restart" "rollback: the devices follow back"
 ) > "$T/tz.out" 2>&1
 has "$(cat "$T/tz.out")" same "time zone unchanged: cron left alone"
 has "$(cat "$T/tz.out")" "cron restart" "time zone changed: cron restarts"
-grep -q "procd_add_reload_trigger network system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network and system, in travelwrt" || fail "mg1300-apply trigger or package"
+grep -q "procd_add_reload_trigger network wireless system" "$ROOT/rootfs/etc/init.d/mg1300-apply" && grep -qx "etc/init.d/mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply follows network, wireless and system, in travelwrt" || fail "mg1300-apply trigger or package"
 
 # ---- WireGuard server (#168) ----
 W() { sh "$S/mg1300-wgserver" "$@"; }

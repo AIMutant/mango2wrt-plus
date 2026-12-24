@@ -34,6 +34,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### Changed
 
+- **Guest Wi-Fi** and **random addresses**: saved the same way ([#295](../../issues/295)); the switch of the guest Wi-Fi still acts at once.
 - TravelWrt's pages only have **Save**; *Unsaved Changes* at the top applies or drops the changes, as everywhere in OpenWrt.
 
 ## v25.12.7-mg1300.5

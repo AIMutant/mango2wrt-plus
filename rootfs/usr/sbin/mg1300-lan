@@ -85,7 +85,9 @@ cmd_follow() {
 	local old now
 	now=$(lan_state); old=$(cat "$FOLLOW" 2>/dev/null)
 	echo "$now" > "$FOLLOW"
-	[ "$1" != init ] && [ -n "$old" ] && [ "$old" != "$now" ] && later clients_again
+	[ "$1" != init ] && [ -n "$old" ] && [ "$old" != "$now" ] || return 0
+	# a guest network that is new has no devices yet: no restart of the Wi-Fi for it
+	[ "$old" = "$(get network.lan.ipaddr) $(get network.lan.netmask)  " ] || later clients_again
 	return 0
 }
 

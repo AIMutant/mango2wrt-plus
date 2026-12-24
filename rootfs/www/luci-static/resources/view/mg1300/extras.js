@@ -346,7 +346,7 @@ return view.extend({
 			c ? E('p', { 'style': 'color:#c62828' }, ['⚠ ' + _('%s uses the same address range (%s) as %s.').format(tools.networkName(c.uplink), c.range, tools.networkName(c.network))]) : '',
 			other && c.network === 'guest' && l.free ? E('p', {}, [button('', _('Move the guest Wi-Fi to %s').format(l.free), ui.createHandlerFn(this, () => move(l.free, 'guest')))]) : '',
 			other && c.network === 'wgs0' ? E('p', {}, [_('Remove the devices of the WireGuard server and turn it off and on: it then takes a free range.')]) : '',
-			l.pending ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Below are the settings in use. Apply or drop the saved ones under "Unsaved Changes" at the top.')]) : '',
+			tools.pendingNote(l.pending),
 			tools.field(_('Address of the router'), E('div', { 'style': 'display:flex;flex-wrap:wrap;gap:.4em;align-items:center' }, [addr,
 				button('cbi-button-action', _('Save'), ui.createHandlerFn(this, () => move(addr.value.trim(), 'lan')))]), _('Ends in .1, for example %s.').format(l.free || '192.168.18.1')),
 			/* saved as the address is, applied at the top; turning it on asks first */

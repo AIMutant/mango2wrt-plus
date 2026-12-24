@@ -32,19 +32,29 @@ ucs() {
 	uci -q -P "$PLAN/delta" "$@" || return
 	case $1 in set|delete|add_list|del_list) plan_note "$1" "$2" ;; esac
 }
+# config, section and option come from our scripts: only the value needs quoting
 plan_note() { # command config.section[.option][=value]
 	local at="${2%%=*}" v="${2#*=}" c s o="" i l=""
 	c=${at%%.*}; s=${at#*.}
 	case $s in *.*) o=${s#*.}; s=${s%%.*} ;; esac
+	c="\"$c\",\"$s\""
 	case $1 in
-		set) [ -n "$o" ] && l="\"set\",$(js "$c"),$(js "$s"),$(js "$o"),$(js "$v")" || l="\"add\",$(js "$c"),$(js "$s"),$(js "$v")" ;;
-		delete) [ -n "$o" ] && l="\"unset\",$(js "$c"),$(js "$s"),$(js "$o")" || l="\"remove\",$(js "$c"),$(js "$s")" ;;
+		set) [ -n "$o" ] && l="\"set\",$c,\"$o\",$(js "$v")" || l="\"add\",$c,$(js "$v")" ;;
+		delete) [ -n "$o" ] && l="\"unset\",$c,\"$o\"" || l="\"remove\",$c" ;;
 		# the whole list as it is then; its values (socket names) hold no spaces
 		*) for i in $(uci -q -P "$PLAN/delta" get "$at"); do l="$l,$(js "$i")"; done
 			# rpcd refuses an empty list
-			[ -n "$l" ] && l="\"set\",$(js "$c"),$(js "$s"),$(js "$o"),[${l#,}]" || l="\"unset\",$(js "$c"),$(js "$s"),$(js "$o")" ;;
+			[ -n "$l" ] && l="\"set\",$c,\"$o\",[${l#,}]" || l="\"unset\",$c,\"$o\"" ;;
 	esac
 	printf ',[%s]' "$l" >> "$PLAN/ops"
+}
+# "set config.section[.option]=value" lines from stdin in one go
+ucs_batch() {
+	local l
+	planned || { uci -q batch; return; }
+	cat > "$PLAN/batch"
+	uci -q -P "$PLAN/delta" batch < "$PLAN/batch" || return
+	while IFS= read -r l; do plan_note set "${l#set }"; done < "$PLAN/batch"
 }
 # the answer of a planned change; $1: more members, with a leading comma
 plan_ok() { local l; l=$(cat "$PLAN/ops"); printf '{"ok":true,"changes":[%s]%s}\n' "${l#,}" "$1"; }
@@ -144,9 +154,9 @@ vpn_zone() {
 forward_to_vpn() { # zone
 	local z
 	z=$(vpn_zone)
-	uci -q delete "firewall.$1_vpn"
+	ucs delete "firewall.$1_vpn"
 	[ -n "$z" ] || return 0
-	uci set "firewall.$1_vpn=forwarding"; uci set "firewall.$1_vpn.src=$1"; uci set "firewall.$1_vpn.dest=$z"
+	ucs set "firewall.$1_vpn=forwarding"; ucs set "firewall.$1_vpn.src=$1"; ucs set "firewall.$1_vpn.dest=$z"
 }
 
 # wifi-iface sections of a mode in one of our networks, in order: one pass over the settings, as
@@ -161,6 +171,22 @@ ifaces_of() { # mode network
 }
 # access points of one of our networks (lan, guest): section names
 aps_of() { ifaces_of ap "$1"; }
+
+# random addresses of the access points (#202, mg1300-wifi)
+random_macs() { [ "$(get mg1300.wifi.random_bssid)" = 1 ]; }
+# a locally administered address of a single device: second digit 2, 6, a or e
+random_mac() {
+	local m b
+	m=$(head -c 6 /dev/urandom | hexdump -v -e '1/1 "%02x "')
+	b=$((0x${m%% *} & 252 | 2))
+	printf '%02x %s' "$b" "${m#* }" | sed 's/ *$//; s/ /:/g'
+}
+give_mac() { # wifi-iface section
+	local m
+	m=$(random_mac)
+	ucs set "wireless.$1.macaddr=$m"
+	ucs set "wireless.$1.mg1300_random=$m"
+}
 
 # the status of an interface straight from netifd: /sbin/ifstatus is a script that asks ubus
 # twice (a stand-in of the tests comes first in PATH and is kept)

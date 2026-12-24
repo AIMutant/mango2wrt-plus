@@ -63,7 +63,7 @@ call)
 		"$BIN/mg1300-split" domains $(arg domains | tr ',;' '  ') ;;
 	guest) "$BIN/mg1300-guest" status ;;
 	# the password goes through stdin, not the command line
-	guest_set) arg key | tr -d '\n' | "$BIN/mg1300-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
+	guest_set) arg key | tr -d '\n' | MG1300_PLAN=1 "$BIN/mg1300-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
 	guest_power) "$BIN/mg1300-guest" "$([ "$(arg on)" = 1 ] && echo on || echo off)" ;;
 	leds) "$BIN/mg1300-leds" status ;;
 	leds_set) "$BIN/mg1300-leds" set "$(arg enabled)" "$(arg vpn)" "$(arg vpn_starting)" "$(arg online)" "$(arg offline)" ;;
@@ -84,7 +84,7 @@ call)
 	ddns_set) arg password | tr -d '\n' | "$BIN/mg1300-ddns" set "$(arg provider)" "$(arg name)" "$(arg user)" ;;
 	ddns_off) "$BIN/mg1300-ddns" off ;;
 	wifi) "$BIN/mg1300-wifi" status ;;
-	wifi_bssid) "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
+	wifi_bssid) MG1300_PLAN=1 "$BIN/mg1300-wifi" bssid "$(arg mode)" ;;
 	usb) "$BIN/mg1300-usb" status ;;
 	usb_speed) "$BIN/mg1300-usb" speed "$(arg speed)" ;;
 	# which parts the router has: slide switch, LEDs, USB 3 (found once, switchable by hand)

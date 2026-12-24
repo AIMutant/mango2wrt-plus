@@ -101,6 +101,20 @@ return baseclass.extend({
 		return L.resolveDefault(uci.changes(), {}).then(ch => ((ch || {}).network || []).some(c => c[1] !== net && /^(ipaddr|addresses)$/.test(c[2])));
 	},
 
+	/* does a change of the access points' addresses wait? The guest Wi-Fi gets addresses of its own with
+	   its Save: for that one (guest) only the others count, for the addresses its access points do too */
+	macWaits(guest) {
+		return L.resolveDefault(uci.changes(), {}).then(ch => {
+			const aps = (ch || {}).wireless || [], ours = c => /^guest_/.test(c[1]), mac = c => /^(macaddr|mg1300_random)$/.test(c[2]);
+			return ((ch || {}).mg1300 || []).some(c => c[1] === 'wifi') || aps.some(c => guest ? (mac(c) && !ours(c)) : (mac(c) || ours(c)));
+		});
+	},
+
+	/* above the settings of a page while saved ones wait */
+	pendingNote(waits) {
+		return waits ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Below are the settings in use. Apply or drop the saved ones under "Unsaved Changes" at the top.')]) : '';
+	},
+
 	field(label, el, help) {
 		return E('div', { 'class': 'cbi-value' }, [
 			E('label', { 'class': 'cbi-value-title' }, [label]),

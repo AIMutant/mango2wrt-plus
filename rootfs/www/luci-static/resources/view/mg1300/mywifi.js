@@ -119,14 +119,10 @@ return view.extend({
 
 	/* the address the Wi-Fi sends (#202), from More functions */
 	address(w) {
-		const set = mode => tools.check(tools.wifiBssid(mode)).then(res => {
-			if (!res) return;
-			tools.info(_('Saved. The Wi-Fi restarts: connect again in a few seconds.'));
-			/* the answer, not what the redraw gives: the switch keeps its new position (#228) */
-			return new Promise(r => window.setTimeout(r, 1500))
-				.then(() => L.resolveDefault(tools.wifi(), null))
-				.then(d => { const old = document.getElementById('mg1300-wifi-address'); if (d && old) old.replaceWith(this.address(d)); })
-				.then(() => res);
+		/* staged like the name (#295); worked out from the settings in use, so not on top of one that waits */
+		const set = mode => tools.macWaits().then(waits => {
+			if (waits) { tools.info(_('Another change of the addresses or the guest Wi-Fi waits to be applied: apply or drop it under "Unsaved Changes" at the top first.')); return false; }
+			return tools.check(tools.wifiBssid(mode)).then(res => res && tools.stage(res));
 		});
 		const KIND = { random: _('random'), factory: _('factory address'), manual: _('set by hand') };
 		return E('div', { 'class': 'cbi-section', 'id': 'mg1300-wifi-address' }, [
@@ -150,7 +146,7 @@ return view.extend({
 			E('h2', {}, [_('My Wi-Fi')]),
 			E('p', { 'class': 'cbi-map-descr' }, [missing.length ? _('Still missing: %s.').format(missing.join(', '))
 				: _('The Wi-Fi your devices connect to. The guest Wi-Fi has its own page.')]),
-			pending ? E('p', {}, [E('strong', {}, [_('Saved, not applied yet.')]), ' ', _('Below are the settings in use. Apply or drop the saved ones under "Unsaved Changes" at the top.')]) : '',
+			tools.pendingNote(pending),
 			this.settings(st, clist),
 			this.address(w),
 			links.more(['admin/network/wireless', 'admin/network/network'])

@@ -9,12 +9,12 @@ Before you start: the [backup](01-backup.md) is done, the image is [downloaded a
 
 The image has the same board name and compatibility version as GL's firmware, so GL's own upgrade function accepts it. This is the way every unit gets its first image: all releases of openwrt-mango2 are signed and both images already contain the signing key, so nothing has to be prepared on the router. This path is described by the original project; it has not been repeated with these images yet.
 
-**Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose `mango2-travelwrt.bin` or `mango2-openwrt.bin`, **untick "Keep Settings"**, start.
+**Option A, GL admin panel:** **System ➔ Upgrade ➔ Local Upgrade**, choose the file you downloaded (`mango2-travelwrt-<version>.bin` or `mango2-openwrt-<version>.bin`), **untick "Keep Settings"**, start.
 
 **Option B, SSH** (shows errors, recommended):
 
 ```sh
-$ IMG=mango2-travelwrt.bin   # the file you downloaded and checked (plain OpenWrt: mango2-openwrt.bin)
+$ IMG=mango2-travelwrt-v25.12.7-mango2.4.bin   # the file you downloaded and checked
 $ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
 # sysupgrade -T /tmp/image.bin
@@ -104,7 +104,7 @@ Both are safe to use side by side. The online upgrade compares the image's versi
 ### A new image
 
 ```sh
-$ IMG=mango2-travelwrt.bin   # the file you downloaded and checked (plain OpenWrt: mango2-openwrt.bin)
+$ IMG=mango2-travelwrt-v25.12.7-mango2.4.bin   # the file you downloaded and checked
 $ scp -O "$IMG" root@192.168.8.1:/tmp/image.bin
 $ ssh root@192.168.8.1
 # sysupgrade -T /tmp/image.bin

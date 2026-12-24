@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests for the first Wi-Fi after a fresh flash (mg1300-first-wifi): Mango2-XXXX, 15 minutes.
+# Tests for the first Wi-Fi after a fresh flash (mg1300-first-wifi): TravelWrt-XXXX, 15 minutes.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 BIN=$ROOT/rootfs/usr/libexec/mg1300-first-wifi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -45,7 +45,7 @@ DB
 
 fresh
 sh "$BIN" setup
-eq "$(get wireless.default_radio_2g.ssid)" Mango2-A1B2 "name: Mango2 and the last four digits of the MAC"
+eq "$(get wireless.default_radio_2g.ssid)" TravelWrt-A1B2 "name: TravelWrt and the last four digits of the MAC"
 eq "$(get wireless.default_radio_2g.encryption) $(get wireless.default_radio_2g.key)" "psk2 TravelWrt" "WPA2 with the password of the docs"
 eq "$(get wireless.radio_2g.disabled)$(get wireless.default_radio_2g.disabled)" 00 "2.4 GHz on"
 eq "$(get wireless.radio_5g.disabled)" 1 "5 GHz stays off"
@@ -131,7 +131,7 @@ cmp -s "$UCI_DB" "$T/before" && ok "a Wi-Fi with a password exists: no first Wi-
 fresh
 : > "$T/mac"
 sh "$BIN" setup
-eq "$(get wireless.default_radio_2g.ssid)" Mango2 "no MAC: Mango2"
+eq "$(get wireless.default_radio_2g.ssid)" TravelWrt "no MAC: TravelWrt"
 
 # the package carries it
 for f in etc/uci-defaults/15-mg1300-first-wifi etc/init.d/mg1300-first-wifi usr/libexec/mg1300-first-wifi; do

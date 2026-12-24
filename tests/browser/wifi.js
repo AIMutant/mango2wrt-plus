@@ -14,7 +14,7 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, sh }) => {
 	const ind = await ev(`(document.querySelector('#indicators [data-indicator=uci-changes]') || {}).textContent`);
 	check(/Unsaved Changes: \d+/.test(ind || ''), 'at the top: ' + ind);
 	check(await ev(`(() => { const e = document.querySelector('#indicators [data-indicator=uci-changes]'); return !!e && !!e.offsetParent; })()`), 'and it is visible');
-	check(sh('uci get wireless.default_radio_2g.ssid') === 'Mango2-A1B2', 'nothing live before the apply');
+	check(sh('uci get wireless.default_radio_2g.ssid') === 'TravelWrt-A1B2', 'nothing live before the apply');
 	check(sh('ls /etc/mg1300-first-wifi.keep || true') !== '', 'first Wi-Fi kept until the apply');
 	await go('admin/travel/home'); 
 	const t2 = await ev(`(document.querySelector('#indicators [data-indicator=uci-changes]') || {}).textContent`);

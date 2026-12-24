@@ -44,7 +44,7 @@ config wifi-iface default_radio_2g
 	option device radio_2g
 	option network lan
 	option mode ap
-	option ssid Mango2-A1B2
+	option ssid TravelWrt-A1B2
 	option encryption psk2
 	option key TravelWrt
 	option disabled 0

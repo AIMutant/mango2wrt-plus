@@ -7,7 +7,7 @@ etc/uci-defaults/48-mg1300-update-check
 etc/uci-defaults/49-mg1300-image-source
 usr/libexec/mg1300-update-check
 www/luci-static/resources/view/status/include/15_firmware.js
-# the first Wi-Fi after a fresh flash (Mango2-XXXX, 15 minutes)
+# the first Wi-Fi after a fresh flash (TravelWrt-XXXX, 15 minutes)
 etc/uci-defaults/15-mg1300-first-wifi
 etc/init.d/mg1300-first-wifi
 usr/libexec/mg1300-first-wifi

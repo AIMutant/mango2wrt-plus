@@ -7,13 +7,13 @@ The images for the Mango 2 come with the releases of **[openwrt-mango2](https://
 
 ## From a release (recommended)
 
-Every release of openwrt-mango2 has four files:
+Every release of openwrt-mango2 has these files:
 
 | File | What it is |
 |---|---|
 | `mango2-travelwrt-<version>.bin` | **OpenWrt with TravelWrt ready to use** ([way B](03-flash.md#two-ways-to-install)), with the packages of TravelWrt's newest release at that time (the release notes name it) |
 | `mango2-openwrt-<version>.bin` | plain OpenWrt for the Mango 2 ([way A](03-flash.md#two-ways-to-install)): add TravelWrt afterwards with the installer |
-| `sha256sums` | the checksums of both images |
+| `sha256sums` | the checksums of the images |
 | `sha256sums.sig` | its signature |
 
 Releases up to `v25.12.7-mango2.4-rc1` have no version in the file names (`mango2-travelwrt.bin`). Later ones have the same images under those names too, for the online upgrade of older images.

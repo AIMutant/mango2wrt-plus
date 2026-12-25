@@ -26,6 +26,10 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+### New
+
+- [#314](../../pull/314): **USB storage** for travelling, as the optional package `travelwrt-storage`: a drive as network share (SMB) and with upload in the browser, a password of its own, *Remove safely* ([details](docs/17-more-functions.md#usb-storage), fixes [#299](../../issues/299))
+
 ### Changes
 
 - [#313](../../pull/313): docs list which function runs on which router ([packages in detail](docs/18-packages-in-detail.md#which-routers-a-function-is-for))

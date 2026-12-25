@@ -31,11 +31,12 @@ items = re.findall(r"^\t(?:\['([^']+)', _\('([^']+)'\)\]|_\('([^']+)'\)),?$", bo
 seq = [("head", h) if h else (p, t) for p, t, h in items]
 want = [("admin/travel/home", "Start"), ("head", "Internet"), ("admin/travel/uplink", "Wi-Fi uplink"), ("admin/travel/diagnose", "Diagnose"),
 	("admin/travel/tunnels", "Tunnels"),
-	("head", "My network"), ("admin/travel/network", "Network map"), ("admin/travel/wifi", "My Wi-Fi"), ("admin/travel/guest-wifi", "Guest Wi-Fi"), ("admin/travel/devices", "Devices"),
+	("head", "My network"), ("admin/travel/network", "Network map"), ("admin/travel/wifi", "My Wi-Fi"), ("admin/travel/guest-wifi", "Guest Wi-Fi"), ("admin/travel/devices", "Devices"), ("admin/travel/storage", "USB storage"),
 	("head", "System"), ("admin/travel/more", "More functions"), ("admin/system/gl-upgrade", "Updates"), ("admin/travel/capture", "Capture")]
 assert seq == want, seq
 m = json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-mg1300.json"))
 m.update(json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-mg1300-sniffer.json")))
+m.update(json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-mg1300-storage.json")))
 # other themes show the plain list in the same order
 order = [p for p, t in want if p.startswith("admin/travel/")]
 got = sorted((p for p in order), key=lambda p: m[p].get("order", 0))

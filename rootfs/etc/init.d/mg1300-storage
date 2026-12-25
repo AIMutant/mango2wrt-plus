@@ -1,0 +1,32 @@
+#!/bin/sh /etc/rc.common
+# Upload in the browser (dufs) to the drive of mg1300-storage (#299), in the own network only.
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=99
+STOP=10
+USE_PROCD=1
+
+PW=/etc/mg1300-storage.pw
+
+start_service() {
+	local ip
+	[ "$(uci -q get mg1300.storage.upload)" = 1 ] && [ -s "$PW" ] || return 0
+	grep -q ' /mnt/travelwrt ' /proc/mounts || return 0
+	ip=$(uci -q get network.lan.ipaddr); ip=${ip%% *}; ip=${ip%/*}
+	[ -n "$ip" ] || return 0
+	procd_open_instance
+	procd_set_param command /usr/bin/dufs --bind "$ip" --port 5000 --allow-upload --allow-search --allow-archive /mnt/travelwrt
+	# the password in the environment, not on the command line for "ps"
+	procd_set_param env "DUFS_AUTH=travel:$(cat "$PW")@/:rw"
+	procd_set_param respawn
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+# a new address of the router
+service_triggers() {
+	procd_add_reload_trigger network
+}
+
+boot() {
+	/usr/sbin/mg1300-storage apply
+}

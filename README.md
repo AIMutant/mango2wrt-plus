@@ -51,13 +51,19 @@
 4. **[Set up](docs/06-tweaks.md#first-things-after-the-flash)** the admin password and your Wi-Fi.
 5. **[Test](docs/04-test.md)** the router with `mg1300-selftest`.
 
-**On another router that already runs OpenWrt 25.12:**
+**On another router with OpenWrt 25.12:**
 
 1. **Back up** your settings under *System ➔ Backup / Flash Firmware*.
-2. **[Check](docs/03-flash.md#on-other-travel-routers)** what works on your router.
-3. **[Run the installer](docs/03-flash.md#way-a-the-installer)**. It asks which packages you want.
+2. **Read the [notes for other routers](docs/03-flash.md#on-other-travel-routers).** Some functions depend on the hardware, such as the slide switch and the LEDs.
+3. **Run the [installer](docs/03-flash.md#way-a-the-installer)** over SSH:
 
-**Updates:** `apk update && apk upgrade` ([which update when](docs/03-flash.md#two-kinds-of-update)).
+   ```sh
+   wget -O /tmp/install.sh https://aimutant.github.io/travelwrt/install.sh && sh /tmp/install.sh
+   ```
+
+   During the installation you can select the relevant packages. The installer shows how much memory they need and how much is available.
+
+**Updates:** `apk update && apk upgrade` installs new versions of TravelWrt. A new OpenWrt release needs a new image. [More about updates](docs/03-flash.md#updating-an-installed-system)
 
 ## Documentation
 
@@ -104,6 +110,8 @@ Help is welcome, with or without code:
 ## Disclaimer
 
 This is an independent community project, not affiliated with GL.iNet or OpenWrt. Much of it was written with AI assistance. Flashing firmware can make a router unusable: use it at your own risk, without any warranty.
+
+It might also kill your cat, take over the world or run off with your wife. None of this has been observed in testing so far. 😉
 
 ## License
 

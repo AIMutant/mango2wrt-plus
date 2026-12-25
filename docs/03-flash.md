@@ -63,14 +63,23 @@ After the flash of openwrt-mango2: open `http://192.168.1.1`, set a root passwor
 # sh /tmp/install.sh
 ```
 
-It asks, one question at a time (Enter takes the answer in capitals):
+During the installation you select the packages you need. The installer shows the memory (RAM) that is available on the router and how much each part needs. Enter takes the answer in capitals.
 
-1. **Everything of TravelWrt?** (`travelwrt-mango2`: start page, VPN switch, Travelmate, failover, theme, capture, online upgrade to the TravelWrt images.) If not: start page and functions, theme, capture page, one by one.
-2. **USB tethering**, **USB storage**, **tools**: the extras of the TravelWrt image (kernel modules from OpenWrt's feed, which fits openwrt-mango2).
-3. **dnsmasq-full** instead of dnsmasq, needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain.
-4. **LAN address 192.168.8.1** as in the image (default: keep yours; you reconnect afterwards). Done with `mg1300-lan`, which refuses it when the uplink uses that range; needs the start page and functions.
+| Question | What it installs | Memory when idle |
+|---|---|---|
+| **Everything of TravelWrt** | start page, VPN switch, Travelmate, failover, theme, capture; on the Mango 2 also the online upgrade to the TravelWrt images (`travelwrt-mango2`) | about 5 MB |
+| or one by one: **start page and functions** | `luci-app-travelwrt` with the services for Travelmate, failover, the switch and the traffic per device | about 5 MB |
+| **theme** | `luci-theme-controlroom` | none |
+| **capture page** | `luci-app-travelwrt-sniffer` with `tcpdump` | none until you record |
+| **USB tethering** | kernel modules for Android and iPhone, `usbmuxd` | less than 1 MB; 2 MB more with an iPhone connected |
+| **USB storage** | kernel modules for sticks and SSDs with ext4, FAT and exFAT | about 1 MB |
+| **Tools** | `screen`, `iperf3`, `htop`, `nano` | none until you use them |
+| **dnsmasq-full** | replaces `dnsmasq`; needed for the [VPN exceptions](17-more-functions.md#vpn-exceptions) by domain | about the same as `dnsmasq` |
+| **LAN address 192.168.8.1** | no package: changes the address as in the image (default: keep yours; you reconnect afterwards) | – |
 
-Then it shows what it will do and asks once more. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates. If a step fails, it stops and says what it changed so far; the release source of openwrt-mango2 comes back if the packages do not install. On another router it works too, see [below](#on-other-travel-routers). Run again on a router with TravelWrt up to v25.12.7-mg1300.2, it also moves the packages to their [new names](18-packages-in-detail.md#earlier-package-names).
+The figures were measured on a Mango 2 (128 MB of RAM): the memory of the services themselves and of the kernel modules. Other routers can differ. If less than 16 MB would stay available, the installer says so. The optional packages for [more tunnels](23-tunnels.md#packages) and [Tor](22-tor.md) are installed later under **System ➔ Software**; Tor needs 23 to 33 MB.
+
+Before it changes anything, the installer shows a summary and asks for confirmation. It writes the key of the feed to `/etc/apk/keys/mango2wrt-plus.pem` (the same file as [`rootfs/etc/apk/keys/mango2wrt-plus.pem`](../rootfs/etc/apk/keys/mango2wrt-plus.pem)) and the feed to `/etc/apk/repositories.d/mango2-plus.list`, runs `apk update` and `apk add`, and asks you to restart. Options: `-y` takes the defaults without questions, `-n` only shows what it would do, `-r` uses the feed of release candidates. If a step fails, it stops and says what it changed so far; the release source of openwrt-mango2 comes back if the packages do not install. On another router it works too, see [below](#on-other-travel-routers). Run again on a router with TravelWrt up to v25.12.7-mg1300.2, it also moves the packages to their [new names](18-packages-in-detail.md#earlier-package-names).
 
 What happens at the install: the first-boot scripts of the packages run once and only add what is missing: the radios get the names `radio_2g`/`radio_5g`, Travelmate, failover, the tethering interface and the tunnel LED are set up, the theme becomes Control Room. Your network, Wi-Fi and passwords stay. *Not verified on hardware* yet on a router with plain openwrt-mango2; reports are welcome.
 
@@ -90,16 +99,17 @@ By hand, without the script: the key and the feed as above, then `apk update`, `
 
 ## Updating an installed system
 
-### Two kinds of update
+There are two ways to update. For TravelWrt itself, updating the packages is enough. A new image is only needed for a new OpenWrt release, a new kernel or new drivers.
 
-| What | `apk update && apk upgrade` | new image (online upgrade or flash, below) |
+| | Update the packages | Install a new image |
 |---|---|---|
-| Brings | new versions of this image's functions (pages, theme, scripts), of OpenWrt's packages | a new OpenWrt release, kernel and drivers, the packages of the image as a whole |
-| Takes | a minute, no reboot needed for most changes | a download of about 14 MB and a reboot |
-| Settings | kept | kept with *Keep settings* |
-| Extra packages you installed | kept | gone, [install them again](14-sniffing.md#5-what-survives-a-firmware-update) |
+| Use it for | new versions of TravelWrt and of OpenWrt's packages | a new OpenWrt release, kernel or drivers |
+| How | `apk update && apk upgrade`, or **System ➔ Software** | [online upgrade](10-online-upgrade.md), or [flash the image](#a-new-image) |
+| Duration | about a minute, usually without a restart | a download of about 14 MB and a restart |
+| Your settings | kept | kept with *Keep settings* |
+| Packages you added | kept | removed, [install them again](14-sniffing.md#5-what-survives-a-firmware-update) |
 
-Both are safe to use side by side. The online upgrade compares the image's version; the tile **Router** on the start page shows the packages' (and the image's when they differ); `apk list -I travelwrt-mango2` shows the version of the packages. After `apk upgrade` the online upgrade may still offer the release of the same number: flashing it changes nothing in the functions but brings its base (the openwrt-mango2 release it is built on).
+Both can be combined in any order. On the start page the tile **Router** shows the installed version; on the shell it is `apk list -I travelwrt-mango2`. After an update of the packages the online upgrade can still offer an image with the same version: it contains the same functions, but a newer base system.
 
 ### A new image
 

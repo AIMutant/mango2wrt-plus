@@ -24,6 +24,13 @@ On a real GL-MG1300 (from the first release candidates on, flashed from GL's fir
 
 Still to test on hardware: the [field test #80](../../issues/80) (captive portals with the VPN and the kill switch on, failover, update with *Keep Settings*, the functions new since rc16) and a second Wi-Fi network with the same name ([#174](../../issues/174)).
 
+## Unreleased
+
+### Changes
+
+- [#311](../../pull/311): the installer shows how much memory each selection needs and how much is available
+- [#311](../../pull/311): shorter README, and a clearer page on [updating](docs/03-flash.md#updating-an-installed-system)
+
 ## v25.12.7-mg1300.6
 
 Saving works reliably again, and all settings pages now save the way OpenWrt's own pages do. The texts of the interface are easier to understand.

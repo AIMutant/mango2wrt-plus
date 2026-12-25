@@ -136,6 +136,28 @@ y
 grep -q "^apk add luci-theme-controlroom$" "$T/log" && ok "other router: only the theme on request" || fail "other router theme only: $(grep 'apk add' "$T/log")"
 grep -q "switch function starts off" "$T/out" && ok "other device: note that the switch starts off" || fail "switch note"
 
+# memory: what is available, what the choice needs, a warning when it gets tight
+R=$(root glinet,gl-mg1300 25.12.7 1); mkdir -p "$R/proc"
+printf 'MemTotal:         118624 kB\nMemFree:           34048 kB\nMemAvailable:      53428 kB\n' > "$R/proc/meminfo"
+INSTALLED="dnsmasq-full" go "$R" "" -y -n
+grep -q "52 MB available of 115 MB" "$T/out" && ok "memory: available and total" || fail "memory: available and total"
+grep -q "about 6 MB needed, 52 MB available now" "$T/out" && ! grep -q "tight" "$T/out" && ok "memory: needed by everything" || fail "memory needed: $(grep Memory: "$T/out")"
+INSTALLED="dnsmasq-full" go "$R" "n
+n
+y
+n
+n
+n
+n
+n
+n
+"
+grep -q "about 0 MB needed" "$T/out" && ok "memory: the theme alone needs none" || fail "memory, theme alone: $(grep Memory: "$T/out")"
+INSTALLED="dnsmasq-full luci-app-travelwrt" go "$R" "" -y -n
+grep -q "installed already" "$T/out" && ok "memory: not counted twice when installed" || fail "memory when installed"
+sed -i 's/53428/20480/' "$R/proc/meminfo"
+INSTALLED="dnsmasq-full" go "$R" "" -y -n
+grep -q "This is tight" "$T/out" && ok "memory: a warning when it gets tight" || fail "memory: no warning"
 # wrong release, no OpenWrt
 R=$(root glinet,gl-mg1300 24.10.4 1)
 go "$R" "" -y; [ $? != 0 ] && grep -q "built for OpenWrt 25.12" "$T/out" && ok "OpenWrt 24.10 refused" || fail "24.10 not refused"

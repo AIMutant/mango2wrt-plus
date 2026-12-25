@@ -75,11 +75,15 @@ case $series in
 esac
 mg1300=0
 case $board in glinet,gl-mg1300) mg1300=1 ;; esac
+# memory in MB: what the router has now, what it has in total
+mem() { awk -v k="$1:" '$1 == k { printf "%d", $2 / 1024; f = 1 } END { if (!f) printf 0 }' "$R/proc/meminfo" 2>/dev/null; }
+MEM_FREE=$(mem MemAvailable) MEM_ALL=$(mem MemTotal)
 mango2=0
 [ -f "$R/etc/apk/repositories.d/mango2.list" ] && mango2=1
 
 say "TravelWrt installer"
 say "  OpenWrt $release, board ${board:-unknown}$([ "$mango2" = 1 ] && echo ', openwrt-mango2')"
+[ "${MEM_FREE:-0}" = 0 ] || say "  Memory (RAM): $MEM_FREE MB available of $MEM_ALL MB"
 if [ "$mg1300" != 1 ]; then
 	say "  Not a GL-MG1300: everything but the online upgrade of the Mango 2 images is offered."
 	case $board in
@@ -109,31 +113,35 @@ if [ "$RC" != 1 ] && ! reachable "$FEED"; then
 fi
 
 # ---- questions -------------------------------------------------------------------------------
-PKGS=
+# The memory figures were measured on a GL-MG1300 when idle: the services' own memory and the kernel
+# modules. NEED adds them up, in MB.
+PKGS='' NEED=0
 add() { PKGS="$PKGS $*"; }
+say "Select the packages. The figures show how much memory (RAM) each part needs when idle."
+say ""
 ALL=0 SWAP_DNS=0 LAN8=0
 
 # what travelwrt-mango2 brings besides the online upgrade of the GL-MG1300 (packages/travelwrt-mango2/Makefile)
 GENERIC_ALL="luci-app-travelwrt luci-theme-controlroom luci-app-travelwrt-sniffer luci-app-travelmate luci-app-mwan3 luci-proto-wireguard luci-mod-dashboard luci-theme-footstrap https-dns-proxy luci-app-https-dns-proxy adblock-fast luci-app-adblock-fast"
 if [ "$mg1300" = 1 ]; then
-	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from TravelWrt)?"
+	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from TravelWrt)? [RAM: about 5 MB]"
 else
-	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture)?"
+	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture)? [RAM: about 5 MB]"
 fi
 if ask "$q" y; then
-	ALL=1
+	ALL=1 NEED=5
 	# shellcheck disable=SC2086 # a list of package names
 	if [ "$mg1300" = 1 ]; then add travelwrt-mango2; else add $GENERIC_ALL; fi
 else
-	ask "  Start page, easy view and the travel-router functions (luci-app-travelwrt)?" y && add luci-app-travelwrt
-	ask "  Control Room theme?" y && add luci-theme-controlroom
-	ask "  Capture page (tcpdump, monitor mode)?" n && add luci-app-travelwrt-sniffer
+	ask "  Start page, easy view and the travel-router functions (luci-app-travelwrt)? [RAM: about 5 MB]" y && NEED=5 && add luci-app-travelwrt
+	ask "  Control Room theme? [RAM: none]" y && add luci-theme-controlroom
+	ask "  Capture page (tcpdump, monitor mode)? [RAM: none until you record]" n && add luci-app-travelwrt-sniffer
 fi
-ask "USB tethering (Android, iPhone)?" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
-ask "USB storage (stick, SSD: ext4, FAT, exFAT)?" y && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
-ask "Tools (screen, iperf3, htop, nano)?" y && add screen iperf3 htop nano
+ask "USB tethering (Android, iPhone)? [RAM: less than 1 MB; 2 MB more with an iPhone connected]" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
+ask "USB storage (stick, SSD: ext4, FAT, exFAT)? [RAM: about 1 MB]" y && NEED=$((NEED + 1)) && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
+ask "Tools (screen, iperf3, htop, nano)? [RAM: none until you use them]" y && add screen iperf3 htop nano
 if ! apk info -e dnsmasq-full >/dev/null 2>&1; then
-	ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)?" y && SWAP_DNS=1
+	ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)? [RAM: about the same as dnsmasq]" y && SWAP_DNS=1
 fi
 lan=$(uci -q get network.lan.ipaddr)
 if [ -n "$lan" ] && [ "$lan" != 192.168.8.1 ]; then
@@ -146,6 +154,14 @@ PKGS=$(printf '%s' "$PKGS" | sed 's/^ //')
 say ""
 say "Feed:     $FEED"
 say "Packages: ${PKGS:-none}"
+if [ "${MEM_FREE:-0}" != 0 ]; then
+	if apk info -e luci-app-travelwrt >/dev/null 2>&1; then
+		say "Memory:   $MEM_FREE MB available now; TravelWrt is installed already and part of what is in use"
+	else
+		say "Memory:   about $NEED MB needed, $MEM_FREE MB available now"
+		[ $((MEM_FREE - NEED)) -ge 16 ] || say "          This is tight: less than 16 MB would stay available. Consider selecting fewer packages."
+	fi
+fi
 [ "$SWAP_DNS" = 1 ] && say "Swap:     dnsmasq -> dnsmasq-full"
 [ "$LAN8" = 1 ] && say "LAN:      192.168.8.1"
 if [ "$mg1300" = 1 ] && [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then

@@ -68,6 +68,7 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 
 | Script | What |
 |---|---|
+| `00-travelwrt-migrate`, service `travelwrt-migrate` | takes over the settings of a router from the names up to `-mg1300.6` ([the rename](03-flash.md#the-rename-from-mg1300-to-travelwrt)); also at boot, for a restored old backup |
 | `10-travelwrt-radio-names` | radios named `radio_2g` and `radio_5g`, so that settings and pages find them by band; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` (`ifname_prefix`, on a router being set up) |
 | `40-travelwrt-tethering` | an interface for USB tethering (phone over USB), used by the failover |
 | `41-travelwrt-usbmuxd` | switches on the service `travelwrt-usbmuxd` (usbmuxd only while an Apple device is plugged in), also on an upgrade by `apk upgrade` |

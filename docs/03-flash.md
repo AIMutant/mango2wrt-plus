@@ -111,6 +111,25 @@ There are two ways to update. For TravelWrt itself, updating the packages is eno
 
 Both can be combined in any order. On the start page the tile **Router** shows the installed version; on the shell it is `apk list -I travelwrt-mango2`. After an update of the packages the online upgrade can still offer an image with the same version: it contains the same functions, but a newer base system.
 
+### The rename from mg1300 to travelwrt
+
+From `v25.12.7-travelwrt.7` the internal names carry the name of the project ([#303](../../../issues/303)). `mg1300` stays where it means the router. An update takes your settings, tunnel profiles and keys over by itself (`travelwrt-migrate`); Wi-Fi names, passwords and addresses stay as they are.
+
+**Make a backup before the update** (**System ➔ Backup / Flash Firmware ➔ Generate archive**), and update all packages together: `apk upgrade`.
+
+| Up to `-mg1300.6` | From `-travelwrt.7` |
+|---|---|
+| commands `mg1300-guest`, `mg1300-vpn`, … | `travelwrt-guest`, `travelwrt-vpn`, … (the old names still work for this OpenWrt series and print a hint) |
+| services `/etc/init.d/mg1300-*` | `/etc/init.d/travelwrt-*` |
+| `/etc/config/mg1300` | `/etc/config/travelwrt` (the old file stays) |
+| `/etc/mg1300-tunnel/` | `/etc/travelwrt-tunnel/` |
+| nftables tables `mg1300_killswitch`, … | `travelwrt_killswitch`, … |
+| environment variables `MG1300_*` | `TRAVELWRT_*` |
+
+Change the names in your own scripts, `/etc/rc.local`, SSH shortcuts and in `ubus` or `uci` calls. Old LuCI addresses lead to the new pages.
+
+**The way back** to `-mg1300.6`: install that release's image *without* keeping the settings, then restore the backup from before the update. *Not yet verified on hardware.*
+
 ### A new image
 
 ```sh

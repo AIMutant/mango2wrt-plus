@@ -1,0 +1,19 @@
+{
+	"luci-app-travelwrt-sniffer": {
+		"description": "Grant access to the capture page (TravelWrt > Capture)",
+		"read": {
+			"ubus": {
+				"travelwrt-sniffer": [ "status", "ifaces", "files", "scan" ]
+			},
+			"file": {
+				"/tmp/sniffer/*": [ "read" ],
+				"/mnt/*": [ "read" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-sniffer": [ "start", "stop", "remove", "monitor_add", "monitor_del" ]
+			}
+		}
+	}
+}

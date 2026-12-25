@@ -1,0 +1,143 @@
+#!/bin/sh
+# My network: the way of the devices' traffic, from the own networks through the uplink and the
+# VPN to the internet. "status" says what the router knows anyway and asks nobody; "trace" and
+# "publicip" send packets out and only run when asked for (the buttons of the page).
+#
+#   travelwrt-path status                 JSON: own networks, uplink (and the others), VPN, kill switch
+#   travelwrt-path trace TARGET vpn|direct   the hops to TARGET (address or name), through the tunnel
+#                                      or directly over the uplink; at most 12 hops, about 15 s
+#   travelwrt-path publicip vpn|direct    the address the internet sees, asked at
+#                                      travelwrt.defaults.ipcheck_url (https://api.ipify.org)
+#
+# Names of networks and devices stay on the router: the page shows them, the scripts send them
+# nowhere. The VPN's keys are never read here.
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+FAILOVER=${TRAVELWRT_FAILOVER_BIN:-/usr/sbin/travelwrt-failover}
+KILLSWITCH=${TRAVELWRT_KILLSWITCH:-/usr/sbin/travelwrt-killswitch}
+SPLIT=${TRAVELWRT_SPLIT_BIN:-/usr/sbin/travelwrt-split}
+STATE_DIR=${TRAVELWRT_STATE_DIR:-/var/run/travelwrt-switch}
+TRACEROUTE=${TRAVELWRT_TRACEROUTE:-traceroute}
+CURL=${TRAVELWRT_CURL:-curl}
+IW=${TRAVELWRT_IW:-iw}
+WG=${TRAVELWRT_WG:-wg}
+
+vpn_if() { get travelwrt.switch.interface || echo wg0; }
+kind() { case $1 in wan) echo cable ;; tether_usb) echo phone ;; trm_wwan) echo wifi ;; *) echo other ;; esac; }
+list() { local s="" i; for i in "$@"; do s="$s${s:+,}$(js "$i")"; done; printf '[%s]' "$s"; }
+num() { case $1 in ''|*[!0-9-]*) echo null ;; *) echo "$1" ;; esac; }
+dev_of() { local d; d=$(jf "$(ifstatus "$1" 2>/dev/null)" '@.l3_device'); echo "${d:-$2}"; }
+
+own() {
+	local n out="" d a
+	for n in lan guest; do
+		[ "$(get "network.$n")" = interface ] || continue
+		[ "$n" = guest ] && [ "$(get "network.$n.disabled")" = 1 ] && continue
+		a=$(own_net "$n" 2>/dev/null)
+		d=$(dev_of "$n" "$(get "network.$n.device")")
+		out="$out${out:+,}{\"name\":$(js "$n"),\"device\":$(js "$d"),\"net\":$(js "$a")}"
+	done
+	printf '[%s]' "$out"
+}
+
+uplink() { # interface -> JSON
+	local s dev a m gw ssid="" sig=""
+	s=$(ifstatus "$1" 2>/dev/null)
+	dev=$(jf "$s" '@.l3_device')
+	a=$(jf "$s" '@["ipv4-address"][0].address'); m=$(jf "$s" '@["ipv4-address"][0].mask')
+	gw=$(jf "$s" "@.route[@.target='0.0.0.0'].nexthop")
+	if [ "$1" = trm_wwan ] && [ -n "$dev" ]; then
+		ssid=$("$IW" dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p' | head -n 1)
+		sig=$("$IW" dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*signal: \(-\{0,1\}[0-9]*\).*/\1/p' | head -n 1)
+	fi
+	# shellcheck disable=SC2046 # addresses have no spaces
+	printf '{"interface":%s,"kind":%s,"device":%s,"address":%s,"gateway":%s,"dns":%s,"ssid":%s,"signal":%s}' \
+		"$(js "$1")" "$(js "$(kind "$1")")" "$(js "$dev")" "$(js "${a:+$a/$m}")" "$(js "$gw")" \
+		"$(list $(printf '%s' "$s" | jsonfilter -e '@["dns-server"][*]' 2>/dev/null))" "$(js "$ssid")" "$(num "$sig")"
+}
+
+cmd_status() {
+	local best u others="" s up vi vs vdev hs age=null peer host="" ks pos url
+	# shellcheck disable=SC2046 # interface, device, gateway
+	set -- $("$FAILOVER" best 2>/dev/null)
+	best=$1
+	for u in $(uplinks); do
+		s=$(ifstatus "$u" 2>/dev/null) || continue
+		[ -n "$s" ] || continue
+		up=$(jf "$s" '@.up'); [ "$up" = true ] || up=false
+		[ "$u" = "$best" ] && continue
+		others="$others${others:+,}{\"interface\":$(js "$u"),\"kind\":$(js "$(kind "$u")"),\"up\":$up}"
+	done
+	vi=$(vpn_if); vs=$(ifstatus "$vi" 2>/dev/null)
+	vdev=$(jf "$vs" '@.l3_device'); vdev=${vdev:-$vi}
+	if [ "$(jf "$vs" '@.up')" = true ]; then
+		hs=$("$WG" show "$vdev" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
+		[ "${hs:-0}" -gt 0 ] 2>/dev/null && age=$(($(date +%s) - hs))
+	fi
+	peer=$(uci -q show network 2>/dev/null | sed -n "s/^network\.\([^.=]*\)=wireguard_$vi\$/\1/p" | head -n 1)
+	[ -z "$peer" ] || host=$(get "network.$peer.endpoint_host")
+	ks=$(jf "$("$KILLSWITCH" status json 2>/dev/null)" '@.state')
+	pos=$(cat "$STATE_DIR/position" 2>/dev/null)
+	url=$(get travelwrt.defaults.ipcheck_url); url=${url:-https://api.ipify.org}
+	# shellcheck disable=SC2046 # addresses and domains have no spaces
+	printf '{"ipcheck":%s,"own":%s,"uplink":%s,"others":[%s],"vpn":{"configured":%s,"wanted":%s,"up":%s,"device":%s,"address":%s,"endpoint":%s,"handshake_age":%s,"dns":%s,"domains":%s},"killswitch":%s,"split":%s}\n' \
+		"$(js "$(echo "$url" | cut -d/ -f3)")" "$(own)" "$([ -n "$best" ] && uplink "$best" || echo null)" "$others" \
+		"$(case $(get "network.$vi.proto") in wireguard|openconnect|travelwrtovpn|travelwrtike) echo true ;; *) echo false ;; esac)" \
+		"$([ "$pos" = on ] && echo true || echo false)" \
+		"$([ "$(jf "$vs" '@.up')" = true ] && echo true || echo false)" "$(js "$vdev")" \
+		"$(js "$(get "network.$vi.addresses" | cut -d' ' -f1)")" "$(js "$host")" "$age" \
+		"$(list $(get "network.$vi.dns"))" "$(list $(get travelwrt.switch.vpn_domains))" \
+		"$(js "${ks:-off}")" "$("$SPLIT" status 2>/dev/null || echo null)"
+}
+
+# the device a way leaves by: the tunnel, or the uplink in use
+way_dev() {
+	local vs
+	case $1 in
+		vpn)
+			vs=$(ifstatus "$(vpn_if)" 2>/dev/null)
+			[ "$(jf "$vs" '@.up')" = true ] || die "the VPN is not up"
+			dev_of "$(vpn_if)" "$(vpn_if)" ;;
+		direct)
+			# shellcheck disable=SC2046 # interface, device, gateway
+			set -- $("$FAILOVER" best 2>/dev/null)
+			[ -n "$2" ] || die "no uplink"
+			echo "$2" ;;
+		*) die "the way: vpn or direct" ;;
+	esac
+}
+
+cmd_trace() {
+	local dev out
+	is_ip4 "$1" || is_domain "$1" || die "not an address or name: $1"
+	dev=$(way_dev "$2") || { echo "$dev"; exit 1; }
+	# LuCI waits 20 s at most: 12 hops, one probe each, 1 s per hop
+	out=$("$TRACEROUTE" -n -m 12 -q 1 -w 1 -i "$dev" "$1" 2>&1) || [ -n "$out" ] || die "traceroute failed"
+	printf '%s\n' "$out" | awk -v t="$1" -v w="$2" '
+		function q(s) { gsub(/[\\"]/, "", s); return "\"" s "\"" }
+		/^traceroute to / { ip = $4; gsub(/[(),]/, "", ip); next }
+		/^ *[0-9]+ / { h = h (n++ ? "," : "") "{\"hop\":" $1 ",\"ip\":" ($2 == "*" ? "null" : q($2)) ",\"ms\":" ($2 == "*" || $3 == "" ? "null" : $3) "}"; next }
+		/can.t|unknown|bad address|No such/ { err = $0 }
+		END {
+			if (n == 0) { printf "{\"error\":%s}\n", q(err == "" ? "no answer" : err); exit 1 }
+			printf "{\"target\":%s,\"address\":%s,\"way\":%s,\"hops\":[%s]}\n", q(t), q(ip), q(w), h
+		}'
+}
+
+cmd_publicip() {
+	local dev url a
+	dev=$(way_dev "$1") || { echo "$dev"; exit 1; }
+	url=$(get travelwrt.defaults.ipcheck_url); url=${url:-https://api.ipify.org}
+	case $url in https://*) ;; *) die "ipcheck_url: https only" ;; esac
+	a=$("$CURL" -fsS -m 8 --interface "$dev" "$url" 2>/dev/null | head -c 64 | tr -d ' \r\n')
+	is_ip4 "$a" || printf '%s' "$a" | grep -Eqx '[0-9A-Fa-f:]{2,39}' || die "no answer from $(echo "$url" | cut -d/ -f3)"
+	printf '{"address":%s,"way":%s,"service":%s}\n' "$(js "$a")" "$(js "$1")" "$(js "$(echo "$url" | cut -d/ -f3)")"
+}
+
+case $1 in
+	status) cmd_status ;;
+	trace) cmd_trace "$2" "${3:-vpn}" ;;
+	publicip) cmd_publicip "${2:-vpn}" ;;
+	*) echo "usage: travelwrt-path status|trace TARGET vpn|direct|publicip vpn|direct" >&2; exit 2 ;;
+esac

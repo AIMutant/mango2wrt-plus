@@ -50,13 +50,13 @@ for m in mango2-travel=travelwrt luci-app-mango2=luci-app-travelwrt mango2-sniff
 	o=${m%%=*}; n=${m#*=}; f=$ROOT/packages/$o/Makefile
 	grep -qE "DEPENDS:=(.* )?\+$n( |\$)" "$f" && grep -q "apk add $n && apk del $o" "$f" && grep -q "$m" "$ROOT/install.sh" && ok "transition $o -> $n" || fail "transition $o -> $n"
 done
-for s in mg1300-switch mg1300-dns mg1300-schedule; do
-	grep -q "^for s in .*$s" "$ROOT/packages/travelwrt/Makefile" && ok "$s: stays off over the renaming" || fail "$s: stays off over the renaming"
+for s in travelwrt-switch travelwrt-dns travelwrt-schedule; do
+	grep -q "^for s in .*\b${s#travelwrt-}\b" "$ROOT/packages/travelwrt/Makefile" && grep -q 'echo "travelwrt-$$s"' "$ROOT/packages/travelwrt/Makefile" && ok "$s: stays off over the renaming" || fail "$s: stays off over the renaming"
 done
 
 # the version of the packages comes from the release tag: the sed script of plus.mk, run here
 # without make ($$ in make is $); apk orders rc before final and 25.12.7.1 after 25.12.6.3
-SED=$(sed -n "s/^PKG_VERSION:=\$(shell printf '%s' '\$(MANGO2_PLUS_VERSION)' | sed -En '\(.*\)')\$/\1/p" "$ROOT/packages/plus.mk" | sed 's/\$\$/$/g')
+SED=$(sed -n "s/^PKG_VERSION:=\$(shell printf '%s' '\$(TRAVELWRT_TAG)' | sed -En '\(.*\)')\$/\1/p" "$ROOT/packages/plus.mk" | sed 's/\$\$/$/g')
 v() { printf '%s' "$1" | sed -En "$SED"; }
 [ -n "$SED" ] && ok "version rule found in plus.mk" || fail "version rule found in plus.mk"
 [ "$(v v25.12.6-mg1300.2-rc18)" = 25.12.6.2_rc18 ] && ok "version of an rc: 25.12.6.2_rc18" || fail "version of an rc ($(v v25.12.6-mg1300.2-rc18))"

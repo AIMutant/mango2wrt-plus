@@ -46,7 +46,7 @@ jobs:
           - first openwrt-mango2: merge the OpenWrt tag there and release it (see its README)
           - \`OPENWRT_REF\` in \`build.sh\`, the OpenWrt badge and the version in README.md and docs
           - a test build (Actions ➔ Build ➔ Run workflow on the update branch)
-          - release as \`${latest}-mg1300.1\` (rc first)
+          - release as \`${latest}-travelwrt.N\`, N counting on (rc first)
 
           Release builds stop while this is open, unless started with \`allow_older_openwrt\`. Found by the daily check (#102)."
           fi

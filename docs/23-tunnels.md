@@ -52,7 +52,7 @@ Each profile of a tunnel is a network interface (`wg0`, `wg1`, `ovpn0`, `oc0`, `
 
 | Tunnel | Notes |
 |---|---|
-| OpenVPN | Lines that run programs or open a management socket (`up`, `plugin`, `script-security`, `management`, …) are refused. The files are stored under `/etc/mg1300-tunnel/`. Certificates and keys have to be inside the file (`<ca>`, `<cert>`, `<key>`). |
+| OpenVPN | Lines that run programs or open a management socket (`up`, `plugin`, `script-security`, `management`, …) are refused. The files are stored under `/etc/travelwrt-tunnel/`. Certificates and keys have to be inside the file (`<ca>`, `<cert>`, `<key>`). |
 | OpenConnect | A self-signed server needs its certificate pin (`pin-sha256:…`). One-time codes and tokens are not on the page. |
 | IKEv2 | **Server ID** if it differs from the address. A private certificate authority goes into **CA certificate**. The stock service `swanctl` is switched off; its own connections do not run beside this one. |
 | ZeroTier | Not a way to the internet: the router joins the network, ZeroTier's default route is never taken. No slide switch and no kill switch. LAN devices reach the network (masqueraded), the network does not reach the router. The network's administrator has to authorise the router. Not reachable while Tor is on. |
@@ -60,16 +60,16 @@ Each profile of a tunnel is a network interface (`wg0`, `wg1`, `ovpn0`, `oc0`, `
 Shell:
 
 ```sh
-mg1300-tunnel list                       # the profiles
-mg1300-tunnel on ovpn0                   # off, select (active without turning on), remove
-mg1300-tunnel switch wg1                 # what the slide switch turns on ("-": the active one)
-mg1300-tunnel set openconnect <<'END'    # new; with an ID: change
+travelwrt-tunnel list                       # the profiles
+travelwrt-tunnel on ovpn0                   # off, select (active without turning on), remove
+travelwrt-tunnel switch wg1                 # what the slide switch turns on ("-": the active one)
+travelwrt-tunnel set openconnect <<'END'    # new; with an ID: change
 name=Office
 server=vpn.example.net
 username=alex
 password=…
 END
-mg1300-vpn -i wg1 import < provider.conf # WireGuard; "mg1300-tunnel new wireguard" names the next ID
+travelwrt-vpn -i wg1 import < provider.conf # WireGuard; "travelwrt-tunnel new wireguard" names the next ID
 ```
 
 Passwords are stored in `/etc/config/network`, as WireGuard's keys are. They are kept over an update, but the packages are not: after a new image, install the package again. Until then the kill switch blocks while the switch is on.

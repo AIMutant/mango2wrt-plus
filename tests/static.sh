@@ -11,11 +11,11 @@ for f in $(grep -rIl '^#!/bin/sh' "$ROOT/rootfs" "$ROOT/build.sh" "$ROOT/tests" 
 done
 
 # scripts called by the system must be executable
-for f in rootfs/usr/sbin/mg1300-switch rootfs/etc/init.d/mg1300-switch \
-         rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-mg1300-tethering \
-         rootfs/etc/uci-defaults/50-mg1300-switch rootfs/etc/uci-defaults/45-mg1300-wan-metric rootfs/usr/sbin/mg1300-sniffer rootfs/usr/libexec/rpcd/mg1300-sniffer \
-         rootfs/usr/sbin/mg1300-config-export rootfs/usr/sbin/mg1300-config-import \
-         rootfs/usr/sbin/mg1300-adblock rootfs/etc/uci-defaults/95-mg1300-adblock rootfs/etc/board.d/98-mg1300-lan; do
+for f in rootfs/usr/sbin/travelwrt-switch rootfs/etc/init.d/travelwrt-switch \
+         rootfs/etc/rc.button/BTN_0 rootfs/etc/rc.button/BTN_1 rootfs/etc/uci-defaults/40-travelwrt-tethering \
+         rootfs/etc/uci-defaults/50-travelwrt-switch rootfs/etc/uci-defaults/45-travelwrt-wan-metric rootfs/usr/sbin/travelwrt-sniffer rootfs/usr/libexec/rpcd/travelwrt-sniffer \
+         rootfs/usr/sbin/travelwrt-config-export rootfs/usr/sbin/travelwrt-config-import \
+         rootfs/usr/sbin/travelwrt-adblock rootfs/etc/uci-defaults/95-travelwrt-adblock rootfs/etc/board.d/98-travelwrt-lan; do
 	[ -x "$ROOT/$f" ] && ok "executable $f" || fail "executable $f"
 done
 # and every command, rpcd plugin and init script (the tests call them with sh, rpcd and procd do not)
@@ -75,10 +75,10 @@ grep -q '^IMAGE_ASSET_NAME="mango2-travelwrt.bin"' "$ROOT/rootfs/etc/gl-upgrade.
 	&& ok "online upgrade: TravelWrt images of openwrt-mango2, with its key" || fail "online upgrade source"
 
 # keep list: absolute paths only
-bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300")
+bad=$(grep -v -E '^#|^$|^/' "$ROOT/rootfs/lib/upgrade/keep.d/travelwrt")
 [ -z "$bad" ] && ok "keep.d paths absolute" || fail "keep.d: $bad"
 for p in /root/ /etc/wireguard/ /etc/travelmate/; do
-	grep -qx "$p" "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "keep $p" || fail "keep $p missing"
+	grep -qx "$p" "$ROOT/rootfs/lib/upgrade/keep.d/travelwrt" && ok "keep $p" || fail "keep $p missing"
 done
 
 # every action in the workflows is pinned to a full commit SHA (a tag can be moved)
@@ -86,10 +86,10 @@ unpinned=$(grep -h -E '^[[:space:]-]*uses:' "$ROOT"/.github/workflows/*.yml | gr
 [ -z "$unpinned" ] && ok "actions pinned to SHA" || fail "actions not pinned: $unpinned"
 
 # default LAN address: 192.168.8.1 (not OpenWrt's 192.168.1.1), set by a board.d script
-[ -x "$ROOT/rootfs/etc/board.d/98-mg1300-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-mg1300-lan" \
+[ -x "$ROOT/rootfs/etc/board.d/98-travelwrt-lan" ] && grep -q 'ucidef_set_interface lan ipaddr 192.168.8.1' "$ROOT/rootfs/etc/board.d/98-travelwrt-lan" \
 	&& ok "default LAN address 192.168.8.1" || fail "default LAN address script"
 
-! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
+! grep -q 'board.json\|board-base.json' "$ROOT/rootfs/lib/upgrade/keep.d/travelwrt" && ok "board.json is not kept across upgrades" || fail "board.json is kept across upgrades"
 
 # modules that are built but not installed (#33, #34)
 [ -s "$ROOT/configs/modules.txt" ] && ok "configs/modules.txt: openwrt-mango2 checks the listed modules when it makes the image" || fail "configs/modules.txt"

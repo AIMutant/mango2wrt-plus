@@ -6,7 +6,7 @@ Nothing here is verified on a Mango 2 yet; the commands are standard OpenWrt too
 
 ## 0. LuCI page
 
-**TravelWrt ➔ Capture** starts and stops a capture without SSH: interface, storage (USB stick or RAM), file size and number (ring), time limit, tcpdump filter, a monitor interface for Wi-Fi frames, and a list of recordings to download or delete. A capture also stops when free memory gets low. Behind it is `mg1300-sniffer` (`mg1300-sniffer status|start|stop|list|delete|monitor-add|monitor-del`, JSON output), so the same works from the shell. The page is tested with stand-ins only, not on the router yet ([#27](../../../issues/27)). Everything below shows what happens underneath.
+**TravelWrt ➔ Capture** starts and stops a capture without SSH: interface, storage (USB stick or RAM), file size and number (ring), time limit, tcpdump filter, a monitor interface for Wi-Fi frames, and a list of recordings to download or delete. A capture also stops when free memory gets low. Behind it is `travelwrt-sniffer` (`travelwrt-sniffer status|start|stop|list|delete|monitor-add|monitor-del`, JSON output), so the same works from the shell. The page is tested with stand-ins only, not on the router yet ([#27](../../../issues/27)). Everything below shows what happens underneath.
 
 ![Capture page](images/screens/capture.png)
 
@@ -33,7 +33,7 @@ Format the stick as ext4 on your computer first. It is then mounted below `/mnt/
 
 ## Which Wi-Fi networks are around? (LuCI)
 
-**TravelWrt ➔ Capture** has the section *Wi-Fi networks around you*. **Scan now** lists every network both radios hear, strongest first: name (hidden ones are marked), signal bar and dBm, channel with band and width, security (open and WEP are highlighted, WPA, WPA2, WPA3, enterprise, WPS) and the BSSID; the router's own networks are marked *this router*. Below are two charts, one per band, with the number of networks per channel (colour = strongest signal on it, `*` = the channel of this router), which shows where a free channel is. *Refresh every 15 seconds* keeps it live. The scan works while the router's access points keep running; both radios scan at the same time, each once (Travelmate's client and the access point on one radio share it; the client scans), and a second request waits for a running scan and takes its result ([#144](../../../issues/144)). On a shell the same data is `mg1300-sniffer scan`.
+**TravelWrt ➔ Capture** has the section *Wi-Fi networks around you*. **Scan now** lists every network both radios hear, strongest first: name (hidden ones are marked), signal bar and dBm, channel with band and width, security (open and WEP are highlighted, WPA, WPA2, WPA3, enterprise, WPS) and the BSSID; the router's own networks are marked *this router*. Below are two charts, one per band, with the number of networks per channel (colour = strongest signal on it, `*` = the channel of this router), which shows where a free channel is. *Refresh every 15 seconds* keeps it live. The scan works while the router's access points keep running; both radios scan at the same time, each once (Travelmate's client and the access point on one radio share it; the client scans), and a second request waits for a running scan and takes its result ([#144](../../../issues/144)). On a shell the same data is `travelwrt-sniffer scan`.
 
 Tick the networks you own or may test and press **Use for capture**: the radio and channel of the first network and a filter for the ticked BSSIDs are filled in (`wlan addr1/addr2/addr3`), and `mon0` is picked as the interface. One radio listens to one channel at a time; the page says so when the ticked networks sit on different channels. Create `mon0` below, then start the capture. Capture only networks and devices you own or may test.
 
@@ -84,7 +84,7 @@ For totals per device see the column *Down / up* on **TravelWrt ➔ Devices**; i
 
 ## 5. What survives a firmware update
 
-A sysupgrade keeps the files listed in `/lib/upgrade/keep.d/mg1300` (including `/root/`, `/etc/hosts`, the `uci` configs), but **not installed packages**. Before an update write the package list into `/root/`, afterwards install it again:
+A sysupgrade keeps the files listed in `/lib/upgrade/keep.d/travelwrt` (including `/root/`, `/etc/hosts`, the `uci` configs), but **not installed packages**. Before an update write the package list into `/root/`, afterwards install it again:
 
 ```sh
 # cat /etc/apk/world > /root/packages-extra.txt

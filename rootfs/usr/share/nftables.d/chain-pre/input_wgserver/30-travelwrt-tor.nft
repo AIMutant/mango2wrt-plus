@@ -1,0 +1,2 @@
+# devices whose DNS and TCP are redirected to Tor on the router may reach it (travelwrt-tor)
+ct status dnat accept comment "TravelWrt: redirected to the router"

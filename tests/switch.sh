@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests for rootfs/usr/sbin/mg1300-switch with stand-ins for uci, ifup, ping etc.
+# Tests for rootfs/usr/sbin/travelwrt-switch with stand-ins for uci, ifup, ping etc.
 # Runs anywhere with a POSIX sh; no router needed.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SCRIPT=$ROOT/rootfs/usr/sbin/mg1300-switch
+SCRIPT=$ROOT/rootfs/usr/sbin/travelwrt-switch
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir "$T/bin" "$T/state"
 FAIL=0
@@ -41,11 +41,11 @@ printf '#!/bin/sh\n[ -f "$TESTDIR/online" ]\n' > "$T/bin/ping"
 printf '#!/bin/sh\nshift 2; echo "log: $*" >> "$CALLS"\n' > "$T/bin/logger"
 chmod +x "$T"/bin/*
 
-export TESTDIR=$T CALLS=$T/calls UCIDB=$T/uci.db MG1300_STATE_DIR=$T/state MG1300_GPIO_DEBUGFS=$T/gpio PATH=$T/bin:$PATH
+export TESTDIR=$T CALLS=$T/calls UCIDB=$T/uci.db TRAVELWRT_STATE_DIR=$T/state TRAVELWRT_GPIO_DEBUGFS=$T/gpio PATH=$T/bin:$PATH
 # the clock counts as synced unless a test removes this file
-export MG1300_TIME_VALID=$T/time-valid; touch "$T/time-valid"
+export TRAVELWRT_TIME_VALID=$T/time-valid; touch "$T/time-valid"
 : > "$CALLS"
-printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg0\nmg1300.switch.settle=0\nnetwork.wg0.proto=wireguard\nnetwork.wg0.auto=1\n' > "$T/uci.db"
+printf 'travelwrt.switch.action=wireguard\ntravelwrt.switch.interface=wg0\ntravelwrt.switch.settle=0\nnetwork.wg0.proto=wireguard\nnetwork.wg0.auto=1\n' > "$T/uci.db"
 
 # functions only, without the command dispatch at the end
 sed '/^case "\$1" in$/,$d' "$SCRIPT" > "$T/lib.sh"
@@ -96,7 +96,7 @@ check "released: ifdown" called "ifdown wg0"
 
 # 8 switch moved while waiting for settle: no ifup
 rm -f "$T/wg_up"; sh "$SCRIPT" event pressed
-sed -i 's/^mg1300.switch.settle=.*/mg1300.switch.settle=0/' "$T/uci.db"
+sed -i 's/^travelwrt.switch.settle=.*/travelwrt.switch.settle=0/' "$T/uci.db"
 reset; sh -c ". '$T/lib.sh'; sleep() { echo off > '$T/state/position'; }; reconcile"
 check "switched off during settle: no ifup" notcalled "ifup wg0"
 
@@ -118,33 +118,33 @@ reset; sh "$SCRIPT" event released
 check "switch off, tunnel neither up nor pending: no ifdown" notcalled "ifdown wg0"
 
 # 9 tunnel interface not configured: nothing
-printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg9\n' > "$T/uci.db"
+printf 'travelwrt.switch.action=wireguard\ntravelwrt.switch.interface=wg9\n' > "$T/uci.db"
 sh "$SCRIPT" event pressed; reset; fn reconcile
 check "unconfigured interface: nothing" notcalled "ifup wg9"
 
 # 10 action none: nothing, even with switch on
-printf 'mg1300.switch.action=none\nmg1300.switch.interface=wg0\nnetwork.wg0.proto=wireguard\n' > "$T/uci.db"
+printf 'travelwrt.switch.action=none\ntravelwrt.switch.interface=wg0\nnetwork.wg0.proto=wireguard\n' > "$T/uci.db"
 rm -f "$T/wg_up"; reset; fn reconcile
 check "action none: nothing" notcalled "ifup wg0"
 
 # 11 invert
-printf 'mg1300.switch.invert=1\n' > "$T/uci.db"
+printf 'travelwrt.switch.invert=1\n' > "$T/uci.db"
 sh "$SCRIPT" event pressed
 check "invert: pressed means off" test "$(cat "$T/state/position")" = off
 
 # 12 boot position from debugfs
-printf 'mg1300.switch.boot_level=auto\n' > "$T/uci.db"
+printf 'travelwrt.switch.boot_level=auto\n' > "$T/uci.db"
 echo " gpio-528 (switch              |switch              ) in  lo IRQ ACTIVE LOW" > "$T/gpio"
 check "gpio lo = on (as on GL's firmware)"  test "$(fn position_from_gpio)" = on
 echo " gpio-528 (switch              |switch              ) in  hi IRQ ACTIVE LOW" > "$T/gpio"
 check "gpio hi = off" test "$(fn position_from_gpio)" = off
-printf 'mg1300.switch.boot_level=hi\n' > "$T/uci.db"
+printf 'travelwrt.switch.boot_level=hi\n' > "$T/uci.db"
 check "boot_level=hi: hi = on" test "$(fn position_from_gpio)" = on
 rm -f "$T/gpio"
 check "no debugfs: empty" test -z "$(fn position_from_gpio)"
 
 # 13 Travelmate and the switch (switch is master)
-tm_base() { printf 'mg1300.switch.action=wireguard\nmg1300.switch.interface=wg0\nmg1300.switch.settle=0\nnetwork.wg0.proto=wireguard\n' > "$T/uci.db"; }
+tm_base() { printf 'travelwrt.switch.action=wireguard\ntravelwrt.switch.interface=wg0\ntravelwrt.switch.settle=0\nnetwork.wg0.proto=wireguard\n' > "$T/uci.db"; }
 tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.@uplink[0]=uplink\ntravelmate.@uplink[0].vpn=1\ntravelmate.@uplink[0].vpniface=wg0\n' >> "$T/uci.db"
 touch "$T/wg_up"; echo on > "$T/state/position"; sh "$SCRIPT" event released
 check "travelmate manages wg0 (uplink vpn=1)" fn "travelmate_manages wg0"
@@ -162,7 +162,7 @@ tm_base; printf 'travelmate.global.trm_vpn=1\ntravelmate.@uplink[0]=uplink\ntrav
 touch "$T/wg_up"; reset; sh "$SCRIPT" event released
 check "travelmate manages another interface: tunnel stops" called "ifdown wg0"
 
-tm_base; printf 'mg1300.switch.travelmate_when_off=0\ntravelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=wg0\n' >> "$T/uci.db"
+tm_base; printf 'travelwrt.switch.travelmate_when_off=0\ntravelmate.global.trm_vpn=1\ntravelmate.global.trm_stdvpniface=wg0\n' >> "$T/uci.db"
 touch "$T/wg_up"; reset; sh "$SCRIPT" event released
 check "travelmate_when_off=0: tunnel stops" called "ifdown wg0"
 
@@ -179,12 +179,12 @@ check "clock not synced: no ifup" notcalled "ifup wg0"
 check "clock not synced: says it waits for NTP" grep -q "waiting for the clock" "$CALLS"
 reset; fn reconcile
 check "clock not synced, before the timeout: still no ifup" notcalled "ifup wg0"
-echo 0 > "$T/state/uplink-since"; sed -i '/ntp_timeout/d' "$T/uci.db"; echo "mg1300.switch.ntp_timeout=1" >> "$T/uci.db"
+echo 0 > "$T/state/uplink-since"; sed -i '/ntp_timeout/d' "$T/uci.db"; echo "travelwrt.switch.ntp_timeout=1" >> "$T/uci.db"
 reset; fn reconcile
 check "no NTP within ntp_timeout: starts anyway" called "ifup wg0"
 check "no NTP within ntp_timeout: logs why" grep -q "starting the tunnel anyway" "$CALLS"
 sed -i '/ntp_timeout/d' "$T/uci.db"
-setup_on; rm -f "$T/time-valid"; echo "mg1300.switch.wait_ntp=0" >> "$T/uci.db"
+setup_on; rm -f "$T/time-valid"; echo "travelwrt.switch.wait_ntp=0" >> "$T/uci.db"
 fn reconcile
 check "wait_ntp=0: starts without NTP" called "ifup wg0"
 sed -i '/wait_ntp/d' "$T/uci.db"
@@ -192,7 +192,7 @@ setup_on; rm -f "$T/time-valid" "$T/online"
 fn reconcile; check "uplink lost: timer reset" test ! -f "$T/state/uplink-since"
 touch "$T/online"
 # ntp hotplug handler
-H=$ROOT/rootfs/etc/hotplug.d/ntp/30-mg1300-switch
+H=$ROOT/rootfs/etc/hotplug.d/ntp/30-travelwrt-switch
 rm -f "$T/time-valid"; ACTION=stratum stratum=16 sh "$H"; check "hotplug: stratum 16 is not a sync" test ! -f "$T/time-valid"
 ACTION=stratum stratum=x sh "$H"; check "hotplug: bad stratum ignored" test ! -f "$T/time-valid"
 ACTION=periodic stratum=2 sh "$H"; check "hotplug: other actions ignored" test ! -f "$T/time-valid"
@@ -231,15 +231,15 @@ check "due: a file from the future gets the time of now" test ! "$S/position" -n
 
 # Tor on the slide switch (package travelwrt-tor)
 printf '#!/bin/sh\necho "tor $1" >> "$CALLS"\n' > "$T/bin/tor-cmd"; chmod +x "$T/bin/tor-cmd"
-export MG1300_TOR_BIN=$T/bin/tor-cmd
+export TRAVELWRT_TOR_BIN=$T/bin/tor-cmd
 reset; fn "run_function tor on"
 check "switch function Tor: on" called "tor on"
-check "and the VPN is left alone" notcalled "set mg1300.switch.vpn=on"
+check "and the VPN is left alone" notcalled "set travelwrt.switch.vpn=on"
 reset; fn "run_function torvpn on"
-check "VPN + Tor: the VPN is turned on" called "set mg1300.switch.vpn=on"
+check "VPN + Tor: the VPN is turned on" called "set travelwrt.switch.vpn=on"
 check "VPN + Tor: and Tor" called "tor on"
-check "the tunnel first" test "$(grep -n -x -e 'set mg1300.switch.vpn=on' -e 'tor on' "$CALLS" | head -n 1 | cut -d: -f2)" = "set mg1300.switch.vpn=on"
+check "the tunnel first" test "$(grep -n -x -e 'set travelwrt.switch.vpn=on' -e 'tor on' "$CALLS" | head -n 1 | cut -d: -f2)" = "set travelwrt.switch.vpn=on"
 reset; fn "run_function torvpn off"
-check "VPN + Tor off: Tor first, then the VPN" test "$(grep -x -e 'set mg1300.switch.vpn=off' -e 'tor off' "$CALLS" | head -n 1)" = "tor off"
+check "VPN + Tor off: Tor first, then the VPN" test "$(grep -x -e 'set travelwrt.switch.vpn=off' -e 'tor off' "$CALLS" | head -n 1)" = "tor off"
 
 exit $FAIL

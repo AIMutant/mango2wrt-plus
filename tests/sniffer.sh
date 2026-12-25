@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests for mg1300-sniffer (backend) and its rpcd wrapper with stand-ins for tcpdump, iw and jsonfilter.
+# Tests for travelwrt-sniffer (backend) and its rpcd wrapper with stand-ins for tcpdump, iw and jsonfilter.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/sbin/mg1300-sniffer
-RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-sniffer
+BIN=$ROOT/rootfs/usr/sbin/travelwrt-sniffer
+RPC=$ROOT/rootfs/usr/libexec/rpcd/travelwrt-sniffer
 T=$(mktemp -d); trap 'kill $(cat "$T/state/pid" 2>/dev/null) 2>/dev/null; rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -28,10 +28,10 @@ exit 0
 X
 chmod +x "$T/bin/"*
 export FAKE_ARGS=$T/args
-export MG1300_SNIFFER_STATE=$T/state MG1300_SNIFFER_TMP=$T/tmpcap MG1300_SNIFFER_MNT=$T/mnt
-export MG1300_TCPDUMP=$T/bin/tcpdump MG1300_IW=$T/bin/iw MG1300_MEMINFO=$T/meminfo MG1300_SYSNET=$T/net
-export MG1300_SNIFFER_TICK=1
-printf '/dev/root / squashfs ro 0 0\n/dev/sda1 %s/mnt/sda1 vfat rw 0 0\n' "$T" > "$T/mounts"; export MG1300_MOUNTS=$T/mounts
+export TRAVELWRT_SNIFFER_STATE=$T/state TRAVELWRT_SNIFFER_TMP=$T/tmpcap TRAVELWRT_SNIFFER_MNT=$T/mnt
+export TRAVELWRT_TCPDUMP=$T/bin/tcpdump TRAVELWRT_IW=$T/bin/iw TRAVELWRT_MEMINFO=$T/meminfo TRAVELWRT_SYSNET=$T/net
+export TRAVELWRT_SNIFFER_TICK=1
+printf '/dev/root / squashfs ro 0 0\n/dev/sda1 %s/mnt/sda1 vfat rw 0 0\n' "$T" > "$T/mounts"; export TRAVELWRT_MOUNTS=$T/mounts
 PATH=$T/bin:$PATH
 S() { sh "$BIN" "$@"; }
 
@@ -123,7 +123,7 @@ cat > "$T/bin/fakebin" <<'X'
 printf '%s\n' "$*" > "$FAKE_ARGS.rpc"; echo '{}'
 X
 chmod +x "$T/bin/fakebin"
-export MG1300_SNIFFER_BIN=$T/bin/fakebin
+export TRAVELWRT_SNIFFER_BIN=$T/bin/fakebin
 echo '{"iface":"br-lan","dir":"/tmp/sniffer","size":10,"files":4,"duration":60,"filter":"port 53"}' | sh "$RPC" call start >/dev/null
 has "$(cat "$T/args.rpc")" 'start br-lan /tmp/sniffer 10 4 60 port 53' "rpcd passes the start arguments"
 echo '{"dir":"/mnt/sda1","name":"a.pcap"}' | sh "$RPC" call remove >/dev/null
@@ -144,7 +144,7 @@ chmod +x "$T/bin/iw-scan"
 mkdir -p "$T/net/wlan9"; echo "AA:BB:CC:00:00:01" > "$T/net/wlan9/address"
 mkdir -p "$T/net/phy0-ap0/phy80211" "$T/net/phy1-ap0/phy80211"; echo phy0 > "$T/net/phy0-ap0/phy80211/name"; echo phy1 > "$T/net/phy1-ap0/phy80211/name"
 # shellcheck disable=SC2120 # called with and without an interface name
-scan() { MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=${AGE:-0} sh "$BIN" scan "$@"; }
+scan() { TRAVELWRT_IW="$T/bin/iw-scan" TRAVELWRT_SNIFFER_STATE="$T/scanstate" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=${AGE:-0} sh "$BIN" scan "$@"; }
 rm -rf "$T/scanstate"
 OUT=$(scan)
 has "$OUT" '"iface":"phy1-ap0 phy0-ap0"' "scan: all Wi-Fi interfaces are scanned"
@@ -175,7 +175,7 @@ BSS 02:00:00:00:00:22(on phy0-ap0)
 X
 printf '#!/bin/sh\ncase "$*" in dev) printf "\\tInterface phy0-ap0\\n\\t\\ttype AP\\n" ;; *) cat "%s" ;; esac\n' "$T/iw-names.txt" > "$T/bin/iw-names"; chmod +x "$T/bin/iw-names"
 names() { # label, PATH
-	OUT=$(PATH=$2 MG1300_IW="$T/bin/iw-names" MG1300_SNIFFER_STATE="$T/s-names" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=0 sh "$BIN" scan)
+	OUT=$(PATH=$2 TRAVELWRT_IW="$T/bin/iw-names" TRAVELWRT_SNIFFER_STATE="$T/s-names" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=0 sh "$BIN" scan)
 	printf '%s' "$OUT" | python3 -c 'import json,sys; n=[x["ssid"] for x in json.load(sys.stdin)["networks"]]; assert n==["Caf\\xc3\\xa9 \"Nord\"","Plain"], n' 2>/dev/null \
 		&& ok "scan: escaped and quoted names ($1)" || fail "scan: escaped and quoted names ($1): $OUT"
 }
@@ -191,12 +191,12 @@ rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; sed -i 's/^iface=.*/iface=other/'
 AGE=60 scan | grep -q '"networks"' && ok "scan: cache of another interface list is ignored" || fail "scan: cache of another interface list is ignored"
 rm -rf "$T/scanstate"; AGE=60 scan >/dev/null; : > "$T/bin/iw-scan.calls"
 printf '#!/bin/sh\necho called >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-scan" "$@"\n' "$T" "$T" > "$T/bin/iw-count"; chmod +x "$T/bin/iw-count"
-MG1300_IW="$T/bin/iw-count" MG1300_SNIFFER_STATE="$T/scanstate" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan >/dev/null
+TRAVELWRT_IW="$T/bin/iw-count" TRAVELWRT_SNIFFER_STATE="$T/scanstate" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=60 sh "$BIN" scan >/dev/null
 [ "$(grep -c scan "$T/bin/iw-scan.calls" 2>/dev/null)" -eq 0 ] && ok "scan: fresh result is served without scanning again" || fail "scan: cache not used"
 # errors
-OUT=$(MG1300_IW="$T/bin/nothing-here" sh "$BIN" scan); has "$OUT" '"error"' "scan: no iw gives an error"
+OUT=$(TRAVELWRT_IW="$T/bin/nothing-here" sh "$BIN" scan); has "$OUT" '"error"' "scan: no iw gives an error"
 printf '#!/bin/sh\n[ "$1 $2" = "dev phy0-ap0" ] && { echo "command failed: Resource busy (-16)" >&2; exit 240; }\nexit 0\n' > "$T/bin/iw-busy"; chmod +x "$T/bin/iw-busy"
-OUT=$(MG1300_IW="$T/bin/iw-busy" MG1300_SNIFFER_STATE="$T/s2" MG1300_SYSNET="$T/net" sh "$BIN" scan phy0-ap0); has "$OUT" 'scan failed' "scan: a busy radio is reported"
+OUT=$(TRAVELWRT_IW="$T/bin/iw-busy" TRAVELWRT_SNIFFER_STATE="$T/s2" TRAVELWRT_SYSNET="$T/net" sh "$BIN" scan phy0-ap0); has "$OUT" 'scan failed' "scan: a busy radio is reported"
 # one radio busy (Travelmate reloads the Wi-Fi): the other's networks, the failure named, not cached
 cat > "$T/bin/iw-half" <<X
 #!/bin/sh
@@ -207,14 +207,14 @@ case "\$*" in
 esac
 X
 chmod +x "$T/bin/iw-half"
-OUT=$(MG1300_IW="$T/bin/iw-half" MG1300_SNIFFER_STATE="$T/s4" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-half" TRAVELWRT_SNIFFER_STATE="$T/s4" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=60 sh "$BIN" scan)
 has "$OUT" '"failed":"phy1-ap0: command failed: Device or resource busy (-16)"' "scan: a busy radio is named in failed"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: the other radio's networks are still listed"
 grep -q '^partial=1$' "$T/s4/scan.meta" && ok "scan: a partial result is marked in the cache" || fail "scan: a partial result is marked in the cache"
 # within 3 s it is served from the cache; older than 3 s (cache age 60) it scans again
 : > "$T/bin/iw-scan.calls"
 printf '#!/bin/sh\necho called >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-half" "$@"\n' "$T" "$T" > "$T/bin/iw-hc"; chmod +x "$T/bin/iw-hc"
-hscan() { MG1300_IW="$T/bin/iw-hc" MG1300_SNIFFER_STATE="$T/s4" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan >/dev/null; }
+hscan() { TRAVELWRT_IW="$T/bin/iw-hc" TRAVELWRT_SNIFFER_STATE="$T/s4" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=60 sh "$BIN" scan >/dev/null; }
 hscan; [ "$(grep -c called "$T/bin/iw-scan.calls")" -le 1 ] && ok "scan: a fresh partial result is served from the cache" || fail "scan: a fresh partial result is served from the cache"
 sed -i "s/^time=.*/time=$(( $(date +%s) - 5 ))/" "$T/s4/scan.meta"; : > "$T/bin/iw-scan.calls"
 hscan; [ "$(grep -c "called" "$T/bin/iw-scan.calls")" -ge 2 ] && ok "scan: a partial result older than 3 s is scanned again" || fail "scan: a partial result older than 3 s is scanned again"
@@ -230,7 +230,7 @@ esac
 X
 chmod +x "$T/bin/iw-slow"
 t0=$(date +%s)
-OUT=$(MG1300_IW="$T/bin/iw-slow" MG1300_SNIFFER_STATE="$T/s5" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=60 sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-slow" TRAVELWRT_SNIFFER_STATE="$T/s5" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=60 sh "$BIN" scan)
 t1=$(date +%s)
 [ $((t1 - t0)) -le 3 ] && ok "scan: the radios are scanned at the same time" || fail "scan: the radios are scanned at the same time ($((t1 - t0)) s)"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: parallel scan keeps the results"
@@ -242,9 +242,9 @@ PATH=$T/bin:$PATH; export PATH
 # also when the result is older than the cache age by then (here: age 0)
 rm -rf "$T/s6"; : > "$T/bin/iw-scan.calls"
 printf '#!/bin/sh\necho "$*" >> "%s/bin/iw-scan.calls"\nexec "%s/bin/iw-slow" "$@"\n' "$T" "$T" > "$T/bin/iw-sc"; chmod +x "$T/bin/iw-sc"
-MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=0 sh "$BIN" scan > "$T/first.out" &
+TRAVELWRT_IW="$T/bin/iw-sc" TRAVELWRT_SNIFFER_STATE="$T/s6" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=0 sh "$BIN" scan > "$T/first.out" &
 sleep 1
-OUT=$(MG1300_IW="$T/bin/iw-sc" MG1300_SNIFFER_STATE="$T/s6" MG1300_SYSNET="$T/net" MG1300_SCAN_MAX_AGE=0 sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-sc" TRAVELWRT_SNIFFER_STATE="$T/s6" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_MAX_AGE=0 sh "$BIN" scan)
 wait
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: a request during a running scan gets its result"
 [ "$(grep -c 'scan$' "$T/bin/iw-scan.calls")" -eq 2 ] && ok "scan: no second scan while one runs" || fail "scan: no second scan while one runs ($(grep -c 'scan$' "$T/bin/iw-scan.calls") scans)"
@@ -253,11 +253,11 @@ flock -n "$T/s6/scan.lock" true && ok "scan: the lock is released" || fail "scan
 # a scan that holds the lock too long: the next request gives up after SCAN_WAIT
 mkdir -p "$T/s7"; flock "$T/s7/scan.lock" sleep 4 &
 sleep 1; t0=$(date +%s)
-OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" MG1300_SCAN_WAIT=1 sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-scan" TRAVELWRT_SNIFFER_STATE="$T/s7" TRAVELWRT_SYSNET="$T/net" TRAVELWRT_SCAN_WAIT=1 sh "$BIN" scan)
 t1=$(date +%s); wait
 has "$OUT" 'Another scan is still running.' "scan: a held lock is waited for only SCAN_WAIT seconds"
 [ $((t1 - t0)) -le 2 ] && ok "scan: gives up in time" || fail "scan: gives up in time ($((t1 - t0)) s)"
-OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s7" MG1300_SYSNET="$T/net" sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-scan" TRAVELWRT_SNIFFER_STATE="$T/s7" TRAVELWRT_SYSNET="$T/net" sh "$BIN" scan)
 has "$OUT" '"networks"' "scan: the lock of a finished process is free again"
 # one interface per radio: Travelmate's client and the access point share phy0, a second scan
 # there would be refused as busy; the client goes first
@@ -273,21 +273,21 @@ esac
 X
 chmod +x "$T/bin/iw-sta"; : > "$T/bin/iw-sta.calls"
 mkdir -p "$T/net/phy0-sta0/phy80211"; echo phy0 > "$T/net/phy0-sta0/phy80211/name"
-OUT=$(MG1300_IW="$T/bin/iw-sta" MG1300_SNIFFER_STATE="$T/s8" MG1300_SYSNET="$T/net" sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-sta" TRAVELWRT_SNIFFER_STATE="$T/s8" TRAVELWRT_SYSNET="$T/net" sh "$BIN" scan)
 has "$OUT" '"iface":"phy0-sta0 phy1-ap0 phy0-ap0"' "scan: client interfaces are listed first"
 has "$OUT" '"failed":""' "scan: one scan per radio, nothing busy"
 grep -q 'phy0-ap0 scan' "$T/bin/iw-sta.calls" && fail "scan: the access point on the client's radio is not scanned" || ok "scan: the access point on the client's radio is not scanned"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: the client's networks are listed"
 # the client cannot scan (down, or just connecting): the access point on the same radio does
 sed -i 's/"dev phy0-sta0 scan") .*/"dev phy0-ap0 scan") cat "'"$(printf '%s' "$FIX" | sed 's#/#\\/#g')"'" ;;/' "$T/bin/iw-sta"
-OUT=$(MG1300_IW="$T/bin/iw-sta" MG1300_SNIFFER_STATE="$T/s9" MG1300_SYSNET="$T/net" sh "$BIN" scan)
+OUT=$(TRAVELWRT_IW="$T/bin/iw-sta" TRAVELWRT_SNIFFER_STATE="$T/s9" TRAVELWRT_SYSNET="$T/net" sh "$BIN" scan)
 has "$OUT" '"failed":""' "scan: the client cannot scan, the access point on its radio does"
 has "$OUT" '"ssid":"CoffeeShop Guest"' "scan: and its networks are listed"
 rm -rf "$T/net/phy0-sta0"
-OUT=$(MG1300_IW="$T/bin/iw-scan" MG1300_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
+OUT=$(TRAVELWRT_IW="$T/bin/iw-scan" TRAVELWRT_SNIFFER_STATE="$T/s3" sh "$BIN" scan 'x;reboot'); has "$OUT" '"error"' "scan: bad interface name rejected"
 # rpcd and ACL
-OUT=$(MG1300_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"
-grep -q '"scan"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300-sniffer.json" && ok "ACL allows scan" || fail "ACL allows scan"
-grep -q "callScan" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/sniffer.js" && grep -q "useSelection" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/sniffer.js" && ok "view has scan and selection" || fail "view has scan and selection"
+OUT=$(TRAVELWRT_SNIFFER_BIN="$T/bin/fake-sniffer" sh "$RPC" list </dev/null); has "$OUT" '"scan"' "rpcd lists the scan method"
+grep -q '"scan"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-travelwrt-sniffer.json" && ok "ACL allows scan" || fail "ACL allows scan"
+grep -q "callScan" "$ROOT/rootfs/www/luci-static/resources/view/travelwrt/sniffer.js" && grep -q "useSelection" "$ROOT/rootfs/www/luci-static/resources/view/travelwrt/sniffer.js" && ok "view has scan and selection" || fail "view has scan and selection"
 
 exit $FAIL

@@ -1,7 +1,7 @@
 'use strict';
 'require baseclass';
-'require mg1300.vpnstate as vs';
-'require mg1300.profiles as profiles';
+'require travelwrt.vpnstate as vs';
+'require travelwrt.profiles as profiles';
 'require view.dashboard.lib.charts as charts';
 
 /* Dashboard card and tab "Tunnels" (#69, #283): the active tunnel and kill switch, with the hotel

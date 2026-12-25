@@ -36,7 +36,7 @@ $ ssh root@192.168.8.1
 > [!WARNING]
 > The password is public, and root has no password yet: **whoever is in radio range in these minutes can log in to the router**. Set it up right away, best where no stranger is near.
 
-So the first Wi-Fi is meant for the first minutes only: after 15 minutes it switches off, and after each restart it is on again for 15 minutes, until you give it a Wi-Fi password of your own (*My Wi-Fi* insists on one and does not take `TravelWrt`, nor `mango2setup`, the password up to `v25.12.7-mg1300.4`); then it is your Wi-Fi and stays on. Once root has a password, a Wi-Fi still on the public password is switched off for good at the next restart (not while the Wi-Fi of your own, saved on *My Wi-Fi*, waits to be applied: then after five more starts). Ended by hand: `/usr/libexec/mg1300-first-wifi off`. It never appears after a flash with *Keep settings*, on openwrt-mango2 (plain OpenWrt: Wi-Fi off, cable) or with the installer (which needs a root password). Missed the 15 minutes: unplug and plug in again. If Wi-Fi is not visible later, enable it under **Network ➔ Wireless**.
+So the first Wi-Fi is meant for the first minutes only: after 15 minutes it switches off, and after each restart it is on again for 15 minutes, until you give it a Wi-Fi password of your own (*My Wi-Fi* insists on one and does not take `TravelWrt`, nor `mango2setup`, the password up to `v25.12.7-mg1300.4`); then it is your Wi-Fi and stays on. Once root has a password, a Wi-Fi still on the public password is switched off for good at the next restart (not while the Wi-Fi of your own, saved on *My Wi-Fi*, waits to be applied: then after five more starts). Ended by hand: `/usr/libexec/travelwrt-first-wifi off`. It never appears after a flash with *Keep settings*, on openwrt-mango2 (plain OpenWrt: Wi-Fi off, cable) or with the installer (which needs a root password). Missed the 15 minutes: unplug and plug in again. If Wi-Fi is not visible later, enable it under **Network ➔ Wireless**.
 
 **LED sequence** (blue LED `blue:run`, observed on a Mango 2 after the flash and the restart): fast blinking in the first seconds (the failsafe window, see [below](#openwrts-own-failsafe-mode)), then slower blinking while the system starts, then steady **on** when it is up. With the TravelWrt image the LEDs then show the [state](17-more-functions.md#leds): white blinking without internet, white on when online, blue once a VPN is up. The OpenWrt boot states behind this are the same as on other routers; the exact timing was not measured.
 
@@ -111,6 +111,25 @@ There are two ways to update. For TravelWrt itself, updating the packages is eno
 
 Both can be combined in any order. On the start page the tile **Router** shows the installed version; on the shell it is `apk list -I travelwrt-mango2`. After an update of the packages the online upgrade can still offer an image with the same version: it contains the same functions, but a newer base system.
 
+### The rename from mg1300 to travelwrt
+
+From `v25.12.7-travelwrt.7` the internal names carry the name of the project ([#303](../../../issues/303)). `mg1300` stays where it means the router. An update takes your settings, tunnel profiles and keys over by itself (`travelwrt-migrate`); Wi-Fi names, passwords and addresses stay as they are.
+
+**Make a backup before the update** (**System ➔ Backup / Flash Firmware ➔ Generate archive**), and update all packages together: `apk upgrade`.
+
+| Up to `-mg1300.6` | From `-travelwrt.7` |
+|---|---|
+| commands `mg1300-guest`, `mg1300-vpn`, … | `travelwrt-guest`, `travelwrt-vpn`, … (the old names still work for this OpenWrt series and print a hint) |
+| services `/etc/init.d/mg1300-*` | `/etc/init.d/travelwrt-*` |
+| `/etc/config/mg1300` | `/etc/config/travelwrt` (the old file stays) |
+| `/etc/mg1300-tunnel/` | `/etc/travelwrt-tunnel/` |
+| nftables tables `mg1300_killswitch`, … | `travelwrt_killswitch`, … |
+| environment variables `MG1300_*` | `TRAVELWRT_*` |
+
+Change the names in your own scripts, `/etc/rc.local`, SSH shortcuts and in `ubus` or `uci` calls. Old LuCI addresses lead to the new pages.
+
+**The way back** to `-mg1300.6`: install that release's image *without* keeping the settings, then restore the backup from before the update. *Not yet verified on hardware.*
+
 ### A new image
 
 ```sh
@@ -134,7 +153,7 @@ LuCI then shows the size and checksums of the upload (compare the SHA256 with `s
 
 Then **Continue**; the router reboots on its own after three to five minutes. Do not power it off before.
 
-What is kept: everything in `/etc/config` (WireGuard keys and peers are in `/etc/config/network`), the files listed in `/lib/upgrade/keep.d/mg1300` (`/root/`, `/etc/wireguard/`, `/etc/travelmate/`, crontabs, `rc.local`, `hosts`, `screenrc`, `profile.d`) and the OpenWrt defaults (SSH keys, passwords). **Not kept:** packages you installed afterwards with `apk` (add them to `configs/packages.txt` and rebuild instead). The list belongs to the image that is running, so new entries apply from the next upgrade on. Make a settings backup first: `sysupgrade -b /tmp/backup.tar.gz` and copy it off the router. Use it only on OpenWrt, never on GL's firmware.
+What is kept: everything in `/etc/config` (WireGuard keys and peers are in `/etc/config/network`), the files listed in `/lib/upgrade/keep.d/travelwrt` (`/root/`, `/etc/wireguard/`, `/etc/travelmate/`, crontabs, `rc.local`, `hosts`, `screenrc`, `profile.d`) and the OpenWrt defaults (SSH keys, passwords). **Not kept:** packages you installed afterwards with `apk` (add them to `configs/packages.txt` and rebuild instead). The list belongs to the image that is running, so new entries apply from the next upgrade on. Make a settings backup first: `sysupgrade -b /tmp/backup.tar.gz` and copy it off the router. Use it only on OpenWrt, never on GL's firmware.
 
 The online upgrade in LuCI (**System ➔ Updates**) is switched off in the image by default; how to switch it on and how it checks the signature is described in [in-firmware upgrades](10-online-upgrade.md).
 

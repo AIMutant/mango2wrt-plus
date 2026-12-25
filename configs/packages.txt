@@ -46,7 +46,7 @@ luci-mod-dashboard
 https-dns-proxy
 luci-app-https-dns-proxy
 
-# DNS ad blocking, off by default; switch with mg1300-adblock on (#36)
+# DNS ad blocking, off by default; switch with travelwrt-adblock on (#36)
 adblock-fast
 luci-app-adblock-fast
 

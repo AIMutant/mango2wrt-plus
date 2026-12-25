@@ -1,7 +1,7 @@
 // LuCI's own bar at the bottom of a settings page (#295): Save & Apply, Save, Reset.
 module.exports = async ({ go, check, ev, click, shot, sleep, sh }) => {
 	const saveApply = () => ev(`(() => { const d = document.querySelector('#view .cbi-page-actions .cbi-dropdown'); (d.querySelector('li[display], li[selected]') || d).click(); })()`);
-	const input = i => `document.querySelectorAll('#mg1300-guest input[type=text]')[${i}]`;
+	const input = i => `document.querySelectorAll('#travelwrt-guest input[type=text]')[${i}]`;
 	const set = (i, v) => ev(`${input(i)}.value = ${JSON.stringify(v)}`);
 	await go('admin/travel/guest-wifi'); await shot('bar');
 	await set(0, 'Guests'); await set(1, 'short'); await saveApply(); await sleep(3000);

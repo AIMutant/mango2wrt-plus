@@ -1,0 +1,10 @@
+#!/bin/sh
+# Switch on /etc/init.d/travelwrt-apply (#235: after LuCI's Save & Apply the devices follow a new address
+# range, cron a new time zone). OpenWrt's package scripts enable a service only on a fresh install,
+# not on an upgrade; uci-defaults run on both. It has no daemon: start only registers its procd
+# trigger and remembers the current state.
+INITD=${TRAVELWRT_APPLY_INIT:-/etc/init.d/travelwrt-apply}
+[ -x "$INITD" ] || exit 0
+"$INITD" enabled || "$INITD" enable
+"$INITD" running >/dev/null 2>&1 || "$INITD" start >/dev/null 2>&1
+exit 0

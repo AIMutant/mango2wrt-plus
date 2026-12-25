@@ -1,9 +1,9 @@
 #!/bin/sh
 # Tests for the kill switch (#67) and the VPN backend of the dashboard (#69):
-# mg1300-killswitch, the ubus object "mg1300" and the hook in mg1300-switch.
+# travelwrt-killswitch, the ubus object "travelwrt" and the hook in travelwrt-switch.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/sbin/mg1300-killswitch
-RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300
+BIN=$ROOT/rootfs/usr/sbin/travelwrt-killswitch
+RPC=$ROOT/rootfs/usr/libexec/rpcd/travelwrt
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -35,11 +35,11 @@ esac
 SH
 chmod +x "$T/bin/"*
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log NFT_TABLE=$T/table NFT_LOG=$T/nftlog IFDIR=$T/if
-export MG1300_STATE_DIR=$T/state MG1300_KILLSWITCH=$BIN MG1300_UCI_SAVEDIR=$T/uci-changes MG1300_DNS_BIN=/nonexistent
+export TRAVELWRT_STATE_DIR=$T/state TRAVELWRT_KILLSWITCH=$BIN TRAVELWRT_UCI_SAVEDIR=$T/uci-changes TRAVELWRT_DNS_BIN=/nonexistent
 cat > "$UCI_DB" <<'DB'
-mg1300.switch=switch
-mg1300.switch.action=wireguard
-mg1300.switch.interface=wg0
+travelwrt.switch=switch
+travelwrt.switch.action=wireguard
+travelwrt.switch.interface=wg0
 network.wg0=interface
 network.wg0.proto=wireguard
 firewall.@zone[0]=zone
@@ -63,7 +63,7 @@ echo on > "$T/state/position"
 ks apply
 grep -q 'iifname { "br-lan" } oifname != { "wg0", "br-lan" }' "$NFT_TABLE" && ok "switch on: LAN only to the tunnel (and the LAN)" || fail "switch on: rule ($(cat "$NFT_TABLE"))"
 grep -q "type filter hook forward" "$NFT_TABLE" && ok "forward hook" || fail "forward hook"
-grep -q "table inet mg1300_killswitch" "$NFT_TABLE" && ok "inet table: IPv4 and IPv6" || fail "inet table"
+grep -q "table inet travelwrt_killswitch" "$NFT_TABLE" && ok "inet table: IPv4 and IPv6" || fail "inet table"
 grep -q "reject" "$NFT_TABLE" && ok "rejected, not silently dropped" || fail "rejected"
 eq "$(ks status)" "kill switch: on, clients only through the tunnel" "status blocking"
 ks apply; ks apply
@@ -112,23 +112,23 @@ for m in 0 61 x; do ks open "$m" >/dev/null 2>&1 && fail "open $m refused" || ok
 [ -f "$NFT_TABLE" ] && ok "refused open keeps blocking" || fail "refused open keeps blocking"
 
 # switched off in the settings, or the switch does nothing
-uci set mg1300.switch.killswitch=0; ks apply
+uci set travelwrt.switch.killswitch=0; ks apply
 [ -f "$NFT_TABLE" ] && fail "killswitch=0: nothing blocked" || ok "killswitch=0: nothing blocked"
-eq "$(ks status)" "kill switch: off (disabled in mg1300.switch.killswitch)" "status disabled"
-uci set mg1300.switch.killswitch=1; uci set mg1300.switch.action=none; ks apply
+eq "$(ks status)" "kill switch: off (disabled in travelwrt.switch.killswitch)" "status disabled"
+uci set travelwrt.switch.killswitch=1; uci set travelwrt.switch.action=none; ks apply
 [ -f "$NFT_TABLE" ] && fail "action none: nothing blocked" || ok "action none: nothing blocked"
-uci set mg1300.switch.action=wireguard
+uci set travelwrt.switch.action=wireguard
 
 # the switch daemon: blocks at once when the switch goes on, unblocks when it goes off
 echo off > "$T/state/position"; ks apply
 printf '#!/bin/sh\n:\n' > "$T/bin/ifdown"; printf '#!/bin/sh\n:\n' > "$T/bin/ping"; chmod +x "$T/bin/ifdown" "$T/bin/ping"
-sh "$ROOT/rootfs/usr/sbin/mg1300-switch" event pressed
+sh "$ROOT/rootfs/usr/sbin/travelwrt-switch" event pressed
 [ -f "$NFT_TABLE" ] && ok "switch event on: blocked at once" || fail "switch event on: blocked at once"
-sh "$ROOT/rootfs/usr/sbin/mg1300-switch" event released
+sh "$ROOT/rootfs/usr/sbin/travelwrt-switch" event released
 [ -f "$NFT_TABLE" ] && fail "switch event off: open at once" || ok "switch event off: open at once"
-grep -q "killswitch" "$ROOT/rootfs/usr/sbin/mg1300-switch" && sed -n '/^cmd_watch/,/^}/p' "$ROOT/rootfs/usr/sbin/mg1300-switch" | grep -q killswitch && ok "the watch loop applies it" || fail "the watch loop applies it"
+grep -q "killswitch" "$ROOT/rootfs/usr/sbin/travelwrt-switch" && sed -n '/^cmd_watch/,/^}/p' "$ROOT/rootfs/usr/sbin/travelwrt-switch" | grep -q killswitch && ok "the watch loop applies it" || fail "the watch loop applies it"
 
-# ubus object mg1300
+# ubus object travelwrt
 echo on > "$T/state/position"; echo "switch on, wg0 is up or starting" > "$T/state/last"; ks apply
 sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
 v=$(echo '{}' | sh "$RPC" call vpn)
@@ -146,8 +146,8 @@ r=$(echo '{"action":"open","minutes":"5;reboot"}' | sh "$RPC" call killswitch)
 eq "$(echo "$r" | J "d['killswitch']['open_left'] > 290")" True "rpcd: odd minutes become the default"
 
 # the tunnel without the slide switch (#127): the override counts like the switch, moving it ends it
-export MG1300_SWITCH_BIN=$T/switch
-printf '#!/bin/sh\nexec sh "%s" "$@"\n' "$ROOT/rootfs/usr/sbin/mg1300-switch" > "$T/switch"; chmod +x "$T/switch"
+export TRAVELWRT_SWITCH_BIN=$T/switch
+printf '#!/bin/sh\nexec sh "%s" "$@"\n' "$ROOT/rootfs/usr/sbin/travelwrt-switch" > "$T/switch"; chmod +x "$T/switch"
 ov() { echo "{\"state\":\"$1\"}" | sh "$RPC" call override; }
 vpn() { echo '{}' | sh "$RPC" call vpn | J "(d['override'], d['switch'], d['position'])"; }
 rm -f "$T/state/override"; echo on > "$T/state/position"; ks close >/dev/null

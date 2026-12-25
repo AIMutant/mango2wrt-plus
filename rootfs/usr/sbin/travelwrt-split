@@ -1,0 +1,328 @@
+#!/bin/sh
+# VPN exceptions (#166): devices and domains that go out directly although the VPN is on.
+#
+#   travelwrt-split status                    JSON: devices, domains, whether they apply right now
+#   travelwrt-split device MAC 0|1            this device goes past the VPN
+#   travelwrt-split domains [DOMAIN...]       these domains (and what is below them) do
+#   travelwrt-split uplink vpn|direct         the network of the uplink itself: through the VPN (default)
+#                                          or directly, past it (a printer in the hotel network)
+#   travelwrt-split nets                      that network now, one per line (the kill switch)
+#   travelwrt-split follow [init]             after a change of the settings (/etc/init.d/travelwrt-apply)
+#   travelwrt-split apply                     rules and routes as wanted (travelwrt-switch, hotplug)
+#
+# A table of its own marks the packets of exactly these devices, and those to the addresses
+# dnsmasq hands out for these domains (nftset). A rule in front of mwan3's sends marked packets
+# to routing table 210: the networks the router is in, and the uplink that works. The kill
+# switch lets marked packets pass and nothing else. The mark is set nowhere but here.
+# A device on the list asks the uplink's DNS server instead of the router's, as it would without
+# the VPN: the router's DNS follows the VPN and is silent while that is down.
+# IPv4 only: IPv6 of an exception is refused, so that the device takes IPv4 at once instead of
+# going through the tunnel. Without an uplink table 210 is empty, and the tunnel's route applies.
+#
+# The network of the uplink: mwan3 sends what goes to a network the router is in ("connected")
+# past its policies, so with the VPN on a device reached that network directly, or with the kill
+# switch not at all, even when it is the network behind the VPN (testing at home with the VPN to
+# home). While the VPN is wanted, a rule in front of mwan3's sends what the own networks send there
+# to table 211: only the tunnel. With the tunnel down that table is empty and the kill switch
+# decides as before; while it is open for a hotel login the login page there is reached directly.
+# "uplink direct" leaves that network past the VPN, and the kill switch lets it pass.
+#
+# The WireGuard server (travelwrt-wgserver) marks its own packets the same way: its answers must
+# not go into the tunnel either.
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+NFT=${TRAVELWRT_NFT:-nft}
+KILLSWITCH=${TRAVELWRT_KILLSWITCH:-/usr/sbin/travelwrt-killswitch}
+WG=${TRAVELWRT_WG:-wg}
+FAILOVER=${TRAVELWRT_FAILOVER_BIN:-/usr/sbin/travelwrt-failover}
+DNSMASQ_INITD=${TRAVELWRT_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
+# Signal through procd, to dnsmasq only. "killall -HUP dnsmasq" also hit a running /etc/init.d/dnsmasq
+# (the script has the same name) and ended it before it saved the DHCP range: no addresses for clients.
+HUP=${TRAVELWRT_DNSMASQ_HUP:-dnsmasq_hup}
+dnsmasq_hup() { ubus call service signal '{"name":"dnsmasq","signal":1}'; }
+STATE_DIR=${TRAVELWRT_STATE_DIR:-/var/run/travelwrt-switch}
+APPLIED=$STATE_DIR/split.nft
+TABLE=travelwrt_split
+MARK=0x10000
+RT=210
+PRIO=800
+RT_UP=211
+PRIO_UP=801
+
+# the protocols of network interfaces that count as a tunnel: WireGuard, OpenConnect and those of
+# the packages travelwrt-openvpn and travelwrt-ikev2
+is_tunnel() { case $(uci -q get "network.$1.proto") in wireguard|openconnect|travelwrtovpn|travelwrtike) return 0 ;; esac; return 1; }
+vpn_if() { get travelwrt.switch.interface || echo wg0; }
+macs() { local m; for m in $(get travelwrt.split.mac); do is_mac "$m" && echo "$m"; done; }
+domains() { get travelwrt.split.domain; }
+some() { [ -n "$(macs)$(domains)" ]; }
+# only while the VPN is wanted: without it everything goes out directly anyway
+wanted() { some && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] && is_tunnel "$(vpn_if)"; }
+server_on() { [ "$(get network.wgs0.proto)" = wireguard ] && [ "$(get network.wgs0.disabled)" != 1 ]; }
+
+# ---- the network of the uplink ----------------------------------------------------------------------
+uplink_mode() { [ "$(get travelwrt.switch.uplink_net)" = direct ] && echo direct || echo vpn; }
+own_devs() { "$KILLSWITCH" lan 2>/dev/null | tr -d '",'; }
+# networks of the uplinks that are up (address/prefix -> network/prefix). One that overlaps a
+# network of the router's own (LAN, guest, WireGuard server, the tunnel: a hotel network 10.0.0.0/8)
+# is left out: a rule for it would send those into the tunnel too, and the kill switch would let
+# them pass in direct mode.
+own_nets() { local o; for o in lan guest wgs0 "$(vpn_if)"; do own_net "$o" 2>/dev/null; done; }
+nets() {
+	local own o clash
+	own=$(own_nets)
+	uplink_nets | while read -r _ an; do
+		clash=
+		for o in $own; do overlap "$an" "$o" && clash=1; done
+		[ -z "$clash" ] || continue
+		printf '%s\n' "$an" | awk -F'[./]' '{ n = $1 * 16777216 + $2 * 65536 + $3 * 256 + $4; p = $5; s = 2 ^ (32 - p); n = int(n / s) * s
+			printf "%d.%d.%d.%d/%d\n", int(n / 16777216), int(n / 65536) % 256, int(n / 256) % 256, n % 256, p }'
+	done | sort -u
+}
+# the tunnel answers: a handshake within the last 3 minutes (WireGuard renews it every 2 while
+# anything goes through)
+tunnel_works() {
+	local hs
+	hs=$("$WG" show "$1" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
+	[ "${hs:-0}" -gt 0 ] && [ $(($(date +%s) - hs)) -lt 180 ]
+}
+hotel_open() {
+	local until
+	until=$(cat "$STATE_DIR/killswitch-open" 2>/dev/null)
+	case $until in ''|*[!0-9]*) return 1 ;; esac
+	[ "$until" -gt "$(uptime_s)" ]
+}
+uplink_wanted() {
+	[ "$(uplink_mode)" = vpn ] && [ "$(cat "$STATE_DIR/position" 2>/dev/null)" = on ] \
+		&& is_tunnel "$(vpn_if)" && ! hotel_open
+}
+uplink_off() {
+	[ -f "$STATE_DIR/uplink.rules" ] || return 0
+	while ip -4 rule del priority $PRIO_UP 2>/dev/null; do :; done
+	ip -4 route flush table $RT_UP 2>/dev/null
+	rm -f "$STATE_DIR/uplink.rules"
+	logger -t travelwrt-split "the network of the uplink: directly again" 2>/dev/null
+}
+uplink_on() {
+	local tun want d n
+	tun=$(jf "$(ifstatus "$(vpn_if)" 2>/dev/null)" '@.l3_device'); tun=${tun:-$(vpn_if)}
+	# without the kill switch a tunnel that does not answer (before a hotel login, which
+	# then is in that network) must not swallow that network: directly, as without the VPN.
+	# With the kill switch the direct way is closed anyway, and the hotel login lifts the rules.
+	if [ "$(get travelwrt.switch.killswitch)" = 0 ] && ! tunnel_works "$tun"; then uplink_off; return; fi
+	# the kernel drops the route when the tunnel goes down; put it back when it is there again
+	ip -4 route replace default dev "$tun" table $RT_UP 2>/dev/null
+	want=$(for n in $(nets); do for d in $(own_devs); do echo "$d $n"; done; done)
+	[ "$want" = "$(cat "$STATE_DIR/uplink.rules" 2>/dev/null)" ] \
+		&& [ "$(ip -4 rule show 2>/dev/null | grep -c "^$PRIO_UP:")" = "$(printf '%s' "$want" | grep -c .)" ] && return 0
+	while ip -4 rule del priority $PRIO_UP 2>/dev/null; do :; done
+	printf '%s\n' "$want" | while read -r d n; do
+		[ -n "$n" ] && ip -4 rule add priority $PRIO_UP iif "$d" to "$n" lookup $RT_UP
+	done
+	printf '%s\n' "$want" > "$STATE_DIR/uplink.rules"
+	logger -t travelwrt-split "the network of the uplink ($(nets | tr "\n" " ")): through the VPN" 2>/dev/null
+}
+
+ruleset() {
+	local lan m="" i dns="" d nat="" pre=""
+	# shellcheck disable=SC2046 # interface, device, gateway
+	set -- $("$FAILOVER" best)
+	if [ -n "$(macs)" ] && [ -n "$1" ]; then
+		for d in $(ifstatus "$1" 2>/dev/null | jsonfilter -e '@["dns-server"][*]' 2>/dev/null); do is_ip4 "$d" && { dns=$d; break; }; done
+	fi
+	[ -z "$dns" ] || nat="chain devdns {
+		type nat hook prerouting priority dstnat; policy accept;
+		meta mark & $MARK == $MARK fib daddr type local meta l4proto { tcp, udp } th dport 53 dnat ip to $dns
+	}"
+	[ -z "$dns" ] || pre="meta nfproto ipv4 ether saddr @dev fib daddr type local meta l4proto { tcp, udp } th dport 53 meta mark set meta mark or $MARK"
+	lan=$("$KILLSWITCH" lan)
+	for i in $(macs); do m="$m${m:+, }$i"; done
+	[ -z "$m" ] || m="elements = { $m }"
+	cat <<NFT
+table inet $TABLE
+delete table inet $TABLE
+table inet $TABLE {
+	set dev { type ether_addr; $m }
+	set dom4 { type ipv4_addr; }
+	set dom6 { type ipv6_addr; }
+	chain prerouting {
+		type filter hook prerouting priority mangle + 5; policy accept;
+		iifname != { $lan } return
+		$pre
+		fib daddr type { local, broadcast, multicast } return
+		meta nfproto ipv4 ether saddr @dev meta mark set meta mark or $MARK
+		ip daddr @dom4 meta mark set meta mark or $MARK
+	}
+	$nat
+	chain forward {
+		type filter hook forward priority filter - 15; policy accept;
+		iifname != { $lan } return
+		oifname { $lan } return
+		meta nfproto ipv6 ether saddr @dev reject with icmpv6 type admin-prohibited
+		ip6 daddr @dom6 reject with icmpv6 type admin-prohibited
+	}
+}
+NFT
+}
+
+rules_off() {
+	[ -f "$APPLIED" ] || "$NFT" list table inet $TABLE >/dev/null 2>&1 || return 0
+	"$NFT" delete table inet $TABLE 2>/dev/null
+	rm -f "$APPLIED"
+}
+
+routes_off() {
+	while ip -4 rule del priority $PRIO 2>/dev/null; do :; done
+	ip -4 route flush table $RT 2>/dev/null
+}
+
+routes_on() {
+	local b want tun
+	tun=$(jf "$(ifstatus "$(vpn_if)" 2>/dev/null)" '@.l3_device'); tun=${tun:-$(vpn_if)}
+	# shellcheck disable=SC2046 # interface, device, gateway
+	set -- $("$FAILOVER" best)
+	want=$(
+		ip -4 route show table main scope link 2>/dev/null | awk -v t="$tun" '
+			{ d = ""; for (i = 2; i < NF; i++) if ($i == "dev") d = $(i + 1); if (d != "" && d != t && $1 != "default") print $1, "dev", d }'
+		[ -z "$2" ] || echo "default ${3:+via $3 }dev $2"
+	)
+	want=$(printf '%s\n' "$want" | sort)
+	# what is really there: the kernel drops routes when a link goes down
+	b=$(ip -4 route show table $RT 2>/dev/null | awk '{ d = ""; v = ""; for (i = 2; i < NF; i++) { if ($i == "dev") d = $(i + 1); if ($i == "via") v = $(i + 1) } print $1, (v == "" ? "" : "via " v " ") "dev", d }' | sort)
+	if [ "$want" != "$b" ] || ! ip -4 rule show 2>/dev/null | grep -q "^$PRIO:.*lookup $RT"; then
+		ip -4 route flush table $RT 2>/dev/null
+		printf '%s\n' "$want" | while read -r i; do
+			# shellcheck disable=SC2086 # a route in words
+			[ -z "$i" ] || ip -4 route add $i table $RT 2>/dev/null
+		done
+		ip -4 rule show 2>/dev/null | grep -q "^$PRIO:.*lookup $RT" || ip -4 rule add priority $PRIO fwmark $MARK/$MARK lookup $RT
+	fi
+	: > "$STATE_DIR/split.routes"   # ours to take away again
+}
+
+cmd_apply() {
+	local rc
+	mkdir -p "$STATE_DIR"
+	# the daemon, hotplug and the pages; let go before anything is started in the background
+	exec 9>"$STATE_DIR/split.lock"; flock 9
+	apply; rc=$?
+	exec 9>&-
+	return $rc
+}
+
+apply() {
+	local rs
+	if uplink_wanted; then uplink_on; else uplink_off; fi
+	if wanted || server_on; then routes_on
+	elif [ -f "$STATE_DIR/split.routes" ]; then routes_off; rm -f "$STATE_DIR/split.routes"; fi
+	if ! wanted; then rules_off; return 0; fi
+	rs=$(ruleset)
+	# a restart of the firewall deletes every table
+	[ "$rs" = "$(cat "$APPLIED" 2>/dev/null)" ] && "$NFT" list table inet $TABLE >/dev/null 2>&1 && return 0
+	if printf '%s\n' "$rs" | "$NFT" -f -; then
+		printf '%s\n' "$rs" > "$APPLIED"
+		# the sets are empty now and dnsmasq only fills them when it asks upstream: empty its cache
+		[ -z "$(domains)" ] || eval "$HUP" >/dev/null 2>&1
+		logger -t travelwrt-split "exceptions of the VPN loaded" 2>/dev/null
+	else
+		rm -f "$APPLIED"; return 1
+	fi
+}
+
+# a change: kill switch and rules follow at once
+changed() {
+	if planned; then plan_ok; return; fi
+	uci commit travelwrt
+	settings > "$FOLLOW"
+	cmd_apply || die "The firewall rules could not be loaded."
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	done_ok
+}
+section() { get travelwrt.split >/dev/null || ucs set travelwrt.split=split; }
+
+FOLLOW=${TRAVELWRT_FOLLOW_DIR:-/var/run}/travelwrt-split.follow
+# the domains, then the rest
+# shellcheck disable=SC2005,SC2046 # one line each
+settings() { echo $(domains); echo $(uplink_mode) $(macs); }
+cmd_follow() {
+	local old now
+	now=$(settings); old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$now" "$1" || return 0
+	# an address of a domain no longer on the list must not stay in the set
+	if [ "${old%%"$NL"*}" != "${now%%"$NL"*}" ]; then
+		: > "$APPLIED"
+		later "$DNSMASQ_INITD" restart
+	fi
+	cmd_apply
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	return 0
+}
+
+cmd_device() {
+	local m
+	is_mac "$1" || die "This is not a valid MAC address."
+	is_flag "$2"
+	section
+	m=$(lower "$1")
+	uci -q del_list "travelwrt.split.mac=$m"
+	[ "$2" = 0 ] || uci add_list "travelwrt.split.mac=$m"
+	changed
+}
+
+cmd_domains() {
+	local d l=""
+	for d in "$@"; do
+		is_domain "$d" || die "$d is not a valid domain name."
+		d=$(printf '%s' "$d" | tr 'A-Z' 'a-z')
+		case " $l " in *" $d "*) ;; *) l="$l $d" ;; esac
+	done
+	section
+	# shellcheck disable=SC2086 # domains have no spaces
+	if [ -n "$l" ]; then
+		ucs_list travelwrt.split.domain $l
+		ucs set dhcp.travelwrt_split=ipset
+		ucs set dhcp.travelwrt_split.table=$TABLE
+		ucs set dhcp.travelwrt_split.table_family=inet
+		ucs_list dhcp.travelwrt_split.name dom4 dom6
+		ucs_list dhcp.travelwrt_split.domain $l
+	else
+		ucs delete travelwrt.split.domain
+		ucs delete dhcp.travelwrt_split
+	fi
+	if planned; then plan_ok; return; fi
+	uci commit dhcp
+	# an address of a domain no longer on the list must not stay in the set
+	rm -f "$APPLIED"
+	uci commit travelwrt
+	settings > "$FOLLOW"
+	cmd_apply || die "The firewall rules could not be loaded."
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply >/dev/null 2>&1
+	later "$DNSMASQ_INITD" restart
+	done_ok
+}
+
+list() { local s="" i; for i in "$@"; do s="$s${s:+,}$(js "$i")"; done; printf '[%s]' "$s"; }
+cmd_uplink() {
+	case $1 in vpn|direct) ;; *) die "uplink: vpn or direct" ;; esac
+	ucs set "travelwrt.switch.uplink_net=$1"
+	changed
+}
+
+cmd_status() {
+	# shellcheck disable=SC2046 # MAC addresses and domains have no spaces
+	printf '{"devices":%s,"domains":%s,"active":%s,"uplink_net":%s,"uplink_nets":%s,"uplink_vpn":%s}\n' "$(list $(macs))" "$(list $(domains))" \
+		"$([ -f "$APPLIED" ] && echo true || echo false)" "$(js "$(uplink_mode)")" "$(list $(nets))" \
+		"$([ -f "$STATE_DIR/uplink.rules" ] && echo true || echo false)"
+}
+
+case $1 in
+	status) cmd_status ;;
+	device) cmd_device "$2" "$3" ;;
+	domains) shift; cmd_domains "$@" ;;
+	uplink) cmd_uplink "$2" ;;
+	nets) nets ;;
+	apply) cmd_apply ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: travelwrt-split status|device MAC 0|1|domains [DOMAIN...]|uplink vpn|direct|nets|apply|follow [init]" >&2; exit 2 ;;
+esac

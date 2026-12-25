@@ -1,0 +1,37 @@
+{
+	"luci-app-travelwrt-tunnel": {
+		"description": "Grant access to the tunnel profiles (TravelWrt > Tunnels)",
+		"read": {
+			"ubus": {
+				"travelwrt-tunnel": [
+					"status"
+				]
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"travelwrt"
+			]
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-tunnel": [
+					"new",
+					"set",
+					"on",
+					"off",
+					"name",
+					"start",
+					"remove"
+				]
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"travelwrt"
+			]
+		}
+	}
+}

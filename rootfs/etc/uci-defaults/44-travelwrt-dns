@@ -1,0 +1,115 @@
+#!/bin/sh
+# DNS defaults.
+#
+# (1) Plain DNS by default (#85): https-dns-proxy switches itself on when it is installed. It
+# sends all DNS over HTTPS and ignores the DNS servers of the uplink (noresolv), and forces the
+# clients' DNS through it as well. Behind a captive portal (hotel, train) HTTPS is blocked until
+# the login, so nothing resolves at all: not the login page, not Travelmate's portal check.
+# The image keeps the package; switch it on under Services > HTTPS DNS Proxy when you want it.
+#
+# (2) The tunnel's DNS while it is up (#104): dnsmasq reads its upstream servers from the file
+# that travelwrt-dns keeps. And the proxy's own entries go, also where the proxy left no backup
+# behind (found in testing: its listeners 127.0.0.1#5053/5054 stayed as servers).
+#
+# (3) The router's own lookups through dnsmasq too (#136): with a resolv file of its own,
+# OpenWrt's dnsmasq init leaves /tmp/resolv.conf at the uplinks' servers (localuse 0), so the
+# update check, NTP and the like asked the hotel's DNS while the tunnel was up. And the tunnel's
+# internal domains move from the configuration to a servers file travelwrt-dns writes at run time,
+# only while the tunnel is up (#136).
+#
+# Only the proxy's own entries are removed: its listeners (127.0.0.1 or ::1 on the ports of
+# /etc/config/https-dns-proxy, 5053 and 5054 by default) and its canary domains. Another local
+# resolver of yours (stubby, AdGuard Home, unbound) stays (#136).
+#
+# Each part once, also on routers that ran an earlier part before; what you change afterwards
+# stays.
+
+INITD=${TRAVELWRT_HDP_INITD:-/etc/init.d/https-dns-proxy}
+AUTO=/tmp/resolv.conf.d/resolv.conf.auto
+OURS=/tmp/resolv.conf.d/resolv.conf.travelwrt
+SERVERS=/tmp/resolv.conf.d/travelwrt.servers
+
+dnsmasqs() { uci -q show dhcp | sed -n 's/^dhcp\.\([^.=]*\)=dnsmasq$/\1/p'; }
+
+# ports the DNS proxy listens on
+proxy_ports() {
+	{ echo 5053; echo 5054; uci -q show https-dns-proxy | sed -n "s/^https-dns-proxy\.[^.]*\.listen_port='\{0,1\}\([0-9]*\)'\{0,1\}$/\1/p"; } | sort -u
+}
+PROXY_PORTS=" $(proxy_ports | tr '\n' ' ') "
+
+# remove the proxy's entries from dnsmasq section $1: its listeners, what it recorded as its
+# own (doh_server), its canary domains
+drop_proxy_entries() {
+	local s=$1 v p own
+	own=" $(uci -q get "dhcp.$s.doh_server") "
+	for v in $(uci -q get "dhcp.$s.server"); do
+		case $v in
+			/use-application-dns.net/|/mask.icloud.com/|/mask-h2.icloud.com/) uci -q del_list "dhcp.$s.server=$v"; continue ;;
+		esac
+		case $own in *" $v "*) uci -q del_list "dhcp.$s.server=$v"; continue ;; esac
+		case $v in
+			127.0.0.1\#*|::1\#*)
+				p=${v#*\#}
+				case $PROXY_PORTS in *" $p "*) uci -q del_list "dhcp.$s.server=$v" ;; esac ;;
+		esac
+	done
+}
+
+uci -q get travelwrt.defaults >/dev/null || uci set travelwrt.defaults=defaults
+
+# ---- (1) ------------------------------------------------------------------
+if [ "$(uci -q get travelwrt.defaults.dns)" != 1 ]; then
+	[ -x "$INITD" ] && "$INITD" disable 2>/dev/null
+	# undo the changes the service made to dnsmasq, as its own stop does (dhcp_backup restore)
+	for s in $(dnsmasqs); do
+		nr=$(uci -q get "dhcp.$s.doh_backup_noresolv")
+		if [ -n "$nr" ]; then
+			if [ "$nr" = -1 ]; then uci -q delete "dhcp.$s.noresolv"; else uci set "dhcp.$s.noresolv=$nr"; fi
+			uci -q delete "dhcp.$s.doh_backup_noresolv"
+		fi
+		if uci -q get "dhcp.$s.doh_backup_server" >/dev/null; then
+			backup=$(uci -q get "dhcp.$s.doh_backup_server")
+			drop_proxy_entries "$s"
+			for v in $backup; do
+				case " $(uci -q get "dhcp.$s.server") " in *" $v "*) ;; *) uci add_list "dhcp.$s.server=$v" ;; esac
+			done
+			uci -q delete "dhcp.$s.doh_backup_server"
+		fi
+	done
+	uci set travelwrt.defaults.dns='1'
+fi
+
+# ---- (2) ------------------------------------------------------------------
+if [ "$(uci -q get travelwrt.defaults.dns_vpn)" != 1 ]; then
+	proxy_on=0
+	[ -x "$INITD" ] && "$INITD" enabled 2>/dev/null && proxy_on=1
+	for s in $(dnsmasqs); do
+		case $(uci -q get "dhcp.$s.resolvfile") in ''|"$AUTO") uci set "dhcp.$s.resolvfile=$OURS" ;; esac
+		# switched on again by you: its entries are its own business
+		[ "$proxy_on" = 1 ] && continue
+		drop_proxy_entries "$s"
+		uci -q delete "dhcp.$s.doh_server"
+	done
+	uci set travelwrt.defaults.dns_vpn='1'
+fi
+
+# ---- (3) ------------------------------------------------------------------
+if [ "$(uci -q get travelwrt.defaults.dns_local)" != 1 ]; then
+	vif=$(uci -q get travelwrt.switch.interface); vif=${vif:-wg0}
+	vdns=$(uci -q get "network.$vif.dns" | cut -d' ' -f1)
+	for s in $(dnsmasqs); do
+		[ "$(uci -q get "dhcp.$s.resolvfile")" = "$OURS" ] || continue
+		uci -q get "dhcp.$s.localuse" >/dev/null || uci set "dhcp.$s.localuse=1"
+		uci -q get "dhcp.$s.serversfile" >/dev/null || uci set "dhcp.$s.serversfile=$SERVERS"
+		# the internal domains' entries the VPN setup wrote into the configuration (rc9): now at
+		# run time. Exactly those: /domain/ and the tunnel's first DNS server.
+		for d in $(uci -q get travelwrt.switch.vpn_domains); do
+			[ -n "$vdns" ] && uci -q del_list "dhcp.$s.server=/$d/$vdns"
+		done
+	done
+	uci set travelwrt.defaults.dns_local='1'
+fi
+
+uci commit dhcp
+uci commit travelwrt
+exit 0

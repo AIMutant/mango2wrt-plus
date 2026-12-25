@@ -2,7 +2,7 @@
 // database> to its scripts, and an image or apk upgrade renews that. (Files copied by hand do not:
 // touch /lib/apk/db/installed.)
 module.exports = async ({ go, check, ev, sleep, sh, send }) => {
-	const f = '/www/luci-static/resources/view/mg1300/mywifi.js', db = '/lib/apk/db/installed';
+	const f = '/www/luci-static/resources/view/travelwrt/mywifi.js', db = '/lib/apk/db/installed';
 	const title = () => ev(`(document.querySelector('#view h2') || {}).textContent`);
 	const reload = async () => { await send('Page.reload', { ignoreCache: false }); await sleep(4000); return title(); };
 	/* as in an image: files with an older time */

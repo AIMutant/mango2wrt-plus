@@ -26,6 +26,11 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+### Breaking changes
+
+- [#315](../../pull/315): the internal names `mg1300` are `travelwrt`: commands, services, settings, files and nftables tables. Settings move by themselves; old command names still work for this OpenWrt series. Own scripts need the new names ([table](docs/03-flash.md#the-rename-from-mg1300-to-travelwrt), [#303](../../issues/303))
+- [#315](../../pull/315): releases are tagged `vX.Y.Z-travelwrt.N`, the number counting on
+
 ### New
 
 - [#314](../../pull/314): **USB storage** for travelling, as the optional package `travelwrt-storage`: a drive as network share (SMB) and with upload in the browser, a password of its own, *Remove safely* ([details](docs/17-more-functions.md#usb-storage), fixes [#299](../../issues/299))

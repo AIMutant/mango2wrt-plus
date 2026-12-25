@@ -1,7 +1,0 @@
-#!/bin/sh
-# A USB drive came or went: what is shared follows it (#299).
-case "$ACTION $DEVNAME" in "add sd"*|"remove sd"*) ;; *) exit 0 ;; esac
-# also a drive that was only mounted by the page's button
-[ -n "$(uci -q get mg1300.storage.smb)$(uci -q get mg1300.storage.upload)" ] || grep -q ' /mnt/travelwrt ' /proc/mounts || exit 0
-# the partitions of a new disk come one by one
-( sleep 3; /usr/sbin/mg1300-storage apply ) >/dev/null 2>&1 </dev/null &

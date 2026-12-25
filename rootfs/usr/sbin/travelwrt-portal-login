@@ -1,0 +1,152 @@
+#!/bin/sh
+# Simple login pages (#167): many hotel and train networks only want a click on "accept". For
+# a saved network with "log in by itself" Travelmate runs this when it meets a login page
+# (through /etc/travelmate/travelwrt-click.login): fetch the page, send its form as a browser would
+# after ticking the boxes, look whether the internet works.
+#
+# Only forms without anything to fill in. A page that asks for a name, a room number, a code or
+# an e-mail address, or that needs JavaScript, is left to you. Exit: 0 logged in, 1 no, 2 the
+# page wants something to be filled in.
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+UPLINK=${TRAVELWRT_UPLINK_BIN:-/usr/sbin/travelwrt-uplink}
+CURL=${TRAVELWRT_CURL:-curl}
+NSLOOKUP=${TRAVELWRT_NSLOOKUP:-nslookup}
+T=$(mktemp -d) || exit 1
+trap 'rm -rf "$T"' EXIT
+
+log() { logger -t travelwrt-portal-login "$*" 2>/dev/null; echo "$*" >&2; }
+
+st=$(ifstatus "$(get travelmate.global.trm_iface || echo trm_wwan)" 2>/dev/null)
+DEV=$(jf "$st" '@.l3_device'); DNS=$(jf "$st" '@["dns-server"][0]')
+case $DEV in ''|*[!A-Za-z0-9_.-]*) log "no Wi-Fi uplink"; exit 1 ;; esac
+
+# one request over the uplink, with its DNS; the page in $T/page, where a redirect goes in NEXT
+request() { # url [form data]
+	local host port addr="" out
+	case $1 in http://?*|https://?*) ;; *) return 1 ;; esac
+	host=${1#*://}; host=${host%%[/?#]*}; port=${host##*:}
+	case $host in *:*) host=${host%:*} ;; *) case $1 in https:*) port=443 ;; *) port=80 ;; esac ;; esac
+	case $host in *[!A-Za-z0-9.-]*|'') return 1 ;; esac
+	case $port in *[!0-9]*|'') return 1 ;; esac
+	if ! is_ip4 "$host"; then
+		case $DNS in ''|*[!0-9A-Fa-f.:]*) ;; *)
+			addr=$("$NSLOOKUP" -type=a -timeout=3 -retry=1 "$host" "$DNS" 2>/dev/null | awk '/^Name:/ { n = 1 } n && /^Address/ { print $NF; exit }') ;;
+		esac
+		is_ip4 "$addr" || return 1
+	fi
+	# -k: login pages often have a certificate that does not fit; nothing secret is sent
+	set -- "$1" "$2" ${addr:+--resolve "$host:$port:$addr"}
+	out=$(u=$1; d=$2; shift 2
+		if [ -n "$d" ]; then
+			printf '%s' "$d" | "$CURL" -s -k --interface "$DEV" "$@" -A 'Mozilla/5.0' -b "$T/jar" -c "$T/jar" -e "${PAGE:-$u}" \
+				--connect-timeout 5 -m 15 -o "$T/raw" -w '%{http_code} %{redirect_url}' --data-binary @- -- "$u"
+		else
+			"$CURL" -s -k --interface "$DEV" "$@" -A 'Mozilla/5.0' -b "$T/jar" -c "$T/jar" ${PAGE:+-e "$PAGE"} \
+				--connect-timeout 5 -m 15 -o "$T/raw" -w '%{http_code} %{redirect_url}' -- "$u"
+		fi 2>/dev/null)
+	head -c 200000 "$T/raw" 2>/dev/null | tr '\n\r\t' '   ' > "$T/page"
+	PAGE=$1
+	NEXT=""
+	case $out in 30[1-8]\ ?*) NEXT=${out#* } ;; 2*) ;; *) return 1 ;; esac
+}
+fetch() { # with up to six redirects
+	local n=0
+	request "$1" "$2" || return 1
+	while [ -n "$NEXT" ] && [ $n -lt 6 ]; do n=$((n + 1)); request "$NEXT" || return 1; done
+	[ -z "$NEXT" ]
+}
+
+# the form to send: "METHOD", "ACTION", then the data; or "ask". The first one with a button; one
+# of hidden fields only (often a script's) when there is no other. Boxes are ticked, except those
+# for advertising; of options, the one the page has chosen
+form() {
+	awk '
+	BEGIN { RS = "<"; for (i = 1; i < 256; i++) ord[sprintf("%c", i)] = i }
+	function attr(t, n,   l, p, v, q) {          # value of an attribute; "" also when missing
+		l = tolower(t); has = 0
+		if (!match(l, "[ \"\047/]" n "[ ]*=[ ]*")) { if (match(l, "[ \"\047]" n "([ />]|$)")) has = 1; return "" }
+		has = 1; v = substr(t, RSTART + RLENGTH); q = substr(v, 1, 1)
+		if (q == "\"" || q == "\047") { v = substr(v, 2); p = index(v, q); return p ? substr(v, 1, p - 1) : v }
+		match(v, /^[^ >]*/); return substr(v, 1, RLENGTH)
+	}
+	function plain(s) { gsub(/&quot;/, "\"", s); gsub(/&#39;|&#x27;/, "\047", s); gsub(/&lt;/, "<", s); gsub(/&gt;/, ">", s); gsub(/&amp;/, "\\&", s); return s }
+	function enc(s,   i, c, o) {
+		s = plain(s); o = ""
+		for (i = 1; i <= length(s); i++) { c = substr(s, i, 1); o = o (c ~ /[A-Za-z0-9_.-]/ ? c : sprintf("%%%02X", ord[c])) }
+		return o
+	}
+	function add(n, v) { if (n != "") data = data (data == "" ? "" : "&") enc(n) "=" enc(v) }
+	function finish() {
+		if (inform) for (n in first) if (!(n in chosen)) add(n, first[n])
+		if (inform && !asks && submit) { print method; print action; print data; found = 1; exit }
+		if (inform && !asks && data != "" && spare == "") spare = method "\n" action "\n" data
+		if (inform && asks) asked = 1
+		inform = 0
+	}
+	{
+		t = $0; e = index(t, ">"); tag = e ? substr(t, 1, e - 1) : t; low = tolower(tag)
+		if (low ~ /^form([ ]|$)/) { finish(); inform = 1; asks = 0; submit = 0; data = ""; split("", first); split("", chosen); method = toupper(attr(tag, "method")); if (method != "POST") method = "GET"; action = plain(attr(tag, "action")); next }
+		if (low ~ /^\/form/) { finish(); next }
+		if (!inform) next
+		if (low ~ /^(input|button)([ \/]|$)/) {
+			type = tolower(attr(tag, "type")); name = attr(tag, "name"); value = attr(tag, "value")
+			if (type == "" ) type = (low ~ /^button/) ? "submit" : "text"
+			if (type == "hidden") add(name, value)
+			else if (type == "checkbox") {
+				attr(tag, "checked")
+				if (has || tolower(name) !~ /news|market|promo|werb|advert/) add(name, value == "" ? "on" : value)
+			}
+			else if (type == "radio") {
+				attr(tag, "checked")
+				if (has && !(name in chosen)) { chosen[name] = 1; add(name, value) }
+				else if (!(name in first)) first[name] = value
+			}
+			else if (type == "submit" || type == "image" || type == "button") { if (!submit && type != "button") add(name, value); submit = 1 }
+			else if (type != "reset") asks = 1
+		} else if (low ~ /^(textarea|select)([ \/]|$)/) asks = 1
+	}
+	END { if (!found) { finish(); if (!found && spare != "") print spare; else if (!found && asked) print "ask" } }' "$T/page"
+}
+
+# an address inside a page: whole, from the root, or next to the page
+absolute() { # action page
+	local root dir
+	root=$(printf '%s' "$2" | sed 's#^\(https\{0,1\}://[^/?]*\).*#\1#'); dir=${2%%[?#]*}
+	case $1 in
+		'') echo "$2" ;;
+		http://*|https://*) echo "$1" ;;
+		//*) echo "${2%%:*}:$1" ;;
+		/*) echo "$root$1" ;;
+		\?*) echo "$dir$1" ;;
+		[A-Za-z]*:*) return 1 ;;
+		*) case ${dir#*://} in */*) echo "${dir%/*}/$1" ;; *) echo "$root/$1" ;; esac ;;
+	esac
+}
+
+portal=$("$UPLINK" portal)
+[ "$(jf "$portal" '@.portal')" = true ] || { log "no login page"; [ "$(jf "$portal" '@.online')" = true ]; exit; }
+url=$(jf "$portal" '@.direct'); [ "$(jf "$portal" '@.resolves')" = false ] && [ -n "$url" ] || url=$(jf "$portal" '@.url')
+PAGE=""
+fetch "$url" || { log "the login page does not load"; exit 1; }
+round=0
+# some ask twice: terms, then "continue"
+while [ $round -lt 3 ]; do
+	round=$((round + 1))
+	form > "$T/form"
+	case $(head -n 1 "$T/form") in
+		ask) log "the login page wants something to be filled in, please log in yourself"; exit 2 ;;
+		'') log "no form on the login page that can be sent"; exit 1 ;;
+	esac
+	method=$(sed -n 1p "$T/form"); data=$(sed -n 3p "$T/form")
+	action=$(absolute "$(sed -n 2p "$T/form")" "$PAGE") || { log "the form needs JavaScript"; exit 1; }
+	if [ "$method" = GET ]; then
+		[ -z "$data" ] || case $action in *\?*) action="$action&$data" ;; *) action="$action?$data" ;; esac
+		fetch "$action"
+	else fetch "$action" "${data:- }"; fi || { log "the login page did not take the form"; exit 1; }
+	sleep "${TRAVELWRT_LATER:-2}"
+	if [ "$(jf "$("$UPLINK" portal)" '@.online')" = true ]; then log "logged in"; exit 0; fi
+done
+log "form sent, but the internet does not work yet"
+exit 1

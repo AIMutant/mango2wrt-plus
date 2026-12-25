@@ -4,8 +4,8 @@ Two scripts carry the settings you can sensibly reuse from GL's firmware to this
 
 | Script | Runs on | Does |
 |---|---|---|
-| `mg1300-config-export` | the router while it still has GL's firmware | writes one archive in `/tmp` |
-| `mg1300-config-import` | the router with this image | shows the changes, applies them with `--apply` |
+| `travelwrt-config-export` | the router while it still has GL's firmware | writes one archive in `/tmp` |
+| `travelwrt-config-import` | the router with this image | shows the changes, applies them with `--apply` |
 
 Both are plain `sh` and need nothing but `uci`, `tar` and BusyBox.
 
@@ -26,12 +26,12 @@ Not carried over, only listed in `report.txt` and kept as copies in `raw/` for l
 ## 1. Export on GL's firmware
 
 ```sh
-$ scp -O mg1300-config-export root@192.168.8.1:/tmp/
+$ scp -O travelwrt-config-export root@192.168.8.1:/tmp/
 $ ssh root@192.168.8.1
-# sh /tmp/mg1300-config-export
+# sh /tmp/travelwrt-config-export
 ```
 
-If you have not flashed yet, copy the script from this repository (`rootfs/usr/sbin/mg1300-config-export`). Then copy the archive to your computer and remove it from the router:
+If you have not flashed yet, copy the script from this repository (`rootfs/usr/sbin/travelwrt-config-export`). Then copy the archive to your computer and remove it from the router:
 
 ```sh
 $ scp -O "root@192.168.8.1:/tmp/gl-config-export-*.tar.gz" .
@@ -43,13 +43,13 @@ The archive holds Wi-Fi keys and WireGuard private keys. Keep it private and do 
 
 ```sh
 $ scp -O gl-config-export-*.tar.gz root@192.168.8.1:/tmp/
-# mg1300-config-import /tmp/gl-config-export-*.tar.gz
+# travelwrt-config-import /tmp/gl-config-export-*.tar.gz
 ```
 
 This is a dry run: it prints every `uci` command with keys replaced by `********`, plus notes. Check it, then:
 
 ```sh
-# mg1300-config-import --apply /tmp/gl-config-export-*.tar.gz
+# travelwrt-config-import --apply /tmp/gl-config-export-*.tar.gz
 # wifi reload; /etc/init.d/network reload; /etc/init.d/firewall reload
 ```
 

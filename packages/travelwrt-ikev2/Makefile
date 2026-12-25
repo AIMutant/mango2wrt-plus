@@ -9,6 +9,7 @@ define Package/travelwrt-ikev2
   CATEGORY:=Network
   TITLE:=IKEv2 client (strongSwan) as a tunnel of TravelWrt
   DEPENDS:=+travelwrt +luci-app-travelwrt +strongswan-swanctl +strongswan-charon +strongswan-mod-kernel-netlink +strongswan-mod-socket-default +strongswan-mod-openssl +strongswan-mod-random +strongswan-mod-pem +strongswan-mod-pkcs1 +strongswan-mod-pubkey +strongswan-mod-x509 +strongswan-mod-eap-mschapv2 +strongswan-mod-eap-identity +strongswan-mod-md4 +strongswan-mod-vici +strongswan-mod-resolve +strongswan-mod-constraints +xfrm +ip-full +resolveip
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 
@@ -33,7 +34,7 @@ endef
 # the interface goes with the package
 define Package/travelwrt-ikev2/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge ikev2 >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/travelwrt-tunnel purge ikev2 >/dev/null 2>&1
 exit 0
 endef
 

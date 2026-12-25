@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests for etc/uci-defaults/50-mg1300-switch: switch function by board, tunnel LED only where it exists.
+# Tests for etc/uci-defaults/50-travelwrt-switch: switch function by board, tunnel LED only where it exists.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-UD=$ROOT/rootfs/etc/uci-defaults/50-mg1300-switch
+UD=$ROOT/rootfs/etc/uci-defaults/50-travelwrt-switch
 FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }
@@ -18,24 +18,24 @@ exit 0
 X
 chmod +x "$T/uci"
 run() { # board leds-present
-	printf 'mg1300.switch=switch\nmg1300.switch.action=wireguard\n' > "$T/db"
+	printf 'travelwrt.switch=switch\ntravelwrt.switch.action=wireguard\n' > "$T/db"
 	echo "$1" > "$T/board"; rm -rf "$T/leds"; mkdir -p "$T/leds"
 	[ "$2" = 1 ] && mkdir "$T/leds/white:system"
-	UCIDB=$T/db MG1300_BOARD_FILE=$T/board MG1300_LEDS_DIR=$T/leds PATH=$T:$PATH sh "$UD"
+	UCIDB=$T/db TRAVELWRT_BOARD_FILE=$T/board TRAVELWRT_LEDS_DIR=$T/leds PATH=$T:$PATH sh "$UD"
 }
 get() { grep "^$1=" "$T/db" | tail -1 | cut -d= -f2-; }
 
 run glinet,gl-mg1300 1
-[ "$(get mg1300.switch.action)" = wireguard ] && ok "GL-MG1300: switch keeps its function" || fail "GL-MG1300 switch"
+[ "$(get travelwrt.switch.action)" = wireguard ] && ok "GL-MG1300: switch keeps its function" || fail "GL-MG1300 switch"
 [ "$(get system.led_tunnel.sysfs)" = white:system ] && ok "GL-MG1300: tunnel LED" || fail "GL-MG1300 LED"
 run glinet,gl-mt3000 0
-[ "$(get mg1300.switch.action)" = wireguard ] && ok "other GL.iNet router: switch keeps its function" || fail "other GL switch"
+[ "$(get travelwrt.switch.action)" = wireguard ] && ok "other GL.iNet router: switch keeps its function" || fail "other GL switch"
 [ -z "$(get system.led_tunnel)" ] && ok "no white:system LED: no tunnel LED" || fail "LED without white:system"
 run example,router 0
-[ "$(get mg1300.switch.action)" = none ] && ok "other device: BTN_0 starts with no function" || fail "other device switch"
-[ "$(get mg1300.defaults.switch_board)" = 1 ] && ok "decided once" || fail "flag"
+[ "$(get travelwrt.switch.action)" = none ] && ok "other device: BTN_0 starts with no function" || fail "other device switch"
+[ "$(get travelwrt.defaults.switch_board)" = 1 ] && ok "decided once" || fail "flag"
 # again (apk upgrade) after the user chose a function: kept
-echo "mg1300.switch.action=guest" >> "$T/db"
-UCIDB=$T/db MG1300_BOARD_FILE=$T/board MG1300_LEDS_DIR=$T/leds PATH=$T:$PATH sh "$UD"
-[ "$(get mg1300.switch.action)" = guest ] && ok "a function chosen later stays (apk upgrade)" || fail "chosen function replaced"
+echo "travelwrt.switch.action=guest" >> "$T/db"
+UCIDB=$T/db TRAVELWRT_BOARD_FILE=$T/board TRAVELWRT_LEDS_DIR=$T/leds PATH=$T:$PATH sh "$UD"
+[ "$(get travelwrt.switch.action)" = guest ] && ok "a function chosen later stays (apk upgrade)" || fail "chosen function replaced"
 exit $FAIL

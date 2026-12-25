@@ -1,9 +1,9 @@
 #!/bin/sh
-# Tests for the VPN setup backend (#78): mg1300-vpn and its rpcd wrapper. Keys and addresses are
+# Tests for the VPN setup backend (#78): travelwrt-vpn and its rpcd wrapper. Keys and addresses are
 # made up (documentation ranges), never real ones.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/sbin/mg1300-vpn
-RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-vpn
+BIN=$ROOT/rootfs/usr/sbin/travelwrt-vpn
+RPC=$ROOT/rootfs/usr/libexec/rpcd/travelwrt-vpn
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -15,7 +15,7 @@ cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
 cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
 printf '#!/bin/sh\necho "network $1" >> "$UCI_LOG"\n' > "$T/net"
 chmod +x "$T/bin/"* "$T/net"
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_NETWORK_INITD=$T/net MG1300_VPN_BIN=$BIN MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log TRAVELWRT_NETWORK_INITD=$T/net TRAVELWRT_VPN_BIN=$BIN TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
@@ -34,9 +34,9 @@ firewall.@zone[1]=zone
 firewall.@zone[1].name=wan
 firewall.@zone[1].network=wan
 firewall.@zone[1].network=wan6
-mg1300.switch=switch
-mg1300.switch.action=wireguard
-mg1300.switch.interface=wg0
+travelwrt.switch=switch
+travelwrt.switch.action=wireguard
+travelwrt.switch.interface=wg0
 DB
 	: > "$UCI_LOG"
 }
@@ -206,17 +206,17 @@ eq "$(get 'firewall.@zone[1].network')" "wan wan6" "remove: out of the wan zone"
 # ---- review fixes (#83) ----------------------------------------------------
 reset_db
 printf '#!/bin/sh\necho "killswitch $1" >> "$UCI_LOG"\n' > "$T/ks"; printf '#!/bin/sh\necho "ifup $1" >> "$UCI_LOG"\n' > "$T/ifup"; chmod +x "$T/ks" "$T/ifup"
-export MG1300_KILLSWITCH=$T/ks MG1300_IFUP=$T/ifup MG1300_STATE_DIR=$T/state; mkdir -p "$T/state"
+export TRAVELWRT_KILLSWITCH=$T/ks TRAVELWRT_IFUP=$T/ifup TRAVELWRT_STATE_DIR=$T/state; mkdir -p "$T/state"
 conf() { printf '[Interface]\nPrivateKey=%s\nAddress=%s\nDNS=%s\n[Peer]\nPublicKey=%s\nEndpoint=%s\nAllowedIPs=%s\n' "$K1" "$1" "$2" "$K2" "$3" "$4"; }
 J1() { printf '%s' "$1" | J "$2"; }
 
 # 1: never touch an interface that is not WireGuard
-printf 'network.wan=interface\nnetwork.wan.proto=dhcp\n' >> "$UCI_DB"; uci set mg1300.switch.interface=wan
+printf 'network.wan=interface\nnetwork.wan.proto=dhcp\n' >> "$UCI_DB"; uci set travelwrt.switch.interface=wan
 out=$(sh "$BIN" remove); eq "$(J1 "$out" "d['ok']")" False "remove refuses a non-WireGuard interface"
 eq "$(get network.wan.proto)" dhcp "remove: wan untouched"
 out=$(conf 10.0.0.2/32 "" 192.0.2.1:51820 0.0.0.0/0 | sh "$BIN" import); eq "$(J1 "$out" "d['ok']")" False "import refuses a non-WireGuard interface"
 eq "$(get network.wan.proto)" dhcp "import: wan untouched"
-uci set mg1300.switch.interface=wg0
+uci set travelwrt.switch.interface=wg0
 
 # 2 and 4: kill switch re-applied; with the switch on the new tunnel is brought up
 : > "$UCI_LOG"; echo off > "$T/state/position"
@@ -267,12 +267,12 @@ J1 "$out" "d['warnings']" | grep -q "This VPN covers IPv4 only" && ok "warns tha
 out=$(conf 10.0.0.2/32 "" "[2001:db8::1]:51820" "0.0.0.0/0, ::/0" | sh "$BIN" import)
 eq "$(J1 "$out" "d['peers'][0]['endpoint']")" "[2001:db8::1]:51820" "preview: IPv6 endpoint in brackets"
 eq "$(sh "$BIN" status | J "d['endpoints'][0]")" "[2001:db8::1]:51820" "status: IPv6 endpoint in brackets"
-unset MG1300_KILLSWITCH MG1300_IFUP MG1300_STATE_DIR
+unset TRAVELWRT_KILLSWITCH TRAVELWRT_IFUP TRAVELWRT_STATE_DIR
 
 # ---- internal domains (#116) -----------------------------------------------
 reset_db
 printf 'dhcp.@dnsmasq[0]=dnsmasq\ndhcp.@dnsmasq[0].rebind_protection=1\ndhcp.@dnsmasq[0].server=/old.example/192.0.2.9\n' >> "$UCI_DB"
-printf '#!/bin/sh\necho "dnsmasq $1" >> "$UCI_LOG"\n' > "$T/dnsmasq"; chmod +x "$T/dnsmasq"; export MG1300_DNSMASQ_INITD=$T/dnsmasq
+printf '#!/bin/sh\necho "dnsmasq $1" >> "$UCI_LOG"\n' > "$T/dnsmasq"; chmod +x "$T/dnsmasq"; export TRAVELWRT_DNSMASQ_INITD=$T/dnsmasq
 CD="[Interface]
 PrivateKey=$K1
 Address=10.66.0.2/32
@@ -288,8 +288,8 @@ echo "$out" | grep -q "The DNS entry -bad- was ignored" && ok "check: an invalid
 eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "import: search domains of the interface"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "corp.example home.arpa" "import: private answers allowed for these domains only"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_protection')" 1 "import: rebind protection stays on"
-eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "import: no server entries in the configuration (mg1300-dns sets them at run time, #136); other entries kept"
-grep -q 'DNSSYNC" sync' "$BIN" && ok "import: mg1300-dns follows at once" || fail "import: mg1300-dns sync"
+eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "import: no server entries in the configuration (travelwrt-dns sets them at run time, #136); other entries kept"
+grep -q 'DNSSYNC" sync' "$BIN" && ok "import: travelwrt-dns follows at once" || fail "import: travelwrt-dns sync"
 grep -q "commit dhcp" "$UCI_LOG" && grep -q "dnsmasq reload" "$UCI_LOG" && ok "import: dnsmasq reloaded" || fail "import: dnsmasq reloaded"
 eq "$(sh "$BIN" status | J "d['domains']")" "['corp.example', 'home.arpa']" "status: internal domains"
 # set by hand: the old ones go, the new ones come
@@ -299,11 +299,11 @@ eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "intra.example" "domains: old excep
 eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "domains: server entries untouched"
 out=$(sh "$BIN" domains 'bad;rm'); eq "$(echo "$out" | J "d['ok']")" False "domains: shell characters refused"
 eq "$(sh "$BIN" status | J "d['direct']")" False "status: internal domains without VPN not asked (default)"
-out=$(MG1300_DNS_BIN=true sh "$BIN" direct 1); eq "$(echo "$out" | J "d['ok'], d['direct']")" "True True" "direct 1"
-eq "$(get mg1300.switch.vpn_domains_direct)" 1 "direct: saved in mg1300.switch"
+out=$(TRAVELWRT_DNS_BIN=true sh "$BIN" direct 1); eq "$(echo "$out" | J "d['ok'], d['direct']")" "True True" "direct 1"
+eq "$(get travelwrt.switch.vpn_domains_direct)" 1 "direct: saved in travelwrt.switch"
 eq "$(sh "$BIN" status | J "d['direct']")" True "status: direct"
-out=$(MG1300_DNS_BIN=true sh "$BIN" direct yes); eq "$(echo "$out" | J "d['ok']")" False "direct: only 0 or 1"
-MG1300_DNS_BIN=true sh "$BIN" direct 0 >/dev/null; eq "$(get mg1300.switch.vpn_domains_direct)" 0 "direct 0"
+out=$(TRAVELWRT_DNS_BIN=true sh "$BIN" direct yes); eq "$(echo "$out" | J "d['ok']")" False "direct: only 0 or 1"
+TRAVELWRT_DNS_BIN=true sh "$BIN" direct 0 >/dev/null; eq "$(get travelwrt.switch.vpn_domains_direct)" 0 "direct 0"
 sh "$BIN" domains >/dev/null
 eq "$(get network.wg0.dns_search)" "" "domains: none"
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "" "domains: none, no exceptions"
@@ -315,18 +315,18 @@ eq "$(get 'dhcp.@dnsmasq[0].server')" "/old.example/192.0.2.9" "remove: other se
 # an exception that was there before the tunnel's domain is not ours: it stays (#136)
 uci add_list 'dhcp.@dnsmasq[0].rebind_domain=corp.example'
 printf '%s' "$CD" | sh "$BIN" import >/dev/null
-eq "$(get mg1300.switch.vpn_domains)" "home.arpa" "import: only what was added is recorded"
+eq "$(get travelwrt.switch.vpn_domains)" "home.arpa" "import: only what was added is recorded"
 sh "$BIN" domains >/dev/null
 eq "$(get 'dhcp.@dnsmasq[0].rebind_domain')" "own.example corp.example" "domains changed: the exceptions that were there before stay"
 printf '%s' "$CD" | sh "$BIN" import >/dev/null
-out=$(echo '{"domains":"a.example $(touch /tmp/pwned-mg1300) b.example;reboot"}' | sh "$RPC" call domains)
-[ -e /tmp/pwned-mg1300 ] && fail "rpcd: no command runs from the domain list" || ok "rpcd: no command runs from the domain list"
+out=$(echo '{"domains":"a.example $(touch /tmp/pwned-travelwrt) b.example;reboot"}' | sh "$RPC" call domains)
+[ -e /tmp/pwned-travelwrt ] && fail "rpcd: no command runs from the domain list" || ok "rpcd: no command runs from the domain list"
 eq "$(echo "$out" | J "d['ok']")" False "rpcd: a list with a non-domain entry is refused as a whole"
 eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "rpcd: refused list changes nothing"
 out=$(echo '{"domains":"a.example *"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "d['ok']")" False "rpcd: no globbing (* stays *, refused)"
 out=$(echo '{"domains":"a.example b.example"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "[c[4] for c in d['changes'] if c[1]=='network' and c[3]=='dns_search']")" "[['a.example', 'b.example']]" "rpcd: domains: the changes are listed, for the page's Save"
 eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "rpcd: and nothing changes before the apply"
-unset MG1300_DNSMASQ_INITD
+unset TRAVELWRT_DNSMASQ_INITD
 
 # ---- edit (#118): export with keys as (unchanged), import keeps them -------
 reset_db
@@ -372,6 +372,6 @@ eq "$(echo "$out" | J "d['ok']")" True "rpcd: import via JSON"
 eq "$(echo "$out" | J "[c[4] for c in d['changes'] if c[0]=='set' and c[2]=='wg0_peer1' and c[3]=='endpoint_host']")" "['vpn.example.net']" "rpcd: the tunnel is listed as changes"
 eq "$(echo "$out" | J "[c[3] for c in d['changes'] if c[0]=='add' and c[2] in ('wg0','wg0_peer1')]")" "['interface', 'wireguard_wg0']" "rpcd: with its new sections"
 eq "$(get network.wg0_peer1.endpoint_host)" "" "rpcd: and nothing is stored before the apply"
-grep -q 'mg1300-vpn' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "ACL grants mg1300-vpn" || fail "ACL grants mg1300-vpn"
+grep -q 'travelwrt-vpn' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-travelwrt.json" && ok "ACL grants travelwrt-vpn" || fail "ACL grants travelwrt-vpn"
 
 exit $FAIL

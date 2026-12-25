@@ -37,7 +37,7 @@
 					},
 					"depends": {
 						"acl": [
-							"luci-app-mg1300-home"
+							"luci-app-travelwrt-home"
 						]
 					},
 					"satisfied": true
@@ -213,38 +213,38 @@
 							"satisfied": true,
 							"title": "Firewall"
 						},
-						"mg1300-devices": {
+						"travelwrt-devices": {
 							"action": {
 								"path": "admin/travel/devices",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-devices"
+									"luci-app-travelwrt-devices"
 								]
 							},
 							"satisfied": true
 						},
-						"mg1300-guest": {
+						"travelwrt-guest": {
 							"action": {
 								"path": "admin/travel/guest-wifi",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-guest"
+									"luci-app-travelwrt-guest"
 								]
 							},
 							"satisfied": true
 						},
-						"mg1300-uplink": {
+						"travelwrt-uplink": {
 							"action": {
 								"path": "admin/travel/uplink",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-uplink"
+									"luci-app-travelwrt-uplink"
 								]
 							},
 							"satisfied": true
@@ -441,14 +441,14 @@
 							"satisfied": true,
 							"title": "HTTPS DNS Proxy"
 						},
-						"mg1300-sniffer": {
+						"travelwrt-sniffer": {
 							"action": {
 								"path": "admin/travel/capture",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-sniffer"
+									"luci-app-travelwrt-sniffer"
 								]
 							},
 							"satisfied": true
@@ -591,14 +591,14 @@
 							"satisfied": true,
 							"title": "System Log"
 						},
-						"mg1300-diagnose": {
+						"travelwrt-diagnose": {
 							"action": {
 								"path": "admin/travel/diagnose",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-diagnose"
+									"luci-app-travelwrt-diagnose"
 								]
 							},
 							"satisfied": true
@@ -1004,50 +1004,50 @@
 							"satisfied": true,
 							"title": "LED Configuration"
 						},
-						"mg1300-extras": {
+						"travelwrt-extras": {
 							"action": {
 								"path": "admin/travel/more",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-extras"
+									"luci-app-travelwrt-extras"
 								]
 							},
 							"satisfied": true
 						},
-						"mg1300-setup": {
+						"travelwrt-setup": {
 							"action": {
 								"path": "admin/travel/wifi",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-setup"
+									"luci-app-travelwrt-setup"
 								]
 							},
 							"satisfied": true
 						},
-						"mg1300-switch": {
+						"travelwrt-switch": {
 							"action": {
 								"path": "admin/travel/vpn-switch",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-switch"
+									"luci-app-travelwrt-switch"
 								]
 							},
 							"satisfied": true
 						},
-						"mg1300-vpn": {
+						"travelwrt-vpn": {
 							"action": {
 								"path": "admin/travel/tunnels",
 								"type": "alias"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-vpn"
+									"luci-app-travelwrt-vpn"
 								]
 							},
 							"satisfied": true
@@ -1152,12 +1152,12 @@
 					"children": {
 						"storage": {
 							"action": {
-								"path": "mg1300/storage",
+								"path": "travelwrt/storage",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-storage"
+									"luci-app-travelwrt-storage"
 								]
 							},
 							"order": 42,
@@ -1166,12 +1166,12 @@
 						},
 						"capture": {
 							"action": {
-								"path": "mg1300/sniffer",
+								"path": "travelwrt/sniffer",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-sniffer"
+									"luci-app-travelwrt-sniffer"
 								]
 							},
 							"order": 97,
@@ -1180,12 +1180,12 @@
 						},
 						"devices": {
 							"action": {
-								"path": "mg1300/devices",
+								"path": "travelwrt/devices",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-devices"
+									"luci-app-travelwrt-devices"
 								]
 							},
 							"order": 40,
@@ -1194,12 +1194,12 @@
 						},
 						"diagnose": {
 							"action": {
-								"path": "mg1300/diagnose",
+								"path": "travelwrt/diagnose",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-diagnose"
+									"luci-app-travelwrt-diagnose"
 								]
 							},
 							"order": 15,
@@ -1208,12 +1208,12 @@
 						},
 						"guest-wifi": {
 							"action": {
-								"path": "mg1300/guest",
+								"path": "travelwrt/guest",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-guest"
+									"luci-app-travelwrt-guest"
 								]
 							},
 							"order": 36,
@@ -1222,12 +1222,12 @@
 						},
 						"home": {
 							"action": {
-								"path": "mg1300/home",
+								"path": "travelwrt/home",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-home"
+									"luci-app-travelwrt-home"
 								]
 							},
 							"order": 0,
@@ -1236,12 +1236,12 @@
 						},
 						"more": {
 							"action": {
-								"path": "mg1300/extras",
+								"path": "travelwrt/extras",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-extras"
+									"luci-app-travelwrt-extras"
 								]
 							},
 							"order": 85,
@@ -1250,12 +1250,12 @@
 						},
 						"network": {
 							"action": {
-								"path": "mg1300/network",
+								"path": "travelwrt/network",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-network"
+									"luci-app-travelwrt-network"
 								]
 							},
 							"order": 32,
@@ -1269,7 +1269,7 @@
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-setup"
+									"luci-app-travelwrt-setup"
 								]
 							},
 							"satisfied": true
@@ -1290,12 +1290,12 @@
 						},
 						"uplink": {
 							"action": {
-								"path": "mg1300/uplink",
+								"path": "travelwrt/uplink",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-uplink"
+									"luci-app-travelwrt-uplink"
 								]
 							},
 							"order": 10,
@@ -1309,7 +1309,7 @@
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-vpn"
+									"luci-app-travelwrt-vpn"
 								]
 							},
 							"satisfied": true
@@ -1321,19 +1321,19 @@
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-vpn"
+									"luci-app-travelwrt-vpn"
 								]
 							},
 							"satisfied": true
 						},
 						"wifi": {
 							"action": {
-								"path": "mg1300/mywifi",
+								"path": "travelwrt/mywifi",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-setup"
+									"luci-app-travelwrt-setup"
 								]
 							},
 							"order": 33,
@@ -1342,12 +1342,12 @@
 						},
 						"tunnels": {
 							"action": {
-								"path": "mg1300/tunnels",
+								"path": "travelwrt/tunnels",
 								"type": "view"
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-vpn"
+									"luci-app-travelwrt-vpn"
 								]
 							},
 							"order": 20,
@@ -1361,7 +1361,7 @@
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-vpn"
+									"luci-app-travelwrt-vpn"
 								]
 							},
 							"satisfied": true
@@ -1373,7 +1373,7 @@
 							},
 							"depends": {
 								"acl": [
-									"luci-app-mg1300-vpn"
+									"luci-app-travelwrt-vpn"
 								]
 							},
 							"satisfied": true

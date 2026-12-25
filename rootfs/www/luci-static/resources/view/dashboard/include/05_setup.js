@@ -5,7 +5,7 @@
 
 /* Dashboard card "Finish setup" (#70): only while the password or the Wi-Fi still needs it */
 
-const callState = rpc.declare({ nobatch: true, object: 'mg1300-setup', method: 'state', expect: { '': {} } });
+const callState = rpc.declare({ nobatch: true, object: 'travelwrt-setup', method: 'state', expect: { '': {} } });
 
 return baseclass.extend({
 	title: _('Finish setup'),

@@ -1,0 +1,20 @@
+#!/bin/sh
+# LEDs by state (#172): created once. On the GL-MG1300 (blue:run and white:system) on, with the
+# looks of the issue: VPN on blue, VPN starting blue blinking, online white, offline white blinking.
+# On other routers off, with the names to fill in under TravelWrt > More functions.
+LEDS=${TRAVELWRT_LEDS_DIR:-/sys/class/leds}
+uci -q get travelwrt.leds >/dev/null && exit 0
+uci set travelwrt.leds=leds
+if [ -d "$LEDS/blue:run" ] && [ -d "$LEDS/white:system" ]; then
+	uci set travelwrt.leds.one='blue:run'
+	uci set travelwrt.leds.two='white:system'
+	uci set travelwrt.leds.enabled=1
+else
+	uci set travelwrt.leds.enabled=0
+fi
+uci set travelwrt.leds.vpn='one on'
+uci set travelwrt.leds.vpn_starting='one blink'
+uci set travelwrt.leds.online='two on'
+uci set travelwrt.leds.offline='two blink'
+uci commit travelwrt
+exit 0

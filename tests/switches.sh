@@ -3,23 +3,23 @@
 # settings are needed first opens them instead of saying "on" too early.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 R=$ROOT/rootfs/www/luci-static/resources
-V=$R/view/mg1300
+V=$R/view/travelwrt
 CSS=$ROOT/rootfs/www/luci-static/controlroom/cascade.css
 FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }
 
-T=$R/mg1300/toggle.js
+T=$R/travelwrt/toggle.js
 grep -q "'role': 'switch'" "$T" && grep -q "'type': 'checkbox'" "$T" && ok "switch: a checkbox with role=switch" || fail "switch: role"
 grep -q "el.disabled = true" "$T" && grep -q "if (!res) el.checked = !want" "$T" && ok "switch: disabled while busy, back on a failed answer" || fail "switch: busy and back"
 
 # every place of the issue's table
 grep -q "vs.power(v, () => this.refreshVpn())" "$V/home.js" && ok "start page: the VPN tile has the switch in its head" || fail "start page VPN switch"
-grep -q "toggle.input(v.position === 'on' || !!v.up" "$R/mg1300/vpnstate.js" && ! grep -q "_('Turn on'), () => done" "$R/mg1300/vpnstate.js" && ok "VPN: a switch instead of Turn on / Turn off" || fail "VPN switch"
+grep -q "toggle.input(v.position === 'on' || !!v.up" "$R/travelwrt/vpnstate.js" && ! grep -q "_('Turn on'), () => done" "$R/travelwrt/vpnstate.js" && ok "VPN: a switch instead of Turn on / Turn off" || fail "VPN switch"
 grep -q "vs.power(" "$V/tunnels.js" && grep -q "vs.power(" "$R/view/dashboard/include/26_vpn.js" && ok "VPN switch also on the page Tunnels and the dashboard" || fail "VPN switch on the other pages"
 grep -q "toggle.input(!!g.on, _('Guest Wi-Fi')" "$V/guest.js" && ! grep -q "_('Turn off') : _('Turn on')" "$V/guest.js" && ok "guest Wi-Fi: a switch" || fail "guest Wi-Fi switch"
 grep -q "toggle.input(!!k.enabled" "$V/uplink.js" && ! grep -q "Do not use for now" "$V/uplink.js" && ok "Wi-Fi uplink: a saved network is on or off by a switch" || fail "saved network switch"
-grep -q "'role': 'switch', 'class': 'mg1300-switch', 'id': 'mg1300-uplink-hide-locked'" "$V/uplink.js" && ok "Wi-Fi uplink: the password filter is a switch" || fail "filter switch"
+grep -q "'role': 'switch', 'class': 'travelwrt-switch', 'id': 'travelwrt-uplink-hide-locked'" "$V/uplink.js" && ok "Wi-Fi uplink: the password filter is a switch" || fail "filter switch"
 grep -q "const sw = toggle.field(on, label)" "$V/uplink.js" && ok "Wi-Fi uplink: the options are switches of the form" || fail "uplink options"
 
 # More functions: switches of the form, on opens the settings, the bar saves (#295)

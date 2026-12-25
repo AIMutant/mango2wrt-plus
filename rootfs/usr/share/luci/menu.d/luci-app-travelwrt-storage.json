@@ -1,0 +1,21 @@
+{
+	"admin/travel": {
+		"title": "TravelWrt",
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/travel/storage": {
+		"title": "USB storage",
+		"order": 42,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/storage"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-storage"
+			]
+		}
+	}
+}

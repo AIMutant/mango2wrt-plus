@@ -42,5 +42,5 @@ body:
       label: What the router reports
       description: |
         Run these on the router (SSH) and paste the output:
-        `mg1300-hw status; cat /tmp/sysinfo/board_name; ls /sys/class/leds; for f in $(find /sys/firmware/devicetree/base -name 'linux,code'); do echo "$f $(hexdump -v -e '1/1 "%02x"' "$f")"; done; cat /sys/bus/usb/devices/usb*/speed`
+        `travelwrt-hw status; cat /tmp/sysinfo/board_name; ls /sys/class/leds; for f in $(find /sys/firmware/devicetree/base -name 'linux,code'); do echo "$f $(hexdump -v -e '1/1 "%02x"' "$f")"; done; cat /sys/bus/usb/devices/usb*/speed`
       render: text

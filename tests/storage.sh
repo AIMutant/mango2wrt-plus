@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tests for mg1300-storage (#299), with stand-ins for the drive, mount, ksmbd and uci.
+# Tests for travelwrt-storage (#299), with stand-ins for the drive, mount, ksmbd and uci.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
@@ -17,10 +17,10 @@ printf '#!/bin/sh\necho "umount $*" >> "%s/log"; [ ! -e "%s/busy" ] || exit 1; :
 for c in initd ksmbd adduser logger sync lock; do printf '#!/bin/sh\necho "%s $*" >> "%s/log"\n' "$c" "$T" > "$T/bin/$c"; done
 printf '#!/bin/sh\necho "H"; echo "x 1000 100 900 10%% /m"\n' > "$T/bin/df"
 chmod +x "$T/bin/"*; : > "$T/mounts"; : > "$T/log"; : > "$T/db"
-export PATH="$T/bin:$PATH" UCI_DB=$T/db UCI_LOG=$T/log MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_SYSBLOCK=$T/block MG1300_MOUNTS=$T/mounts MG1300_DEV=$T/dev \
-	MG1300_STORAGE_DIR=$T/mnt MG1300_STORAGE_STATE=$T/state MG1300_STORAGE_LOCK=$T/lk MG1300_STORAGE_PW=$T/pw MG1300_STORAGE_INITD=$T/bin/initd MG1300_KSMBD_INITD=$T/bin/ksmbd MG1300_KSMBD_ADDUSER=$T/bin/adduser
+export PATH="$T/bin:$PATH" UCI_DB=$T/db UCI_LOG=$T/log TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh TRAVELWRT_SYSBLOCK=$T/block TRAVELWRT_MOUNTS=$T/mounts TRAVELWRT_DEV=$T/dev \
+	TRAVELWRT_STORAGE_DIR=$T/mnt TRAVELWRT_STORAGE_STATE=$T/state TRAVELWRT_STORAGE_LOCK=$T/lk TRAVELWRT_STORAGE_PW=$T/pw TRAVELWRT_STORAGE_INITD=$T/bin/initd TRAVELWRT_KSMBD_INITD=$T/bin/ksmbd TRAVELWRT_KSMBD_ADDUSER=$T/bin/adduser
 uci set network.lan=interface; uci set network.lan.ipaddr=192.168.8.1/24
-S() { sh "$ROOT/rootfs/usr/sbin/mg1300-storage" "$@"; }
+S() { sh "$ROOT/rootfs/usr/sbin/travelwrt-storage" "$@"; }
 
 st=$(S status); echo "$st" | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "status is JSON" || fail "status: $st"
 has "$st" '"dev":"sda1","fs":"exfat","label":"Fotos","size":1024000' "the USB drive is listed"
@@ -59,7 +59,7 @@ has "$(S status)" '"supported":false' "NTFS is shown as not usable"
 has "$(S mount sda1)" 'cannot be used' "and not mounted"
 has "$(S mount mtdblock0)" 'No USB drive' "nothing but USB partitions can be mounted"
 
-R=$ROOT/rootfs/usr/libexec/rpcd/mg1300-storage
+R=$ROOT/rootfs/usr/libexec/rpcd/travelwrt-storage
 sh "$R" list | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "rpcd list is JSON" || fail "rpcd list"
-grep -q "admin/travel/storage" "$ROOT/rootfs/www/luci-static/resources/menu-mg1300-easy.js" && ok "in the menu of both views" || fail "menu"
+grep -q "admin/travel/storage" "$ROOT/rootfs/www/luci-static/resources/menu-travelwrt-easy.js" && ok "in the menu of both views" || fail "menu"
 exit $FAIL

@@ -8,7 +8,7 @@ set -eu
 
 TARGET=${1:-root@192.168.8.1}
 OUT=$(cd "$(dirname "$0")/.." && pwd)/dumps
-SOCK=$(mktemp -u /tmp/mg1300-ssh.XXXXXX)
+SOCK=$(mktemp -u /tmp/travelwrt-ssh.XXXXXX)
 
 mkdir -p "$OUT/mtd"
 

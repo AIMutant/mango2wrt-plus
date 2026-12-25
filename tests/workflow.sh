@@ -55,35 +55,35 @@ pick() { # ref input -> sets rc and $T/gho
 }
 has() { grep -qx "$1" "$T/gho"; }
 
-pick refs/tags/v25.12.6-mg1300.2 ""
-[ $rc = 0 ] && has "openwrt_ref=v25.12.6" && has "tag=v25.12.6-mg1300.2" && ok "tag push: release tag taken from the ref" || fail "tag push"
+pick refs/tags/v25.12.6-travelwrt.2 ""
+[ $rc = 0 ] && has "openwrt_ref=v25.12.6" && has "tag=v25.12.6-travelwrt.2" && ok "tag push: release tag taken from the ref" || fail "tag push"
 pick refs/tags/v25.12.6-bad ""
 [ $rc != 0 ] && ok "tag push: bad tag rejected" || fail "tag push: bad tag rejected"
 pick refs/heads/main ""
 [ $rc = 0 ] && has "tag=" && has "openwrt_ref=" && ok "plain build: no release" || fail "plain build: no release"
-pick refs/heads/main "v25.12.6-mg1300.3"
-[ $rc = 0 ] && has "tag=v25.12.6-mg1300.3" && has "openwrt_ref=v25.12.6" && ok "manual release on main" || fail "manual release on main"
-pick refs/heads/main "v25.12.6-mg1300.3-rc1"
-[ $rc = 0 ] && has "tag=v25.12.6-mg1300.3-rc1" && has "openwrt_ref=v25.12.6" && ok "manual release candidate on main" || fail "manual release candidate on main"
-pick refs/heads/main "v25.12.6-mg1300.3-rc"
+pick refs/heads/main "v25.12.6-travelwrt.3"
+[ $rc = 0 ] && has "tag=v25.12.6-travelwrt.3" && has "openwrt_ref=v25.12.6" && ok "manual release on main" || fail "manual release on main"
+pick refs/heads/main "v25.12.6-travelwrt.3-rc1"
+[ $rc = 0 ] && has "tag=v25.12.6-travelwrt.3-rc1" && has "openwrt_ref=v25.12.6" && ok "manual release candidate on main" || fail "manual release candidate on main"
+pick refs/heads/main "v25.12.6-travelwrt.3-rc"
 [ $rc != 0 ] && ok "manual release: rc without number rejected" || fail "manual release: rc without number rejected"
-pick refs/heads/main "v25.12.6-mg1300.3-beta1"
+pick refs/heads/main "v25.12.6-travelwrt.3-beta1"
 [ $rc != 0 ] && ok "manual release: other suffix rejected" || fail "manual release: other suffix rejected"
-pick refs/heads/feat/x "v25.12.6-mg1300.3"
+pick refs/heads/feat/x "v25.12.6-travelwrt.3"
 [ $rc != 0 ] && ok "manual release off main rejected" || fail "manual release off main rejected"
 pick refs/heads/main "v25.12.6"
 [ $rc != 0 ] && ok "manual release: bad tag rejected" || fail "manual release: bad tag rejected"
-pick refs/heads/main 'v25.12.6-mg1300.3"; echo pwned; "'
+pick refs/heads/main 'v25.12.6-travelwrt.3"; echo pwned; "'
 [ $rc != 0 ] && ok "manual release: shell metacharacters rejected" || fail "manual release: shell metacharacters rejected"
-EXISTING_TAG=v25.12.6-mg1300.3 pick refs/heads/main "v25.12.6-mg1300.3"
+EXISTING_TAG=v25.12.6-travelwrt.3 pick refs/heads/main "v25.12.6-travelwrt.3"
 [ $rc != 0 ] && ok "manual release: existing tag rejected" || fail "manual release: existing tag rejected"
-echo v25.12.6-mg1300.3 > "$T/releases"
-: > "$T/gho"; GITHUB_REF=refs/heads/main GITHUB_REF_NAME=main RELEASE_TAG_INPUT=v25.12.6-mg1300.3 GITHUB_OUTPUT=$T/gho \
+echo v25.12.6-travelwrt.3 > "$T/releases"
+: > "$T/gho"; GITHUB_REF=refs/heads/main GITHUB_REF_NAME=main RELEASE_TAG_INPUT=v25.12.6-travelwrt.3 GITHUB_OUTPUT=$T/gho \
 	bash -e -o pipefail "$T/pick.sh" >/dev/null 2>&1 && fail "manual release: existing release rejected" || ok "manual release: existing release rejected"
 
 publish() { # ref event prerelease
 	: > "$T/log"
-	GITHUB_REF=$1 GITHUB_SHA=abc123 TAG=${TAG_FOR_TEST:-v25.12.6-mg1300.3} OPENWRT_REF=v25.12.6 PRERELEASE=$2 \
+	GITHUB_REF=$1 GITHUB_SHA=abc123 TAG=${TAG_FOR_TEST:-v25.12.6-travelwrt.3} OPENWRT_REF=v25.12.6 PRERELEASE=$2 \
 		bash -e -o pipefail "$T/publish.sh" >/dev/null 2>"$T/err"; rc=$?
 }
 mkdir -p "$T/scripts"; printf '#!/bin/sh\necho notes for $1\n' > "$T/scripts/release-notes.sh"
@@ -97,12 +97,12 @@ grep -q -- '--prerelease' "$T/log" && ok "publish: pre-release flag" || fail "pu
 grep -q 'release edit .*--draft=false' "$T/log" && ok "publish: draft turned public" || fail "publish: draft turned public"
 publish refs/heads/main false
 grep -q -- '--prerelease' "$T/log" && fail "publish: no pre-release flag when off" || ok "publish: no pre-release flag when off"
-TAG_FOR_TEST=v25.12.6-mg1300.3-rc1 publish refs/heads/main false
+TAG_FOR_TEST=v25.12.6-travelwrt.3-rc1 publish refs/heads/main false
 grep -q -- '--prerelease' "$T/log" && ok "publish: rc tag is always a pre-release" || fail "publish: rc tag is always a pre-release"
-publish refs/tags/v25.12.6-mg1300.3 false
+publish refs/tags/v25.12.6-travelwrt.3 false
 grep -q -- '--verify-tag' "$T/log" && ! grep -q -- '--target' "$T/log" && ok "publish: tag build verifies the tag" || fail "publish: tag build verifies the tag"
 
-grep -q 'release create v25.12.6-mg1300.3 --' "$T/log" && ok "publish: a release without files (packages on the feed, images at openwrt-mango2)" || fail "publish: release without files"
+grep -q 'release create v25.12.6-travelwrt.3 --' "$T/log" && ok "publish: a release without files (packages on the feed, images at openwrt-mango2)" || fail "publish: release without files"
 
 # column 2 is the draft flag: true = left-over draft, false = published
 echo "77 true" > "$T/draft"
@@ -130,7 +130,7 @@ grep -q 'sha256sum -c' "$ROOT/build.sh" && ok "build.sh: the SDK checked against
 	&& ok "workflow: the feed is updated only after the release is published" || fail "workflow: feed after release"
 grep -q 'rm -rf "$OUT/feed"' "$ROOT/build.sh" && ok "build.sh: no package of an earlier build on the feed" || fail "build.sh: old packages"
 grep -q 'echo "$EPOCH" > version.date' "$ROOT/build.sh" && ok "build.sh: file dates of the packages from the commit (#173)" || fail "build.sh: version.date"
-grep -q 'v\[0-9\]\*-mg1300\.\*) VERSION=' "$ROOT/build.sh" && ok "build.sh: a branch name is no version" || fail "build.sh: version of a test build"
+grep -q 'v\[0-9\]\*-mg1300\.\*|v\[0-9\]\*-travelwrt\.\*) VERSION=' "$ROOT/build.sh" && ok "build.sh: a branch name is no version" || fail "build.sh: version of a test build"
 grep -q 'git diff --cached --quiet' "$WF" && ok "workflow: a re-run with the same feed does not fail" || fail "workflow: empty feed commit"
 grep -q 'work/sdk/private-key.pem' "$WF" && ok "workflow: the signing key is removed even when the build fails" || fail "workflow: key cleanup"
 grep -q 'APK_PRIVATE_KEY is not set' "$WF" && ok "workflow: no release with unsigned packages" || fail "workflow: apk key"

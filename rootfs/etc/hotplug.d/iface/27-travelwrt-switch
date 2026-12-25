@@ -1,0 +1,11 @@
+#!/bin/sh
+# An interface changed: travelwrt-switch watch makes its next pass at once instead of waiting for
+# its timer (#263). Only a file is touched here; the work stays in the loop.
+# shellcheck disable=SC2154 # ACTION is set by hotplug
+case $ACTION in
+	ifup|ifdown|ifupdate) ;;
+	*) exit 0 ;;
+esac
+d=${TRAVELWRT_STATE_DIR:-/var/run/travelwrt-switch}
+[ -d "$d" ] && : > "$d/dirty"
+exit 0

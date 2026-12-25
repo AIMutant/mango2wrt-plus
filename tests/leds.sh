@@ -2,10 +2,10 @@
 # Tests for the LEDs by state (#172): defaults, the state from the tunnel and the routes, the
 # looks on the LEDs, off by the slide switch or the schedule wins, and the checks of "set".
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-L=$ROOT/rootfs/usr/sbin/mg1300-leds
-D=$ROOT/rootfs/etc/uci-defaults/52-mg1300-leds
+L=$ROOT/rootfs/usr/sbin/travelwrt-leds
+D=$ROOT/rootfs/etc/uci-defaults/52-travelwrt-leds
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-export MG1300_FOLLOW_DIR=$T
+export TRAVELWRT_FOLLOW_DIR=$T
 FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }
@@ -24,7 +24,7 @@ exit 0
 SH
 chmod +x "$T/bin/"*
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if T_ROUTES=$T/routes T_HS=$T/hs T_TR=$T/tr
-export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_LEDS_DIR=$T/sys MG1300_LEDS_RUN=$T/run MG1300_LED_INITD=led
+export TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh TRAVELWRT_LEDS_DIR=$T/sys TRAVELWRT_LEDS_RUN=$T/run TRAVELWRT_LED_INITD=led
 
 # the trigger file as the kernel shows it: every trigger, the active one in brackets (a stand-in:
 # writing a name puts it in brackets)
@@ -38,13 +38,13 @@ fresh() { rm -rf "$T/run"; }
 
 # defaults: on with both LEDs of the GL-MG1300, off elsewhere
 : > "$T/db"; sh "$D"
-eq "$(uci -q get mg1300.leds.enabled)" 0 "other router: off by default"
+eq "$(uci -q get travelwrt.leds.enabled)" 0 "other router: off by default"
 : > "$T/db"; sysled blue:run; sysled white:system; sh "$D"
-eq "$(uci -q get mg1300.leds.enabled)/$(uci -q get mg1300.leds.one)/$(uci -q get mg1300.leds.two)" "1/blue:run/white:system" "GL-MG1300: on, blue and white"
-eq "$(uci -q get mg1300.leds.vpn)|$(uci -q get mg1300.leds.vpn_starting)|$(uci -q get mg1300.leds.online)|$(uci -q get mg1300.leds.offline)" "one on|one blink|two on|two blink" "the looks of the issue"
-uci set mg1300.leds.vpn='both on'; sh "$D"
-eq "$(uci -q get mg1300.leds.vpn)" "both on" "defaults only once"
-uci set mg1300.leds.vpn='one on'
+eq "$(uci -q get travelwrt.leds.enabled)/$(uci -q get travelwrt.leds.one)/$(uci -q get travelwrt.leds.two)" "1/blue:run/white:system" "GL-MG1300: on, blue and white"
+eq "$(uci -q get travelwrt.leds.vpn)|$(uci -q get travelwrt.leds.vpn_starting)|$(uci -q get travelwrt.leds.online)|$(uci -q get travelwrt.leds.offline)" "one on|one blink|two on|two blink" "the looks of the issue"
+uci set travelwrt.leds.vpn='both on'; sh "$D"
+eq "$(uci -q get travelwrt.leds.vpn)" "both on" "defaults only once"
+uci set travelwrt.leds.vpn='one on'
 
 # offline: white blinks, blue off
 fresh; apply
@@ -106,17 +106,17 @@ grep -q "led turnon" "$T/log" && [ "$(trig blue:run)" = timer ] && ok "on: LEDs 
 : > "$T/log"
 "$L" set 1 "one on" "bad" "two on" "two blink" | grep -q error && ok "set: a wrong look refused" || fail "set: wrong look"
 "$L" set 1 "one on" "one blink" | grep -q error && ok "set: four looks needed" || fail "set: count"
-"$L" set 1 "both heartbeat" "one blink" "two on" off | grep -q '"ok":true' && eq "$(uci -q get mg1300.leds.vpn)|$(uci -q get mg1300.leds.offline)" "both heartbeat|off" "set: saved"
+"$L" set 1 "both heartbeat" "one blink" "two on" off | grep -q '"ok":true' && eq "$(uci -q get travelwrt.leds.vpn)|$(uci -q get travelwrt.leds.offline)" "both heartbeat|off" "set: saved"
 "$L" set 0 "one on" "one blink" "two on" "two blink" >/dev/null; grep -q "led turnon" "$T/log" && ok "switched off: OpenWrt's LED settings back" || fail "off: led turnon"
 : > "$T/log"; fresh; "$L" apply; [ ! -s "$T/log" ] && [ ! -f "$T/run/shown" ] && ok "switched off: apply leaves the LEDs alone" || fail "disabled apply"
 
 # names: only existing LEDs
 "$L" names "blue:run" "../x" | grep -q error && ok "names: unknown LED refused" || fail "names: bad"
-"$L" names "white:system" "" | grep -q '"ok":true' && eq "$(uci -q get mg1300.leds.one)|$(uci -q get mg1300.leds.two)" "white:system|" "names: saved"
+"$L" names "white:system" "" | grep -q '"ok":true' && eq "$(uci -q get travelwrt.leds.one)|$(uci -q get travelwrt.leds.two)" "white:system|" "names: saved"
 "$L" status | jsonfilter -e '@.all[*]' | grep -qx "blue:run" && ok "status lists the LEDs" || fail "status all"
 
 # wiring: slide switch, schedule, watch loop, page
-grep -q '"$LEDS_BIN" "$2"' "$ROOT/rootfs/usr/sbin/mg1300-switch" && grep -q '"$LEDS_BIN" apply' "$ROOT/rootfs/usr/sbin/mg1300-switch" && ok "slide switch and watch loop use it" || fail "switch wiring"
-grep -q '"$LEDS_BIN" "$2"' "$ROOT/rootfs/usr/sbin/mg1300-schedule" && ok "schedule uses it" || fail "schedule wiring"
-grep -q "tools.ledsSet" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/extras.js" && grep -q '"leds_set"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "page and ACL" || fail "page/ACL"
+grep -q '"$LEDS_BIN" "$2"' "$ROOT/rootfs/usr/sbin/travelwrt-switch" && grep -q '"$LEDS_BIN" apply' "$ROOT/rootfs/usr/sbin/travelwrt-switch" && ok "slide switch and watch loop use it" || fail "switch wiring"
+grep -q '"$LEDS_BIN" "$2"' "$ROOT/rootfs/usr/sbin/travelwrt-schedule" && ok "schedule uses it" || fail "schedule wiring"
+grep -q "tools.ledsSet" "$ROOT/rootfs/www/luci-static/resources/view/travelwrt/extras.js" && grep -q '"leds_set"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-travelwrt.json" && ok "page and ACL" || fail "page/ACL"
 exit $FAIL

@@ -96,8 +96,8 @@ async function shoot(shot, marked) {
 	if (!await ready(ev)) process.stderr.write(`  ${shot.id}: page did not settle\n`);
 	if (shot.before) { await ev(shot.before); await ready(ev); }
 	/* button rule (#231): at most one main button (orange, filled) in a card; LuCI's own forms are left out */
-	const twoMain = await ev(`(() => [...document.querySelectorAll('.mg1300-tile, #maincontent .cbi-section, .modal')]
-		.filter(c => !c.querySelector('.mg1300-tile, .cbi-section') && c.closest('[id^="mg1300"], .mg1300-tile, .modal, #view > div'))
+	const twoMain = await ev(`(() => [...document.querySelectorAll('.travelwrt-tile, #maincontent .cbi-section, .modal')]
+		.filter(c => !c.querySelector('.travelwrt-tile, .cbi-section') && c.closest('[id^="travelwrt"], .travelwrt-tile, .modal, #view > div'))
 		.map(c => [...c.querySelectorAll('.cbi-button-action, .cbi-button-apply, .btn.primary')].filter(b => b.offsetParent && !b.closest('.cbi-page-actions')))
 		.filter(l => l.length > 1).map(l => l.map(b => b.textContent.trim()).join(' + ')))()`);
 	if (twoMain && twoMain.length) { process.stderr.write(`  ${shot.id}: two main buttons in one card: ${twoMain.join('; ')}\n`); RULE.push(shot.id); }

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Tests for usbmuxd on demand: out of the boot, running while an Apple device is plugged in.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-HP=$ROOT/rootfs/etc/hotplug.d/usb/39-mg1300-usbmuxd
-INITD=$ROOT/rootfs/etc/init.d/mg1300-usbmuxd
+HP=$ROOT/rootfs/etc/hotplug.d/usb/39-travelwrt-usbmuxd
+INITD=$ROOT/rootfs/etc/init.d/travelwrt-usbmuxd
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -25,7 +25,7 @@ echo 1d6b > "$T/sys/devices/usb1/1-1/idVendor"
 echo 1d6b > "$T/sys/devices/usb1/1-2/idVendor"
 ln -s "$T/sys/devices/usb1/1-1" "$T/usb/1-1"; ln -s "$T/sys/devices/usb1/1-2" "$T/usb/1-2"
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/ulog LOG=$T/log ENABLED=$T/enabled
-export MG1300_USBMUXD_INIT=$T/init MG1300_SYSFS_USB=$T/usb MG1300_SYSFS=$T/sys
+export TRAVELWRT_USBMUXD_INIT=$T/init TRAVELWRT_SYSFS_USB=$T/usb TRAVELWRT_SYSFS=$T/sys
 : > "$T/db"
 hp() { : > "$LOG"; ACTION=$1 DEVTYPE=$2 PRODUCT=$3 DEVPATH=${4:-/devices/usb1/1-1} sh "$HP"; cat "$LOG"; }
 boot() { : > "$LOG"; sh -c ". '$INITD'; start"; cat "$LOG" | tr '\n' ' '; }
@@ -52,7 +52,7 @@ eq "$(cat "$LOG" | tr '\n' ' ')" "usbmuxd enable usbmuxd start " "stop (package 
 grep -q '^START=99$' "$INITD" && ok "boot: after usbmuxd's own start (S94)" || fail "boot: START=99"
 
 # 0: usbmuxd as its package sets it up, also on unplugging
-echo 'mg1300.usb.usbmuxd_on_demand=0' > "$T/db"; touch "$ENABLED"
+echo 'travelwrt.usb.usbmuxd_on_demand=0' > "$T/db"; touch "$ENABLED"
 eq "$(boot)" "" "on_demand 0: boot leaves usbmuxd alone"
 eq "$(hp remove usb_device 5ac/12a8/1201)" "" "on_demand 0: unplugging does not stop it"
 : > "$T/db"
@@ -63,11 +63,11 @@ eq "$(boot)$(hp add usb_device 5ac/1/1)" "" "without usbmuxd: nothing"
 
 # install and upgrade: the service is switched on (apk enables new services only on a fresh install)
 printf '#!/bin/sh\ncase $1 in enabled) [ -f "$ON" ] ;; enable) touch "$ON"; echo enable >> "$LOG" ;; esac\n' > "$T/ondemand"; chmod +x "$T/ondemand"
-export MG1300_USBMUXD_ONDEMAND_INIT=$T/ondemand ON=$T/on
-: > "$LOG"; sh "$ROOT/rootfs/etc/uci-defaults/41-mg1300-usbmuxd"; sh "$ROOT/rootfs/etc/uci-defaults/41-mg1300-usbmuxd"
+export TRAVELWRT_USBMUXD_ONDEMAND_INIT=$T/ondemand ON=$T/on
+: > "$LOG"; sh "$ROOT/rootfs/etc/uci-defaults/41-travelwrt-usbmuxd"; sh "$ROOT/rootfs/etc/uci-defaults/41-travelwrt-usbmuxd"
 eq "$(cat "$LOG")" "enable" "uci-defaults: the boot service is switched on, once"
-grep -q "option usbmuxd_on_demand '1'" "$ROOT/rootfs/etc/config/mg1300" && ok "default on" || fail "default on"
-for f in etc/init.d/mg1300-usbmuxd etc/uci-defaults/41-mg1300-usbmuxd etc/hotplug.d/usb/39-mg1300-usbmuxd; do
+grep -q "option usbmuxd_on_demand '1'" "$ROOT/rootfs/etc/config/travelwrt" && ok "default on" || fail "default on"
+for f in etc/init.d/travelwrt-usbmuxd etc/uci-defaults/41-travelwrt-usbmuxd etc/hotplug.d/usb/39-travelwrt-usbmuxd; do
 	grep -qx "$f" "$ROOT/packages/travelwrt/files.list" && ok "travelwrt: $f" || fail "travelwrt: $f"
 done
 exit $FAIL

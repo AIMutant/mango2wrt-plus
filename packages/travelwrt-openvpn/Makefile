@@ -9,6 +9,7 @@ define Package/travelwrt-openvpn
   CATEGORY:=Network
   TITLE:=OpenVPN client as a tunnel of TravelWrt
   DEPENDS:=+travelwrt +luci-app-travelwrt +openvpn-openssl +resolveip
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 
@@ -31,7 +32,7 @@ endef
 # the interface goes with the package
 define Package/travelwrt-openvpn/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge openvpn >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/travelwrt-tunnel purge openvpn >/dev/null 2>&1
 exit 0
 endef
 

@@ -52,7 +52,7 @@ volume 2 rootfs_data: 27 logical blocks in the dump
 block size 262144, 4574 inodes, 4573 paths
 ```
 
-It needs the metadata xz-packed, as OpenWrt's and GL's images have it (single raw blocks are fine, a table stored all raw is not found), and keeps the newer of two copies of a UBI block. The result: every file with its size and every link, but no content (the data blocks are in the part of the volume that is missing). A complete dump, or GL's firmware file from [dl.gl-inet.com](https://dl.gl-inet.com/router/mg1300/stable), would give the contents too. `rootfs_data` (the owner's settings) was not looked at.
+It needs the metadata xz-packed, as OpenWrt's and GL's images have it (single raw blocks are fine, a table stored all raw is not found), and keeps the newer of two copies of a UBI block. The result: every file with its size and every link, but no content (the data blocks are in the part of the volume that is missing). A complete dump, or GL's firmware file from [dl.gl-inet.com](https://dl.gl-inet.com/router/travelwrt/stable), would give the contents too. `rootfs_data` (the owner's settings) was not looked at.
 
 ### What GL's firmware is made of
 

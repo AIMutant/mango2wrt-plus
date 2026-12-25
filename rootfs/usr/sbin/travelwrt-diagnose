@@ -1,0 +1,106 @@
+#!/bin/sh
+# Diagnose (#170): checks the way to the internet step by step and names the first problem.
+# JSON: steps with state (ok, warn, bad, skip) and text, the summary, and a report without
+# names, addresses or keys. The checks that wait for an answer run side by side (about 10 s).
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+UPLINK=${TRAVELWRT_UPLINK_BIN:-/usr/sbin/travelwrt-uplink}
+KILLSWITCH=${TRAVELWRT_KILLSWITCH:-/usr/sbin/travelwrt-killswitch}
+FAILOVER=${TRAVELWRT_FAILOVER_BIN:-/usr/sbin/travelwrt-failover}
+LAN=${TRAVELWRT_LAN_BIN:-/usr/sbin/travelwrt-lan}
+NSLOOKUP=${TRAVELWRT_NSLOOKUP:-nslookup}
+TIME_VALID=${TRAVELWRT_TIME_VALID:-/var/state/travelwrt-time-valid}
+STATE_DIR=${TRAVELWRT_STATE_DIR:-/var/run/travelwrt-switch}
+T=$(mktemp -d) || die "There is not enough free memory."
+trap 'rm -rf "$T"' EXIT
+
+steps=""; report=""; firstbad=""; firstwarn=""; worst=ok
+step() { # id state title text [problem, named in the summary]
+	steps="$steps${steps:+,}{\"id\":$(js "$1"),\"state\":$(js "$2"),\"title\":$(js "$3"),\"text\":$(js "$4")}"
+	report="$report
+$1: $2"
+	case $2 in
+		bad) worst=bad; firstbad=${firstbad:-${5:-$4}} ;;
+		warn) [ $worst = bad ] || worst=warn; firstwarn=${firstwarn:-${5:-$4}} ;;
+	esac
+}
+# a name looked up at a server: an address, or nothing
+lookup() { "$NSLOOKUP" -type=a -timeout=3 -retry=1 "$1" "$2" 2>/dev/null | awk '/^Name:/ { n = 1 } n && /^Address/ { print $NF; exit }'; }
+
+# the uplink in use; without a working one the first that is up
+# shellcheck disable=SC2046 # interface, device, gateway
+set -- $("$FAILOVER" best)
+up=$1; dev=$2; gw=$3
+kind() { case $1 in wan) echo "cable" ;; tether_usb) echo "phone (USB)" ;; trm_wwan) echo "Wi-Fi uplink" ;; *) echo "$1" ;; esac; }
+
+if [ -z "$up" ]; then
+	wifi=$("$UPLINK" status)
+	if [ "$(jf "$wifi" '@.enabled')" != true ]; then t="No cable, no phone, and the Wi-Fi uplink is off."
+	elif [ -z "$(jf "$wifi" '@.known[0].id')" ]; then t="No cable, no phone, and no Wi-Fi network is saved."
+	else t="No cable, phone or saved Wi-Fi network is connected. The saved networks may be out of range or too weak, or a password may be wrong."; fi
+	step uplink bad "Connection" "$t" "The router has no internet connection. $t"
+	for i in address:Address\ range dns:DNS login:Login\ page internet:Internet; do step "${i%%:*}" skip "${i#*:}" "Not checked, because there is no connection."; done
+else
+	st=$(ifstatus "$up" 2>/dev/null)
+	dns=$(jf "$st" '@["dns-server"][0]')
+	( lookup openwrt.org "$dns" > "$T/dns" ) &
+	( ping -c 2 -W 3 -I "$dev" 1.1.1.1 >/dev/null 2>&1 && echo ok > "$T/ping" ) &
+	( [ -n "$gw" ] && ping -c 2 -W 2 -I "$dev" "$gw" >/dev/null 2>&1 && echo ok > "$T/gw" ) &
+	( "$UPLINK" portal "$up" > "$T/portal" ) &
+	( lookup openwrt.org 127.0.0.1 > "$T/own" ) &
+	wait
+	step uplink ok "Connection" "Connected over the $(kind "$up")$([ -s "$T/gw" ] && echo ", the other side answers").$([ -s "$T/gw" ] || [ -z "$gw" ] || echo " The other side does not answer a ping (many do not).")"
+	if [ -n "$(jf "$("$LAN" status)" '@.conflict.uplink')" ]; then
+		step address bad "Address range" "The network the router is connected to uses the same address range as this router." "The network the router is connected to uses the same address range as this router. Choose a different one under More functions."
+	else step address ok "Address range" "No conflict with the uplink."; fi
+	portal=$(jf "$(cat "$T/portal")" '@.portal'); online=$(jf "$(cat "$T/portal")" '@.online')
+	if [ -s "$T/dns" ]; then step dns ok "DNS" "The DNS server of the uplink answers."
+	elif [ "$portal" = true ]; then step dns warn "DNS" "The DNS server of the uplink does not answer before the login."
+	else step dns bad "DNS" "The DNS server of the uplink does not answer." "The router is connected, but the DNS server of the uplink does not answer."; fi
+	if [ "$portal" = true ]; then step login bad "Login page" "This network requires a login." "This network requires a login. Open the login page from the start page."
+	else step login ok "Login page" "No login is required."; fi
+	if [ "$online" = true ] || [ -s "$T/ping" ]; then step internet ok "Internet" "The router reaches the internet."
+	elif [ "$portal" = true ]; then step internet skip "Internet" "Not checked, because the login comes first."
+	else step internet bad "Internet" "The router cannot reach the internet." "The router is connected, but this network has no internet access."; fi
+fi
+
+if [ -f "$TIME_VALID" ]; then step clock ok "Clock" "Set."
+else step clock warn "Clock" "Not set yet. The VPN waits for it for up to two minutes." "The router's clock is not set yet, and the VPN is waiting for it."; fi
+
+I=$(get travelwrt.switch.interface || echo wg0)
+pos=$(cat "$STATE_DIR/position" 2>/dev/null)
+vst=$(ifstatus "$I" 2>/dev/null)
+proto=$(get "network.$I.proto")
+case $proto in wireguard|openconnect|travelwrtovpn|travelwrtike) set_up=1 ;; *) set_up= ;; esac
+if [ -z "$set_up" ]; then step vpn skip "VPN" "Not set up."
+elif [ "$pos" != on ] && [ "$(jf "$vst" '@.up')" != true ]; then step vpn skip "VPN" "Switched off."
+elif [ "$(jf "$vst" '@.up')" != true ]; then step vpn bad "VPN" "Switched on, but not connected yet." "The VPN is switched on, but does not connect."
+# only WireGuard tells when the server last answered
+elif [ "$proto" != wireguard ]; then step vpn ok "VPN" "The tunnel is up."
+else
+	hs=$(wg show "$(jf "$vst" '@.l3_device')" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
+	age=$(($(date +%s) - ${hs:-0}))
+	if [ "${hs:-0}" -eq 0 ]; then step vpn bad "VPN" "The server has never answered." "The VPN server does not answer. The configuration may be wrong, the server may be off, or this network blocks VPNs."
+	elif [ $age -gt 300 ]; then step vpn warn "VPN" "The server last answered $((age / 60)) minutes ago." "The VPN server has not answered for $((age / 60)) minutes."
+	else step vpn ok "VPN" "The server answers."; fi
+fi
+ks=$(jf "$("$KILLSWITCH" status json)" '@.state')
+case $ks in
+	blocking) step killswitch ok "Kill switch" "On: your devices can only use the VPN." ;;
+	open) step killswitch warn "Kill switch" "Open for the hotel login." "The kill switch is open for the hotel login." ;;
+	pending) step killswitch warn "Kill switch" "Switched on, but not active yet." ;;
+	*) step killswitch skip "Kill switch" "Off." ;;
+esac
+if [ -n "$up" ]; then
+	if [ -s "$T/own" ]; then step names ok "DNS of the devices" "The router answers."
+	else step names bad "DNS of the devices" "The router cannot resolve names." "The router is online, but your devices cannot resolve names. The DNS server of the VPN does not answer, or the VPN is not connected."; fi
+fi
+
+first=${firstbad:-${firstwarn:-Everything works.}}
+# the release of the packages (also after "apk upgrade"), else the image's
+ver=$(cat /usr/share/travelwrt/version/travelwrt.version 2>/dev/null) || ver=$(cat /etc/mg1300_version 2>/dev/null)
+report="TravelWrt $(printf '%s\n' "$ver" | head -n 1 | tr -cd 'A-Za-z0-9.-' | cut -c1-40)
+uplink kind: $(kind "${up:-none}")$report
+uptime: $(($(uptime_s) / 60)) min, free RAM: $(($(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo 2>/dev/null || echo 0) / 1024)) MB"
+printf '{"steps":[%s],"result":%s,"summary":%s,"report":%s}\n' "$steps" "$(js "$worst")" "$(js "$first")" "$(jtext "$report")"

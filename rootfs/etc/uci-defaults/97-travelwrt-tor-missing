@@ -1,0 +1,5 @@
+#!/bin/sh
+# First boot of an image (before the firewall starts): Tor was on, but the new image does not
+# contain travelwrt-tor. The block has to be there before anything is forwarded.
+[ ! -x /usr/sbin/travelwrt-killswitch ] || /usr/sbin/travelwrt-killswitch tor-missing >/dev/null 2>&1
+exit 0

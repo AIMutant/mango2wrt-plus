@@ -1,0 +1,6 @@
+#!/bin/sh
+# Which parts the travel functions use: the slide switch, LEDs, a USB 3 port. Found once, on the
+# first boot and when travelwrt is installed or updated; a choice made by hand stays
+# (TravelWrt > More functions > Router, or travelwrt-hw set).
+[ -x /usr/sbin/travelwrt-hw ] && /usr/sbin/travelwrt-hw detect
+exit 0

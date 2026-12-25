@@ -74,6 +74,7 @@
 
 | Release | Change |
 |---|---|
+| `v25.12.7-travelwrt.7` | The internal names `mg1300` are `travelwrt`; releases are tagged `-travelwrt.N`. Your settings move by themselves ([what changes](docs/03-flash.md#the-rename-from-mg1300-to-travelwrt)) |
 | `v25.12.7-mg1300.6` | The first Wi-Fi after a flash is called `TravelWrt-XXXX` instead of `Mango2-XXXX` |
 | `v25.12.7-mg1300.5` | The page *VPN* is replaced by *Tunnels*; `mg1300.switch.interface` names the active tunnel; the first Wi-Fi has the password `TravelWrt` |
 | `v25.12.7-mg1300.3` | The packages are called `travelwrt-*` instead of `mango2-*` |

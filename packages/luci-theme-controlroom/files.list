@@ -6,6 +6,6 @@ www/luci-static/controlroom
 www/luci-static/controlroom-dark
 www/luci-static/controlroom-light
 www/luci-static/controlroom-mono
-www/luci-static/resources/menu-mg1300-easy.js
-www/luci-static/resources/menu-mg1300-advanced.js
-etc/uci-defaults/60-mg1300-theme-controlroom
+www/luci-static/resources/menu-travelwrt-easy.js
+www/luci-static/resources/menu-travelwrt-advanced.js
+etc/uci-defaults/60-travelwrt-theme-controlroom

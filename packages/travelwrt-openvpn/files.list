@@ -1,3 +1,3 @@
-usr/lib/mg1300-tunnel/openvpn.sh
-lib/netifd/proto/mg1300ovpn.sh
-usr/libexec/mg1300-ovpn-up
+usr/lib/travelwrt-tunnel/openvpn.sh
+lib/netifd/proto/travelwrtovpn.sh
+usr/libexec/travelwrt-ovpn-up

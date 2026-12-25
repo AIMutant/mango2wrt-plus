@@ -32,7 +32,7 @@ return baseclass.extend({
 			network.getNetworks(),
 			L.resolveDefault(fs.read('/var/run/travelmate/travelmate.runtime.json'), ''),
 			Promise.all(UPLINKS.map(u => L.resolveDefault(fs.read('/var/run/mwan3track/' + u.id + '/STATUS'), ''))),
-			L.resolveDefault(uci.load('mg1300'), null)
+			L.resolveDefault(uci.load('travelwrt'), null)
 		]);
 	},
 
@@ -50,7 +50,7 @@ return baseclass.extend({
 	renderUpdateData(nets, trm, states) {
 		const byName = {};
 		nets.forEach(n => { byName[n.getName()] = n; });
-		const tunnelName = uci.get('mg1300', 'switch', 'interface') || 'wg0';
+		const tunnelName = uci.get('travelwrt', 'switch', 'interface') || 'wg0';
 		const tunnel = byName[tunnelName];
 		const ssid = this.travelmateSsid(trm);
 
@@ -90,7 +90,7 @@ return baseclass.extend({
 	},
 
 	links() {
-		return E('div', { 'class': 'mg1300-uplink-links', 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, [
+		return E('div', { 'class': 'travelwrt-uplink-links', 'style': 'display:flex;flex-wrap:wrap;gap:.4em;margin-top:.6em' }, [
 			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/travel/uplink') }, [_('Wi-Fi uplink')]),
 			E('a', { 'class': 'btn cbi-button', 'href': L.url('admin/network/mwan3') }, [_('Failover')])
 		]);

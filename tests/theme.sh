@@ -49,7 +49,7 @@ grep -q 'aria-live="polite"' "$H" && ok "indicators announced politely" || fail 
 grep -q "Apache License 2.0" "$H" && ok "licence header kept" || fail "licence header kept"
 
 # uci-defaults with a fake uci
-UD=$ROOT/rootfs/etc/uci-defaults/60-mg1300-theme-controlroom
+UD=$ROOT/rootfs/etc/uci-defaults/60-travelwrt-theme-controlroom
 [ -x "$UD" ] && ok "uci-defaults executable" || fail "uci-defaults executable"
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 cat > "$T/uci" <<'X'
@@ -86,9 +86,9 @@ awk '/^label\.btn \{/,/\}/' "$CSS" | grep -q 'white-space: normal' && ok "checkb
 # footer as in OpenWrt (#234): LuCI, then the base openwrt-mango2 "based on" OpenWrt; no add-on version, no hint
 F=$U/controlroom/footer.ut
 grep -q "readfile('/etc/apk/repositories.d/mango2.list')" "$F" && grep -q 'openwrt-mango2 {{ entityencode(m2ver) }}' "$F" && grep -q '(based on <a' "$F" && ok "footer names the base openwrt-mango2, based on OpenWrt" || fail "footer: base"
-! grep -q "TravelWrt {{\|mg1300-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
+! grep -q "TravelWrt {{\|travelwrt-update\|cached_status" "$F" && ok "footer without the add-on version and the update hint" || fail "footer still has the add-on version or the hint"
 grep -q "entityencode(m2url, true)" "$F" && ok "footer escapes the link" || fail "footer escapes the link"
-H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
+H=$ROOT/rootfs/www/luci-static/resources/view/travelwrt/home.js
 grep -q "newer(upg.remote_version, relKey(version) \&\& relKey(upg.remote_version) ? version : upg.local_version)" "$H" && ok "router tile: no hint for the release the packages have already" || fail "router tile: hint for the installed release"
 if command -v node >/dev/null 2>&1; then
 node -e '
@@ -108,17 +108,17 @@ grep -q 'header .nav .dropdown-menu {' "$CSS" && grep -A2 'header .nav .dropdown
 grep -q 'header .nav .dropdown-menu li a { color: var(--cr-text)' "$CSS" && ok "dropdown entries in the text colour" || fail "dropdown entries in the text colour"
 grep -q 'header a.menu:after { border-top-color: currentColor' "$CSS" && ok "menu arrows visible in the light mode" || fail "menu arrows visible"
 # mono: start page tiles without colour (#97)
-grep -q ':root\[data-cr="mono"\] .mg1300-tile { border-left-color: var(--cr-text)' "$CSS" && ok "mono: tiles without colour" || fail "mono: tiles without colour"
-grep -q ':root\[data-cr="mono"\] .mg1300-tile.warn { border-left-style: dashed' "$CSS" && ok "mono: warning shown by a dashed edge" || fail "mono: warning dashed"
-grep -q ':root\[data-cr="mono"\] .mg1300-tile-icon { filter: grayscale(1)' "$CSS" && ok "mono: grey icons" || fail "mono: grey icons"
+grep -q ':root\[data-cr="mono"\] .travelwrt-tile { border-left-color: var(--cr-text)' "$CSS" && ok "mono: tiles without colour" || fail "mono: tiles without colour"
+grep -q ':root\[data-cr="mono"\] .travelwrt-tile.warn { border-left-style: dashed' "$CSS" && ok "mono: warning shown by a dashed edge" || fail "mono: warning dashed"
+grep -q ':root\[data-cr="mono"\] .travelwrt-tile-icon { filter: grayscale(1)' "$CSS" && ok "mono: grey icons" || fail "mono: grey icons"
 # console ideas (#107)
 grep -q 'repeating-linear-gradient(135deg, var(--cr-alert)' "$CSS" && ok "problem messages get a hazard rail" || fail "hazard rail"
 grep -q '.cr-plate\[data-tone="neutral"\]' "$CSS" && ok "status plate: neutral tone" || fail "plate neutral"
 grep -q 'animation: cr-beat 1s steps(1, end)' "$CSS" && ok "one beat: 1 s cycle, 500 ms on" || fail "one beat"
 awk '/prefers-reduced-motion: no-preference/,/^}/' "$CSS" | grep -q 'cr-beat' && ok "blinking only without reduced motion" || fail "reduced motion"
-grep -q '.mg1300-tile, .mg1300-qr { border-radius: 0' "$CSS" && ok "square tiles" || fail "square tiles"
-grep -q '.cr-level\[data-level="4"\]' "$CSS" && grep -q "'class': 'cr-level'" "$ROOT/rootfs/www/luci-static/resources/view/mg1300/uplink.js" && ok "signal as level bars" || fail "level bars"
-grep -q 'function countdown' "$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js" && grep -q 'cr-countdown-bar' "$CSS" && ok "login window as a countdown" || fail "countdown"
+grep -q '.travelwrt-tile, .travelwrt-qr { border-radius: 0' "$CSS" && ok "square tiles" || fail "square tiles"
+grep -q '.cr-level\[data-level="4"\]' "$CSS" && grep -q "'class': 'cr-level'" "$ROOT/rootfs/www/luci-static/resources/view/travelwrt/uplink.js" && ok "signal as level bars" || fail "level bars"
+grep -q 'function countdown' "$ROOT/rootfs/www/luci-static/resources/view/travelwrt/home.js" && grep -q 'cr-countdown-bar' "$CSS" && ok "login window as a countdown" || fail "countdown"
 # hover colours (#113): combo buttons are buttons, hover never changes the text without its ground
 grep -q '.cbi-dropdown.btn, .cbi-dropdown.cbi-button {' "$CSS" && ok "combo buttons (Save & Apply) styled as buttons, not fields" || fail "combo buttons"
 awk '/^.cbi-dropdown.btn.primary, .cbi-dropdown.cbi-button-action/,/}/' "$CSS" | grep -q 'background: var(--cr-primary)' && ok "Save & Apply filled, also on hover" || fail "Save & Apply filled"
@@ -129,9 +129,9 @@ H=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom/header.ut
 n=$(grep -cE '(cascade\.css|mobile\.css|cbi\.js|node\.css \}\})\?v=\{\{ pkgs_update_time \}\}' "$H")
 [ "$n" = 4 ] && ok "theme CSS and scripts versioned per image and apk upgrade (#173)" || fail "theme ?v= ($n of 4)"
 # button rule (#231): no green "Save" on our pages, row menu for the rare actions of a saved network, scan rows are buttons
-V=$ROOT/rootfs/www/luci-static/resources/view/mg1300
+V=$ROOT/rootfs/www/luci-static/resources/view/travelwrt
 ! grep -q "cbi-button-save" "$V"/*.js && ok "button rule: our pages use main/outline, not LuCI's green Save" || fail "button rule: cbi-button-save on our pages"
-grep -q "mg1300-rowmenu" "$V/uplink.js" && grep -q "rowMenu(k, i, known.length)" "$V/uplink.js" && ! grep -q "\['↑'\]" "$V/uplink.js" && ok "button rule: saved networks keep Connect and ⋯" || fail "button rule: saved network row"
-grep -q "'tr mg1300-pick', 'tabindex': '0', 'role': 'button'" "$V/uplink.js" && grep -q "ev.key === 'Enter'" "$V/uplink.js" && ok "button rule: a scan row is the button, also by keyboard" || fail "button rule: scan row"
+grep -q "travelwrt-rowmenu" "$V/uplink.js" && grep -q "rowMenu(k, i, known.length)" "$V/uplink.js" && ! grep -q "\['↑'\]" "$V/uplink.js" && ok "button rule: saved networks keep Connect and ⋯" || fail "button rule: saved network row"
+grep -q "'tr travelwrt-pick', 'tabindex': '0', 'role': 'button'" "$V/uplink.js" && grep -q "ev.key === 'Enter'" "$V/uplink.js" && ok "button rule: a scan row is the button, also by keyboard" || fail "button rule: scan row"
 grep -q "two main buttons in one card" "$ROOT/scripts/screenshots/shoot.js" && ok "button rule checked on the rendered pages" || fail "button rule check in shoot.js"
 exit $FAIL

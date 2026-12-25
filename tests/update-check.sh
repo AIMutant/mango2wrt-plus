@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests for the update check of the LuCI start page (#88, #234): mg1300-update-check and its cron entry.
+# Tests for the update check of the LuCI start page (#88, #234): travelwrt-update-check and its cron entry.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/libexec/mg1300-update-check
-DEF=$ROOT/rootfs/etc/uci-defaults/48-mg1300-update-check
+BIN=$ROOT/rootfs/usr/libexec/travelwrt-update-check
+DEF=$ROOT/rootfs/etc/uci-defaults/48-travelwrt-update-check
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -14,7 +14,7 @@ cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
 # gl-upgrade stand-in: prints $ANSWER and counts its calls
 printf '#!/bin/sh\necho call >> "$T_CALLS"\nprintf "%%s" "$ANSWER"\n' > "$T/gl-upgrade"
 chmod +x "$T/bin/"* "$T/gl-upgrade"
-export PATH=$T/bin:$PATH T_CALLS=$T/calls GL_UPGRADE_CONF=$T/conf GL_UPGRADE_LOCAL=$T/local MG1300_UPGRADE_BIN=$T/gl-upgrade MG1300_UPGRADE_CACHE=$T/cache
+export PATH=$T/bin:$PATH T_CALLS=$T/calls GL_UPGRADE_CONF=$T/conf GL_UPGRADE_LOCAL=$T/local TRAVELWRT_UPGRADE_BIN=$T/gl-upgrade TRAVELWRT_UPGRADE_CACHE=$T/cache
 C=$T/cache/cached_status.json
 run() { : > "$T_CALLS"; ANSWER=$1 sh "$BIN"; }
 calls() { wc -l < "$T_CALLS" | tr -d ' '; }
@@ -43,15 +43,15 @@ grep -q '"update_available":false' "$C" && ok "up to date: status updated" || fa
 
 # cron entry: added once
 CR=$T/crontabs/root
-MG1300_CRONTAB=$CR sh "$DEF"; MG1300_CRONTAB=$CR sh "$DEF"
-eq "$(grep -c mg1300-update-check "$CR")" 1 "cron entry added once"
-grep -q '^23 \*/6 \* \* \* /usr/libexec/mg1300-update-check$' "$CR" && ok "cron: every 6 hours" || fail "cron: every 6 hours"
-printf '0 3 * * * /bin/true\n' > "$CR"; MG1300_CRONTAB=$CR sh "$DEF"
+TRAVELWRT_CRONTAB=$CR sh "$DEF"; TRAVELWRT_CRONTAB=$CR sh "$DEF"
+eq "$(grep -c travelwrt-update-check "$CR")" 1 "cron entry added once"
+grep -q '^23 \*/6 \* \* \* /usr/libexec/travelwrt-update-check$' "$CR" && ok "cron: every 6 hours" || fail "cron: every 6 hours"
+printf '0 3 * * * /bin/true\n' > "$CR"; TRAVELWRT_CRONTAB=$CR sh "$DEF"
 grep -q '/bin/true' "$CR" && ok "cron: existing entries kept" || fail "cron: existing entries kept"
-grep -q '/etc/crontabs/' "$ROOT/rootfs/lib/upgrade/keep.d/mg1300" && ok "crontab kept across upgrades" || fail "crontab kept across upgrades"
+grep -q '/etc/crontabs/' "$ROOT/rootfs/lib/upgrade/keep.d/travelwrt" && ok "crontab kept across upgrades" || fail "crontab kept across upgrades"
 
 # the hint is on the start page now (#234): only for a real update, newer than the installed packages
-H=$ROOT/rootfs/www/luci-static/resources/view/mg1300/home.js
+H=$ROOT/rootfs/www/luci-static/resources/view/travelwrt/home.js
 grep -q "upg.update_available === true && newer(upg.remote_version, relKey(version) \&\& relKey(upg.remote_version) ? version : upg.local_version)" "$H" && ok "router tile: hint only when update_available is true and newer" || fail "router tile: update_available check"
 
 exit $FAIL

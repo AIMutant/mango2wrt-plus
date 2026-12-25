@@ -1,0 +1,8 @@
+#!/bin/sh
+# Update check for the start page (#88, #234; was the footer): a cron entry every 6 hours. The check itself does
+# nothing while the online upgrade is switched off (the default).
+CRON=${TRAVELWRT_CRONTAB:-/etc/crontabs/root}
+grep -qF /usr/libexec/travelwrt-update-check "$CRON" 2>/dev/null && exit 0
+mkdir -p "${CRON%/*}"
+echo '23 */6 * * * /usr/libexec/travelwrt-update-check' >> "$CRON"
+exit 0

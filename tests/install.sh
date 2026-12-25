@@ -29,12 +29,12 @@ for a; do u=$a; done
 case $u in *"${WGET_FAIL:-@none@}"*) exit 1 ;; esac
 exit 0
 X
-cat > "$T/bin/mg1300-lan" <<'X'
+cat > "$T/bin/travelwrt-lan" <<'X'
 #!/bin/sh
-echo "mg1300-lan $*" >> "$LOG"
+echo "travelwrt-lan $*" >> "$LOG"
 [ -z "${LAN_FAIL:-}" ]
 X
-chmod +x "$T/bin/apk" "$T/bin/uci" "$T/bin/wget" "$T/bin/mg1300-lan"
+chmod +x "$T/bin/apk" "$T/bin/uci" "$T/bin/wget" "$T/bin/travelwrt-lan"
 N=0
 root() { # board release mango2
 	N=$((N + 1)); r=$T/root-$N; rm -rf "$r"; mkdir -p "$r/etc" "$r/tmp/sysinfo" "$r/tmp/resolv.conf.d"
@@ -96,7 +96,7 @@ y
 "
 grep -q "^apk add luci-theme-controlroom$" "$T/log" && ok "answers: only the theme" || fail "answers: $(grep 'apk add' "$T/log")"
 ! grep -q "mango2-release" "$T/log" && ok "mango2-release kept without travelwrt-mango2" || fail "mango2-release touched"
-grep -q "^mg1300-lan address 192.168.8.1$" "$T/log" && ok "LAN address on request, through mg1300-lan (checks the uplink range)" || fail "LAN on request"
+grep -q "^travelwrt-lan address 192.168.8.1$" "$T/log" && ok "LAN address on request, through travelwrt-lan (checks the uplink range)" || fail "LAN on request"
 ! grep -q "uci set" "$T/log" && ok "no plain uci set of the LAN address" || fail "plain uci for the LAN"
 grep -q "online upgrade stays with openwrt-mango2" "$T/out" && ok "warning: images of openwrt-mango2 do not have the packages" || fail "warning missing"
 

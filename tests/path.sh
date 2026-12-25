@@ -1,8 +1,8 @@
 #!/bin/sh
-# mg1300-path (Network map): what the router knows, the trace route and the public address.
+# travelwrt-path (Network map): what the router knows, the trace route and the public address.
 # Invented names and documentation addresses only.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-P=$ROOT/rootfs/usr/sbin/mg1300-path
+P=$ROOT/rootfs/usr/sbin/travelwrt-path
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -34,12 +34,12 @@ case " $* " in *" --interface wg0 "*) echo 198.51.100.7 ;; *) echo 203.0.113.80 
 SH
 chmod +x "$T/bin/"*
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if
-export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_STATE_DIR=$T/state MG1300_FAILOVER_BIN=$T/bin/failover
-export MG1300_KILLSWITCH=$T/bin/killswitch MG1300_SPLIT_BIN=$T/bin/split
+export TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh TRAVELWRT_STATE_DIR=$T/state TRAVELWRT_FAILOVER_BIN=$T/bin/failover
+export TRAVELWRT_KILLSWITCH=$T/bin/killswitch TRAVELWRT_SPLIT_BIN=$T/bin/split
 cat > "$UCI_DB" <<'DB'
-mg1300.switch=switch
-mg1300.switch.interface=wg0
-mg1300.switch.vpn_domains=corp.example
+travelwrt.switch=switch
+travelwrt.switch.interface=wg0
+travelwrt.switch.vpn_domains=corp.example
 network.lan=interface
 network.lan.device=br-lan
 network.lan.ipaddr=192.168.8.1/24
@@ -87,6 +87,6 @@ echo '{"up":true,"l3_device":"wg0"}' > "$T/if/wg0"
 
 eq "$(sh "$P" publicip vpn | J "(d['address'], d['service'])")" "('198.51.100.7', 'api.ipify.org')" "public address through the VPN"
 eq "$(sh "$P" publicip direct | J "d['address']")" "203.0.113.80" "public address of the uplink"
-uci set mg1300.defaults=defaults; uci set mg1300.defaults.ipcheck_url=http://ip.example.net/
+uci set travelwrt.defaults=defaults; uci set travelwrt.defaults.ipcheck_url=http://ip.example.net/
 case $(sh "$P" publicip direct) in *"https only"*) ok "public address: https only" ;; *) fail "public address over http" ;; esac
 exit $FAIL

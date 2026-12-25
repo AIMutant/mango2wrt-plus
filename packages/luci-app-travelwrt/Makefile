@@ -10,6 +10,7 @@ define Package/luci-app-travelwrt
   SUBMENU:=3. Applications
   TITLE:=Start page, easy view and pages of TravelWrt
   DEPENDS:=+travelwrt +luci-base +rpcd +rpcd-mod-ucode
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

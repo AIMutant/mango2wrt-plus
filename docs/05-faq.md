@@ -22,7 +22,7 @@ Enable the radios under **Network ➔ Wireless** and set a name and a password.
 No. It is GL's own product, tied to closed components of their firmware (login service, RPC modules, the cloud client) and built for OpenWrt 22.03. It cannot simply be copied to a newer release, and nothing in the firmware gives a license to copy and redistribute it. LuCI is the interface here; every function with its page: [6. First steps and tweaks](06-tweaks.md).
 
 **Can I restore the settings backup from GL's firmware?**
-No, never. It would break the OpenWrt configuration. Take over Wi-Fi, WireGuard and LAN settings with [`mg1300-config-export` and `mg1300-config-import`](13-config-migration.md) instead.
+No, never. It would break the OpenWrt configuration. Take over Wi-Fi, WireGuard and LAN settings with [`travelwrt-config-export` and `travelwrt-config-import`](13-config-migration.md) instead.
 
 **Is it safe against the GL.iNet vulnerabilities (GoodCloud and so on)?**
 GL's cloud client and its services are not part of this image. That is a property of the design, not a guarantee: the image is built from OpenWrt 25.12 sources and nothing here has had a security audit. Keep the system updated, set a root password, do not expose SSH/LuCI to the internet.
@@ -70,10 +70,10 @@ The name points to a private address (`nas.corp.example` → `192.168.1.10`), an
 For the details, Travelmate's debug log: `uci set travelmate.global.trm_debug=1; uci commit travelmate; /etc/init.d/travelmate restart`, then `logread -e trm-` shows every access point it heard, with its quality and the minimum (`quality(min/scan)`). The quality is `2 × (dBm + 100)` percent.
 
 **The slide switch does nothing.**
-Set up the VPN first: **TravelWrt ➔ Tunnels ➔ WireGuard** (paste the WireGuard configuration of your provider). Then check `mg1300-switch status` and `logread -e mg1300-switch`. The `wg0` interface must exist, or set another name in `/etc/config/mg1300`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. The defaults fit the Mango 2 ([#6](../../../issues/6)).
+Set up the VPN first: **TravelWrt ➔ Tunnels ➔ WireGuard** (paste the WireGuard configuration of your provider). Then check `travelwrt-switch status` and `logread -e travelwrt-switch`. The `wg0` interface must exist, or set another name in `/etc/config/travelwrt`. If the position is read the wrong way round, set `invert` to `1`; if the position after boot is wrong, set `boot_level`. The defaults fit the Mango 2 ([#6](../../../issues/6)).
 
 **The tunnel does not start although the switch is on.**
-The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first (see above). `mg1300-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.
+The tunnel waits for a working uplink (default route and a ping to `probe_host`, 1.1.1.1 by default). On hotel Wi-Fi you have to log in to the captive portal first (see above). `travelwrt-switch status` shows what is missing. If your network blocks ping, set `probe_host` to a host that answers.
 
 **Travelmate and the switch both control the tunnel.**
 Let only the switch do it: leave Travelmate's VPN option off.
@@ -82,10 +82,10 @@ Let only the switch do it: leave Travelmate's VPN option off.
 Opt-in, see [TX power](09-tx-power.md). Check your country's rules first; the regulatory limit still applies and exceeding it is your responsibility.
 
 **How do I see which version is installed?**
-The footer of the web interface names the base: *openwrt-mango2 v… (based on OpenWrt …)*, linked to its release. The tile **Router** on the start page shows the release of the installed packages (also after `apk upgrade`; the image's below it when they differ) and says *Update available* when a newer one is out. On the shell: `cat /usr/share/mango2wrt-plus/*.version` (the packages), `cat /etc/mg1300_version` (the image as flashed; the online upgrade compares this one), `cat /etc/apk/repositories.d/mango2.list` (the openwrt-mango2 release), `cat /etc/openwrt_release`.
+The footer of the web interface names the base: *openwrt-mango2 v… (based on OpenWrt …)*, linked to its release. The tile **Router** on the start page shows the release of the installed packages (also after `apk upgrade`; the image's below it when they differ) and says *Update available* when a newer one is out. On the shell: `cat /usr/share/travelwrt/version/*.version` (the packages), `cat /etc/mg1300_version` (the image as flashed; the online upgrade compares this one), `cat /etc/apk/repositories.d/mango2.list` (the openwrt-mango2 release), `cat /etc/openwrt_release`.
 
 **The router is bricked / does not boot.**
 [U-Boot web recovery](03-flash.md#if-the-router-does-not-boot-u-boot-web-recovery) does not depend on the installed firmware. The boot loader and the `factory` data are never written by the OpenWrt image; they are in your [backup](01-backup.md).
 
 **Where do I report problems?**
-[Issues](../../../issues). Include the output of `mg1300-selftest`, `cat /etc/mg1300_version /usr/share/mango2wrt-plus/*.version` and the relevant `logread` lines.
+[Issues](../../../issues). Include the output of `mg1300-selftest`, `cat /etc/mg1300_version /usr/share/travelwrt/version/*.version` and the relevant `logread` lines.

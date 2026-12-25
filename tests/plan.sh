@@ -21,13 +21,13 @@ printf '#!/bin/sh\necho KEY\n' > "$T/bin/wg"
 chmod +x "$T/bin/"*
 echo 5000 > "$T/usb/usb2/speed"; : > "$T/usb/usb2/2-0:1.0/usb2-port1/disable"; : > "$T/services/duckdns.org.json"
 for l in blue white; do echo 0 > "$T/leds/$l/brightness"; echo 1 > "$T/leds/$l/max_brightness"; echo '[none] timer' > "$T/leds/$l/trigger"; done
-export PATH="$T/bin:$PATH" UCI_DB=$T/db UCI_LOG=$T/log MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_FOLLOW_DIR=$T/state MG1300_LATER=0 \
-	MG1300_LEDS_DIR=$T/leds MG1300_LEDS_RUN=$T/state/leds MG1300_LED_INITD=$T/bin/led MG1300_LEDS_BIN=$S/mg1300-leds MG1300_WG=$T/bin/wg \
-	MG1300_CRON_INITD=$T/bin/cron MG1300_CRONTAB=$T/crontab MG1300_SCHED_RUN=$T/state/sched MG1300_SCHED_LOCK=$T/state/sched.lock MG1300_TIME_VALID=$T/state/time \
-	MG1300_WIFI=$T/bin/wifi MG1300_SYSUSB=$T/usb MG1300_SYSBLOCK=$T/none MG1300_MOUNTS=/dev/null MG1300_NETWORK_INITD=$T/bin/netinit MG1300_FIREWALL_INITD=$T/bin/fwinit \
-	MG1300_DNSMASQ_INITD=$T/bin/dnsinit MG1300_KILLSWITCH=$T/bin/killswitch MG1300_SPLIT_BIN=$S/mg1300-split MG1300_IFUP=$T/bin/ifup MG1300_STATE_DIR=$T/state \
-	MG1300_DDNS_SERVICES=$T/services MG1300_DDNS_INIT=$T/bin/ddnsinit MG1300_DDNS_UPDATER=$T/bin/updater MG1300_DDNS_RUN=$T/state MG1300_DDNS_LOGS=$T/state MG1300_DDNS_CERTS=/dev/null \
-	MG1300_USB_BIN=$S/mg1300-usb MG1300_SWITCH_INITD=$T/bin/switchinit MG1300_TRM_INITD=$T/bin/trm MG1300_TRM_RUNTIME=$T/none MG1300_CLIENTS_BIN=$S/mg1300-clients
+export PATH="$T/bin:$PATH" UCI_DB=$T/db UCI_LOG=$T/log TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh TRAVELWRT_FOLLOW_DIR=$T/state TRAVELWRT_LATER=0 \
+	TRAVELWRT_LEDS_DIR=$T/leds TRAVELWRT_LEDS_RUN=$T/state/leds TRAVELWRT_LED_INITD=$T/bin/led TRAVELWRT_LEDS_BIN=$S/travelwrt-leds TRAVELWRT_WG=$T/bin/wg \
+	TRAVELWRT_CRON_INITD=$T/bin/cron TRAVELWRT_CRONTAB=$T/crontab TRAVELWRT_SCHED_RUN=$T/state/sched TRAVELWRT_SCHED_LOCK=$T/state/sched.lock TRAVELWRT_TIME_VALID=$T/state/time \
+	TRAVELWRT_WIFI=$T/bin/wifi TRAVELWRT_SYSUSB=$T/usb TRAVELWRT_SYSBLOCK=$T/none TRAVELWRT_MOUNTS=/dev/null TRAVELWRT_NETWORK_INITD=$T/bin/netinit TRAVELWRT_FIREWALL_INITD=$T/bin/fwinit \
+	TRAVELWRT_DNSMASQ_INITD=$T/bin/dnsinit TRAVELWRT_KILLSWITCH=$T/bin/killswitch TRAVELWRT_SPLIT_BIN=$S/travelwrt-split TRAVELWRT_IFUP=$T/bin/ifup TRAVELWRT_STATE_DIR=$T/state \
+	TRAVELWRT_DDNS_SERVICES=$T/services TRAVELWRT_DDNS_INIT=$T/bin/ddnsinit TRAVELWRT_DDNS_UPDATER=$T/bin/updater TRAVELWRT_DDNS_RUN=$T/state TRAVELWRT_DDNS_LOGS=$T/state TRAVELWRT_DDNS_CERTS=/dev/null \
+	TRAVELWRT_USB_BIN=$S/travelwrt-usb TRAVELWRT_SWITCH_INITD=$T/bin/switchinit TRAVELWRT_TRM_INITD=$T/bin/trm TRAVELWRT_TRM_RUNTIME=$T/none TRAVELWRT_CLIENTS_BIN=$S/travelwrt-clients
 : > "$T/db"; : > "$T/log"
 while IFS= read -r l; do uci set "$l"; done <<'U'
 network.lan=interface
@@ -36,9 +36,9 @@ network.lan.netmask=255.255.255.0
 firewall.lan=zone
 firewall.lan.name=lan
 dhcp.lan=dhcp
-mg1300.switch=switch
-mg1300.switch.action=wireguard
-mg1300.switch.interface=wg0
+travelwrt.switch=switch
+travelwrt.switch.action=wireguard
+travelwrt.switch.interface=wg0
 wireless.radio_2g=wifi-device
 wireless.radio_2g.band=2g
 wireless.ap=wifi-iface
@@ -55,7 +55,7 @@ travelmate.global.trm_iface=trm_wwan
 ddns.global=ddns
 U
 cp "$T/db" "$T/db0"
-dump() { uci show network; uci show firewall; uci show dhcp; uci show mg1300; uci show wireless; uci show ddns; uci show travelmate; }
+dump() { uci show network; uci show firewall; uci show dhcp; uci show travelwrt; uci show wireless; uci show ddns; uci show travelmate; }
 # the changes of an answer, as LuCI's uci.js makes them
 cat > "$T/stage.py" <<'P'
 import json, subprocess, sys
@@ -75,17 +75,17 @@ same() { # name script args...   (the text of IN on stdin)
 	local n=$1 b=$1 s=$2 out
 	shift 2
 	cp "$T/db" "$T/before"; : > "$T/log"
-	out=$(printf '%s' "$IN" | MG1300_PLAN=1 sh "$S/mg1300-$s" "$@"); sleep 0.1
+	out=$(printf '%s' "$IN" | TRAVELWRT_PLAN=1 sh "$S/travelwrt-$s" "$@"); sleep 0.1
 	case $out in '{"ok":true,"changes":['*) ;; *) fail "$n: the answer ($out)"; return ;; esac
 	cmp -s "$T/db" "$T/before" && ! grep -q "init\|wifi\|led\|cron\|trm\|killswitch" "$T/log" || { fail "$n: something live ($(cat "$T/log"))"; return; }
-	printf '%s' "$IN" | sh "$S/mg1300-$s" "$@" >/dev/null; sleep 0.1; dump | sort > "$T/live"
+	printf '%s' "$IN" | sh "$S/travelwrt-$s" "$@" >/dev/null; sleep 0.1; dump | sort > "$T/live"
 	cp "$T/before" "$T/db"; printf '%s\n' "$out" | python3 -I "$T/stage.py"; dump | sort > "$T/staged"
 	# the network in use is connected anew at once from the shell: switched off for a moment
 	sed -i "/^wireless\.sta\.disabled=/d" "$T/live" "$T/staged"
 	diff "$T/live" "$T/staged" > "$T/diff" && ok "$n: nothing live, the same settings after the apply" || fail "$n: $(head -5 "$T/diff")"
 }
 # planned, then applied, where the result differs from the shell's on purpose
-staged() { local s=$1; shift; MG1300_PLAN=1 sh "$S/mg1300-$s" "$@" | python3 -I "$T/stage.py"; }
+staged() { local s=$1; shift; TRAVELWRT_PLAN=1 sh "$S/travelwrt-$s" "$@" | python3 -I "$T/stage.py"; }
 IN=
 same "schedule" schedule set wifi 1 23:00 06:30 "1 2 3"
 same "schedule off" schedule set wifi 0 23:00 06:30 "1 2 3"
@@ -111,45 +111,45 @@ same "slide switch not in use" hw set switch 0
 same "slide switch in use" hw set switch 1
 same "name of a device" clients name 02:00:00:00:00:02 "Living room"
 staged clients name 02:00:00:00:00:02 ""
-eq "$(uci -q get mg1300.client_020000000002)/$(uci -q get mg1300.client_020000000002.name)" client/ "no name again: only the name goes"
+eq "$(uci -q get travelwrt.client_020000000002)/$(uci -q get travelwrt.client_020000000002.name)" client/ "no name again: only the name goes"
 same "uplink: one access point" uplink pin sta 02:00:00:00:00:09
 staged uplink mac sta 02:00:00:00:00:0a # the section gets a name of its own
-eq "$(uci -q get travelmate.mg1300_sta.macaddr)/$(uci -q get travelmate.mg1300_sta.ssid)" "02:00:00:00:00:0a/Cafe" "uplink: MAC address, with a section for a network that had none"
+eq "$(uci -q get travelmate.travelwrt_sta.macaddr)/$(uci -q get travelmate.travelwrt_sta.ssid)" "02:00:00:00:00:0a/Cafe" "uplink: MAC address, with a section for a network that had none"
 same "uplink: login by itself" uplink autologin sta 1
 # what waits must fit what acts at once in the meantime
 apply() { printf '%s\n' "$1" | python3 -I "$T/stage.py"; }
-M=02:00:00:00:00:03; C=mg1300.client_020000000003
-sh "$S/mg1300-clients" name $M Tablet >/dev/null; out=$(MG1300_PLAN=1 sh "$S/mg1300-clients" name $M "")
-sh "$S/mg1300-clients" block $M 1 >/dev/null; apply "$out"
+M=02:00:00:00:00:03; C=travelwrt.client_020000000003
+sh "$S/travelwrt-clients" name $M Tablet >/dev/null; out=$(TRAVELWRT_PLAN=1 sh "$S/travelwrt-clients" name $M "")
+sh "$S/travelwrt-clients" block $M 1 >/dev/null; apply "$out"
 eq "$(uci -q get $C.blocked)/$(uci -q get $C.name)" "1/" "a name taken back, then blocked: still blocked after the apply"
-out=$(MG1300_PLAN=1 sh "$S/mg1300-clients" name $M TV)
-sh "$S/mg1300-clients" block $M 0 >/dev/null; apply "$out"
+out=$(TRAVELWRT_PLAN=1 sh "$S/travelwrt-clients" name $M TV)
+sh "$S/travelwrt-clients" block $M 0 >/dev/null; apply "$out"
 eq "$(uci -q get $C)/$(uci -q get $C.name)" "client/TV" "a name saved, then unblocked: the name has its section"
-sh "$S/mg1300-clients" name $M "" >/dev/null; eq "$(uci -q get $C)" "" "no name, not blocked, from the shell: the section goes"
+sh "$S/travelwrt-clients" name $M "" >/dev/null; eq "$(uci -q get $C)" "" "no name, not blocked, from the shell: the section goes"
 for n in 1 2; do
 	for l in =wifi-iface .device=radio_2g .mode=sta .network=trm_wwan .ssid=Net$n .disabled=1; do uci set "wireless.net$n$l"; done
 	uci add travelmate uplink >/dev/null; uci set 'travelmate.@uplink[-1].device=radio_2g'; uci set "travelmate.@uplink[-1].ssid=Net$n"
 done
-MG1300_PLAN=1 sh "$S/mg1300-uplink" mac net2 02:00:00:00:00:0b >/dev/null   # the stand-in's view is a copy: it knows the name from the next call on
-out=$(MG1300_PLAN=1 sh "$S/mg1300-uplink" mac net2 02:00:00:00:00:0b)
-has "$out" '"travelmate","mg1300_net2","macaddr"' "uplink: a section without a name gets one before a change waits for it"
-sh "$S/mg1300-uplink" remove net1 >/dev/null; apply "$out"
-eq "$(uci -q get travelmate.mg1300_net2.ssid)/$(uci -q get travelmate.mg1300_net2.macaddr)" "Net2/02:00:00:00:00:0b" "another network forgotten before the apply: the MAC address stays with its own"
+TRAVELWRT_PLAN=1 sh "$S/travelwrt-uplink" mac net2 02:00:00:00:00:0b >/dev/null   # the stand-in's view is a copy: it knows the name from the next call on
+out=$(TRAVELWRT_PLAN=1 sh "$S/travelwrt-uplink" mac net2 02:00:00:00:00:0b)
+has "$out" '"travelmate","travelwrt_net2","macaddr"' "uplink: a section without a name gets one before a change waits for it"
+sh "$S/travelwrt-uplink" remove net1 >/dev/null; apply "$out"
+eq "$(uci -q get travelmate.travelwrt_net2.ssid)/$(uci -q get travelmate.travelwrt_net2.macaddr)" "Net2/02:00:00:00:00:0b" "another network forgotten before the apply: the MAC address stays with its own"
 # refused also when planned
 for c in "schedule set wifi 1 25:00 06:30 1" "leds names nosuch x" "split domains a_b" "wgserver on vpn.example.net 0" "usb speed usb9" "uplink mac sta 01:00:00:00:00:01"; do
 	# shellcheck disable=SC2086 # a command in words
 	set -- $c; b=$1; shift
-	has "$(MG1300_PLAN=1 sh "$S/mg1300-$b" "$@")" '"error"' "refused: $c"
+	has "$(TRAVELWRT_PLAN=1 sh "$S/travelwrt-$b" "$@")" '"error"' "refused: $c"
 done
 
 # ---- tunnel profiles: whole sections are rewritten, the changes are the difference (#295) ----
-export MG1300_TUNNEL_LIB=$ROOT/rootfs/usr/lib/mg1300-tunnel MG1300_OVPN_DIR=$T/conf MG1300_VPN_BIN=$S/mg1300-vpn MG1300_TUNNEL_RELOAD="$T/bin/netinit reload" MG1300_SWITCH_BIN=$T/none MG1300_TOR_BIN=$T/none
-printf '#!/bin/sh\necho "dns $*" >> "$UCI_LOG"\n' > "$T/bin/dnssync"; chmod +x "$T/bin/dnssync"; export MG1300_DNS_BIN=$T/bin/dnssync
+export TRAVELWRT_TUNNEL_LIB=$ROOT/rootfs/usr/lib/travelwrt-tunnel TRAVELWRT_OVPN_DIR=$T/conf TRAVELWRT_VPN_BIN=$S/travelwrt-vpn TRAVELWRT_TUNNEL_RELOAD="$T/bin/netinit reload" TRAVELWRT_SWITCH_BIN=$T/none TRAVELWRT_TOR_BIN=$T/none
+printf '#!/bin/sh\necho "dns $*" >> "$UCI_LOG"\n' > "$T/bin/dnssync"; chmod +x "$T/bin/dnssync"; export TRAVELWRT_DNS_BIN=$T/bin/dnssync
 for l in firewall.zwan=zone firewall.zwan.name=wan dhcp.main=dnsmasq; do uci set "$l"; done
 K=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
 conf() { printf '[Interface]\nPrivateKey = %s\nAddress = 10.20.30.2/32\nDNS = 10.20.30.1, corp.example\n[Peer]\nPublicKey = %s\nEndpoint = %s:51820\nAllowedIPs = 0.0.0.0/0\n' "$K" "$K" "$1"; }
 IN=$(conf vpn.example.net); same "WireGuard profile, new" vpn import
-sh "$S/mg1300-vpn" import >/dev/null <<E
+sh "$S/travelwrt-vpn" import >/dev/null <<E
 $IN
 E
 IN=$(conf other.example.net); same "WireGuard profile, replaced" vpn import
@@ -165,37 +165,37 @@ IN="file=$T/in.ovpn"; same "OpenVPN profile" tunnel set openvpn
 IN=; same "name of a profile" tunnel name wg0 "Home"
 # what waits is told: also a change of a peer only
 cp "$T/db" "$T/keep"; printf '%s\n' "network.wg0_peer1.endpoint_host='x.example.net'" > "$T/w"
-out=$(sh "$S/mg1300-tunnel" list json); case $out in *'"pending":true'*) fail "nothing waits" ;; *) ok "without a session nothing is marked as waiting" ;; esac
+out=$(sh "$S/travelwrt-tunnel" list json); case $out in *'"pending":true'*) fail "nothing waits" ;; *) ok "without a session nothing is marked as waiting" ;; esac
 grep -q '^network.wg0_peer1=wireguard_wg0' "$T/db" && ok "the profile has its peer" || fail "peer section"
 printf '#!/bin/sh\ncase "$*" in *"uci changes"*) echo \x27{"changes":{"network":[["set","wg0_peer1","endpoint_host","x.example.net"]]}}\x27 ;; esac\n' > "$T/bin/ubus"
 printf '#!/bin/sh\ncat >/dev/null; echo "set network.wg0_peer1.endpoint_host=x.example.net"\n' > "$T/bin/staged"; chmod +x "$T/bin/ubus" "$T/bin/staged"
-out=$(MG1300_SID=abc123 MG1300_STAGED_BIN=$T/bin/staged sh "$S/mg1300-tunnel" list json)
+out=$(TRAVELWRT_SID=abc123 TRAVELWRT_STAGED_BIN=$T/bin/staged sh "$S/travelwrt-tunnel" list json)
 has "$out" '"id":"wg0","type":"wireguard","name":"Home","pending":true' "a waiting change of a peer marks the profile"
 has "$out" '"waiting":true' "and the list says that something waits"
 rm -f "$T/bin/ubus"
-out=$(echo 'server=;reboot' | MG1300_PLAN=1 sh "$S/mg1300-tunnel" set openconnect 2>/dev/null); [ $? != 0 ] && ok "a tunnel profile: refused also when planned" || fail "refused: openconnect ($out)"
+out=$(echo 'server=;reboot' | TRAVELWRT_PLAN=1 sh "$S/travelwrt-tunnel" set openconnect 2>/dev/null); [ $? != 0 ] && ok "a tunnel profile: refused also when planned" || fail "refused: openconnect ($out)"
 
 # ---- after the apply ----
 # what runs detached may take a moment on a busy computer
 logged() { local i=0; until grep -qF -- "$1" "$T/log" || [ $i -ge 50 ]; do sleep 0.1; i=$((i + 1)); done; has "$(cat "$T/log")" "$1" "$2"; }
-F() { sh "$S/mg1300-$1" follow "$2"; sleep 0.2; }
+F() { sh "$S/travelwrt-$1" follow "$2"; sleep 0.2; }
 for b in schedule leds split wgserver ddns usb hw uplink; do F $b init; done
 quiet() { : > "$T/log"; for b in schedule leds split wgserver ddns usb hw uplink; do F $b; done; [ ! -s "$T/log" ] && ok "$1" || fail "$1 ($(cat "$T/log"))"; }
 quiet "nothing changed: nothing done"
-: > "$T/log"; uci set mg1300.sched_leds=schedule; uci set mg1300.sched_leds.enabled=1; uci set mg1300.sched_leds.off=22:15; uci set mg1300.sched_leds.on=07:00; uci set mg1300.sched_leds.days=1
-F schedule; has "$(cat "$T/crontab")" "15 22 * * * /usr/sbin/mg1300-schedule sync" "schedule: cron has the new times"; logged "cron restart" "and runs by them"
-mkdir -p "$T/state/sched"; echo off > "$T/state/sched/leds"; uci set mg1300.sched_leds.enabled=0; : > "$T/log"; F schedule
+: > "$T/log"; uci set travelwrt.sched_leds=schedule; uci set travelwrt.sched_leds.enabled=1; uci set travelwrt.sched_leds.off=22:15; uci set travelwrt.sched_leds.on=07:00; uci set travelwrt.sched_leds.days=1
+F schedule; has "$(cat "$T/crontab")" "15 22 * * * /usr/sbin/travelwrt-schedule sync" "schedule: cron has the new times"; logged "cron restart" "and runs by them"
+mkdir -p "$T/state/sched"; echo off > "$T/state/sched/leds"; uci set travelwrt.sched_leds.enabled=0; : > "$T/log"; F schedule
 logged "led turnon" "schedule off while the LEDs are off: on again"
-: > "$T/log"; uci set mg1300.leds.enabled=0; F leds; logged "led turnon" "LEDs by state off: OpenWrt's signals again"
-: > "$T/log"; uci add_list mg1300.split.domain=example.org; F split; logged "dnsinit restart" "new domains: dnsmasq hands out their addresses"; logged "killswitch apply" "and the kill switch"
+: > "$T/log"; uci set travelwrt.leds.enabled=0; F leds; logged "led turnon" "LEDs by state off: OpenWrt's signals again"
+: > "$T/log"; uci add_list travelwrt.split.domain=example.org; F split; logged "dnsinit restart" "new domains: dnsmasq hands out their addresses"; logged "killswitch apply" "and the kill switch"
 : > "$T/log"; uci set network.wgs0=interface; uci set network.wgs0.proto=wireguard; F wgserver; logged "killswitch apply" "server on: the kill switch covers it"
-: > "$T/log"; uci set travelmate.mg1300_net2.macaddr=02:00:00:00:00:0c; F uplink; [ ! -s "$T/log" ] && ok "MAC address of a network not in use: nothing to do" || fail "MAC address, not in use ($(cat "$T/log"))"
-uci delete wireless.net2.disabled; uci set travelmate.mg1300_net2.macaddr=02:00:00:00:00:0d; F uplink; logged "trm stop" "MAC address of the network in use: connected anew"; logged "trm restart" "and Travelmate goes on"
-: > "$T/log"; uci set ddns.mg1300=service; uci set ddns.mg1300.enabled=1; F ddns; logged "ddnsinit restart" "dynamic DNS on: started"
-: > "$T/log"; uci set ddns.mg1300.enabled=0; F ddns; logged "updater -S mg1300 stop" "dynamic DNS off: stopped"
+: > "$T/log"; uci set travelmate.travelwrt_net2.macaddr=02:00:00:00:00:0c; F uplink; [ ! -s "$T/log" ] && ok "MAC address of a network not in use: nothing to do" || fail "MAC address, not in use ($(cat "$T/log"))"
+uci delete wireless.net2.disabled; uci set travelmate.travelwrt_net2.macaddr=02:00:00:00:00:0d; F uplink; logged "trm stop" "MAC address of the network in use: connected anew"; logged "trm restart" "and Travelmate goes on"
+: > "$T/log"; uci set ddns.travelwrt=service; uci set ddns.travelwrt.enabled=1; F ddns; logged "ddnsinit restart" "dynamic DNS on: started"
+: > "$T/log"; uci set ddns.travelwrt.enabled=0; F ddns; logged "updater -S travelwrt stop" "dynamic DNS off: stopped"
 P=$T/usb/usb2/2-0:1.0/usb2-port1/disable
-uci set mg1300.usb.usb2_only=0; F usb; eq "$(cat "$P")" 0 "USB: the port on again"; uci set mg1300.usb.usb2_only=1; F usb; eq "$(cat "$P")" 1 "USB: at USB 2.0"
-: > "$T/log"; uci set mg1300.hw.leds=0; F hw; logged "led restart" "LEDs not in use: given back to OpenWrt"
+uci set travelwrt.usb.usb2_only=0; F usb; eq "$(cat "$P")" 0 "USB: the port on again"; uci set travelwrt.usb.usb2_only=1; F usb; eq "$(cat "$P")" 1 "USB: at USB 2.0"
+: > "$T/log"; uci set travelwrt.hw.leds=0; F hw; logged "led restart" "LEDs not in use: given back to OpenWrt"
 quiet "all followed once"
 F tunnel init; : > "$T/log"; F tunnel; [ ! -s "$T/log" ] && ok "tunnel: nothing changed, nothing done" || fail "tunnel: quiet ($(cat "$T/log"))"
 echo on > "$T/state/position"; uci set network.wg0_peer1.endpoint_host=new.example.net; : > "$T/log"; F tunnel

@@ -1,0 +1,36 @@
+#!/bin/sh /etc/rc.common
+# usbmuxd (iPhone tethering) not at boot but while an Apple device is plugged in
+# (hotplug.d/usb/39-travelwrt-usbmuxd), about 2 MB of RAM. Late in the boot, after usbmuxd's own
+# start (S94): takes it out of the boot again, also after an install or reinstall of usbmuxd turned
+# it back on, and runs it only when an Apple device is plugged in already (its hotplug event may
+# have come before procd could start services). travelwrt.usb.usbmuxd_on_demand 0: leaves it alone.
+# Stop (also when travelwrt is removed) gives usbmuxd its start at boot back.
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=99
+
+USBMUXD=${TRAVELWRT_USBMUXD_INIT:-/etc/init.d/usbmuxd}
+SYSUSB=${TRAVELWRT_SYSFS_USB:-/sys/bus/usb/devices}
+
+boot() {
+	start
+}
+
+start() {
+	local v
+	[ -x "$USBMUXD" ] || return 0
+	[ "$(uci -q get travelwrt.usb.usbmuxd_on_demand)" = 0 ] && return 0
+	"$USBMUXD" enabled && "$USBMUXD" disable
+	for v in "$SYSUSB"/*/idVendor; do
+		[ "$(cat "$v" 2>/dev/null)" = 05ac ] && { "$USBMUXD" start; return 0; }
+	done
+	"$USBMUXD" stop >/dev/null 2>&1
+	return 0
+}
+
+# a stop (by hand, or when travelwrt is removed) gives usbmuxd its start at boot back
+stop() {
+	[ -x "$USBMUXD" ] || return 0
+	[ "$(uci -q get travelwrt.usb.usbmuxd_on_demand)" = 0 ] && return 0
+	"$USBMUXD" enable
+	"$USBMUXD" start
+}

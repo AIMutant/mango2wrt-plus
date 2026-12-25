@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests for rootfs/usr/sbin/mg1300-tor with stand-ins for uci, nft, ip and the kill switch
+# Tests for rootfs/usr/sbin/travelwrt-tor with stand-ins for uci, nft, ip and the kill switch
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-S=$ROOT/rootfs/usr/sbin/mg1300-tor
+S=$ROOT/rootfs/usr/sbin/travelwrt-tor
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -35,9 +35,9 @@ printf '#!/bin/sh\nexit 1\n' > "$T/bin/pidof"
 chmod +x "$T"/bin/*
 : > "$T/conntrack"
 run() {
-	PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log INITLOG=$T/init.log MG1300_NFT=$T/bin/nft MG1300_STATE_DIR=$T/state \
-		MG1300_TOR_RUN=$T/run MG1300_TOR_DATA=$T/data MG1300_TOR_INITD=$T/bin/initd MG1300_KILLSWITCH=$T/bin/killswitch \
-		MG1300_TOR_TORRC=$T/torrc MG1300_TOR_FWFILE=$T/fw/30.nft MG1300_CONNTRACK=$T/conntrack MG1300_UCI_SAVEDIR=$T/saved sh "$S" "$@"
+	PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log INITLOG=$T/init.log TRAVELWRT_NFT=$T/bin/nft TRAVELWRT_STATE_DIR=$T/state \
+		TRAVELWRT_TOR_RUN=$T/run TRAVELWRT_TOR_DATA=$T/data TRAVELWRT_TOR_INITD=$T/bin/initd TRAVELWRT_KILLSWITCH=$T/bin/killswitch \
+		TRAVELWRT_TOR_TORRC=$T/torrc TRAVELWRT_TOR_FWFILE=$T/fw/30.nft TRAVELWRT_CONNTRACK=$T/conntrack TRAVELWRT_UCI_SAVEDIR=$T/saved sh "$S" "$@"
 }
 
 has "$(run status)" "tor: off" "off after the install"
@@ -95,9 +95,9 @@ has "$C" "GeoIPFile /usr/share/tor/geoip" "with the database"
 has "$C" "GeoIPv6File /dev/null" "never the IPv6 part"
 
 # "VPN + Tor" on the slide switch without a tunnel set up: Tor gets no way out
-echo "network.wg0.proto=" >> "$T/uci"; echo "mg1300.switch.action=torvpn" >> "$T/uci"; echo on > "$T/state/position"
+echo "network.wg0.proto=" >> "$T/uci"; echo "travelwrt.switch.action=torvpn" >> "$T/uci"; echo on > "$T/state/position"
 has "$(run rules)" "meta skuid 52" "VPN + Tor without a tunnel: Tor cannot go out directly"
-echo "network.wg0.proto=wireguard" >> "$T/uci"; echo "mg1300.switch.action=wireguard" >> "$T/uci"; echo off > "$T/state/position"
+echo "network.wg0.proto=wireguard" >> "$T/uci"; echo "travelwrt.switch.action=wireguard" >> "$T/uci"; echo off > "$T/state/position"
 
 run off >/dev/null
 [ ! -e "$T/nft.log.active" ] && ok "off removes the rules" || fail "off removes the rules"
@@ -105,24 +105,24 @@ run off >/dev/null
 has "$(cat "$T/init.log")" "disable" "off stops the service"
 
 # a new image without the package, Tor was on: the kill switch blocks instead
-echo "mg1300.tor.enabled=1" >> "$T/uci"; : > "$T/nft.log"
-PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log MG1300_NFT=$T/bin/nft MG1300_STATE_DIR=$T/state MG1300_TOR_BIN=$T/no-such-file \
-	sh "$ROOT/rootfs/usr/sbin/mg1300-killswitch" apply >/dev/null 2>&1
+echo "travelwrt.tor.enabled=1" >> "$T/uci"; : > "$T/nft.log"
+PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log TRAVELWRT_NFT=$T/bin/nft TRAVELWRT_STATE_DIR=$T/state TRAVELWRT_TOR_BIN=$T/no-such-file \
+	sh "$ROOT/rootfs/usr/sbin/travelwrt-killswitch" apply >/dev/null 2>&1
 has "$(cat "$T/nft.log")" 'oifname != { "br-lan" } counter reject' "package gone but Tor was on: devices are blocked"
 missing() {
-	PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log MG1300_NFT=$T/bin/nft MG1300_TOR_BIN=$T/no-such-file MG1300_TOR_FWFILE=$T/fw/30.nft \
-		sh "$ROOT/rootfs/usr/sbin/mg1300-killswitch" tor-missing >/dev/null 2>&1
+	PATH=$T/bin:$PATH UCI=$T/uci NFT_LOG=$T/nft.log TRAVELWRT_NFT=$T/bin/nft TRAVELWRT_TOR_BIN=$T/no-such-file TRAVELWRT_TOR_FWFILE=$T/fw/30.nft \
+		sh "$ROOT/rootfs/usr/sbin/travelwrt-killswitch" tor-missing >/dev/null 2>&1
 }
 missing
 has "$(cat "$T/fw/30.nft" 2>/dev/null)" 'oifname != { "br-lan" } counter reject' "and part of the firewall's ruleset from the first boot on"
-echo "mg1300.tor.enabled=0" >> "$T/uci"; missing
+echo "travelwrt.tor.enabled=0" >> "$T/uci"; missing
 [ ! -e "$T/fw/30.nft" ] && ok "Tor switched off: the block is gone" || fail "Tor switched off: the block is gone"
 # the exit's country without a restriction: looked up in Tor's database, which Tor then does not load
 { echo "# comment"; awk 'BEGIN { for (i = 0; i < 2000; i++) printf "%d,%d,%s\n", 16777216 + i * 256, 16777216 + i * 256 + 255, (i % 2 ? "DE" : "NL") }'
 	echo "3405803776,3405804031,CH"; } > "$T/geoip"
 lookup() { # ip
 	printf '#!/bin/sh\necho %s\n' "'{\"IsTor\":true,\"IP\":\"$1\"}'" > "$T/bin/curl"; chmod +x "$T/bin/curl"
-	MG1300_TOR_GEOIP=$T/geoip run exit 2>/dev/null
+	TRAVELWRT_TOR_GEOIP=$T/geoip run exit 2>/dev/null
 }
 for c in "1.0.0.7:nl" "1.0.1.7:de" "1.3.232.1:nl" "1.7.207.255:de" "203.0.113.9:ch" "192.0.2.1:" "0.0.0.1:" "2001:db8::1:"; do
 	ip=${c%:*} cc=${c##*:}

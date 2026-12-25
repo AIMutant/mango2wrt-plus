@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests for the radio names after the band (#64): uci-defaults 10-mg1300-radio-names.
+# Tests for the radio names after the band (#64): uci-defaults 10-travelwrt-radio-names.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SCRIPT=$ROOT/rootfs/etc/uci-defaults/10-mg1300-radio-names
+SCRIPT=$ROOT/rootfs/etc/uci-defaults/10-travelwrt-radio-names
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -16,7 +16,7 @@ printf '#!/bin/sh\n:\n' > "$T/bin/logger"
 chmod +x "$T/bin/uci" "$T/bin/uci-real" "$T/bin/logger"
 # a router in use (root has a password) unless a test says otherwise
 echo 'root:$1$x$y:0:0:99999:7:::' > "$T/shadow-pw"; echo 'root:::0:99999:7:::' > "$T/shadow-new"
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_SHADOW=$T/shadow-pw
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log TRAVELWRT_SHADOW=$T/shadow-pw
 get() { uci -q get "$1"; }
 run() { : > "$UCI_LOG"; sh "$SCRIPT"; }
 
@@ -96,7 +96,7 @@ mkdir -p "$T/etc/config" "$T/etc/uci-defaults" "$T/etc/ssl"
 # files that are no settings
 cp "$SCRIPT" "$T/etc/uci-defaults/"; echo 'MIIphy+abc' > "$T/etc/ssl/cert.pem"
 mkdir -p "$T/net/lo"
-export MG1300_ETC=$T/etc MG1300_SHADOW=$T/shadow-new MG1300_SYSNET=$T/net
+export TRAVELWRT_ETC=$T/etc TRAVELWRT_SHADOW=$T/shadow-new TRAVELWRT_SYSNET=$T/net
 # as "wifi config" makes them on a fresh flash
 fresh_db() {
 	cat > "$UCI_DB" <<'DB'
@@ -128,9 +128,9 @@ get wireless.radio8.ifname_prefix >/dev/null && fail "second radio on 2.4 GHz: n
 printf 'wireless.radio_2g=wifi-device\nwireless.radio_2g.band=2g\n' > "$UCI_DB"
 run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "radios named already (kept settings, no root password): names kept" || ok "radios named already (kept settings, no root password): names kept"
-fresh_db; MG1300_SHADOW=$T/shadow-pw run
+fresh_db; TRAVELWRT_SHADOW=$T/shadow-pw run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "root password: names kept" || ok "root password: names kept"
-fresh_db; MG1300_SHADOW=$T/missing run
+fresh_db; TRAVELWRT_SHADOW=$T/missing run
 get wireless.radio_2g.ifname_prefix >/dev/null && fail "no shadow file: names kept" || ok "no shadow file: names kept"
 echo "	option device 'phy+'" > "$T/etc/config/firewall"
 fresh_db; run

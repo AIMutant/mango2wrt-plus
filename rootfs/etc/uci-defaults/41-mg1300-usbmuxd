@@ -1,9 +1,0 @@
-#!/bin/sh
-# Switch on /etc/init.d/mg1300-usbmuxd (usbmuxd only while an Apple device is plugged in). OpenWrt's
-# package scripts enable a service only on a fresh install, not on an upgrade: a router that came to
-# it by "apk upgrade" would have usbmuxd out of the boot without the service that starts it.
-# uci-defaults run on install and on every upgrade. The way out is mg1300.usb.usbmuxd_on_demand 0.
-INITD=${MG1300_USBMUXD_ONDEMAND_INIT:-/etc/init.d/mg1300-usbmuxd}
-[ -x "$INITD" ] || exit 0
-"$INITD" enabled || "$INITD" enable
-exit 0

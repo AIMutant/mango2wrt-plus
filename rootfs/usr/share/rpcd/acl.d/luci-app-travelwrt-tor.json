@@ -1,0 +1,15 @@
+{
+	"luci-app-travelwrt-tor": {
+		"description": "Grant access to Tor (TravelWrt > Tunnels, tab Tor)",
+		"read": {
+			"ubus": {
+				"travelwrt-tor": [ "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-tor": [ "start", "stop", "newid", "countries" ]
+			}
+		}
+	}
+}

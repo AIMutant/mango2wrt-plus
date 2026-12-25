@@ -1,0 +1,20 @@
+#!/usr/bin/ucode
+// What waits under "Unsaved Changes" in a LuCI session, as lines for "uci batch" (#295).
+// stdin: the answer of "ubus call uci changes" for that session. For lib.sh (TRAVELWRT_SID).
+'use strict';
+import { stdin } from 'fs';
+
+const quote = v => "'" + replace(`${v}`, "'", "'\\''") + "'";
+const all = json(stdin.read('all') || '{}');
+
+for (let conf, list in all.changes || {})
+	for (let c in list) {
+		const at = join('.', [ conf, c[1] ]);
+		switch (c[0]) {
+		case 'add': print(`set ${at}=${quote(c[2])}\n`); break;
+		case 'set': print(length(c) > 3 ? `set ${at}.${c[2]}=${quote(c[3])}\n` : `set ${at}=${quote(c[2])}\n`); break;
+		case 'remove': print(`delete ${at}${length(c) > 2 ? '.' + c[2] : ''}\n`); break;
+		case 'list-add': print(`add_list ${at}.${c[2]}=${quote(c[3])}\n`); break;
+		case 'list-del': print(`del_list ${at}.${c[2]}=${quote(c[3])}\n`); break;
+		}
+	}

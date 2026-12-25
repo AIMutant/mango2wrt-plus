@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests for mg1300-adblock and its first-boot defaults (#36), with a fake 'uci' and init script.
+# Tests for travelwrt-adblock and its first-boot defaults (#36), with a fake 'uci' and init script.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SCRIPT=$ROOT/rootfs/usr/sbin/mg1300-adblock
-FIRST=$ROOT/rootfs/etc/uci-defaults/95-mg1300-adblock
+SCRIPT=$ROOT/rootfs/usr/sbin/travelwrt-adblock
+FIRST=$ROOT/rootfs/etc/uci-defaults/95-travelwrt-adblock
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -37,7 +37,7 @@ printf 'MemTotal: 120000 kB\nMemAvailable: 65536 kB\n' > "$T/meminfo"
 
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log INITD_LOG=$T/init
 printf '#!/bin/sh\necho "dnsmasq $1" >> "$INITD_LOG"\n' > "$T/dnsmasq"; chmod +x "$T/dnsmasq"
-export MG1300_ADBLOCK_INITD=$T/initd MG1300_MEMINFO=$T/meminfo MG1300_DNSMASQ_INITD=$T/dnsmasq
+export TRAVELWRT_ADBLOCK_INITD=$T/initd TRAVELWRT_MEMINFO=$T/meminfo TRAVELWRT_DNSMASQ_INITD=$T/dnsmasq
 fresh() { cp "$ROOT/tests/fixtures/adblock.uci" "$UCI_DB"; : > "$UCI_LOG"; : > "$INITD_LOG"; }
 get() { uci -q get "$1"; }
 
@@ -81,9 +81,9 @@ sh "$SCRIPT" bogus 2>/dev/null; eq "$?" 2 "usage error"
 
 # first boot: applied once, marker kept
 fresh; : > "$T/conf"
-export MG1300_ADBLOCK_BIN=$SCRIPT MG1300_ADBLOCK_CONF=$T/conf
+export TRAVELWRT_ADBLOCK_BIN=$SCRIPT TRAVELWRT_ADBLOCK_CONF=$T/conf
 sh "$FIRST"
-eq "$(get mg1300.adblock.defaults)" 1 "first boot: marker set"
+eq "$(get travelwrt.adblock.defaults)" 1 "first boot: marker set"
 eq "$(get 'adblock-fast.@file_url[2].enabled')" 1 "first boot: defaults applied"
 uci set 'adblock-fast.@file_url[2].enabled=0'
 sh "$FIRST"
@@ -91,12 +91,12 @@ eq "$(get 'adblock-fast.@file_url[2].enabled')" 0 "after upgrade: user's choice 
 
 # the first-boot script must not touch anything without the package
 printf 'x.y=1\n' > "$UCI_DB"; rm "$T/conf"
-sh "$FIRST"; eq "$(get mg1300.adblock.defaults)" "" "first boot without package: nothing set"
+sh "$FIRST"; eq "$(get travelwrt.adblock.defaults)" "" "first boot without package: nothing set"
 
 # the package list and the docs know about it
 grep -q '^adblock-fast$' "$ROOT/configs/packages.txt" && ok "package listed" || fail "package listed"
 grep -q '^luci-app-adblock-fast$' "$ROOT/configs/packages.txt" && ok "LuCI app listed" || fail "LuCI app listed"
-grep -q 'mg1300-adblock' "$ROOT/docs/06-tweaks.md" && ok "documented in docs/06" || fail "documented in docs/06"
+grep -q 'travelwrt-adblock' "$ROOT/docs/06-tweaks.md" && ok "documented in docs/06" || fail "documented in docs/06"
 
 # a left-over servers file of adblock-fast is removed while blocking is off (seen on rc3)
 fresh; echo "dhcp.@dnsmasq[0].serversfile=/var/run/adblock-fast/dnsmasq.servers" >> "$UCI_DB"
@@ -112,5 +112,5 @@ eq "$(get 'dhcp.@dnsmasq[0].serversfile')" "/var/run/adblock-fast/dnsmasq.server
 fresh; echo "dhcp.@dnsmasq[0].serversfile=/etc/my-servers" >> "$UCI_DB"
 sh "$SCRIPT" cleanup
 eq "$(get 'dhcp.@dnsmasq[0].serversfile')" "/etc/my-servers" "cleanup: a servers file of your own is kept"
-grep -q '"$BIN" cleanup' "$ROOT/rootfs/etc/uci-defaults/95-mg1300-adblock" && ok "uci-defaults runs cleanup at every flash" || fail "uci-defaults runs cleanup"
+grep -q '"$BIN" cleanup' "$ROOT/rootfs/etc/uci-defaults/95-travelwrt-adblock" && ok "uci-defaults runs cleanup at every flash" || fail "uci-defaults runs cleanup"
 exit $FAIL

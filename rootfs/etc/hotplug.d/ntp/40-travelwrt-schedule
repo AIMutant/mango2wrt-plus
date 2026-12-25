@@ -1,0 +1,6 @@
+#!/bin/sh
+# The clock is set (30-travelwrt-switch notes that): switch off what the schedule wants off now (#164).
+# shellcheck disable=SC2154 # ACTION is set by hotplug
+[ "$ACTION" = "stratum" ] || exit 0
+/usr/sbin/travelwrt-schedule sync
+exit 0

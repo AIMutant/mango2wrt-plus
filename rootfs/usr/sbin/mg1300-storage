@@ -72,7 +72,7 @@ lan_ip() { local v; v=$(uci -q get network.lan.ipaddr); v=${v%% *}; echo "${v%/*
 kib() { df -k "$DIR" 2>/dev/null | awk -v c="$1" 'END { print $c + 0 }'; }
 
 cmd_status() {
-	local d p out= m size free now
+	local d p out="" m size free now
 	now=$(mounted)
 	for d in $(disks); do
 		for p in $(parts "$d"); do

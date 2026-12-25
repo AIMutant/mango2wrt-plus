@@ -2,7 +2,7 @@
 
 > **Where:** **System ➔ Updates**, the tile **Router** on the start page, `gl-upgrade` on the shell · **Default:** off · **Undo:** **Switch off online upgrade** on that page, or `gl-upgrade disable` · **Issue:** [#4](../../../issues/4), [#88](../../../issues/88), [#128](../../../issues/128)
 
-The online upgrade flashes a **new image** from the releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases): it downloads it, checks the signature and the checksum, and flashes it with *Keep settings*. The TravelWrt image takes `mango2-travelwrt.bin`, plain openwrt-mango2 takes `mango2-openwrt.bin`. New versions of the TravelWrt functions need no new image: they come with `apk update && apk upgrade` ([two kinds of update](03-flash.md#two-kinds-of-update)).
+The online upgrade flashes a **new image** from the releases of [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases): it downloads it, checks the signature and the checksum, and flashes it with *Keep settings*. The TravelWrt image takes `mango2-travelwrt.bin`, plain openwrt-mango2 takes `mango2-openwrt.bin`. New versions of the TravelWrt functions need no new image: they come with `apk update && apk upgrade` ([updating](03-flash.md#updating-an-installed-system)).
 
 ## Switch it on
 

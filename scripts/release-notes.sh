@@ -1,7 +1,7 @@
 #!/bin/sh
 # The description of a release, the same structure in travelwrt and openwrt-mango2: a short summary,
-# New, Changed, Fixed, Notes (breaking changes, known issues), and links to the installation and the
-# full list of changes. All of it comes from the section "## TAG" of CHANGELOG.md; a release
+# Breaking changes, New, Changes, Fixes, Known issues, and links to the installation and the full
+# list of changes. An entry starts with its pull request and ends with the issues it fixes. All of it comes from the section "## TAG" of CHANGELOG.md; a release
 # candidate without a section of its own takes "## Unreleased".
 # Usage: scripts/release-notes.sh TAG OPENWRT_REF [PREVIOUS_TAG] > notes.md
 #        scripts/release-notes.sh --check TAG OPENWRT_REF   (only: is the changelog ready?)
@@ -22,12 +22,12 @@ section() { awk -v h="## $1" '$0 == h {f = 1; next} /^## / {f = 0} f' "$CHANGELO
 section "$TAG" > "$L"
 [ "$FINAL" = 1 ] || [ -s "$L" ] || section Unreleased > "$L"
 
-# a summary first, then only these headings, in this order, and Notes with at least one entry
+# a short summary first, then only these parts, in this order; Breaking changes always
 if [ "$FINAL" = 1 ] && ! awk '
-	/^### / { h = substr($0, 5); n = index("|New|Changed|Fixed|Notes|", "|" h "|"); if (!n || n <= last) bad = 1; last = n; next }
-	NF { if (!h) summary = 1; if (h == "Notes") notes = 1 }
-	END { exit !(summary && notes && !bad) }' "$L"; then
-	echo "CHANGELOG.md needs \"## $TAG\" with a summary and the parts New, Changed, Fixed, Notes in this order (Notes always, \"- No breaking changes.\" if there are none; leave out other empty parts)" >&2
+	/^### / { h = substr($0, 5); n = index("|Breaking changes|New|Changes|Fixes|Known issues|", "|" h "|"); if (!n || n <= last) bad = 1; last = n; next }
+	NF { if (!h) summary += length($0); if (h == "Breaking changes") breaking = 1 }
+	END { exit !(summary && summary <= 600 && breaking && !bad) }' "$L"; then
+	echo "CHANGELOG.md needs \"## $TAG\" with a summary (at most 600 characters) and the parts Breaking changes, New, Changes, Fixes, Known issues in this order (Breaking changes always, \"- None.\" if there are none; leave out other empty parts)" >&2
 	exit 1
 fi
 if ! grep -q '[^[:space:]]' "$L"; then

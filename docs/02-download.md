@@ -66,4 +66,4 @@ Releases up to `v25.12.7-mg1300.1-rc5` of this repository had their own images. 
 
 ## Build it yourself
 
-The packages: `sh build.sh` in this repository ([building](12-building-ci-tests.md#building)), with OpenWrt's SDK, a few minutes. The images: `MANGO2_FULL=1 mango2/build.sh`, then `mango2/travelwrt.sh` in openwrt-mango2 (its [README](https://github.com/AIMutant/openwrt-mango2#build)): an OpenWrt build, an hour or more.
+The packages: `sh build.sh` in this repository ([building](12-building-ci-tests.md#building)), with OpenWrt's SDK, a few minutes. The images: `MANGO2_FULL=1 mango2/build.sh`, then `mango2/travelwrt.sh` in openwrt-mango2 (its [README](https://github.com/AIMutant/openwrt-mango2/blob/main/mango2/README.md#build)): an OpenWrt build, an hour or more.

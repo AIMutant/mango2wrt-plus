@@ -57,4 +57,4 @@ What to do first after the flash, and every function this image adds to OpenWrt:
 
 ## Updating
 
-`apk update && apk upgrade` for the functions of this image, a new image for a new OpenWrt release ([two kinds of update](03-flash.md#two-kinds-of-update)). Run [`mg1300-selftest`](04-test.md#41-self-test-one-command) afterwards.
+`apk update && apk upgrade` for the functions of this image, a new image for a new OpenWrt release ([updating](03-flash.md#updating-an-installed-system)). Run [`mg1300-selftest`](04-test.md#41-self-test-one-command) afterwards.

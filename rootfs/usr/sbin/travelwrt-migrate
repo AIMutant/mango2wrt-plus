@@ -81,11 +81,10 @@ for t in killswitch tor split; do
 	"$NFT" list table inet "mg1300_$t" >/dev/null 2>&1 || continue
 	# its package is not upgraded yet: the old table stays in force
 	[ -x "$SBIN/travelwrt-$t" ] || continue
-	"$SBIN/travelwrt-$t" apply >/dev/null 2>&1
-	rc=$?
-	# what blocks is only removed when its successor is loaded
-	if [ "$t" != split ] && { [ $rc != 0 ] || ! "$NFT" list table inet "travelwrt_$t" >/dev/null 2>&1; }; then
-		log "the old table mg1300_$t stays: the new one did not load"
+	# apply succeeds when the new table is loaded, or when nothing has to be blocked (switch off,
+	# hotel login). What blocks only goes when that succeeded
+	if ! "$SBIN/travelwrt-$t" apply >/dev/null 2>&1 && [ "$t" != split ]; then
+		log "the old table mg1300_$t stays: the new rules did not load"
 		continue
 	fi
 	"$NFT" delete table inet "mg1300_$t" && log "old table mg1300_$t removed"

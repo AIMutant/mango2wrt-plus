@@ -66,16 +66,19 @@ case "$1" in list) [ -e "$TABLES/$4" ] ;; delete) echo "delete $4" >> "$TABLES/.
 E
 cat > "$T/sbin/travelwrt-killswitch" <<'E'
 #!/bin/sh
-echo "apply killswitch" >> "$TABLES/../nft.log"; [ -n "${KS_FAIL:-}" ] || : > "$TABLES/travelwrt_killswitch"
+echo "apply killswitch" >> "$TABLES/../nft.log"; [ -z "${KS_FAIL:-}" ] || exit 1; [ -n "${KS_OFF:-}" ] || : > "$TABLES/travelwrt_killswitch"
 E
 chmod +x "$T/bin/nft" "$T/sbin/travelwrt-killswitch"
-run() { env PATH="$T/bin:$PATH" TABLES="$T/tables" TRAVELWRT_MIGRATE_ROOT="$R" TRAVELWRT_NFT="$T/bin/nft" TRAVELWRT_MIGRATE_SBIN="$T/sbin" ${KS_FAIL:+KS_FAIL=1} ${SH:-sh} "$M" > "$T/out" 2>&1; }
+run() { env PATH="$T/bin:$PATH" TABLES="$T/tables" TRAVELWRT_MIGRATE_ROOT="$R" TRAVELWRT_NFT="$T/bin/nft" TRAVELWRT_MIGRATE_SBIN="$T/sbin" ${KS_FAIL:+KS_FAIL=1} ${KS_OFF:+KS_OFF=1} ${SH:-sh} "$M" > "$T/out" 2>&1; }
 
 : > "$T/tables/mg1300_killswitch"
 KS_FAIL=1; run; KS_FAIL=
 [ -e "$T/tables/mg1300_killswitch" ] && ok "new kill switch does not load: the old one stays" || fail "old kill switch removed without a successor"
 : > "$T/nft.log"; run
 [ "$(tr '\n' ' ' < "$T/nft.log")" = "apply killswitch delete mg1300_killswitch " ] && ok "new kill switch first, then the old one goes" || fail "order: $(cat "$T/nft.log")"
+
+rm "$T/tables/travelwrt_killswitch"; : > "$T/tables/mg1300_killswitch"; KS_OFF=1; run; KS_OFF=
+[ ! -e "$T/tables/mg1300_killswitch" ] && ok "no kill switch wanted any more: the old table goes" || fail "old table stays with the kill switch off"
 
 has "$R/etc/config/travelwrt" "option smb '1'" "settings taken over"
 has "$R/etc/config/mg1300" "config storage" "the old settings file stays"

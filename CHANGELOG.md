@@ -26,138 +26,139 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## v25.12.7-mg1300.6
 
-This release makes saving reliable again and uniform: all settings pages now save the way OpenWrt's own pages do. The texts of the interface are rewritten to be easier to understand.
+Saving works reliably again, and all settings pages now save the way OpenWrt's own pages do. The texts of the interface are easier to understand.
 
-### Changed
+### Breaking changes
 
-- **One way of saving, as in OpenWrt** ([#295](../../issues/295)): *My Wi-Fi*, *Guest Wi-Fi*, *More functions*, *Devices*, *Wi-Fi uplink* and *Switch & kill switch* have the bar *Save & Apply*, *Save*, *Reset* at the bottom. Saved changes wait under *Unsaved Changes* and are applied with LuCI's rollback. Direct actions still work at once: turning the guest Wi-Fi, the VPN or a device's internet on or off, connecting to a network, and the profiles of *Tunnels*.
-- **Clearer texts** ([#308](../../pull/308)): descriptions, notes and error messages are full, plain sentences. The *WAN socket* is now called *WAN port*.
+- [#302](../../pull/302): the first Wi-Fi after a fresh flash is called `TravelWrt-XXXX` instead of `Mango2-XXXX`; the password stays `TravelWrt`. Updated routers keep their name.
 
-### Fixed
+### Changes
 
-- **Saving on *My Wi-Fi*, the address range and the WAN port** ([#294](../../issues/294)): *Save & Apply* changed nothing with the version of rpcd in OpenWrt 25.12.7.
-- **First Wi-Fi after a flash:** setting the admin password no longer ends it before your own Wi-Fi is applied. Without a cable the router was unreachable after the next restart.
-- *Same name on 2.4 and 5 GHz* is ticked after a flash.
+- [#305](../../pull/305): *Save & Apply*, *Save* and *Reset* at the bottom of all settings pages; saved changes wait under *Unsaved Changes*
+- [#308](../../pull/308): clear, complete sentences in all descriptions, notes and error messages; *WAN socket* is now *WAN port*
 
-### Notes
+### Fixes
 
-- **Breaking:** the first Wi-Fi after a fresh flash is called `TravelWrt-XXXX` instead of `Mango2-XXXX` ([#301](../../issues/301)). The password stays `TravelWrt`. A router that is updated with its settings kept also keeps its Wi-Fi name.
-- Tested on a Mango 2 with the release candidates: saving, resetting and LuCI's rollback, the WireGuard VPN, and a restart with the settings kept.
+- [#296](../../pull/296): *Save & Apply* works again on *My Wi-Fi*, for the address range and for the WAN port; the first Wi-Fi stays on until your own is applied (fixes [#294](../../issues/294))
 
 ## v25.12.7-mg1300.5
 
-This release brings all tunnels together on one page and adds OpenVPN, OpenConnect, IKEv2, ZeroTier and Tor as optional packages.
+All tunnels are now on one page, each type with several named profiles. OpenVPN, OpenConnect, IKEv2, ZeroTier and Tor are available as optional packages.
+
+### Breaking changes
+
+- [#284](../../pull/284): the pages *VPN* and *VPN switch* are replaced by *TravelWrt ➔ Tunnels*; an existing WireGuard setup becomes the profile `wg0`
+- [#284](../../pull/284): `mg1300.switch.interface` names the active tunnel; what the slide switch turns on is `mg1300.switch.profile`
+- [#287](../../pull/287): the first Wi-Fi after a fresh flash has the password `TravelWrt` instead of `mango2setup` (fixes [#286](../../issues/286))
 
 ### New
 
-- **Tunnels page:** one page for every tunnel type, with several named profiles per type. One tunnel to the internet is active at a time. The start page and the dashboard list the profiles, and the slide switch turns a chosen one on. [23. Tunnels](docs/23-tunnels.md)
-- **OpenVPN, OpenConnect, IKEv2 and ZeroTier** as the optional packages `travelwrt-openvpn`, `travelwrt-openconnect`, `travelwrt-ikev2` and `travelwrt-zerotier`. The slide switch, the kill switch and the tunnel's DNS work as with WireGuard. ZeroTier is a network to join, without slide switch and kill switch.
-- **Tor for all devices** as the optional package `travelwrt-tor`: TCP and DNS go through Tor, everything else is blocked. Exit countries per profile, and Tor over VPN. Expect 0.7 to 3.5 Mbit/s on the Mango 2. [22. Tor](docs/22-tor.md)
-- The *Tunnels* page names the optional packages that are not installed and links to **System ➔ Software** ([#289](../../issues/289)).
+- [#284](../../pull/284): [Tunnels page](docs/23-tunnels.md) with a tab per type, and profiles on the start page (fixes [#283](../../issues/283))
+- [#282](../../pull/282): OpenVPN, OpenConnect, IKEv2 and ZeroTier as [optional packages](docs/23-tunnels.md#packages) (fixes [#281](../../issues/281))
+- [#278](../../pull/278): [Tor](docs/22-tor.md) for all devices as an optional package, with exit countries and Tor over VPN (fixes [#280](../../issues/280))
+- [#290](../../pull/290): the *Tunnels* page names the optional packages that are not installed (fixes [#289](../../issues/289))
 
-### Changed
+### Changes
 
-- The start page appears without waiting for the check of the address ranges.
+- [#290](../../pull/290): the start page opens faster
 
-### Notes
+### Known issues
 
-- **Breaking:** the pages *VPN* and *VPN switch* are replaced by **TravelWrt ➔ Tunnels**. Their addresses open the matching tab, and an existing WireGuard setup becomes the profile `wg0`.
-- **Breaking:** `mg1300.switch.interface` now names the active tunnel. What the slide switch turns on is `mg1300.switch.profile`.
-- **Breaking:** the first Wi-Fi after a fresh flash has the password `TravelWrt` instead of `mango2setup` ([#286](../../issues/286)).
-- **Known issue:** *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
+- *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
 
 ## v25.12.7-mg1300.4
 
-This maintenance release fixes the assignment of IP addresses after a restart.
+A maintenance release: after a restart, the router reliably hands out IP addresses again.
 
-### Changed
+### Breaking changes
 
-- The documentation is checked against the current state: what `apk del` removes, the failover order, build and test details.
+- None.
 
-### Fixed
+### Changes
 
-- **IP addresses after a restart:** the router sometimes gave out none after a restart, an update or a flash, and devices showed an "IP configuration failure".
-- The installer, log messages and access rights use the current names of the menu.
+- [#271](../../pull/271): documentation checked against the current state; installer and messages use the current menu names
+- [#272](../../pull/272): measured speed, load, memory and temperature of the Mango 2 in the [documentation](docs/04-test.md#48-load-memory-and-temperature)
 
-### Notes
+### Fixes
 
-- No breaking changes.
-- **Known issue:** *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
+- [#274](../../pull/274): the router sometimes gave out no IP addresses after a restart, an update or a flash
+
+### Known issues
+
+- *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
 
 ## v25.12.7-mg1300.3
 
-This release gives the packages names of their own, because TravelWrt runs on any router with OpenWrt 25.12 and not only on the Mango 2.
+TravelWrt runs on any router with OpenWrt 25.12 and not only on the Mango 2, so its packages now carry its own name. `apk upgrade` moves a router over by itself.
 
-### Changed
+### Breaking changes
 
-- **New package names:**
+- [#269](../../pull/269): the packages are called `travelwrt-*` and `luci-app-travelwrt*` instead of `mango2-*` and `luci-app-mango2*`. Your own scripts need the new names ([old and new names](docs/18-packages-in-detail.md#earlier-package-names)).
 
-  | Before | Now |
-  |---|---|
-  | `mango2-travel` | `travelwrt` |
-  | `luci-app-mango2` | `luci-app-travelwrt` |
-  | `mango2-sniffer` | `travelwrt-sniffer` |
-  | `luci-app-mango2-sniffer` | `luci-app-travelwrt-sniffer` |
-  | `mango2-plus` (GL-MG1300 only) | `travelwrt-mango2` |
+### Changes
 
-- The old names remain for this series as empty packages that depend on the new ones. Commands (`mg1300-*`), settings and files on the router stay as they are.
+- [#269](../../pull/269): the old names remain for this series as empty packages; commands (`mg1300-*`) and settings stay as they are
 
-### Notes
+### Fixes
 
-- **Breaking:** your own scripts that name the old packages need the new names. `apk upgrade` moves a router over by itself.
-- To remove an old name by hand, install the new one first ([how](docs/18-packages-in-detail.md#earlier-package-names)).
-- If you changed `/etc/config/mg1300`, apk puts the package's default next to it as `mg1300.apk-new`. It can be deleted.
-- **Known issue:** *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
+- [#268](../../pull/268): the start page of the package feed showed an error (404)
+
+### Known issues
+
+- *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
 
 ## v25.12.7-mg1300.2
 
-This release makes the pages open about three times as fast on the router's slow CPU and halves the CPU load when idle.
+The pages open about three times as fast on the router's slow CPU, and the router has about half the CPU load when idle.
 
-### Changed
+### Breaking changes
 
-- **Faster pages** ([#263](../../issues/263)): the pages get their data from a ucode plugin of rpcd, as LuCI's own pages do, instead of from shell scripts. Measured on the router:
+- None.
 
-  | Page | Before | Now |
-  |---|---|---|
-  | Network map | 3.5 s | 0.8 s |
-  | Wi-Fi uplink | 3.5 s | 0.9 s |
-  | Devices | 2.6 s | 1.2 s |
+### Changes
 
-- **Calls side by side:** the calls of a page no longer wait for each other.
-- **Less work in the background:** the switch daemon (`mg1300-switch`) reacts to changes instead of running ten scripts every 3 s.
-- **Faster shell commands:** `mg1300-uplink status` takes 0.45 s instead of 2.5 s.
-- **Documentation** reviewed page by page, with the same structure on every page ([#265](../../pull/265)).
+- [#264](../../pull/264): pages read their data from a ucode plugin of rpcd; the network map opens in 0.8 s instead of 3.5 s, *Wi-Fi uplink* in 0.9 s instead of 3.5 s (fixes [#263](../../issues/263))
+- [#264](../../pull/264): the switch daemon reacts to changes instead of running ten scripts every 3 s
+- [#265](../../pull/265): documentation reviewed page by page, with the same structure on every page
 
-### Notes
+### Known issues
 
-- No breaking changes.
-- **Known issue:** *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
+- *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
 
 ## v25.12.7-mg1300.1
 
-The first final release of TravelWrt, the travel-router interface for OpenWrt 25.12. It was developed as Mango2 Wrt+ on the GL.iNet GL-MG1300 (Mango 2) and tested there on the road.
+The first final release of TravelWrt, the travel-router interface for OpenWrt 25.12. It was developed and tested on the road with the GL.iNet GL-MG1300 (Mango 2). The changes of each release candidate are in the [changelog](CHANGELOG.md#v25127-mg13001-rc8).
+
+### Breaking changes
+
+- [#256](../../pull/256): for users of candidates before rc6: the images and the online upgrade come from [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases)
 
 ### New
 
-- **Start page and easy view:** the state of the internet, the VPN and the Wi-Fi at a glance, on a computer or a phone; LuCI's full menu is one click away.
-- **Wi-Fi uplink:** connect to hotel, train and airport Wi-Fi, with help for login pages, and with settings per network for the MAC address and the access point.
-- **WireGuard and kill switch:** VPN on and off by page or slide switch, internal domains of a home or office network, and exceptions by device or domain.
-- **Network map** ([docs](docs/17-more-functions.md#network-map)): the way of the traffic from the devices to the internet, with trace route and public address.
-- **Devices:** who is connected, own names, traffic, internet times and blocking per device.
-- **Guest Wi-Fi, schedules, LEDs by state, WireGuard server and dynamic DNS** ([docs](docs/17-more-functions.md)), all off until you turn them on.
-- **Diagnose:** checks the connection step by step and names the problem.
-- **Package feed:** all functions are apk packages and update with `apk upgrade`.
+- [#73](../../pull/73): start page with big tiles, and an easy view of the menu
+- [#71](../../pull/71): Wi-Fi uplink page and kill switch
+- [#79](../../pull/79): VPN setup from a pasted or uploaded WireGuard configuration (fixes [#78](../../issues/78))
+- [#66](../../pull/66): failover between cable, phone and Wi-Fi
+- [#171](../../pull/171): devices, guest Wi-Fi, schedule, VPN exceptions, WireGuard server and diagnose (fixes [#160](../../issues/160), [#162](../../issues/162), [#164](../../issues/164), [#166](../../issues/166), [#168](../../issues/168), [#170](../../issues/170))
+- [#217](../../pull/217), [#220](../../pull/220): internet times and traffic per device (fixes [#208](../../issues/208), [#201](../../issues/201))
+- [#218](../../pull/218): dynamic DNS for the WireGuard server (fixes [#206](../../issues/206))
+- [#258](../../pull/258): [network map](docs/17-more-functions.md#network-map) with trace route
+- [#178](../../pull/178): all functions as apk packages on a feed of their own
 
-### Changed
+### Changes
 
-- **The project is called TravelWrt**, and so is its menu in LuCI.
-- **The uplink's network goes through the VPN** like all other traffic. The switch *Reach the uplink's network directly* makes an exception for a printer or TV there ([docs](docs/17-more-functions.md#the-network-of-the-uplink)).
+- [#222](../../pull/222): based on OpenWrt 25.12.7 (fixes [#219](../../issues/219))
+- [#252](../../pull/252), [#260](../../pull/260): the project and its menu are called TravelWrt
+- [#258](../../pull/258): the uplink's network goes through the VPN like all other traffic
 
-### Notes
+### Fixes
 
-- **Breaking** for users of candidates before rc6: the images now come from [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2/releases), and the online upgrade looks there.
-- The changes of each release candidate are in the [changelog](CHANGELOG.md#v25127-mg13001-rc8).
-- **Known issue:** *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
+- [#86](../../pull/86): login pages of hotels open (fixes [#85](../../issues/85))
+- [#138](../../pull/138): Wi-Fi names and file names are shown as text and no longer inserted into pages as HTML
+
+### Known issues
+
+- *Save & Apply* on *My Wi-Fi*, for the address range and for the WAN port changes nothing ([#294](../../issues/294)). Fixed in `v25.12.7-mg1300.6`.
 
 ## v25.12.7-mg1300.1-rc8
 

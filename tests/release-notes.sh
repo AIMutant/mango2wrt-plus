@@ -18,11 +18,12 @@ notes() { sh scripts/release-notes.sh "$@" 2>/dev/null; }
 refused() { printf '## v1.1-mg1300.1\n\n%b' "$1" > CHANGELOG.md; notes --check v1.1-mg1300.1 v25.12.6 && fail "refused: $2" || ok "refused: $2"; }
 
 : > CHANGELOG.md; notes v1.1-mg1300.1 v25.12.6 >/dev/null && fail "refused: no section" || ok "refused: no section"
-refused '### Fixed\n\n- a\n\n### Notes\n\n- b\n' "no summary"
-refused 'Text.\n\n### Fixed\n\n- a\n' "no notes"
-refused 'Text.\n\n### Notes\n\n' "empty notes"
-refused 'Text.\n\n### Fixed\n\n- a\n\n### New\n\n- a\n\n### Notes\n\n- b\n' "parts in another order"
-refused 'Text.\n\n### Breaking changes\n\n- a\n\n### Notes\n\n- b\n' "another part"
+refused '### Breaking changes\n\n- None.\n' "no summary"
+refused 'Text.\n\n### Fixes\n\n- a\n' "no breaking changes"
+refused 'Text.\n\n### Breaking changes\n\n' "empty breaking changes"
+refused 'Text.\n\n### Breaking changes\n\n- None.\n\n### Fixes\n\n- a\n\n### New\n\n- a\n' "parts in another order"
+refused 'Text.\n\n### Breaking changes\n\n- None.\n\n### Notes\n\n- b\n' "another part"
+refused "$(printf '%0601d' 0)\n\n### Breaking changes\n\n- None.\n" "a long summary"
 
 cat > CHANGELOG.md <<'M'
 # Changelog
@@ -35,17 +36,17 @@ What comes next.
 
 The summary.
 
+### Breaking changes
+
+- None.
+
 ### New
 
-- [Capture](docs/14.md)
+- [#8](../../pull/8): [Capture](docs/14.md)
 
-### Fixed
+### Fixes
 
-- the thing ([#7](../../issues/7))
-
-### Notes
-
-- No breaking changes.
+- [#9](../../pull/9): the thing (fixes [#7](../../issues/7))
 
 ## v1.0-mg1300.1
 
@@ -54,7 +55,7 @@ M
 notes --check v1.1-mg1300.1 v25.12.6 && ok "check: ready" || fail "check: ready"
 N=$(notes v1.1-mg1300.1 v25.12.6)
 [ "$(printf '%s\n' "$N" | head -1)" = "The summary." ] && ok "the summary comes first" || fail "the summary comes first"
-[ "$(printf '%s\n' "$N" | grep '^## ' | tr -d '\n')" = "## New## Fixed## Notes" ] && ok "the parts as headings" || fail "the parts as headings"
+[ "$(printf '%s\n' "$N" | grep '^## ' | tr -d '\n')" = "## Breaking changes## New## Fixes" ] && ok "the parts as headings" || fail "the parts as headings"
 has "$N" "/blob/v1.1-mg1300.1/docs/14.md" "links into the docs of this release"
 has "$N" "https://github.com/AIMutant/travelwrt/issues/7" "links to issues"
 has "$N" "docs/03-flash.md" "installation: a link to the docs"
@@ -67,7 +68,7 @@ has "$N" "What comes next." "a candidate takes Unreleased"
 has "$N" "compare/v1.1-mg1300.1-rc1...v1.1-mg1300.1-rc2" "a candidate: changes since the tag before"
 : > CHANGELOG.md
 notes --check v1.3-mg1300.1-rc1 v25.12.6 && fail "refused: a candidate without changes" || ok "refused: a candidate without changes"
-printf '## Unreleased\n\n### Fixed\n\n- a\n' > CHANGELOG.md
+printf '## Unreleased\n\n### Fixes\n\n- a\n' > CHANGELOG.md
 notes --check v1.3-mg1300.1-rc1 v25.12.6 && ok "check: a candidate only needs Unreleased" || fail "check: a candidate only needs Unreleased"
 
 # the real changelog: every final release in it has the structure

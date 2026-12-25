@@ -22,6 +22,11 @@ start_service() {
 	procd_close_instance
 }
 
+# a new address of the router
+service_triggers() {
+	procd_add_reload_trigger network
+}
+
 boot() {
 	/usr/sbin/mg1300-storage apply
 }

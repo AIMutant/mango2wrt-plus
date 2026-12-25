@@ -198,7 +198,8 @@ APK_FAIL=dnsmasq-full INSTALLED="dnsmasq" go "$R" "" -y; rc=$?
 [ $rc != 0 ] && grep -q "^apk add dnsmasq$" "$T/log" && grep -q "Changed so far: feed and key added, packages installed" "$T/out" && ok "dnsmasq-full fails: dnsmasq back, the message says what changed" || fail "dnsmasq-full failure ($rc)"
 
 # the package names of the script exist: ours or in configs/packages.txt
-for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S"; echo travelwrt-mango2); do
+drivers=$(sed -n 's/^USB_DRIVERS="\(.*\)"$/\1/p' "$S")
+for p in $(sed -n 's/.*&& add \(.*\)$/\1/p' "$S" | grep -v '^\$USB_DRIVERS$'; sed -n 's/^\tadd \(travelwrt-[a-z0-9-]*\)$/\1/p' "$S"; echo "$drivers travelwrt-mango2"); do
 	[ -d "$ROOT/packages/$p" ] || grep -qx "$p\( .*\)\{0,1\}" "$ROOT/configs/packages.txt" || { fail "install.sh names $p, which is not in packages/ or configs/packages.txt"; }
 done
 ok "package names of the script checked"

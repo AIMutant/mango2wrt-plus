@@ -14,11 +14,11 @@ echo 2048000 > "$T/block/sda/sda1/size"; echo 480 > "$T/sys/devices/usb1/1-1/spe
 printf '#!/bin/sh\necho "$1: UUID=\\"x\\" LABEL=\\"Fotos\\" TYPE=\\"$(cat "%s/fs")\\""\n' "$T" > "$T/bin/block"; echo exfat > "$T/fs"
 printf '#!/bin/sh\necho "mount $*" >> "%s/log"; while [ $# -gt 2 ]; do shift; done; echo "$1 $2 exfat rw 0 0" >> "%s/mounts"\n' "$T" "$T" > "$T/bin/mount"
 printf '#!/bin/sh\necho "umount $*" >> "%s/log"; [ ! -e "%s/busy" ] || exit 1; : > "%s/mounts"\n' "$T" "$T" "$T" > "$T/bin/umount"
-for c in initd ksmbd adduser logger sync; do printf '#!/bin/sh\necho "%s $*" >> "%s/log"\n' "$c" "$T" > "$T/bin/$c"; done
+for c in initd ksmbd adduser logger sync lock; do printf '#!/bin/sh\necho "%s $*" >> "%s/log"\n' "$c" "$T" > "$T/bin/$c"; done
 printf '#!/bin/sh\necho "H"; echo "x 1000 100 900 10%% /m"\n' > "$T/bin/df"
 chmod +x "$T/bin/"*; : > "$T/mounts"; : > "$T/log"; : > "$T/db"
 export PATH="$T/bin:$PATH" UCI_DB=$T/db UCI_LOG=$T/log MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_SYSBLOCK=$T/block MG1300_MOUNTS=$T/mounts MG1300_DEV=$T/dev \
-	MG1300_STORAGE_DIR=$T/mnt MG1300_STORAGE_PW=$T/pw MG1300_STORAGE_INITD=$T/bin/initd MG1300_KSMBD_INITD=$T/bin/ksmbd MG1300_KSMBD_ADDUSER=$T/bin/adduser
+	MG1300_STORAGE_DIR=$T/mnt MG1300_STORAGE_STATE=$T/state MG1300_STORAGE_LOCK=$T/lk MG1300_STORAGE_PW=$T/pw MG1300_STORAGE_INITD=$T/bin/initd MG1300_KSMBD_INITD=$T/bin/ksmbd MG1300_KSMBD_ADDUSER=$T/bin/adduser
 uci set network.lan=interface; uci set network.lan.ipaddr=192.168.8.1/24
 S() { sh "$ROOT/rootfs/usr/sbin/mg1300-storage" "$@"; }
 
@@ -38,14 +38,18 @@ has "$(cat "$T/log")" "mount -t exfat -o nosuid,nodev,noexec,noatime /dev/sda1 $
 has "$(uci show ksmbd)" "ksmbd.travelwrt.path='$T/mnt'" "only the drive is shared"
 has "$(uci show ksmbd)" "ksmbd.travelwrt.guest_ok='no'" "not without the password"
 has "$(S status)" '"mounted":"sda1","user":"travel","password":true,"smb":true,"upload":false' "and the status says so"
-has "$(S upload 1)" '"ok":true' "upload on"; has "$(cat "$T/log")" "initd restart" "its service starts"
+has "$(S upload 1)" '"ok":true' "upload on"; has "$(cat "$T/log")" "initd reload" "its service starts"
+[ "$(grep -c 'ksmbd restart' "$T/log")" = 1 ] && ok "the share is not restarted for the upload: running copies go on" || fail "ksmbd restarted again"
+: > "$T/log"; S apply; hasnt "$(cat "$T/log")" "ksmbd restart" "nor when nothing changed"
+has "$(cat "$T/log")" "lock $T/lk" "one change at a time"
 
 touch "$T/busy"; has "$(S eject)" 'in use' "a busy drive is not reported as removed"; rm "$T/busy"
 has "$(uci show ksmbd)" "ksmbd.travelwrt.path" "and stays shared"
 : > "$T/log"; has "$(S eject)" '"ok":true' "removed safely"
 hasnt "$(uci -q show ksmbd)" travelwrt "the share is gone"
 case $(cat "$T/log") in *"initd stop"*"sync"*"umount $T/mnt"*) ok "stopped, written out, unmounted, in this order" ;; *) fail "order: $(cat "$T/log")" ;; esac
-S apply; has "$(S status)" '"mounted":"sda1"' "plugged in or restarted: shared again"
+S apply; has "$(S status)" '"mounted":""' "removed safely: not mounted again while it is plugged in"
+rm "$T/dev/sda1"; S apply; : > "$T/dev/sda1"; S apply; has "$(S status)" '"mounted":"sda1"' "plugged in anew: shared again"
 rm "$T/dev/sda1"; rm -r "$T/block/sda"; : > "$T/log"; S apply
 has "$(cat "$T/log")" "umount -l" "pulled out: tidied up"; hasnt "$(uci -q show ksmbd)" travelwrt "and not shared"
 : > "$T/mounts"

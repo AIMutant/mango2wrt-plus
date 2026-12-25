@@ -22,6 +22,9 @@ PW=${MG1300_STORAGE_PW:-/etc/mg1300-storage.pw}
 INITD=${MG1300_STORAGE_INITD:-/etc/init.d/mg1300-storage}
 KSMBD=${MG1300_KSMBD_INITD:-/etc/init.d/ksmbd}
 ADDUSER=${MG1300_KSMBD_ADDUSER:-ksmbd.adduser}
+# what ksmbd was last started with; the drive that was removed safely and is still plugged in
+STATE=${MG1300_STORAGE_STATE:-/var/run/mg1300-storage}
+LOCK=${MG1300_STORAGE_LOCK:-/var/lock/mg1300-storage.lock}
 USER_NAME=travel
 PORT=5000
 
@@ -99,12 +102,16 @@ do_mount() { # partition
 
 first_part() { local p; for p in $(all_parts); do fits "$p" && [ -z "$(mount_point "$p")" ] && { echo "$p"; return 0; }; done; return 1; }
 
-# ksmbd's share and user, only while the drive is there; other shares stay as they are
+# ksmbd's share and user, only while the drive is there; other shares stay as they are. ksmbd is
+# restarted only when something changed: a restart cuts off running copies
 smb_follow() {
-	local pw had
+	local pw had sig
 	had=$(uci -q get ksmbd.travelwrt)
 	if on smb && [ -n "$(mounted)" ] && [ -s "$PW" ]; then
 		pw=$(cat "$PW")
+		sig=$(mounted)/$(printf '%s' "$pw" | sha256sum | cut -c1-16)
+		[ -z "$had" ] || [ "$sig" != "$(cat "$STATE/smb" 2>/dev/null)" ] || return 0
+		echo "$sig" > "$STATE/smb"
 		printf '%s\n%s\n' "$pw" "$pw" | "$ADDUSER" "$USER_NAME" >/dev/null 2>&1
 		uci set ksmbd.travelwrt=share
 		uci set ksmbd.travelwrt.name=travel
@@ -117,6 +124,7 @@ smb_follow() {
 		"$KSMBD" enable
 		"$KSMBD" restart >/dev/null 2>&1
 	elif [ -n "$had" ]; then
+		rm -f "$STATE/smb"
 		uci delete ksmbd.travelwrt
 		uci commit ksmbd
 		"$ADDUSER" -d "$USER_NAME" >/dev/null 2>&1
@@ -125,9 +133,10 @@ smb_follow() {
 	fi
 }
 
+# procd restarts the upload service only when its command or password changed
 apply() {
 	smb_follow
-	"$INITD" restart >/dev/null 2>&1
+	"$INITD" reload >/dev/null 2>&1
 }
 
 cmd_eject() {
@@ -137,16 +146,18 @@ cmd_eject() {
 	"$INITD" stop >/dev/null 2>&1
 	# without the share first, so that ksmbd lets go of the drive
 	if [ -n "$(uci -q get ksmbd.travelwrt)" ]; then
+		rm -f "$STATE/smb"
 		uci delete ksmbd.travelwrt
 		uci commit ksmbd
 		"$KSMBD" stop >/dev/null 2>&1
 		! uci -q show ksmbd | grep -q '=share$' || "$KSMBD" start >/dev/null 2>&1
 	fi
 	sync
-	if ! umount "$DIR" 2>/dev/null; then
+	if ! umount "$DIR" 2>/dev/null || [ -n "$(mounted)" ]; then
 		apply
 		die "The drive is in use and cannot be removed yet. Close the files on it and try again."
 	fi
+	echo "$now" > "$STATE/ejected"
 	log "/dev/$now removed safely"
 	done_ok
 }
@@ -155,6 +166,7 @@ cmd_switch() { # smb|upload 0|1
 	is_flag "$2"
 	if [ "$2" = 1 ]; then
 		[ -s "$PW" ] || die "Set a password first."
+		rm -f "$STATE/ejected"
 		if [ -z "$(mounted)" ]; then
 			p=$(first_part) || die "No USB drive found."
 			do_mount "$p"
@@ -177,6 +189,15 @@ cmd_password() {
 	done_ok
 }
 
+# one change at a time: a drive with several partitions calls several "apply" at once
+case ${1:-} in
+mount|eject|password|smb|upload|apply)
+	mkdir -p "$STATE"
+	lock "$LOCK"
+	trap 'lock -u "$LOCK"' EXIT
+	trap 'exit 1' HUP INT TERM ;;
+esac
+
 case ${1:-} in
 status) cmd_status ;;
 mount)
@@ -184,6 +205,7 @@ mount)
 	p=${2:-$(first_part || true)}
 	p=${p#/dev/}
 	case " $(all_parts | tr '\n' ' ') " in *" $p "*) ;; *) die "No USB drive found." ;; esac
+	rm -f "$STATE/ejected"
 	do_mount "$p"; apply; done_ok ;;
 eject) cmd_eject ;;
 password) cmd_password ;;
@@ -196,7 +218,10 @@ apply)
 		umount -l "$DIR" 2>/dev/null
 		log "/dev/$now was pulled out without Remove safely"
 	fi
-	if [ -z "$(mounted)" ] && { on smb || on upload; }; then
+	# removed safely: left alone until it is pulled out
+	p=$(cat "$STATE/ejected" 2>/dev/null)
+	[ -z "$p" ] || [ -e "$DEV/$p" ] || rm -f "$STATE/ejected"
+	if [ -z "$(mounted)" ] && [ ! -e "$STATE/ejected" ] && { on smb || on upload; }; then
 		p=$(first_part) && (do_mount "$p") >/dev/null
 	fi
 	apply ;;

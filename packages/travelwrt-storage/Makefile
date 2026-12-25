@@ -36,6 +36,7 @@ define Package/travelwrt-storage/prerm
 [ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || {
 	/usr/sbin/mg1300-storage smb 0 >/dev/null 2>&1
 	/usr/sbin/mg1300-storage upload 0 >/dev/null 2>&1
+	/usr/sbin/mg1300-storage eject >/dev/null 2>&1
 	/etc/init.d/mg1300-storage disable
 }
 exit 0

@@ -174,12 +174,14 @@ USB 3 sends broadband noise around 2.4 GHz, and on the Mango 2 the port sits nex
 apk update && apk add travelwrt-storage
 ```
 
+The images have the drivers for USB drives. On other routers add them too: `apk add kmod-usb-storage kmod-usb-storage-uas block-mount kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1` (the installer does it).
+
 ![USB storage](images/screens/storage.png)
 
 A stick or disk at the router, to keep photos and videos on the road. ext4, FAT and exFAT; NTFS is not supported. Set a password of its own first (user `travel`), then switch on what you need:
 
 - **Network share (SMB)**: `smb://192.168.8.1/travel` on iPhone (*Files* ➔ *Connect to Server*), Android file apps and macOS, `\\192.168.8.1\travel` on Windows.
-- **Upload in the browser**: `http://192.168.8.1:5000` or the QR code. Pick files and upload them, without an app. Existing files cannot be deleted or replaced there, and an interrupted upload leaves no half file.
+- **Upload in the browser**: `http://192.168.8.1:5000` or the QR code. Pick files and upload them, without an app. Existing files cannot be deleted or replaced there.
 
 Both are reachable from your own network only, not from the guest Wi-Fi, the uplink or WAN. Only the drive is shared. Press **Remove safely** before you pull it out.
 
@@ -187,6 +189,7 @@ Limits:
 
 - The drive is not encrypted, and it should not be the only copy.
 - The upload page uses HTTP: what protects it on the way is your Wi-Fi password.
+- An upload that breaks off (Wi-Fi lost) leaves no half file below 20 MB. A larger one, a video for example, leaves the part that arrived; the upload page does not replace it, so delete it over the network share or on a computer and upload it again.
 - A power cut can damage exFAT and FAT, and can leave a half-written file.
 - Some disks need more power than the port or the power supply delivers.
 - *Not yet verified on hardware:* speed, memory use and the file apps of the different systems.

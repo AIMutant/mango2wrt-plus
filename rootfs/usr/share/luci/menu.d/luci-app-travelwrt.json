@@ -1,0 +1,293 @@
+{
+	"admin/travel": {
+		"title": "TravelWrt",
+		"order": 0,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/travel/home": {
+		"title": "Start",
+		"order": 0,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/home"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-home"
+			]
+		}
+	},
+	"admin/travel/uplink": {
+		"title": "Wi-Fi uplink",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/uplink"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-uplink"
+			]
+		}
+	},
+	"admin/travel/tunnels": {
+		"title": "Tunnels",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/travel/vpn": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/travel/tor": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/travel/tunnel": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/travel/vpn-switch": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/travel/devices": {
+		"title": "Devices",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/devices"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-devices"
+			]
+		}
+	},
+	"admin/travel/guest-wifi": {
+		"title": "Guest Wi-Fi",
+		"order": 36,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/guest"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-guest"
+			]
+		}
+	},
+	"admin/travel/more": {
+		"title": "More functions",
+		"order": 85,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/extras"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-extras"
+			]
+		}
+	},
+	"admin/travel/diagnose": {
+		"title": "Diagnose",
+		"order": 15,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/diagnose"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-diagnose"
+			]
+		}
+	},
+	"admin/travel/setup": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-setup"
+			]
+		}
+	},
+	"admin/travel/updates": {
+		"title": "Updates",
+		"order": 95,
+		"action": {
+			"type": "alias",
+			"path": "admin/system/gl-upgrade"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-gl-upgrade"
+			]
+		}
+	},
+	"admin/network/travelwrt-uplink": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/uplink"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-uplink"
+			]
+		}
+	},
+	"admin/system/mg1300-vpn": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/system/mg1300-switch": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/tunnels"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-vpn"
+			]
+		}
+	},
+	"admin/network/travelwrt-devices": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/devices"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-devices"
+			]
+		}
+	},
+	"admin/network/travelwrt-guest": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/guest-wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-guest"
+			]
+		}
+	},
+	"admin/system/mg1300-extras": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/more"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-extras"
+			]
+		}
+	},
+	"admin/status/travelwrt-diagnose": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/diagnose"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-diagnose"
+			]
+		}
+	},
+	"admin/system/mg1300-setup": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/wifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-setup"
+			]
+		}
+	},
+	"admin/home": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/home"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-home"
+			]
+		}
+	},
+	"admin/travel/wifi": {
+		"title": "My Wi-Fi",
+		"order": 33,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/mywifi"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-setup"
+			]
+		}
+	},
+	"admin/travel/network": {
+		"title": "Network map",
+		"order": 32,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/network"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-network"
+			]
+		}
+	}
+}

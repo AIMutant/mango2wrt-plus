@@ -50,7 +50,7 @@ for m in mango2-travel=travelwrt luci-app-mango2=luci-app-travelwrt mango2-sniff
 	o=${m%%=*}; n=${m#*=}; f=$ROOT/packages/$o/Makefile
 	grep -qE "DEPENDS:=(.* )?\+$n( |\$)" "$f" && grep -q "apk add $n && apk del $o" "$f" && grep -q "$m" "$ROOT/install.sh" && ok "transition $o -> $n" || fail "transition $o -> $n"
 done
-for s in mg1300-switch mg1300-dns mg1300-schedule; do
+for s in travelwrt-switch travelwrt-dns travelwrt-schedule; do
 	grep -q "^for s in .*$s" "$ROOT/packages/travelwrt/Makefile" && ok "$s: stays off over the renaming" || fail "$s: stays off over the renaming"
 done
 

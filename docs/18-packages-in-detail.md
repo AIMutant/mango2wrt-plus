@@ -7,10 +7,10 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 
 | Package | Repository | In short | Needs | Other routers |
 |---|---|---|---|---|
-| [`travelwrt`](#travelwrt) | TravelWrt | the travel router functions, `mg1300-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft, nlbwmon | yes |
+| [`travelwrt`](#travelwrt) | TravelWrt | the travel router functions, `travelwrt-*` commands | travelmate, mwan3, wireguard-tools, iptables-nft, nlbwmon | yes |
 | [`luci-app-travelwrt`](#luci-app-travelwrt) | TravelWrt | start page, easy view, the pages for the functions | travelwrt, LuCI | yes |
 | [`luci-theme-controlroom`](#luci-theme-controlroom) | TravelWrt | the Control Room theme | LuCI | yes |
-| [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
+| [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `travelwrt-sniffer` | tcpdump, iw | yes |
 | [`luci-app-travelwrt-sniffer`](#luci-app-travelwrt-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | travelwrt-sniffer, LuCI | yes |
 | [`travelwrt-tor`](#travelwrt-tor) | TravelWrt | Tor for all devices, the tab **Tor** of **TravelWrt ➔ Tunnels** | travelwrt, tor, LuCI | **no**, optional |
 | [`travelwrt-storage`](#travelwrt-storage) | TravelWrt | a USB drive as network share and with upload in the browser, the page **USB storage** | travelwrt, block-mount, ksmbd-server, dufs | yes, optional |
@@ -68,49 +68,49 @@ The functions of a travel router as shell scripts, init scripts and first-boot s
 
 | Script | What |
 |---|---|
-| `10-mg1300-radio-names` | radios named `radio_2g` and `radio_5g`, so that settings and pages find them by band; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` (`ifname_prefix`, on a router being set up) |
-| `40-mg1300-tethering` | an interface for USB tethering (phone over USB), used by the failover |
-| `41-mg1300-usbmuxd` | switches on the service `mg1300-usbmuxd` (usbmuxd only while an Apple device is plugged in), also on an upgrade by `apk upgrade` |
-| `42-mg1300-travelmate` | Travelmate on: uplinks on the 2.4 GHz radio (5 GHz stays for your own Wi-Fi), login page detection on, no open networks joined by itself, its own internet check off (it would drop a hotel network before the login) |
-| `44-mg1300-dns` | the DNS settings for the tunnel ([DNS](08-slide-switch.md#dns-while-the-tunnel-is-up)) |
-| `45-mg1300-wan-metric`, `46-mg1300-failover` | route metrics: cable (10) before phone (20) before Wi-Fi uplink (30); mwan3 failover between them |
-| `50-mg1300-switch` | the slide switch: what it does by default (on GL.iNet routers the VPN, elsewhere nothing) |
-| `51-mg1300-hw` | looks for a slide switch, LEDs and a USB 3 port ([parts of this router](17-more-functions.md#parts-of-this-router)) |
-| `52-mg1300-leds` | the [LEDs by state](17-more-functions.md#leds), on for the GL-MG1300, off on other routers |
-| `95-mg1300-adblock` | adblock-fast prepared but off |
-| `/etc/board.d/98-mg1300-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
+| `10-travelwrt-radio-names` | radios named `radio_2g` and `radio_5g`, so that settings and pages find them by band; their interfaces `2g-ap0`, `2g-sta0`, `5g-ap0` (`ifname_prefix`, on a router being set up) |
+| `40-travelwrt-tethering` | an interface for USB tethering (phone over USB), used by the failover |
+| `41-travelwrt-usbmuxd` | switches on the service `travelwrt-usbmuxd` (usbmuxd only while an Apple device is plugged in), also on an upgrade by `apk upgrade` |
+| `42-travelwrt-travelmate` | Travelmate on: uplinks on the 2.4 GHz radio (5 GHz stays for your own Wi-Fi), login page detection on, no open networks joined by itself, its own internet check off (it would drop a hotel network before the login) |
+| `44-travelwrt-dns` | the DNS settings for the tunnel ([DNS](08-slide-switch.md#dns-while-the-tunnel-is-up)) |
+| `45-travelwrt-wan-metric`, `46-travelwrt-failover` | route metrics: cable (10) before phone (20) before Wi-Fi uplink (30); mwan3 failover between them |
+| `50-travelwrt-switch` | the slide switch: what it does by default (on GL.iNet routers the VPN, elsewhere nothing) |
+| `51-travelwrt-hw` | looks for a slide switch, LEDs and a USB 3 port ([parts of this router](17-more-functions.md#parts-of-this-router)) |
+| `52-travelwrt-leds` | the [LEDs by state](17-more-functions.md#leds), on for the GL-MG1300, off on other routers |
+| `95-travelwrt-adblock` | adblock-fast prepared but off |
+| `/etc/board.d/98-travelwrt-lan` | LAN `192.168.8.1` instead of OpenWrt's `192.168.1.1`, only while no address is set (a fresh flash); a running router keeps its address unless you ask the installer |
 
-**Services** (`/etc/init.d`): `mg1300-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `mg1300.usb.usbmuxd_on_demand 0` leaves it alone), `mg1300-switch` (keeps the tunnel, the kill switch, the DNS and the LEDs as they should be: at once when the switch moves, an interface or a setting changes or the firewall restarts, else every 15 s with the VPN on and every 60 s with it off; every 3 s while the hotel login is open), `mg1300-dns`, `mg1300-schedule`, `mg1300-usb` (early in the boot: the USB port at USB 2.0 if chosen), `mg1300-apply` (no daemon: procd calls it after a change of `network`, `wireless`, `system`, `mg1300`, `ddns` or `travelmate`, also after LuCI's *Save & Apply* and its rollback; the devices get new addresses when the address range changed, cron follows a new time zone, [#235](../../../issues/235)).
+**Services** (`/etc/init.d`): `travelwrt-usbmuxd` (late in the boot: `usbmuxd` for iPhone tethering out of the boot, a hotplug script runs it while an Apple device is plugged in, about 2 MB of RAM; `travelwrt.usb.usbmuxd_on_demand 0` leaves it alone), `travelwrt-switch` (keeps the tunnel, the kill switch, the DNS and the LEDs as they should be: at once when the switch moves, an interface or a setting changes or the firewall restarts, else every 15 s with the VPN on and every 60 s with it off; every 3 s while the hotel login is open), `travelwrt-dns`, `travelwrt-schedule`, `travelwrt-usb` (early in the boot: the USB port at USB 2.0 if chosen), `travelwrt-apply` (no daemon: procd calls it after a change of `network`, `wireless`, `system`, `travelwrt`, `ddns` or `travelmate`, also after LuCI's *Save & Apply* and its rollback; the devices get new addresses when the address range changed, cron follows a new time zone, [#235](../../../issues/235)).
 
 **Commands** (`/usr/sbin`, each with `status` for a JSON overview; most pages call them):
 
 | Command | What | Details |
 |---|---|---|
-| `mg1300-switch` | slide switch and tunnel | [8. Slide switch](08-slide-switch.md) |
-| `mg1300-killswitch` | clients only through the tunnel while the VPN is on | [kill switch](08-slide-switch.md) |
-| `mg1300-portal-login` | click-through login pages of hotels and trains | [hotel login](08-slide-switch.md) |
-| `mg1300-vpn` | VPN setup from a WireGuard configuration (text or `.conf` file) | [8. VPN setup](08-slide-switch.md#vpn-setup) |
-| `mg1300-dns` | DNS servers of uplink and tunnel | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
-| `mg1300-split` | VPN exceptions: devices and domains past the tunnel | [VPN exceptions](17-more-functions.md#vpn-exceptions) |
-| `mg1300-uplink` | Wi-Fi uplink: scan, connect, order, per-network settings | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](19-internet.md#per-wi-fi-network-more) |
-| `mg1300-failover` | cable, phone, Wi-Fi uplink: which one is used | [19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
-| `mg1300-clients` | devices: names, block | [Devices](17-more-functions.md#devices) |
-| `mg1300-guest` | guest Wi-Fi with its own network and QR code | [Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
-| `mg1300-schedule` | Wi-Fi, guest Wi-Fi, LEDs off and on at fixed times, restart | [Schedule](17-more-functions.md#schedule) |
-| `mg1300-wifi` | random addresses (BSSID) for the own and the guest Wi-Fi | [Address of my Wi-Fi](17-more-functions.md#address-of-my-wi-fi) |
-| `mg1300-usb` | the USB port at USB 2.0 only, against noise on 2.4 GHz | [USB port](17-more-functions.md#usb-port) |
-| `mg1300-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
-| `mg1300-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
-| `mg1300-ddns` | Dynamic DNS for it, with the optional `ddns-scripts` | [Dynamic DNS](17-more-functions.md#dynamic-dns) |
-| `mg1300-lan` | address range of the router, WAN port as LAN port | [Address range](17-more-functions.md#address-range-and-wan-port) |
-| `mg1300-adblock` | adblock-fast on and off | [ad blocking](17-more-functions.md#ad-blocking) |
-| `mg1300-path` | network map, trace route, public address | [Network map](17-more-functions.md#network-map) |
-| `mg1300-hw` | parts of the router: slide switch, LEDs, USB 3 port | [Parts of this router](17-more-functions.md#parts-of-this-router) |
-| `mg1300-diagnose` | the way to the internet step by step | [Diagnose](17-more-functions.md#diagnose) |
-| `mg1300-setup` | backend of My Wi-Fi and of More functions ➔ Router | [6. First things](06-tweaks.md#first-things-after-the-flash) |
-| `mg1300-config-export`, `mg1300-config-import` | move the settings of GL's firmware | [13. Config migration](13-config-migration.md) |
+| `travelwrt-switch` | slide switch and tunnel | [8. Slide switch](08-slide-switch.md) |
+| `travelwrt-killswitch` | clients only through the tunnel while the VPN is on | [kill switch](08-slide-switch.md) |
+| `travelwrt-portal-login` | click-through login pages of hotels and trains | [hotel login](08-slide-switch.md) |
+| `travelwrt-vpn` | VPN setup from a WireGuard configuration (text or `.conf` file) | [8. VPN setup](08-slide-switch.md#vpn-setup) |
+| `travelwrt-dns` | DNS servers of uplink and tunnel | [DNS](08-slide-switch.md#dns-while-the-tunnel-is-up) |
+| `travelwrt-split` | VPN exceptions: devices and domains past the tunnel | [VPN exceptions](17-more-functions.md#vpn-exceptions) |
+| `travelwrt-uplink` | Wi-Fi uplink: scan, connect, order, per-network settings | [19. Travelmate](19-internet.md#travelmate-hotel-and-airport-wi-fi), [per network](19-internet.md#per-wi-fi-network-more) |
+| `travelwrt-failover` | cable, phone, Wi-Fi uplink: which one is used | [19. Failover](19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi) |
+| `travelwrt-clients` | devices: names, block | [Devices](17-more-functions.md#devices) |
+| `travelwrt-guest` | guest Wi-Fi with its own network and QR code | [Guest Wi-Fi](17-more-functions.md#guest-wi-fi) |
+| `travelwrt-schedule` | Wi-Fi, guest Wi-Fi, LEDs off and on at fixed times, restart | [Schedule](17-more-functions.md#schedule) |
+| `travelwrt-wifi` | random addresses (BSSID) for the own and the guest Wi-Fi | [Address of my Wi-Fi](17-more-functions.md#address-of-my-wi-fi) |
+| `travelwrt-usb` | the USB port at USB 2.0 only, against noise on 2.4 GHz | [USB port](17-more-functions.md#usb-port) |
+| `travelwrt-leds` | LEDs by state | [LEDs](17-more-functions.md#leds) |
+| `travelwrt-wgserver` | WireGuard server: reach home from outside | [WireGuard server](17-more-functions.md#wireguard-server) |
+| `travelwrt-ddns` | Dynamic DNS for it, with the optional `ddns-scripts` | [Dynamic DNS](17-more-functions.md#dynamic-dns) |
+| `travelwrt-lan` | address range of the router, WAN port as LAN port | [Address range](17-more-functions.md#address-range-and-wan-port) |
+| `travelwrt-adblock` | adblock-fast on and off | [ad blocking](17-more-functions.md#ad-blocking) |
+| `travelwrt-path` | network map, trace route, public address | [Network map](17-more-functions.md#network-map) |
+| `travelwrt-hw` | parts of the router: slide switch, LEDs, USB 3 port | [Parts of this router](17-more-functions.md#parts-of-this-router) |
+| `travelwrt-diagnose` | the way to the internet step by step | [Diagnose](17-more-functions.md#diagnose) |
+| `travelwrt-setup` | backend of My Wi-Fi and of More functions ➔ Router | [6. First things](06-tweaks.md#first-things-after-the-flash) |
+| `travelwrt-config-export`, `travelwrt-config-import` | move the settings of GL's firmware | [13. Config migration](13-config-migration.md) |
 
-**Settings:** `/etc/config/mg1300` (switch, failover, USB, LEDs, schedule, exceptions), kept across a flash with *Keep settings* (`/lib/upgrade/keep.d/mg1300`). `mg1300-selftest` (of openwrt-mango2) runs the checks in `/usr/share/mg1300/selftest.d` too.
+**Settings:** `/etc/config/travelwrt` (switch, failover, USB, LEDs, schedule, exceptions), kept across a flash with *Keep settings* (`/lib/upgrade/keep.d/travelwrt`). `mg1300-selftest` (of openwrt-mango2) runs the checks in `/usr/share/travelwrt/selftest.d` too.
 
 **Remove:** `apk del luci-app-travelwrt travelwrt`: the pages need it, so both go together, and with them Travelmate, mwan3 and the WireGuard tools, unless you installed those by name. Your settings stay in `/etc/config`.
 
@@ -134,7 +134,7 @@ The pages for everything in travelwrt, a start page and the dashboard cards.
 
 All pages are in the dropdown **TravelWrt** ([the menu TravelWrt](16-control-room-theme.md#the-menu-travelwrt)), the start page is its first entry, **Start**. With [luci-theme-controlroom](#luci-theme-controlroom) the menu starts in the easy view with these pages; **Advanced** shows the whole LuCI menu with the dropdown.
 
-**Behind the pages:** a ucode plugin of rpcd (`/usr/share/rpcd/ucode/mg1300`, object `mg1300-state`) that reads what the pages show when they open inside rpcd, rpcd plugins (`/usr/libexec/rpcd/mg1300*`) that call the commands of travelwrt for everything else, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
+**Behind the pages:** a ucode plugin of rpcd (`/usr/share/rpcd/ucode/travelwrt`, object `travelwrt-state`) that reads what the pages show when they open inside rpcd, rpcd plugins (`/usr/libexec/rpcd/travelwrt*`) that call the commands of travelwrt for everything else, and ACLs that allow exactly those calls. A LuCI user without the right of a page does not see it.
 
 **Remove:** `apk add travelwrt && apk del luci-app-travelwrt`; the functions keep running. Without the first command apk removes them too.
 
@@ -146,13 +146,13 @@ A LuCI theme in four variants: **controlroom** (follows the light or dark settin
 |---|---|---|
 | ![dark](images/screens/start.png) | ![light](images/screens/start-light.png) | ![mono](images/screens/start-mono.png) |
 
-At the install it becomes the theme once (`60-mg1300-theme-controlroom`); choose another under **System ➔ System ➔ Language and Style**, it stays. Its stylesheets carry a version that changes with every image and `apk upgrade`, so the browser does not keep old ones ([#173](../../../issues/173)). Needs only LuCI: it can be installed alone on any OpenWrt 25.12, without the travel functions.
+At the install it becomes the theme once (`60-travelwrt-theme-controlroom`); choose another under **System ➔ System ➔ Language and Style**, it stays. Its stylesheets carry a version that changes with every image and `apk upgrade`, so the browser does not keep old ones ([#173](../../../issues/173)). Needs only LuCI: it can be installed alone on any OpenWrt 25.12, without the travel functions.
 
 **Remove:** choose another theme first, then `apk del luci-theme-controlroom`.
 
 ## travelwrt-sniffer
 
-`mg1300-sniffer`: records the traffic of your own network with tcpdump into RAM or onto a USB stick, or opens a monitor interface on a radio. Only for networks and devices you own or may test. Details, commands and limits: [14. Capture hotspot](14-sniffing.md).
+`travelwrt-sniffer`: records the traffic of your own network with tcpdump into RAM or onto a USB stick, or opens a monitor interface on a radio. Only for networks and devices you own or may test. Details, commands and limits: [14. Capture hotspot](14-sniffing.md).
 
 **Remove:** `apk del luci-app-travelwrt-sniffer travelwrt-sniffer`; tcpdump and iw go too, unless you installed them by name.
 
@@ -172,13 +172,13 @@ Optional, not in the image: `travelwrt-openvpn`, `travelwrt-openconnect`, `trave
 
 ## travelwrt-tor
 
-Optional, not in the image. `mg1300-tor` and the tab **Tor** of **TravelWrt ➔ Tunnels** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
+Optional, not in the image. `travelwrt-tor` and the tab **Tor** of **TravelWrt ➔ Tunnels** send TCP and DNS of all devices through Tor and block everything else; the service `travelwrt-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
 
-**Remove:** `apk del travelwrt-tor`; it switches Tor off first, and `tor` goes too unless you installed it by name. Tor's data in `/srv/mg1300-tor` stays.
+**Remove:** `apk del travelwrt-tor`; it switches Tor off first, and `tor` goes too unless you installed it by name. Tor's data in `/srv/travelwrt-tor` stays.
 
 ## travelwrt-storage
 
-Optional, not in the image. `mg1300-storage`, the page **TravelWrt ➔ USB storage**, the service `mg1300-storage` (upload with `dufs`) and the share `travel` of `ksmbd`; the password is in `/etc/mg1300-storage.pw`, readable by root only and kept over an update of the image. [How it works](17-more-functions.md#usb-storage).
+Optional, not in the image. `travelwrt-storage`, the page **TravelWrt ➔ USB storage**, the service `travelwrt-storage` (upload with `dufs`) and the share `travel` of `ksmbd`; the password is in `/etc/travelwrt-storage.pw`, readable by root only and kept over an update of the image. [How it works](17-more-functions.md#usb-storage).
 
 **Remove:** `apk del travelwrt-storage`; it stops sharing first. Files on the drive stay.
 
@@ -190,8 +190,8 @@ It replaces `mango2-release` of openwrt-mango2 (they conflict): it brings the ke
 
 - the online upgrade (**System ➔ Updates**) offers the TravelWrt images of openwrt-mango2, checked with openwrt-mango2's key [`mango2.pub`](../rootfs/etc/gl-upgrade.d/mango2.pub) ([10. Online upgrade](10-online-upgrade.md));
 - `apk` knows this repository's feed (`/etc/apk/repositories.d/mango2-plus.list`, key `/etc/apk/keys/mango2wrt-plus.pem`); a release candidate uses the feed of release candidates;
-- after a fresh flash it sends the first Wi-Fi `TravelWrt-XXXX` (password `TravelWrt`) for 15 minutes after each start, so that the router can be set up without a cable, until *My Wi-Fi* sets a password of your own (`mg1300-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
-- while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and on the start page (tile *Router*) (`mg1300-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
+- after a fresh flash it sends the first Wi-Fi `TravelWrt-XXXX` (password `TravelWrt`) for 15 minutes after each start, so that the router can be set up without a cable, until *My Wi-Fi* sets a password of your own (`travelwrt-first-wifi`, [Flash](03-flash.md#first-flash-from-gls-firmware));
+- while the online upgrade is switched on, a check every 6 hours shows a newer release on the status page and on the start page (tile *Router*) (`travelwrt-update-check`, the card *GL-MG1300 Firmware*); switched off, the router never asks GitHub by itself.
 
 The TravelWrt image is openwrt-mango2 with `travelwrt-mango2` installed. **Remove:** `apk del travelwrt-mango2` also removes the packages that came only as its dependencies, which on the TravelWrt image is all of TravelWrt; to keep some, install them by name first (`apk add luci-app-travelwrt luci-theme-controlroom`). Put `mango2-release` back with `apk add mango2-release` for the online upgrade of openwrt-mango2.
 

@@ -1,0 +1,17 @@
+#!/bin/sh
+# adblock-fast stays off; select the two small lists once (marker in /etc/config/travelwrt,
+# which is kept on upgrade, so later upgrades do not undo your choices). Runs after the
+# package's own 90-adblock-fast.
+BIN=${TRAVELWRT_ADBLOCK_BIN:-/usr/sbin/travelwrt-adblock}
+CONF=${TRAVELWRT_ADBLOCK_CONF:-/etc/config/adblock-fast}
+[ -x "$BIN" ] || exit 0
+[ -f "$CONF" ] || exit 0
+# at every flash: while blocking is off, no left-over servers file for dnsmasq
+"$BIN" cleanup
+[ "$(uci -q get travelwrt.adblock.defaults)" = 1 ] && exit 0
+if "$BIN" defaults; then
+	uci set travelwrt.adblock=adblock
+	uci set travelwrt.adblock.defaults=1
+	uci commit travelwrt
+fi
+exit 0

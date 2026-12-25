@@ -3,7 +3,7 @@
  Copyright 2012 David Menting <david@nut-bolt.nl>
  Copyright 2008-2022 Jo-Philipp Wich <jo@mein.io>
  Licensed to the public under the Apache License 2.0.
- Control room variant (mg1300 overlay): theme names controlroom, -dark, -light, -mono.
+ Control room variant (travelwrt overlay): theme names controlroom, -dark, -light, -mono.
  Stylesheets and scripts carry ?v=<time of the package database>, as LuCI's luci.js does: it changes
  with every new image and every apk upgrade, so browsers fetch them anew (#173).
 -#}
@@ -54,7 +54,7 @@
 		<header>
 			<a class="brand" href="/">{{ striptags(boardinfo.hostname ?? '?') }}</a>
 			<ul class="nav" id="topmenu" style="display:none"></ul>
-			<a id="mg1300-mode" class="mg1300-mode pull-right" href="#" style="display:none"></a>
+			<a id="travelwrt-mode" class="travelwrt-mode pull-right" href="#" style="display:none"></a>
 			<div id="indicators" class="pull-right" aria-live="polite"></div>
 		</header>
 

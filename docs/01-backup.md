@@ -28,7 +28,7 @@ The OpenWrt image only writes to `ubi`; it never touches the NOR. The `factory` 
 3. Copy the NOR partitions to your computer. This reads the flash and writes nothing on the router:
 
    ```sh
-   $ mkdir mg1300-backup && cd mg1300-backup
+   $ mkdir travelwrt-backup && cd travelwrt-backup
    $ for n in 0 1 2 3 4; do ssh root@192.168.8.1 "cat /dev/mtd$n" > mtd$n.bin; done
    $ ssh root@192.168.8.1 cat /proc/mtd > proc-mtd.txt
    $ ls -l
@@ -44,9 +44,9 @@ The OpenWrt image only writes to `ubi`; it never touches the NOR. The `factory` 
 
    *Not verified:* reading a NAND partition through `/dev/mtdN` returns the data without the error-correction bytes; restoring such a dump needs `nandwrite` and is not covered here. The official GL image (next point) is the simpler way back.
 
-5. Keep GL's own firmware image for the way back. Download your model's file from [dl.gl-inet.com](https://dl.gl-inet.com/router/mg1300/stable) and keep it next to the dumps.
+5. Keep GL's own firmware image for the way back. Download your model's file from [dl.gl-inet.com](https://dl.gl-inet.com/router/travelwrt/stable) and keep it next to the dumps.
 
-6. Optional: GL's own settings backup (**System ➔ Backup**). It is only good for GL's firmware. **Do not restore it onto OpenWrt.** To reuse Wi-Fi names, WireGuard profiles and the like, export them with [`mg1300-config-export`](13-config-migration.md) instead.
+6. Optional: GL's own settings backup (**System ➔ Backup**). It is only good for GL's firmware. **Do not restore it onto OpenWrt.** To reuse Wi-Fi names, WireGuard profiles and the like, export them with [`travelwrt-config-export`](13-config-migration.md) instead.
 
 ## Checksums
 

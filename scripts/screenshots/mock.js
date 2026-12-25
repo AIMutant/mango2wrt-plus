@@ -18,12 +18,12 @@ function sect(config, name, type, opts) {
 }
 
 /* the image's defaults, with the slide switch on VPN and one uplink network remembered */
-sect('mg1300', 'switch', 'switch', { mode: 'vpn', vpn_interface: 'wg0', interface: 'wg0', profile: 'wg0', action: 'wireguard', killswitch: '1', vpn_domains_direct: '0' });
-sect('mg1300', 'usb', 'usb', { log: '1', usbmuxd_on_demand: '1' });
-sect('mg1300', 'failover', 'failover', { uplinks: 'wan tether_usb trm_wwan' });
-sect('mg1300', 'leds', 'leds', { enabled: '1' });
-sect('mg1300', 'guest', 'guest', { enabled: '1', ssid: 'Mango2-Guest', isolate: '1' });
-sect('mg1300', 'schedule', 'schedule', { enabled: '0' });
+sect('travelwrt', 'switch', 'switch', { mode: 'vpn', vpn_interface: 'wg0', interface: 'wg0', profile: 'wg0', action: 'wireguard', killswitch: '1', vpn_domains_direct: '0' });
+sect('travelwrt', 'usb', 'usb', { log: '1', usbmuxd_on_demand: '1' });
+sect('travelwrt', 'failover', 'failover', { uplinks: 'wan tether_usb trm_wwan' });
+sect('travelwrt', 'leds', 'leds', { enabled: '1' });
+sect('travelwrt', 'guest', 'guest', { enabled: '1', ssid: 'Mango2-Guest', isolate: '1' });
+sect('travelwrt', 'schedule', 'schedule', { enabled: '0' });
 
 sect('wireless', 'radio_2g', 'wifi-device', { type: 'mac80211', band: '2g', channel: 'auto', htmode: 'HE20', country: 'DE', ifname_prefix: '2g-' });
 sect('wireless', 'radio_5g', 'wifi-device', { type: 'mac80211', band: '5g', channel: '36', htmode: 'VHT80', country: 'DE', ifname_prefix: '5g-' });
@@ -111,62 +111,62 @@ const CALLS = {
 	'luci.getUnixtime': () => ({ result: now }),
 	'network.interface.dump': () => ({ interface: ifaces }),
 	'network.get_proto_handlers': () => ({ dhcp: {}, static: {}, wireguard: {} }),
-	'mg1300.vpn': () => ({ action: 'wireguard', vpn: 'wg0', interface: 'wg0', configured: true, position: 'on', up: true, pending: false,
+	'travelwrt.vpn': () => ({ action: 'wireguard', vpn: 'wg0', interface: 'wg0', configured: true, position: 'on', up: true, pending: false,
 		device: 'wg0', handshake_age: 42, rx_bytes: 734003200, tx_bytes: 48234496, note: '', override: false, switch: 'on',
 		server: 'vpn.example.net:51820', all_ipv4: true, all_ipv6: true, killswitch: { state: 'blocking', open_left: 0, enabled: true, tunnel: true } }),
-	'mg1300-setup.state': () => ({ password_set: true, wifi_on: true, wifi_key: true, wpa3: true, complete: true, aps: 2,
+	'travelwrt-setup.state': () => ({ password_set: true, wifi_on: true, wifi_key: true, wpa3: true, complete: true, aps: 2,
 		ssid: 'Mango2-Travel', ssid5: 'Mango2-Travel', country: 'DE', zonename: 'Europe/Berlin' }),
-	'mg1300-sniffer.status': () => ({ running: false, pid: 0, iface: '', dir: '', filter: '', elapsed: 0, duration: 0, used_kb: 0, free_kb: 25576, dirs: ['/tmp/capture'], warning: '' }),
-	'mg1300-sniffer.ifaces': () => ({ ifaces: ['br-lan', '2g-ap0', '5g-ap0', '2g-sta0', 'wg0', 'wan'], phys: ['phy0', 'phy1'], iw: true }),
-	'mg1300-sniffer.files': () => ({ files: [] }),
-	'mg1300-storage.status': () => ({ disks: [{ dev: 'sda1', fs: 'exfat', label: 'PHOTOS', size: 249999360, free: 201326592, mounted: '/mnt/travelwrt', supported: true, speed: 480 }],
+	'travelwrt-sniffer.status': () => ({ running: false, pid: 0, iface: '', dir: '', filter: '', elapsed: 0, duration: 0, used_kb: 0, free_kb: 25576, dirs: ['/tmp/capture'], warning: '' }),
+	'travelwrt-sniffer.ifaces': () => ({ ifaces: ['br-lan', '2g-ap0', '5g-ap0', '2g-sta0', 'wg0', 'wan'], phys: ['phy0', 'phy1'], iw: true }),
+	'travelwrt-sniffer.files': () => ({ files: [] }),
+	'travelwrt-storage.status': () => ({ disks: [{ dev: 'sda1', fs: 'exfat', label: 'PHOTOS', size: 249999360, free: 201326592, mounted: '/mnt/travelwrt', supported: true, speed: 480 }],
 		mounted: 'sda1', user: 'travel', password: true, smb: true, upload: true, ip: '192.168.8.1', port: 5000 }),
-	'mg1300-sniffer.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
-	'mg1300-tools.clients': () => ({ connected: clients.length, clients: clients.map(c => ({ mac: c.mac, name: c.name, own_name: '', host: c.name,
+	'travelwrt-sniffer.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
+	'travelwrt-tools.clients': () => ({ connected: clients.length, clients: clients.map(c => ({ mac: c.mac, name: c.name, own_name: '', host: c.name,
 		ip: c.ip, connected: true, via: c.iface.startsWith('5g') ? '5 GHz' : '2.4 GHz', signal: c.signal, network: 'lan', blocked: false, rx: c.rx, tx: c.tx }))
 		.concat([{ mac: '02:00:00:00:00:21', name: 'guest-phone', own_name: '', host: 'guest-phone', ip: '192.168.9.120', connected: true, via: 'Guest Wi-Fi', signal: -70, network: 'guest', blocked: false, rx: 5200000, tx: 410000 },
 			{ mac: '02:00:00:00:00:14', name: 'e-reader', own_name: 'E-reader', host: '', ip: '192.168.8.104', connected: false, via: '', signal: null, network: '', blocked: true, rx: 0, tx: 0 }]), traffic_since: 9000 }),
-	'mg1300-tools.exceptions': () => ({ devices: [], domains: ['corp.example'], active: false, uplink_net: 'vpn', uplink_nets: ['10.20.30.0/24'], uplink_vpn: true }),
-	'mg1300-tools.path': () => ({ ipcheck: 'ip.example.net', own: [{ name: 'lan', device: 'br-lan', net: '192.168.8.1/24' }, { name: 'guest', device: 'br-guest', net: '192.168.9.1/24' }],
+	'travelwrt-tools.exceptions': () => ({ devices: [], domains: ['corp.example'], active: false, uplink_net: 'vpn', uplink_nets: ['10.20.30.0/24'], uplink_vpn: true }),
+	'travelwrt-tools.path': () => ({ ipcheck: 'ip.example.net', own: [{ name: 'lan', device: 'br-lan', net: '192.168.8.1/24' }, { name: 'guest', device: 'br-guest', net: '192.168.9.1/24' }],
 		uplink: { interface: 'trm_wwan', kind: 'wifi', device: '2g-sta0', address: '10.20.30.45/24', gateway: '10.20.30.1', dns: ['10.20.30.1'], ssid: 'Hotel Example', signal: -58 },
 		others: [{ interface: 'wan', kind: 'cable', up: false }, { interface: 'tether_usb', kind: 'phone', up: false }],
 		vpn: { configured: true, wanted: true, up: true, device: 'wg0', address: '192.0.2.2/32', endpoint: 'vpn.example.net', handshake_age: 42, dns: ['192.0.2.1'], domains: ['corp.example'] },
 		killswitch: 'blocking', split: { devices: ['02:00:00:00:00:12'], domains: ['corp.example'], active: true, uplink_net: 'vpn', uplink_nets: ['10.20.30.0/24'], uplink_vpn: true } }),
-	'mg1300-tools.path_trace': () => ({ target: 'one.example.net', address: '203.0.113.53', way: 'vpn', hops: [{ hop: 1, ip: '192.0.2.1', ms: 31.4 },
+	'travelwrt-tools.path_trace': () => ({ target: 'one.example.net', address: '203.0.113.53', way: 'vpn', hops: [{ hop: 1, ip: '192.0.2.1', ms: 31.4 },
 		{ hop: 2, ip: '198.51.100.1', ms: 44.8 }, { hop: 3, ip: null, ms: null }, { hop: 4, ip: '203.0.113.17', ms: 47.2 }, { hop: 5, ip: '203.0.113.53', ms: 46.9 }] }),
-	'mg1300-tools.path_publicip': () => ({ address: '198.51.100.7', way: 'vpn', service: 'ip.example.net' }),
-	'mg1300-tools.guest': () => ({ configured: true, on: true, ssid: 'Mango2-Guest', key: 'guest-example-42', encryption: 'sae-mixed', network: '192.168.9.1/24', by_schedule: false }),
-	'mg1300-tools.leds': () => ({ enabled: true, one: 'blue:run', two: 'white:system', have_one: true, have_two: true, off: false, state: 'vpn',
+	'travelwrt-tools.path_publicip': () => ({ address: '198.51.100.7', way: 'vpn', service: 'ip.example.net' }),
+	'travelwrt-tools.guest': () => ({ configured: true, on: true, ssid: 'Mango2-Guest', key: 'guest-example-42', encryption: 'sae-mixed', network: '192.168.9.1/24', by_schedule: false }),
+	'travelwrt-tools.leds': () => ({ enabled: true, one: 'blue:run', two: 'white:system', have_one: true, have_two: true, off: false, state: 'vpn',
 		looks: { vpn: 'one on', vpn_starting: 'one blink', online: 'two on', offline: 'two blink' }, all: ['blue:run', 'white:system', 'red:status', 'green:status', 'mt76-phy0'] }),
-	'mg1300-tools.schedule': () => ({ clock: true, now: 'Sat 11:00', wifi: { enabled: false, off: '', on: '', days: '' },
+	'travelwrt-tools.schedule': () => ({ clock: true, now: 'Sat 11:00', wifi: { enabled: false, off: '', on: '', days: '' },
 		guest: { enabled: true, off: '23:00', on: '07:00', days: '0 1 2 3 4 5 6' }, leds: { enabled: true, off: '22:00', on: '07:00', days: '0 1 2 3 4 5 6' }, reboot: { enabled: false, off: '', on: '', days: '' },
 		devices: { '02:00:00:00:00:13': { enabled: true, off: '21:00', on: '07:00', days: '0 1 2 3 4', blocked_now: false } } }),
-	'mg1300-tools.lan': () => ({ address: '192.168.8.1/24', conflict: null, free: '192.168.9.1', wanport: 'wan', wan_up: false }),
-	'mg1300-tools.server': () => ({ on: false, devices: [] }),
-	'mg1300-tools.wifi': () => ({ random_bssid: false, aps: [{ section: 'default_radio0', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a1' },
+	'travelwrt-tools.lan': () => ({ address: '192.168.8.1/24', conflict: null, free: '192.168.9.1', wanport: 'wan', wan_up: false }),
+	'travelwrt-tools.server': () => ({ on: false, devices: [] }),
+	'travelwrt-tools.wifi': () => ({ random_bssid: false, aps: [{ section: 'default_radio0', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a1' },
 		{ section: 'default_radio1', ssid: 'Mango2', network: 'lan', address: '02:00:00:00:00:a2' }] }),
-	'mg1300-tools.usb': () => ({ usb2_only: false, superspeed_ports: 1, devices: [{ name: 'USB stick', speed: 5000 }] }),
-	'mg1300-tools.hw': () => ({ switch: true, leds: true, usb3: true, found: { switch: true, leds: true, usb3: true } }),
-	'mg1300-tools.ddns': () => ({ installed: true, on: true, provider: 'dyn.example.com', name: 'myhome.example.net', user: '', password_set: true,
+	'travelwrt-tools.usb': () => ({ usb2_only: false, superspeed_ports: 1, devices: [{ name: 'USB stick', speed: 5000 }] }),
+	'travelwrt-tools.hw': () => ({ switch: true, leds: true, usb3: true, found: { switch: true, leds: true, usb3: true } }),
+	'travelwrt-tools.ddns': () => ({ installed: true, on: true, provider: 'dyn.example.com', name: 'myhome.example.net', user: '', password_set: true,
 		address: '203.0.113.20', updated_age: 240, running: true, error: '', certificates: true, providers: ['dyn.example.com', 'dyn.example.net', 'dyn.example.org'] }),
-	'mg1300-tools.diagnose': () => ({ result: 'ok', summary: 'Everything works.', report: 'TravelWrt v25.12.7-mg1300.1\nuplink kind: Wi-Fi\nuptime: 205 min, free RAM: 28 MB',
+	'travelwrt-tools.diagnose': () => ({ result: 'ok', summary: 'Everything works.', report: 'TravelWrt v25.12.7-mg1300.1\nuplink kind: Wi-Fi\nuptime: 205 min, free RAM: 28 MB',
 		steps: [['uplink', 'ok', 'Connection', 'Connected over the Wi-Fi uplink, the other side answers.'], ['address', 'ok', 'Address range', 'No conflict with the uplink.'],
 			['dns', 'ok', 'DNS', "The DNS server of the uplink answers."], ['login', 'ok', 'Login page', 'No login is required.'], ['internet', 'ok', 'Internet', 'The router reaches the internet.'],
 			['clock', 'ok', 'Clock', 'Set.'], ['vpn', 'ok', 'VPN', 'Up, the server answered 42 seconds ago.'], ['names', 'ok', 'DNS of the devices', 'The router answers.']]
 			.map(([id, state, title, text]) => ({ id, state, title, text })) }),
-	'mg1300-uplink.status': () => ({ enabled: true, proactive: true, band5: true, min_signal: -82, min_signal_default: -82, status: 'connected, net ok/100',
+	'travelwrt-uplink.status': () => ({ enabled: true, proactive: true, band5: true, min_signal: -82, min_signal_default: -82, status: 'connected, net ok/100',
 		ssid: 'Hotel Example', radio_2g: 'radio_2g', radio_5g: 'radio_5g', known,
 		link: { ip: '198.51.100.23', ip6: '', gateway: '198.51.100.1', dns: '198.51.100.1', device: '2g-sta0', uptime: 2684, signal: -58, freq: 2437, band: '2.4', channel: 6, bitrate: 144.4 } }),
-	'mg1300-uplink.portal': () => ({ portal: false, online: true }),
-	'mg1300-uplink.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
-	'mg1300-tunnel.status': () => ({ selected: 'wg0', switch: 'wg0', types: ['wireguard', 'openvpn', 'ikev2', 'tor'], profiles: [
+	'travelwrt-uplink.portal': () => ({ portal: false, online: true }),
+	'travelwrt-uplink.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
+	'travelwrt-tunnel.status': () => ({ selected: 'wg0', switch: 'wg0', types: ['wireguard', 'openvpn', 'ikev2', 'tor'], profiles: [
 		{ id: 'wg0', type: 'wireguard', name: 'Home', start: true, configured: true, on: true, up: true, active: true },
 		{ id: 'wg1', type: 'wireguard', name: 'VPN provider', start: true, configured: true, on: false, up: false, active: false },
 		{ id: 'ovpn0', type: 'openvpn', name: 'Office', start: false, configured: true, on: false, up: false, active: false, username: 'alex' },
 		{ id: 'tor0', type: 'tor', name: 'Tor', start: true, configured: true, on: false, up: false, active: false, exit_only: '', exit_never: '' },
 		{ id: 'tor1', type: 'tor', name: 'Exit in Germany', start: false, configured: true, on: false, up: false, active: false, exit_only: 'de', exit_never: '' }] }),
-	'mg1300-tor.status': () => ({ enabled: false, running: false, bootstrap: 0, blocking: false, vpn: true, exit_ip: '', exit_cc: '', exit_only: '', exit_never: '' }),
-	'mg1300-vpn.status': () => ({ configured: true, interface: 'wg0', addresses: ['10.20.30.2/32', '2001:db8:20::2/128'], dns: ['10.20.30.1'], domains: ['corp.example'], direct: false, endpoints: ['vpn.example.net:51820'] }),
+	'travelwrt-tor.status': () => ({ enabled: false, running: false, bootstrap: 0, blocking: false, vpn: true, exit_ip: '', exit_cc: '', exit_only: '', exit_never: '' }),
+	'travelwrt-vpn.status': () => ({ configured: true, interface: 'wg0', addresses: ['10.20.30.2/32', '2001:db8:20::2/128'], dns: ['10.20.30.1'], domains: ['corp.example'], direct: false, endpoints: ['vpn.example.net:51820'] }),
 	'gl-upgrade.status': () => ({ checked_at: now - 3600, local_version: versions.plus, remote_version: versions.plus, release_name: versions.plus,
 		published_at: '2026-12-19T09:00:00Z', update_available: false, download_url: '', enabled: true }),
 	'gl-upgrade.get_channel': () => ({ channel: 'stable' }),
@@ -199,10 +199,10 @@ const CALLS = {
 };
 
 /* the ucode plugin of rpcd (#263) answers as the shell commands it stands for */
-CALLS['mg1300-state.vpn'] = CALLS['mg1300.vpn'];
-CALLS['mg1300-state.uplink'] = CALLS['mg1300-uplink.status'];
-CALLS['mg1300-state.clients'] = CALLS['mg1300-tools.clients'];
-CALLS['mg1300-state.path'] = CALLS['mg1300-tools.path'];
+CALLS['travelwrt-state.vpn'] = CALLS['travelwrt.vpn'];
+CALLS['travelwrt-state.uplink'] = CALLS['travelwrt-uplink.status'];
+CALLS['travelwrt-state.clients'] = CALLS['travelwrt-tools.clients'];
+CALLS['travelwrt-state.path'] = CALLS['travelwrt-tools.path'];
 
 module.exports = {
 	hostname, versions, UCI, clients, scan, board, info, now, CALLS,

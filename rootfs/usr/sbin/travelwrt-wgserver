@@ -1,0 +1,179 @@
+#!/bin/sh
+# WireGuard server (#168): reach the router and its network from outside. Not the tunnel of the
+# slide switch, an interface of its own (wgs0).
+#
+#   travelwrt-wgserver status              JSON: on, port, address from outside, devices
+#   travelwrt-wgserver on HOST [PORT]      name or address the devices connect to
+#   travelwrt-wgserver off                 keeps the devices
+#   travelwrt-wgserver add NAME [all|lan]  a device; prints its configuration once
+#   travelwrt-wgserver remove ID
+#   travelwrt-wgserver follow [init]       after a change of the settings (/etc/init.d/travelwrt-apply)
+#
+# The private key of a device is made here, shown once and not stored. Its traffic follows the
+# kill switch (firewall zone "wgserver", see lan_devs in travelwrt-killswitch). The server's own
+# packets carry the mark of travelwrt-split, so that they leave through the uplink, not the tunnel.
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+WG=${TRAVELWRT_WG:-wg}
+KILLSWITCH=${TRAVELWRT_KILLSWITCH:-/usr/sbin/travelwrt-killswitch}
+SPLIT=${TRAVELWRT_SPLIT_BIN:-/usr/sbin/travelwrt-split}
+NET_INITD=${TRAVELWRT_NETWORK_INITD:-/etc/init.d/network}
+FW_INITD=${TRAVELWRT_FIREWALL_INITD:-/etc/init.d/firewall}
+IFUP=${TRAVELWRT_IFUP:-ifup}
+I=wgs0
+
+peers() { ucs show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$I$/\1/p"; }
+exists() { [ "$(get network.$I.proto)" = wireguard ]; }
+
+# in the settings in use, not only in what waits to be applied: only then a device can be added
+running() { [ "$(uci -q get network.$I.proto)" = wireguard ] && [ "$(uci -q get network.$I.disabled)" != 1 ] && echo true || echo false; }
+
+cmd_status() {
+	local p first=1 hs now a
+	exists || { printf '{"on":false,"running":%s,"devices":[]}\n' "$(running)"; return; }
+	hs=$("$WG" show $I latest-handshakes 2>/dev/null); now=$(date +%s)
+	printf '{"on":%s,"running":%s,"host":%s,"port":%s,"network":%s,"devices":[' \
+		"$([ "$(get network.$I.disabled)" = 1 ] && echo false || echo true)" "$(running)" "$(js "$(get travelwrt.wgserver.host)")" \
+		"$(js "$(get network.$I.listen_port)")" "$(js "$(own_net $I)")"
+	for p in $(peers); do
+		a=$(printf '%s\n' "$hs" | awk -v k="$(get "network.$p.public_key")" -v now="$now" '$1 == k && $2 > 0 { print now - $2 }')
+		[ $first = 1 ] || printf ','
+		first=0
+		printf '{"id":%s,"name":%s,"address":%s,"handshake_age":%s}' "$(js "$p")" "$(js "$(get "network.$p.description")")" \
+			"$(js "$(get "network.$p.allowed_ips")")" "${a:--1}"
+	done
+	echo ']}'
+}
+
+reload() {
+	uci commit network; uci commit firewall; uci commit travelwrt
+	settings > "$FOLLOW"
+	later start_all "$1"
+}
+start_all() { # peers: the devices changed
+	"$FW_INITD" reload; "$NET_INITD" reload
+	sleep "${TRAVELWRT_LATER:-2}"
+	# netifd only looks at the interface itself: without this a new device is unknown to the
+	# running server, and a removed one still gets in
+	[ "$1" != peers ] || "$IFUP" $I
+	follow_all
+}
+
+# after LuCI's Save & Apply (/etc/init.d/travelwrt-apply): netifd and the firewall have the settings
+# already, the routes of the server's own packets and the kill switch follow
+FOLLOW=${TRAVELWRT_FOLLOW_DIR:-/var/run}/travelwrt-wgserver.follow
+settings() { echo "$(get network.$I.proto) $(get network.$I.disabled) $(get network.$I.listen_port) $(get network.$I.addresses)"; }
+follow_all() {
+	[ -x "$SPLIT" ] && "$SPLIT" apply
+	[ -x "$KILLSWITCH" ] && "$KILLSWITCH" apply
+}
+cmd_follow() { if moved "$FOLLOW" "$(settings)" "$1"; then later follow_all; fi; }
+
+cmd_on() {
+	local host=$1 port=${2:-51820} a
+	is_ip4 "$host" || is_domain "$host" || die "Please enter a host name such as vpn.example.net, or an IPv4 address."
+	case $port in ''|*[!0-9]*) die "Please enter a port from 1 to 65535." ;; esac
+	[ "$port" -ge 1 ] && [ "$port" -le 65535 ] || die "Please enter a port from 1 to 65535."
+	if ! exists; then
+		a=$(free_addr $I) || die "No free address range was found."
+		ucs set network.$I=interface
+		ucs set network.$I.proto=wireguard
+		ucs set "network.$I.private_key=$("$WG" genkey)"
+		ucs delete network.$I.addresses; ucs add_list "network.$I.addresses=$a/24"
+		ucs set network.$I.fwmark=0x10000
+		ucs_batch <<UCI
+set firewall.wgserver=zone
+set firewall.wgserver.name=wgserver
+set firewall.wgserver.input=ACCEPT
+set firewall.wgserver.output=ACCEPT
+set firewall.wgserver.forward=REJECT
+set firewall.wgserver_lan=forwarding
+set firewall.wgserver_lan.src=wgserver
+set firewall.wgserver_lan.dest=lan
+set firewall.wgserver_wan=forwarding
+set firewall.wgserver_wan.src=wgserver
+set firewall.wgserver_wan.dest=wan
+set firewall.wgserver_port=rule
+set firewall.wgserver_port.name=WireGuard-server
+set firewall.wgserver_port.src=wan
+set firewall.wgserver_port.proto=udp
+set firewall.wgserver_port.target=ACCEPT
+UCI
+		ucs delete firewall.wgserver.network; ucs add_list firewall.wgserver.network=$I
+	fi
+	forward_to_vpn wgserver
+	ucs set "network.$I.listen_port=$port"
+	ucs set "firewall.wgserver_port.dest_port=$port"
+	ucs delete firewall.wgserver_port.enabled
+	ucs delete network.$I.disabled
+	ucs set travelwrt.wgserver=wgserver; ucs set "travelwrt.wgserver.host=$host"
+	if planned; then plan_ok; return; fi
+	reload
+	done_ok
+}
+
+cmd_off() {
+	exists || { done_ok; return; }
+	ucs set network.$I.disabled=1
+	ucs set firewall.wgserver_port.enabled=0
+	# without devices nothing is worth keeping; a new start takes a free range
+	if [ -z "$(peers)" ]; then
+		ucs delete network.$I
+		for a in wgserver wgserver_lan wgserver_wan wgserver_vpn wgserver_port; do ucs delete firewall.$a; done
+	fi
+	if planned; then plan_ok; return; fi
+	reload
+	done_ok
+}
+
+cmd_add() {
+	local name=$1 net base n p priv psk ips conf
+	exists && [ "$(get network.$I.disabled)" != 1 ] || die "Please turn on the WireGuard server first."
+	case $name in *[[:cntrl:]]*) die "The name contains characters that are not allowed." ;; esac
+	[ -n "$name" ] && [ "$(printf '%s' "$name" | wc -c)" -le 40 ] || die "name: 1 to 40 bytes"
+	net=$(own_net $I); base=${net%/*}; base=${base%.*}
+	n=2
+	while uci -q show network | grep -qF "'$base.$n/32'"; do n=$((n + 1)); done
+	[ $n -le 250 ] || die "too many devices"
+	priv=$("$WG" genkey); psk=$("$WG" genpsk)
+	[ -n "$priv" ] && [ -n "$psk" ] || die "The key could not be created."
+	p=wgs_peer$n
+	uci set "network.$p=wireguard_$I"
+	uci set "network.$p.description=$name"
+	uci set "network.$p.public_key=$(printf '%s\n' "$priv" | "$WG" pubkey)"
+	uci set "network.$p.preshared_key=$psk"
+	uci -q delete "network.$p.allowed_ips"; uci add_list "network.$p.allowed_ips=$base.$n/32"
+	if [ "$2" = lan ]; then ips="$base.0/24, $(own_net lan | sed 's#[0-9]*/#0/#')"; else ips="0.0.0.0/0, ::/0"; fi
+	conf="[Interface]
+PrivateKey = $priv
+Address = $base.$n/32
+DNS = $base.1
+
+[Peer]
+PublicKey = $(get network.$I.private_key | "$WG" pubkey)
+PresharedKey = $psk
+Endpoint = $(get travelwrt.wgserver.host):$(get network.$I.listen_port)
+AllowedIPs = $ips
+PersistentKeepalive = 25"
+	reload peers
+	printf '{"ok":true,"id":%s,"config":%s}\n' "$(js "$p")" "$(jtext "$conf")"
+}
+
+cmd_remove() {
+	case $1 in ''|*[!A-Za-z0-9_]*) die "unknown device" ;; esac
+	peers | grep -qx "$1" || die "unknown device"
+	uci delete "network.$1"
+	reload peers
+	done_ok
+}
+
+case $1 in
+	status) cmd_status ;;
+	on) cmd_on "$2" "$3" ;;
+	off) cmd_off ;;
+	add) cmd_add "$2" "$3" ;;
+	remove) cmd_remove "$2" ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: travelwrt-wgserver status|on HOST [PORT]|off|add NAME [all|lan]|remove ID|follow [init]" >&2; exit 2 ;;
+esac

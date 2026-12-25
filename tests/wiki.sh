@@ -17,6 +17,6 @@ grep -q '](03-flash#' "$T/w/05-faq.md" && ok "page links lose .md" || fail "page
 ! grep -E '\]\([0-9A-Za-z_./-]*\.md' "$T"/w/*.md >/dev/null && ok "no .md links left" || fail "no .md links left"
 ! grep -E '\]\(\.\./' "$T"/w/*.md >/dev/null && ok "no relative ../ links left" || fail "no relative ../ links left"
 grep -q '](https://github.com/example/repo/issues/6)' "$T/w/04-test.md" && ok "issue links are absolute" || fail "issue links are absolute"
-grep -q '](https://github.com/example/repo/blob/main/rootfs/etc/config/mg1300)' "$T/w/06-tweaks.md" && ok "file links are absolute" || fail "file links are absolute"
+grep -q '](https://github.com/example/repo/blob/main/rootfs/etc/config/travelwrt)' "$T/w/06-tweaks.md" && ok "file links are absolute" || fail "file links are absolute"
 grep -q '10-online-upgrade' "$T/w/_Sidebar.md" && ok "sidebar lists the pages" || fail "sidebar lists the pages"
 exit $FAIL

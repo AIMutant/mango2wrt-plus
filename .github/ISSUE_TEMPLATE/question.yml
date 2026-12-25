@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Release
-      placeholder: v25.12.7-mg1300.3
+      placeholder: v25.12.7-travelwrt.7
   - type: textarea
     id: question
     attributes:

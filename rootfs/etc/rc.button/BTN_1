@@ -1,6 +1,6 @@
 #!/bin/sh
 # usb-control line (GPIO 15, input with interrupt on GL's firmware).
 # Only logs for now; what it means is tracked in issue #8.
-[ "$(uci -q get mg1300.usb.log)" = "1" ] || exit 0
-logger -t mg1300-usb "usb-control GPIO15 ${ACTION:-?} (seen ${SEEN:-0}s)"
+[ "$(uci -q get travelwrt.usb.log)" = "1" ] || exit 0
+logger -t travelwrt-usb "usb-control GPIO15 ${ACTION:-?} (seen ${SEEN:-0}s)"
 return 0

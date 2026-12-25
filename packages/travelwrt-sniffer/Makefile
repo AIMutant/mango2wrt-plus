@@ -13,7 +13,7 @@ define Package/travelwrt-sniffer
 endef
 
 define Package/travelwrt-sniffer/description
-  mg1300-sniffer: records the traffic of your own network to RAM or USB, or
+  travelwrt-sniffer: records the traffic of your own network to RAM or USB, or
   a monitor interface. Only for networks and devices you own or may test.
 endef
 

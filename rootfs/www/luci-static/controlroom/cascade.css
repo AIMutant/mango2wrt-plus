@@ -1,5 +1,5 @@
 /*
- * Control room theme for LuCI (mg1300 overlay).
+ * Control room theme for LuCI (travelwrt overlay).
  * Builds on luci-theme-bootstrap (Apache-2.0) and only overrides its variables and a few rules.
  * Style rules: issue #29. Own work; no code or values taken from other design systems.
  */
@@ -302,13 +302,13 @@ input:focus, select:focus, textarea:focus, .cbi-dropdown:focus { border-color: v
 :root[data-cr="mono"] .cr-plate[data-tone="warn"]  { border-style: dashed; }
 /* start page tiles (#97): no colour in mono; the state shows in the edge: solid = ok,
    dashed = warning, thick = problem, dotted = information; the icons in grey */
-:root[data-cr="mono"] .mg1300-tile { border-left-color: var(--cr-text) !important; }
-:root[data-cr="mono"] .mg1300-tile.warn { border-left-style: dashed !important; }
-:root[data-cr="mono"] .mg1300-tile.bad { border-left-width: .8em !important; }
-:root[data-cr="mono"] .mg1300-tile.info, :root[data-cr="mono"] .mg1300-tile.neutral { border-left-style: dotted !important; }
-:root[data-cr="mono"] .mg1300-tile-icon { filter: grayscale(1); }
+:root[data-cr="mono"] .travelwrt-tile { border-left-color: var(--cr-text) !important; }
+:root[data-cr="mono"] .travelwrt-tile.warn { border-left-style: dashed !important; }
+:root[data-cr="mono"] .travelwrt-tile.bad { border-left-width: .8em !important; }
+:root[data-cr="mono"] .travelwrt-tile.info, :root[data-cr="mono"] .travelwrt-tile.neutral { border-left-style: dotted !important; }
+:root[data-cr="mono"] .travelwrt-tile-icon { filter: grayscale(1); }
 /* square like every other panel of the theme (#107) */
-.mg1300-tile, .mg1300-qr { border-radius: 0 !important; }
+.travelwrt-tile, .travelwrt-qr { border-radius: 0 !important; }
 
 /* level bars, e.g. Wi-Fi signal (#107): <span class="cr-level" data-level="0..4"><i></i>x4</span> */
 .cr-level { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; vertical-align: middle; margin-right: .5em; }
@@ -355,7 +355,7 @@ label.btn {
 label.btn > input[type="checkbox"] { margin-right: .4em; vertical-align: -2px; }
 
 /* easy/advanced view switch in the top bar (#72) */
-header .mg1300-mode {
+header .travelwrt-mode {
 	margin: 0 .8em;
 	padding: .25em .7em;
 	border: 1px solid currentColor;
@@ -367,7 +367,7 @@ header .mg1300-mode {
 	align-self: center;
 	white-space: nowrap;
 }
-header .mg1300-mode:hover { opacity: 1; }
+header .travelwrt-mode:hover { opacity: 1; }
 
 
 /* ---- choices take the width of their longest entry (#230) ------------
@@ -381,12 +381,12 @@ header .mg1300-mode:hover { opacity: 1; }
 .cbi-button-save, .cbi-button-positive, .cbi-button-add, .cbi-button-fieldadd { border-color: var(--cr-line) !important; color: var(--cr-text) !important; }
 .cbi-button-save:not(:disabled):hover, .cbi-button-positive:not(:disabled):hover, .cbi-button-add:not(:disabled):hover, .cbi-button-fieldadd:not(:disabled):hover,
 .cbi-button-save:not(:disabled):focus, .cbi-button-positive:not(:disabled):focus, .cbi-button-add:not(:disabled):focus, .cbi-button-fieldadd:not(:disabled):focus { border-color: var(--cr-primary) !important; color: var(--cr-primary) !important; background: transparent !important; }
-.cbi-section-actions .mg1300-rowmenu, .mg1300-rowmenu { flex: 0 0 auto !important; width: auto !important; min-width: 2.6em; font-weight: 700; letter-spacing: .1em; }
+.cbi-section-actions .travelwrt-rowmenu, .travelwrt-rowmenu { flex: 0 0 auto !important; width: auto !important; min-width: 2.6em; font-weight: 700; letter-spacing: .1em; }
 /* a row that is itself the button (scan list) */
-.mg1300-pick { cursor: pointer; }
-.mg1300-pick:hover > td, .mg1300-pick:focus > td { background: var(--cr-panel-2, rgba(255,138,31,.08)) !important; }
-.mg1300-pick:focus-visible { outline: 2px solid var(--cr-primary); outline-offset: -2px; }
-.mg1300-pick-go { color: var(--cr-primary); font-weight: 700; text-align: right; white-space: nowrap; }
+.travelwrt-pick { cursor: pointer; }
+.travelwrt-pick:hover > td, .travelwrt-pick:focus > td { background: var(--cr-panel-2, rgba(255,138,31,.08)) !important; }
+.travelwrt-pick:focus-visible { outline: 2px solid var(--cr-primary); outline-offset: -2px; }
+.travelwrt-pick-go { color: var(--cr-primary); font-weight: 700; text-align: right; white-space: nowrap; }
 
 /* a button that cannot be pressed must look so (#230): dashed, faint, no hover */
 .btn:disabled, .cbi-button:disabled, .btn[disabled], .cbi-button[disabled] {
@@ -420,40 +420,40 @@ input[type="checkbox"][role="switch"]:disabled { opacity: .5; cursor: progress; 
 input[type="checkbox"][role="switch"]:focus-visible { outline: 2px solid var(--cr-primary) !important; outline-offset: 2px; }
 :root[data-cr="mono"] input[type="checkbox"][role="switch"]:checked { border-color: var(--cr-text) !important; background: var(--cr-text) !important; }
 :root[data-cr="mono"] input[type="checkbox"][role="switch"]:checked::after { background: var(--cr-bg) !important; }
-.mg1300-switch-row { margin: .6em 0; }
-.mg1300-switch-row > label { display: inline-flex; align-items: center; gap: .6em; cursor: pointer; }
+.travelwrt-switch-row { margin: .6em 0; }
+.travelwrt-switch-row > label { display: inline-flex; align-items: center; gap: .6em; cursor: pointer; }
 /* a card of More functions: the switch at the right of its head */
-.mg1300-card-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
-.mg1300-card-head > h3 { margin: 0; flex: 1 1 auto; }
+.travelwrt-card-head { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.travelwrt-card-head > h3 { margin: 0; flex: 1 1 auto; }
 
 /* help texts (#233): one line, "more" opens the rest */
-details.mg1300-help > summary { cursor: pointer; list-style: none; }
-details.mg1300-help > summary::-webkit-details-marker { display: none; }
-details.mg1300-help .mg1300-more { color: var(--cr-primary); text-decoration: underline; margin-left: .3em; }
-details.mg1300-help[open] .mg1300-more { display: none; }
+details.travelwrt-help > summary { cursor: pointer; list-style: none; }
+details.travelwrt-help > summary::-webkit-details-marker { display: none; }
+details.travelwrt-help .travelwrt-more { color: var(--cr-primary); text-decoration: underline; margin-left: .3em; }
+details.travelwrt-help[open] .travelwrt-more { display: none; }
 /* the device whose panel is open (#233) */
-tr.mg1300-picked > td { background: color-mix(in srgb, var(--cr-primary) 12%, transparent) !important; }
-tr.mg1300-picked > td:first-child { box-shadow: inset 3px 0 0 var(--cr-primary); }
+tr.travelwrt-picked > td { background: color-mix(in srgb, var(--cr-primary) 12%, transparent) !important; }
+tr.travelwrt-picked > td:first-child { box-shadow: inset 3px 0 0 var(--cr-primary); }
 
 /* ---- menu in groups, menu button on a phone (#232, #233) -------------- */
-header .dropdown-menu li.mg1300-menu-head {
+header .dropdown-menu li.travelwrt-menu-head {
 	padding: .7em 1em .2em; font-size: .75em; letter-spacing: .12em; text-transform: uppercase;
 	color: var(--cr-dim) !important; cursor: default; border-top: 1px solid var(--cr-line);
 }
-header .dropdown-menu li.mg1300-menu-head:first-child { border-top: 0; }
-#mg1300-menu-btn { display: none; }
+header .dropdown-menu li.travelwrt-menu-head:first-child { border-top: 0; }
+#travelwrt-menu-btn { display: none; }
 @media (max-width: 599px) {
 	header { flex-wrap: wrap; align-items: center; }
-	#mg1300-menu-btn { display: inline-block; align-self: center; margin: .4em .5em; }
+	#travelwrt-menu-btn { display: inline-block; align-self: center; margin: .4em .5em; }
 	/* only where the easy menu put its button; the advanced view keeps LuCI's menu */
-	body.mg1300-menu-btn header #topmenu { display: none !important; }
-	body.mg1300-menu-btn header .mg1300-mode { display: none !important; }
+	body.travelwrt-menu-btn header #topmenu { display: none !important; }
+	body.travelwrt-menu-btn header .travelwrt-mode { display: none !important; }
 	/* open: the menu as a list the whole width under the button, the pages of Travel at once */
-	body.mg1300-menu-open header #topmenu { display: block !important; flex: 1 0 100%; order: 10; float: none; margin: 0; padding-bottom: .4em; }
-	body.mg1300-menu-open header #topmenu > li { float: none !important; display: block; }
-	body.mg1300-menu-open header #topmenu > li.dropdown > a.menu { display: none; }
-	body.mg1300-menu-open header #topmenu > li > a { padding: .5em 1em; }
-	body.mg1300-menu-open header #topmenu .dropdown-menu {
+	body.travelwrt-menu-open header #topmenu { display: block !important; flex: 1 0 100%; order: 10; float: none; margin: 0; padding-bottom: .4em; }
+	body.travelwrt-menu-open header #topmenu > li { float: none !important; display: block; }
+	body.travelwrt-menu-open header #topmenu > li.dropdown > a.menu { display: none; }
+	body.travelwrt-menu-open header #topmenu > li > a { padding: .5em 1em; }
+	body.travelwrt-menu-open header #topmenu .dropdown-menu {
 		display: block !important; position: static !important; float: none !important; width: auto;
 		box-shadow: none !important; border: 0 !important; margin: 0; padding: 0;
 	}
@@ -464,5 +464,5 @@ header .dropdown-menu li.mg1300-menu-head:first-child { border-top: 0; }
 	/* each cell fills its line: a short cell beside a tall one left a dark gap under it (#233) */
 	.table .tr > .td { align-self: stretch; }
 	/* the whole card is the button: no line of its own for the arrow */
-	.table .tr > .td.mg1300-pick-go { display: none; }
+	.table .tr > .td.travelwrt-pick-go { display: none; }
 }

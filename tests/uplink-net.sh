@@ -1,11 +1,11 @@
 #!/bin/sh
-# The network of the uplink itself (mg1300-split): through the tunnel while the VPN is wanted, so
+# The network of the uplink itself (travelwrt-split): through the tunnel while the VPN is wanted, so
 # that a device reaches it through the VPN (and the kill switch does not reject it); directly while
 # the kill switch is open for a hotel login, or when set so (and then the kill switch lets it pass).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 S=$ROOT/rootfs/usr/sbin
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-export MG1300_FOLLOW_DIR=$T
+export TRAVELWRT_FOLLOW_DIR=$T
 FAIL=0
 ok()   { echo "ok   $1"; }
 fail() { echo "FAIL $1"; FAIL=1; }
@@ -44,12 +44,12 @@ esac
 SH
 chmod +x "$T/bin/"*
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if NFTDIR=$T/nft IPDIR=$T
-export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_STATE_DIR=$T/state MG1300_NFT=nft
-export MG1300_KILLSWITCH=$S/mg1300-killswitch MG1300_SPLIT_BIN=$S/mg1300-split MG1300_FAILOVER_BIN=/bin/false MG1300_UCI_SAVEDIR=$T/none
+export TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh TRAVELWRT_STATE_DIR=$T/state TRAVELWRT_NFT=nft
+export TRAVELWRT_KILLSWITCH=$S/travelwrt-killswitch TRAVELWRT_SPLIT_BIN=$S/travelwrt-split TRAVELWRT_FAILOVER_BIN=/bin/false TRAVELWRT_UCI_SAVEDIR=$T/none
 cat > "$UCI_DB" <<'DB'
-mg1300.switch=switch
-mg1300.switch.action=wireguard
-mg1300.switch.interface=wg0
+travelwrt.switch=switch
+travelwrt.switch.action=wireguard
+travelwrt.switch.interface=wg0
 network.lan=interface
 network.lan.device=br-lan
 network.lan.ipaddr=192.168.8.1/24
@@ -68,7 +68,7 @@ DB
 echo '{"up":true,"l3_device":"sta0","ipv4-address":[{"address":"10.20.30.45","mask":24}]}' > "$T/if/trm_wwan"
 echo '{"up":true,"l3_device":"wg0"}' > "$T/if/wg0"
 echo on > "$T/state/position"
-SP() { sh "$S/mg1300-split" "$@"; }
+SP() { sh "$S/travelwrt-split" "$@"; }
 
 eq "$(SP nets)" "10.20.30.0/24" "the network of the uplink, from its address and prefix"
 SP apply
@@ -102,25 +102,25 @@ has "$(SP status)" '"uplink_vpn":false' "status: not through the VPN"
 # directly, by choice: no rules, and the kill switch lets that network pass
 echo on > "$T/state/position"
 has "$(SP uplink direct)" '"ok":true' "set: directly"
-eq "$(uci -q get mg1300.switch.uplink_net)" direct "stored"
+eq "$(uci -q get travelwrt.switch.uplink_net)" direct "stored"
 eq "$(grep -c '^801:' "$T/rules" 2>/dev/null || true)" 0 "directly: no rules"
-sh "$S/mg1300-killswitch" apply
-has "$(cat "$T/nft/mg1300_killswitch")" "ip daddr { 192.0.2.0/25 } accept" "kill switch: the uplink's network may pass"
+sh "$S/travelwrt-killswitch" apply
+has "$(cat "$T/nft/travelwrt_killswitch")" "ip daddr { 192.0.2.0/25 } accept" "kill switch: the uplink's network may pass"
 has "$(SP uplink vpn)" '"ok":true' "set: through the VPN"
-sh "$S/mg1300-killswitch" apply
-hasnt "$(cat "$T/nft/mg1300_killswitch")" "ip daddr" "through the VPN: the kill switch lets nothing pass by address"
+sh "$S/travelwrt-killswitch" apply
+hasnt "$(cat "$T/nft/travelwrt_killswitch")" "ip daddr" "through the VPN: the kill switch lets nothing pass by address"
 eq "$(grep -c '^801:' "$T/rules")" 2 "through the VPN: the rules again"
 has "$(SP uplink sideways)" '"error"' "refused: another value"
 
 # without the kill switch: only while the tunnel answers (a login page in that network before it does)
-uci set mg1300.switch.killswitch=0
+uci set travelwrt.switch.killswitch=0
 HS_AGO='' SP apply
 eq "$(grep -c '^801:' "$T/rules" 2>/dev/null || true)" 0 "no kill switch, tunnel never answered: directly"
 HS_AGO=600 SP apply
 eq "$(grep -c '^801:' "$T/rules" 2>/dev/null || true)" 0 "no kill switch, last handshake 10 min ago: directly"
 HS_AGO=30 SP apply
 eq "$(grep -c '^801:' "$T/rules")" 2 "no kill switch, tunnel answers: through the VPN"
-uci set mg1300.switch.killswitch=1
+uci set travelwrt.switch.killswitch=1
 HS_AGO='' SP apply
 eq "$(grep -c '^801:' "$T/rules")" 2 "kill switch on: through the VPN also before the tunnel answers"
 
@@ -131,7 +131,7 @@ SP apply
 eq "$(grep -c '^801:' "$T/rules" 2>/dev/null || true)" 0 "no rule for it"
 echo '{"up":true,"l3_device":"sta0","ipv4-address":[{"address":"10.1.2.3","mask":8}]}' > "$T/if/trm_wwan"
 eq "$(SP nets)" "" "10.0.0.0/8 covers the tunnel's address: left out"
-uci set mg1300.switch.uplink_net=direct
-sh "$S/mg1300-killswitch" apply
-hasnt "$(cat "$T/nft/mg1300_killswitch")" "ip daddr" "direct: the kill switch lets no own network pass"
+uci set travelwrt.switch.uplink_net=direct
+sh "$S/travelwrt-killswitch" apply
+hasnt "$(cat "$T/nft/travelwrt_killswitch")" "ip daddr" "direct: the kill switch lets no own network pass"
 exit $FAIL

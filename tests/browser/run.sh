@@ -48,7 +48,7 @@ config wifi-iface default_radio_2g
 	option encryption psk2
 	option key TravelWrt
 	option disabled 0
-	option mg1300_first 1
+	option travelwrt_first 1
 config wifi-device radio_5g
 	option type mac80211
 	option band 5g
@@ -64,14 +64,14 @@ F
 uci set luci.main.mediaurlbase=/luci-static/controlroom; uci commit luci
 rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache; /etc/init.d/rpcd restart; /etc/init.d/network restart
 # as on the router: what follows after an apply
-/etc/init.d/mg1300-apply enable; /etc/init.d/mg1300-apply start
+/etc/init.d/travelwrt-apply enable; /etc/init.d/travelwrt-apply start
 E
 	sid=; i=0
 	while [ -z "$sid" ] && [ $i -lt 30 ]; do
 		sleep 1; i=$((i + 1))
 		sid=$(curl -s -m 10 -o /dev/null -c - -d "luci_username=root&luci_password=" "http://$ip/cgi-bin/luci/" | awk '/sysauth/ { print $7 }')
 	done
-	docker exec "$name" ubus -t 30 wait_for mg1300-setup mg1300-tools || return 1
+	docker exec "$name" ubus -t 30 wait_for travelwrt-setup travelwrt-tools || return 1
 	[ -n "$sid" ] || { echo "FAIL no login at LuCI"; return 1; }
 	NAME=$name IP=$ip SID=$sid DPORT=$2 OUT=$OUT/$1 timeout 200 node --experimental-websocket "$HERE/driver.js" "$HERE/$1.js"
 }

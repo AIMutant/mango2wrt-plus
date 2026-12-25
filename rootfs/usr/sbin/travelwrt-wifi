@@ -1,0 +1,110 @@
+#!/bin/sh
+# The own Wi-Fi's address (BSSID), #202. A travel router with the factory address can be
+# recognised by anyone who logs Wi-Fi networks, from hotel to hotel. With "on" each access point
+# of the own and the guest Wi-Fi gets a random, locally administered address, made once and kept
+# over restarts; "new" makes new ones, "off" goes back to the factory addresses. Addresses set by
+# hand are left alone. The Wi-Fi uplink has its own setting (travelwrt-uplink mac, #158).
+#
+#   travelwrt-wifi status          JSON: random_bssid, access points with their address kind
+#   travelwrt-wifi bssid on|off|new
+#   travelwrt-wifi apply           addresses for access points that have none yet (at boot, travelwrt-guest);
+#                               prints "changed" then; no restart of the Wi-Fi
+#   travelwrt-wifi follow [init]   after a change of the addresses: a full restart of the Wi-Fi
+#
+# Called from LuCI (TRAVELWRT_PLAN) bssid answers with the changes and the page stages them (#295).
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+WIFI=${TRAVELWRT_WIFI:-wifi}
+
+aps() { aps_of lan; aps_of guest; }
+# ours while the address is still the one made here: one set by hand later is left alone
+ours() { local m; m=$(get "wireless.$1.travelwrt_random"); [ -n "$m" ] && [ "$m" = "$(get "wireless.$1.macaddr")" ]; }
+
+cmd_status() {
+	local s first=1 kind
+	printf '{"random_bssid":%s,"aps":[' "$(random_macs && echo true || echo false)"
+	for s in $(aps); do
+		if ours "$s"; then kind=random; elif [ -n "$(get "wireless.$s.macaddr")" ]; then kind=manual; else kind=factory; fi
+		[ $first = 1 ] || printf ','; first=0
+		printf '{"section":%s,"ssid":%s,"network":%s,"address":%s}' "$(js "$s")" "$(js "$(get "wireless.$s.ssid")")" \
+			"$(js "$(get "wireless.$s.network")")" "$(js "$kind")"
+	done
+	printf ']}\n'
+}
+
+# addresses for access points without one; 1: something changed
+fill() {
+	local s changed=1
+	for s in $(aps); do
+		[ -z "$(get "wireless.$s.macaddr")" ] || continue
+		give_mac "$s"; changed=0
+	done
+	return $changed
+}
+
+cmd_bssid() {
+	local s
+	case $1 in
+		on)
+			[ -n "$(get travelwrt.wifi)" ] || ucs set travelwrt.wifi=wifi
+			ucs set travelwrt.wifi.random_bssid=1
+			fill ;;
+		new)
+			random_macs || die "random addresses are off"
+			for s in $(aps); do ours "$s" && give_mac "$s"; done
+			fill ;;
+		off)
+			[ -n "$(get travelwrt.wifi)" ] && ucs set travelwrt.wifi.random_bssid=0
+			for s in $(aps); do
+				ours "$s" && ucs delete "wireless.$s.macaddr"
+				ucs delete "wireless.$s.travelwrt_random"
+			done ;;
+		*) die "on, off or new" ;;
+	esac
+	if planned; then plan_ok; return; fi
+	uci commit travelwrt; uci commit wireless
+	macs > "$FOLLOW"
+	# the Wi-Fi restarts: the page's own connection may drop for a moment. A full "wifi", as
+	# "wifi reload" keeps the old address of a running access point (seen on the MT7615)
+	later "$WIFI"
+	done_ok
+}
+
+# after LuCI's apply or its rollback, and a change under Network ➔ Wireless (from
+# /etc/init.d/travelwrt-apply): netifd reloads the Wi-Fi, but a running access point keeps its address
+FOLLOW=${TRAVELWRT_WIFI_FOLLOW:-/var/run/travelwrt-wifi.follow}
+macs() { local s; for s in $(aps); do echo "$s=$(get "wireless.$s.macaddr")"; done; }
+restart_wifi() { sleep "${TRAVELWRT_WIFI_WAIT:-5}"; "$WIFI"; }
+cmd_follow() {
+	local now old l
+	now=$(macs); old=$(cat "$FOLLOW" 2>/dev/null)
+	echo "$now" > "$FOLLOW"
+	[ "$1" != init ] && [ -n "$old" ] || return 0
+	for l in $now; do
+		# known before, with another address: a new access point needs no restart
+		# (names like @wifi-iface[0] as they are, no pattern)
+		case "$NL$old$NL" in
+			*"$NL$l$NL"*) ;;
+			*"$NL${l%%=*}="*) later restart_wifi; return 0 ;;
+		esac
+	done
+	return 0
+}
+
+# prints "changed" when an access point got an address: a running one needs a full "wifi"
+cmd_apply() {
+	random_macs || return 0
+	fill || return 0
+	uci commit wireless
+	macs > "$FOLLOW"
+	echo changed
+}
+
+case $1 in
+	status) cmd_status ;;
+	bssid) cmd_bssid "$2" ;;
+	apply) cmd_apply ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: travelwrt-wifi status|bssid on|off|new|apply|follow [init]" >&2; exit 2 ;;
+esac

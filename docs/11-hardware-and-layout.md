@@ -60,7 +60,7 @@ This repository, **TravelWrt**, holds only the travel-router functions, as apk p
 
 | Package | What |
 |---|---|
-| `travelwrt` | the services and commands (`mg1300-*`), first-boot defaults, `/etc/config/mg1300`; on any router with OpenWrt 25.12 |
+| `travelwrt` | the services and commands (`travelwrt-*`), first-boot defaults, `/etc/config/travelwrt`; on any router with OpenWrt 25.12 |
 | `luci-app-travelwrt` | start page, easy view, all pages of this image, dashboard cards |
 | `luci-theme-controlroom` | the theme |
 | `travelwrt-sniffer`, `luci-app-travelwrt-sniffer` | the capture helper and its page |

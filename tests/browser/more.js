@@ -2,12 +2,12 @@
 module.exports = async ({ go, check, text, shot, ev, click, sleep, dialogs, sh }) => {
 	const ind = () => ev(`(() => { const e = document.querySelector('#indicators [data-indicator=uci-changes]'); return e && e.offsetParent ? e.textContent : ''; })()`);
 	const modal = async re => { await ev(`document.querySelector('#indicators [data-indicator=uci-changes]').click()`); await sleep(800); const r = await ev(`(() => { const b = [...document.querySelectorAll('#modal_overlay button, #modal_overlay .cbi-dropdown')].find(x => ${re}.test(x.textContent)); if (!b) return ''; b.click(); return b.textContent.trim().slice(0,30); })()`); return r; };
-	const br = () => sh("uci -q get network.@device[0].ports; uci -q get network.wan.disabled; uci -q get mg1300.wanport.device; true").replace(/\n/g, '|');
-	const wan = () => ev(`(() => { const r = [...document.querySelectorAll('#mg1300-x-lan .cbi-value')].find(r => /WAN port/.test(r.textContent)); r.querySelector('input').click(); return true; })()`);
+	const br = () => sh("uci -q get network.@device[0].ports; uci -q get network.wan.disabled; uci -q get travelwrt.wanport.device; true").replace(/\n/g, '|');
+	const wan = () => ev(`(() => { const r = [...document.querySelectorAll('#travelwrt-x-lan .cbi-value')].find(r => /WAN port/.test(r.textContent)); r.querySelector('input').click(); return true; })()`);
 	const before = br();
 	await go('admin/travel/more');
-	const ticked = () => ev(`[...document.querySelectorAll('#mg1300-x-lan .cbi-value')].find(r => /WAN port/.test(r.textContent)).querySelector('input').checked`);
-	check(await ev(`document.querySelectorAll('#view .cbi-page-actions').length`) === 1 && !(await ev(`[...document.querySelectorAll('#mg1300-more button')].some(b => /^Save/.test(b.textContent))`)), 'one bar, no Save in the cards');
+	const ticked = () => ev(`[...document.querySelectorAll('#travelwrt-x-lan .cbi-value')].find(r => /WAN port/.test(r.textContent)).querySelector('input').checked`);
+	check(await ev(`document.querySelectorAll('#view .cbi-page-actions').length`) === 1 && !(await ev(`[...document.querySelectorAll('#travelwrt-more button')].some(b => /^Save/.test(b.textContent))`)), 'one bar, no Save in the cards');
 	await wan(); check(await click('Reset'), 'Reset'); await sleep(6000); check(!(await ticked()) && !dialogs.length, 'Reset: the switch is back, nothing asked');
 	await wan(); check(!(await ind()), 'a switch alone changes nothing'); await click('Save'); await sleep(7000); await shot('wan');
 	check(dialogs.length === 1, 'WAN port on: asks at the Save');
@@ -23,12 +23,12 @@ module.exports = async ({ go, check, text, shot, ev, click, sleep, dialogs, sh }
 	await ev(`[...document.querySelectorAll('#view .cbi-tabmenu a')].find(a => /kill switch/i.test(a.textContent)).click()`); await sleep(500);
 	const f = await ev(`(() => { const i = document.querySelector('#view [id*="wait_ntp"] input[type=checkbox]'); if (!i) return false; i.click(); return true; })()`);
 	check(f && await click('Save'), 'slide switch form: Save'); await sleep(2500); await shot('switch');
-	check(/Unsaved/.test(await ind()), 'slide switch form: ' + await ind()); check(sh('uci -q get mg1300.switch.wait_ntp || echo -') !== '0', 'not live');
-	await ev(`localStorage.setItem('mg1300-mode', 'advanced')`); await go('admin/travel/wifi');
+	check(/Unsaved/.test(await ind()), 'slide switch form: ' + await ind()); check(sh('uci -q get travelwrt.switch.wait_ntp || echo -') !== '0', 'not live');
+	await ev(`localStorage.setItem('travelwrt-mode', 'advanced')`); await go('admin/travel/wifi');
 	check(/Unsaved/.test(await ind()), 'advanced view: ' + await ind()); await shot('advanced');
 	sh('uci set luci.main.mediaurlbase=/luci-static/bootstrap; uci commit luci'); await go('admin/travel/wifi');
 	check(/Unsaved/.test(await ind()), "OpenWrt's own theme: " + await ind()); await shot('bootstrap');
 	console.log('     apply:', await modal('/^Save & Apply/')); await sleep(7000);
-	check(sh('uci -q get mg1300.switch.wait_ntp || echo -') === '0', 'slide switch form: live after the apply');
+	check(sh('uci -q get travelwrt.switch.wait_ntp || echo -') === '0', 'slide switch form: live after the apply');
 	sh('uci set luci.main.mediaurlbase=/luci-static/controlroom; uci commit luci');
 };

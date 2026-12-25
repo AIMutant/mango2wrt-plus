@@ -51,7 +51,7 @@ for f, s in data.items():
 # host names in the stand-in data: only example domains (RFC 2606)
 tld = r'(?:com|net|org|info|io|de|at|ch|eu|uk|fr|nl|it|es|local|lan|home|box|internal|cloud|dev|app)'
 names = sorted(set(re.findall(r'\b(?:[a-z0-9-]+\.)+' + tld + r'\b', data['mock.js'], re.I)))
-ubus = ('mg1300', 'system.', 'luci', 'uci.', 'file.', 'iwinfo.', 'network.', 'session.', 'gl-upgrade.')
+ubus = ('travelwrt', 'system.', 'luci', 'uci.', 'file.', 'iwinfo.', 'network.', 'session.', 'gl-upgrade.')
 odd = [n for n in names if not n.startswith(ubus) and not re.search(r'(^|\.)example\.(com|net|org)$', n, re.I)]
 say(not odd, 'mock.js: host names are example domains' + (f' ({" ".join(odd)})' if odd else ''))
 

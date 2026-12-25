@@ -1,0 +1,67 @@
+#!/bin/sh
+# rpcd plugin: ubus object "travelwrt-tunnel", thin wrapper around /usr/sbin/travelwrt-tunnel
+BIN=${TRAVELWRT_TUNNEL_BIN:-/usr/sbin/travelwrt-tunnel}
+
+# the answer of a command: {"id":…} or what it said went wrong
+answer() {
+	local out
+	if out=$("$BIN" "$@" 2>&1); then
+		# a planned change: the answer is complete
+		case $out in '{"ok":true,'*) printf '%s\n' "$out"; return ;; esac
+		out=$(printf '%s' "$out" | tail -n 1 | tr -dc 'a-z0-9-')
+		case $1 in set|new) printf '{"id":"%s"}\n' "$out" ;; *) echo '{}' ;; esac
+	else
+		printf '{"error":"%s"}\n' "$(printf '%s' "$out" | tail -n 1 | tr -d '"\\\000-\037')"
+	fi
+}
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"status": { "staged": 1 },
+	"new": { "type": "x" },
+	"set": { "type": "x", "id": "x", "name": "x", "server": "x", "username": "x", "password": "x", "serverhash": "x", "vpn_protocol": "x", "authgroup": "x", "remote_id": "x", "network": "x", "exit_only": "x", "exit_never": "x", "config": "x" },
+	"on": { "id": "x" },
+	"off": { "id": "x" },
+	"name": { "id": "x", "name": "x" },
+	"start": { "id": "x", "start": 1 },
+	"remove": { "id": "x" }
+}
+JSON
+	;;
+call)
+	read -r input
+	arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+	# plan: "set" and "name" list their changes, and the page stages them
+	plan() { TRAVELWRT_PLAN=1; TRAVELWRT_SID=$(arg ubus_rpc_session); export TRAVELWRT_PLAN TRAVELWRT_SID; }
+	case $2 in
+	status)
+		[ "$(arg staged)" != 1 ] || { TRAVELWRT_SID=$(arg ubus_rpc_session); export TRAVELWRT_SID; }
+		"$BIN" list json ;;
+	new) TRAVELWRT_SID=$(arg ubus_rpc_session); export TRAVELWRT_SID; answer new "$(arg type)" ;;
+	set)
+		plan
+		type=$(arg type)
+		id=$(arg id)
+		umask 077
+		file=$(mktemp /tmp/travelwrt-tunnel.XXXXXX) || exit 1
+		# one value per line: a line break in a value cannot add another key
+		{
+			for k in name server username password serverhash vpn_protocol authgroup remote_id network exit_only exit_never; do
+				printf '%s=%s\n' "$k" "$(arg $k | head -n 1)"
+			done
+			# jsonfilter ends even an empty value with a line break
+			if [ -n "$(arg config)" ]; then arg config > "$file"; echo "file=$file"; fi
+		} | answer set "$type" "$id"
+		rm -f "$file" ;;
+	on) answer on "$(arg id)" ;;
+	off) answer off "$(arg id)" ;;
+	name) plan; answer name "$(arg id)" "$(arg name | head -n 1)" ;;
+	start)
+		case $(arg start) in 1|true) answer start "$(arg id)" 1 ;; *) answer start "$(arg id)" 0 ;; esac ;;
+	remove) answer remove "$(arg id)" ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

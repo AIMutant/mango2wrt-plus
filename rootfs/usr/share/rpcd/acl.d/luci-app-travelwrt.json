@@ -1,0 +1,403 @@
+{
+	"luci-app-travelwrt-uplink": {
+		"description": "TravelWrt > Wi-Fi uplink (#68)",
+		"read": {
+			"ubus": {
+				"travelwrt-uplink": [
+					"status",
+					"scan",
+					"portal"
+				],
+				"travelwrt-state": [
+					"uplink",
+					"clients"
+				]
+			},
+			"uci": [
+				"travelmate",
+				"wireless"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-uplink": [
+					"add",
+					"remove",
+					"move",
+					"enable",
+					"connect",
+					"band5",
+					"mac",
+					"pin",
+					"autologin"
+				]
+			},
+			"uci": [
+				"travelmate",
+				"wireless"
+			]
+		}
+	},
+	"luci-app-travelwrt-switch": {
+		"description": "TravelWrt > Tunnels, tab Switch & kill switch, and the dashboard card Tunnels (#69, #67, #283)",
+		"read": {
+			"ubus": {
+				"travelwrt": [
+					"vpn"
+				],
+				"travelwrt-tools": [
+					"hw"
+				],
+				"travelwrt-state": [
+					"vpn"
+				]
+			},
+			"uci": [
+				"travelwrt"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt": [
+					"killswitch",
+					"override"
+				]
+			},
+			"uci": [
+				"travelwrt"
+			]
+		}
+	},
+	"luci-app-travelwrt-setup": {
+		"description": "TravelWrt > My Wi-Fi and the dashboard card Finish setup (#70, #202, #235)",
+		"read": {
+			"ubus": {
+				"travelwrt-setup": [
+					"state"
+				],
+				"luci": [
+					"getTimezones"
+				],
+				"iwinfo": [
+					"countrylist"
+				],
+				"travelwrt-tools": [
+					"wifi"
+				]
+			},
+			"uci": [
+				"wireless",
+				"system",
+				"travelwrt"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-setup": [
+					"wifi",
+					"system"
+				],
+				"travelwrt-tools": [
+					"wifi_bssid"
+				]
+			},
+			"uci": [
+				"wireless",
+				"system",
+				"travelwrt"
+			]
+		}
+	},
+	"luci-app-travelwrt-home": {
+		"description": "Start page (#72)",
+		"read": {
+			"ubus": {
+				"travelwrt": [
+					"vpn"
+				],
+				"travelwrt-uplink": [
+					"status",
+					"portal"
+				],
+				"gl-upgrade": [
+					"status"
+				],
+				"travelwrt-vpn": [
+					"status"
+				],
+				"system": [
+					"info"
+				],
+				"travelwrt-tools": [
+					"lan",
+					"hw"
+				],
+				"travelwrt-state": [
+					"vpn",
+					"uplink",
+					"clients"
+				]
+			},
+			"file": {
+				"/var/run/mwan3track/*/STATUS": [
+					"read"
+				],
+				"/usr/share/mango2wrt-plus/luci-app-travelwrt.version": [
+					"read"
+				]
+			},
+			"uci": [
+				"wireless"
+			]
+		},
+		"write": {
+			"ubus": {
+				"travelwrt": [
+					"killswitch",
+					"override"
+				],
+				"system": [
+					"reboot"
+				]
+			}
+		}
+	},
+	"luci-app-travelwrt-vpn": {
+		"description": "TravelWrt > Tunnels: WireGuard profiles (#78, #283)",
+		"read": {
+			"ubus": {
+				"travelwrt-vpn": [
+					"status",
+					"export"
+				],
+				"travelwrt": [
+					"vpn"
+				],
+				"travelwrt-tools": [
+					"hw"
+				],
+				"travelwrt-state": [
+					"vpn"
+				]
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"travelwrt"
+			]
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-vpn": [
+					"check",
+					"import",
+					"remove",
+					"domains",
+					"direct"
+				],
+				"travelwrt": [
+					"killswitch",
+					"override"
+				]
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"travelwrt"
+			]
+		}
+	},
+	"luci-app-travelwrt-devices": {
+		"description": "TravelWrt > Devices (#160, #166)",
+		"read": {
+			"ubus": {
+				"travelwrt-tools": [
+					"exceptions",
+					"schedule"
+				],
+				"travelwrt-state": [
+					"clients"
+				]
+			},
+			"uci": [
+				"travelwrt"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-tools": [
+					"client_name",
+					"client_block",
+					"exception_device",
+					"device_times"
+				]
+			},
+			"uci": [
+				"travelwrt"
+			]
+		}
+	},
+	"luci-app-travelwrt-network": {
+		"description": "TravelWrt > Network map: the way of the traffic, trace route, public address",
+		"read": {
+			"ubus": {
+				"travelwrt-tools": [
+					"exceptions"
+				],
+				"travelwrt-state": [
+					"clients",
+					"path"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-tools": [
+					"path_trace",
+					"path_publicip",
+					"exception_uplink"
+				]
+			}
+		}
+	},
+	"luci-app-travelwrt-guest": {
+		"description": "TravelWrt > Guest Wi-Fi (#162)",
+		"read": {
+			"ubus": {
+				"travelwrt-tools": [
+					"guest"
+				]
+			},
+			"uci": [
+				"dhcp",
+				"firewall",
+				"travelwrt",
+				"network",
+				"wireless"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-tools": [
+					"guest_set",
+					"guest_power"
+				]
+			},
+			"uci": [
+				"dhcp",
+				"firewall",
+				"travelwrt",
+				"network",
+				"wireless"
+			]
+		}
+	},
+	"luci-app-travelwrt-extras": {
+		"description": "TravelWrt > More functions: router (admin password, time zone), schedule, LEDs, VPN exceptions, WireGuard server, address range and WAN port, USB (#164, #165, #166, #168, #169, #172)",
+		"read": {
+			"ubus": {
+				"travelwrt-tools": [
+					"schedule",
+					"leds",
+					"exceptions",
+					"server",
+					"lan",
+					"usb",
+					"ddns",
+					"hw"
+				],
+				"travelwrt-setup": [
+					"state"
+				],
+				"luci": [
+					"getTimezones"
+				]
+			},
+			"uci": [
+				"network",
+				"travelwrt",
+				"firewall",
+				"dhcp",
+				"system",
+				"ddns"
+			],
+			"file": {
+				"/usr/libexec/luci-peeraddr": [
+					"exec"
+				]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-tools": [
+					"schedule_set",
+					"leds_set",
+					"leds_names",
+					"exception_domains",
+					"server_on",
+					"server_off",
+					"server_add",
+					"server_remove",
+					"lan_address",
+					"lan_wanport",
+					"usb_speed",
+					"ddns_set",
+					"ddns_off",
+					"hw_set",
+					"exception_uplink"
+				],
+				"travelwrt-setup": [
+					"system"
+				]
+			},
+			"uci": [
+				"network",
+				"travelwrt",
+				"firewall",
+				"dhcp",
+				"system",
+				"ddns"
+			]
+		}
+	},
+	"luci-app-travelwrt-diagnose": {
+		"description": "TravelWrt > Diagnose (#170)",
+		"read": {
+			"ubus": {
+				"travelwrt-tools": [
+					"diagnose"
+				],
+				"travelwrt-uplink": [
+					"portal"
+				]
+			}
+		}
+	}
+}

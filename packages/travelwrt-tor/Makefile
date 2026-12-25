@@ -13,7 +13,7 @@ define Package/travelwrt-tor
 endef
 
 define Package/travelwrt-tor/description
-  TravelWrt > Tunnels, tab Tor (mg1300-tor): TCP and DNS of the devices go through Tor,
+  TravelWrt > Tunnels, tab Tor (travelwrt-tor): TCP and DNS of the devices go through Tor,
   everything else is blocked. Off after the install.
 endef
 
@@ -27,7 +27,7 @@ define Package/travelwrt-tor/postinst
 	rm -rf /tmp/luci-modulecache/
 	/etc/init.d/rpcd reload 2>/dev/null
 	fw4 -q reload
-	[ "$$(uci -q get mg1300.tor.enabled)" != 1 ] || { /etc/init.d/mg1300-tor enable; /etc/init.d/mg1300-tor restart; }
+	[ "$$(uci -q get travelwrt.tor.enabled)" != 1 ] || { /etc/init.d/travelwrt-tor enable; /etc/init.d/travelwrt-tor restart; }
 	exit 0
 }
 endef
@@ -35,7 +35,7 @@ endef
 # never leave the devices blocked behind
 define Package/travelwrt-tor/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tor off >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/travelwrt-tor off >/dev/null 2>&1
 exit 0
 endef
 

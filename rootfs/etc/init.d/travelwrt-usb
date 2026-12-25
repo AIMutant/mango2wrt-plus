@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+# USB port at USB 2.0 only, as set on More functions (travelwrt.usb.usb2_only, openwrt-mango2 #8):
+# right after the kernel modules are loaded (S10boot), before fstab mounts the disks (S11fstab).
+# /etc/hotplug.d/usb/38-travelwrt-usb does the same for a hub that comes later.
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=10
+
+boot() { start; }
+start() { /usr/sbin/travelwrt-usb apply; }

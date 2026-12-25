@@ -22,7 +22,7 @@ endef
 
 define Package/travelwrt-mango2/conffiles
 /etc/gl-upgrade.conf
-/etc/sysctl.d/20-mg1300-memory.conf
+/etc/sysctl.d/20-travelwrt-memory.conf
 endef
 
 define Build/Compile

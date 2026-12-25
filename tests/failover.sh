@@ -1,10 +1,10 @@
 #!/bin/sh
-# Tests for the uplink failover (#63): mg1300-failover sync/status, its hotplug hook and the
+# Tests for the uplink failover (#63): travelwrt-failover sync/status, its hotplug hook and the
 # mwan3 defaults, with stand-ins for ip, ifstatus, jsonfilter, wg and uci.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/sbin/mg1300-failover
-DEFAULTS=$ROOT/rootfs/etc/uci-defaults/46-mg1300-failover
-HOOK=$ROOT/rootfs/etc/hotplug.d/iface/25-mg1300-failover
+BIN=$ROOT/rootfs/usr/sbin/travelwrt-failover
+DEFAULTS=$ROOT/rootfs/etc/uci-defaults/46-travelwrt-failover
+HOOK=$ROOT/rootfs/etc/hotplug.d/iface/25-travelwrt-failover
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -18,7 +18,7 @@ cat > "$T/bin/ifstatus" <<'SH'
 #!/bin/sh
 [ -f "$IFDIR/$1" ] && cat "$IFDIR/$1"
 SH
-# jsonfilter -e EXPR: the expressions mg1300-failover uses, on that format
+# jsonfilter -e EXPR: the expressions travelwrt-failover uses, on that format
 cat > "$T/bin/jsonfilter" <<'SH'
 #!/bin/sh
 case $2 in
@@ -81,8 +81,8 @@ printf '#!/bin/sh\necho "mwan3 $1" >> "$UCI_LOG"\n' > "$T/mwan3"
 chmod +x "$T/bin/"* "$T/mwan3"
 
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log IFDIR=$T/if WG_EP=$T/ep ROUTES=$T/routes IPLOG=$T/iplog RULES=$T/rules
-export MG1300_MWAN3TRACK_DIR=$T/track MG1300_MWAN3_INITD=$T/mwan3 MG1300_FAILOVER_LOCK=$T/lock MG1300_MWAN3_CONF=$T/mwan3.conf
-printf 'mg1300.switch=switch\nmg1300.switch.interface=wg0\n' > "$UCI_DB"
+export TRAVELWRT_MWAN3TRACK_DIR=$T/track TRAVELWRT_MWAN3_INITD=$T/mwan3 TRAVELWRT_FAILOVER_LOCK=$T/lock TRAVELWRT_MWAN3_CONF=$T/mwan3.conf
+printf 'travelwrt.switch=switch\ntravelwrt.switch.interface=wg0\n' > "$UCI_DB"
 
 EP=203.0.113.5
 iface() { # name up dev gw
@@ -159,13 +159,13 @@ echo "$out" | grep -q "endpoint route: $EP via 10.13.0.1 (usb0)" && ok "status: 
 sh "$BIN" off >/dev/null
 eq "$(ourroute)" "" "off: extra route removed"
 grep -q "mwan3 stop" "$UCI_LOG" && grep -q "mwan3 disable" "$UCI_LOG" && ok "off: mwan3 stopped and disabled" || fail "off: mwan3 stopped and disabled"
-eq "$(uci -q get mg1300.failover.enabled)" 0 "off: remembered"
+eq "$(uci -q get travelwrt.failover.enabled)" 0 "off: remembered"
 sh "$BIN" on >/dev/null
 grep -q "mwan3 start" "$UCI_LOG" && grep -q "mwan3 enable" "$UCI_LOG" && ok "on: mwan3 enabled and started" || fail "on: mwan3 enabled and started"
 
 # hotplug: sync on the events that matter, nothing on the others
 printf '#!/bin/sh\necho "$*" >> "%s/hooklog"\n' "$T" > "$T/fake-failover"; chmod +x "$T/fake-failover"
-sed "s|/usr/sbin/mg1300-failover|$T/fake-failover|g" "$HOOK" > "$T/hook.sh"
+sed "s|/usr/sbin/travelwrt-failover|$T/fake-failover|g" "$HOOK" > "$T/hook.sh"
 for a in ifup ifdown connected disconnected ifupdate stratum; do
 	: > "$T/hooklog"
 	ACTION=$a INTERFACE=wan sh "$T/hook.sh"
@@ -177,7 +177,7 @@ done
 
 # defaults: written once, tunnel first, uplinks in metric order
 echo "config globals 'globals'" > "$T/mwan3.conf"
-printf 'mg1300.switch=switch\nmg1300.switch.interface=wg0\n' > "$UCI_DB"
+printf 'travelwrt.switch=switch\ntravelwrt.switch.interface=wg0\n' > "$UCI_DB"
 sh "$DEFAULTS"
 C=$T/mwan3.conf
 for i in wan tether_usb trm_wwan; do grep -q "^config interface '$i'" "$C" && ok "mwan3 tracks $i" || fail "mwan3 tracks $i"; done
@@ -186,13 +186,13 @@ awk "/^config interface 'wg0'/,/^\$/" "$C" | grep -q track_ip && fail "tunnel is
 eq "$(sed -n "s/^	list use_member '\(.*\)'/\1/p" "$C" | tr '\n' ' ')" "tunnel cable tethering wifi " "policy: tunnel, cable, tethering, Wi-Fi"
 grep -q "option last_resort 'default'" "$C" && ok "last resort: normal routing (captive portals)" || fail "last resort: normal routing"
 grep -q "use_policy 'tunnel_first'" "$C" && ok "all IPv4 traffic uses the policy" || fail "all IPv4 traffic uses the policy"
-eq "$(uci -q get mg1300.defaults.failover)" 1 "marker set"
+eq "$(uci -q get travelwrt.defaults.failover)" 1 "marker set"
 echo "# changed by the user" >> "$C"; cp "$C" "$T/before"
 sh "$DEFAULTS"
 cmp -s "$C" "$T/before" && ok "second run keeps the user's changes" || fail "second run keeps the user's changes"
 # another tunnel interface
-rm -f "$UCI_DB"; printf 'mg1300.switch.interface=wg1\n' > "$UCI_DB"; sh "$DEFAULTS"
-grep -q "option interface 'wg1'" "$C" && ok "tunnel interface from mg1300.switch.interface" || fail "tunnel interface from mg1300.switch.interface"
+rm -f "$UCI_DB"; printf 'travelwrt.switch.interface=wg1\n' > "$UCI_DB"; sh "$DEFAULTS"
+grep -q "option interface 'wg1'" "$C" && ok "tunnel interface from travelwrt.switch.interface" || fail "tunnel interface from travelwrt.switch.interface"
 
 # sockets bound to an uplink device leave on that device (#111): one rule per uplink that is up
 : > "$T/rules"
@@ -207,5 +207,5 @@ echo "4 900 phy9-old" >> "$T/rules"; sh "$BIN" sync >/dev/null
 grep -q phy9-old "$T/rules" && fail "stale device rule removed" || ok "stale device rule removed"
 sh "$BIN" off >/dev/null
 eq "$(wc -l < "$T/rules" | tr -d ' ')" 0 "failover off: all rules removed"
-grep -q "priority \"\$BOUND_PRIO\" oif" "$BIN" && grep -q 'BOUND_PRIO=${MG1300_BOUND_PRIO:-900}' "$BIN" && ok "rules in front of mwan3 (priority 900 < 1001)" || fail "rule priority"
+grep -q "priority \"\$BOUND_PRIO\" oif" "$BIN" && grep -q 'BOUND_PRIO=${TRAVELWRT_BOUND_PRIO:-900}' "$BIN" && ok "rules in front of mwan3 (priority 900 < 1001)" || fail "rule priority"
 exit $FAIL

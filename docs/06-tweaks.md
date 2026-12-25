@@ -1,6 +1,6 @@
 # 6. First steps and tweaks
 
-What to do first after the flash, and every function this image adds to OpenWrt: where to find it, its default, and the page that explains it. The complete list of changes, also the hidden ones (drivers, default settings): [0. Changes to OpenWrt](00-changes-from-openwrt.md). Names of menu items follow LuCI in OpenWrt 25.12. Settings of your own are kept in [`/etc/config/mg1300`](../rootfs/etc/config/mg1300) and survive updates. Every page as a picture, with what each button does and what is behind it: [20. Every page explained](20-screens.md).
+What to do first after the flash, and every function this image adds to OpenWrt: where to find it, its default, and the page that explains it. The complete list of changes, also the hidden ones (drivers, default settings): [0. Changes to OpenWrt](00-changes-from-openwrt.md). Names of menu items follow LuCI in OpenWrt 25.12. Settings of your own are kept in [`/etc/config/travelwrt`](../rootfs/etc/config/travelwrt) and survive updates. Every page as a picture, with what each button does and what is behind it: [20. Every page explained](20-screens.md).
 
 ## First things after the flash
 
@@ -37,11 +37,11 @@ What to do first after the flash, and every function this image adds to OpenWrt:
 | Schedule, LEDs, VPN exceptions, WireGuard server, address range | **TravelWrt ➔ More functions** | off (LEDs on) | [17. More functions](17-more-functions.md#more-functions) |
 | Diagnose | **TravelWrt ➔ Diagnose** | – | [17. Diagnose](17-more-functions.md#diagnose) |
 | Encrypted DNS | **Services ➔ HTTPS DNS Proxy** | off | [17. Encrypted DNS](17-more-functions.md#encrypted-dns) |
-| Ad blocking | `mg1300-adblock on` | off | [17. Ad blocking](17-more-functions.md#ad-blocking) |
+| Ad blocking | `travelwrt-adblock on` | off | [17. Ad blocking](17-more-functions.md#ad-blocking) |
 | Capture hotspot | **TravelWrt ➔ Capture** | off | [14. Capture](14-sniffing.md) |
 | Online upgrade, update hint on the start page | **System ➔ Updates** | off until switched on | [10. Online upgrade](10-online-upgrade.md) |
 | More TX power | `/etc/modules.d` | off | [9. TX power](09-tx-power.md) |
-| Settings from GL's firmware | `mg1300-config-import` | – | [13. Config migration](13-config-migration.md) |
+| Settings from GL's firmware | `travelwrt-config-import` | – | [13. Config migration](13-config-migration.md) |
 | USB LTE modem | `apk add` | – | [15. LTE modem](15-lte-modem.md) |
 
 ## Files and sessions that survive updates

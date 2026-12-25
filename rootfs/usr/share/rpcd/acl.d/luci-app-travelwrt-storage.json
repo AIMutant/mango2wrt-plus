@@ -1,0 +1,15 @@
+{
+	"luci-app-travelwrt-storage": {
+		"description": "Grant access to the USB storage page (TravelWrt > USB storage)",
+		"read": {
+			"ubus": {
+				"travelwrt-storage": [ "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"travelwrt-storage": [ "mount", "eject", "password", "smb", "upload" ]
+			}
+		}
+	}
+}

@@ -1,6 +1,6 @@
 #!/bin/sh
-# shellcheck disable=SC2216 # "set" is the command of mg1300-tunnel, which reads stdin
-# Tests for mg1300-tunnel and the OpenVPN import, with stand-ins for uci and ifstatus
+# shellcheck disable=SC2216 # "set" is the command of travelwrt-tunnel, which reads stdin
+# Tests for travelwrt-tunnel and the OpenVPN import, with stand-ins for uci and ifstatus
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
@@ -24,8 +24,8 @@ X
 printf '#!/bin/sh\n:\n' > "$T/bin/ifstatus"; printf '#!/bin/sh\n:\n' > "$T/bin/ifdown"; printf '#!/bin/sh\n:\n' > "$T/bin/jsonfilter"
 chmod +x "$T"/bin/*
 run() {
-	PATH=$T/bin:$PATH UCI=$T/uci MG1300_TUNNEL_LIB=$ROOT/rootfs/usr/lib/mg1300-tunnel MG1300_OVPN_DIR=$T/conf \
-		MG1300_TUNNEL_RELOAD=: MG1300_SWITCH_BIN=$T/none sh "$ROOT/rootfs/usr/sbin/mg1300-tunnel" "$@"
+	PATH=$T/bin:$PATH UCI=$T/uci TRAVELWRT_TUNNEL_LIB=$ROOT/rootfs/usr/lib/travelwrt-tunnel TRAVELWRT_OVPN_DIR=$T/conf \
+		TRAVELWRT_TUNNEL_RELOAD=: TRAVELWRT_SWITCH_BIN=$T/none sh "$ROOT/rootfs/usr/sbin/travelwrt-tunnel" "$@"
 }
 ovpn() { printf 'client\nremote vpn.example.net 1194 udp\n%s\n' "$1" > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn >/dev/null 2>&1; }
 
@@ -44,7 +44,7 @@ printf '\357\273\277up /bin/sh\nremote vpn.example.net 1194\n' > "$T/in.ovpn"; e
 ovpn "<ca>
 up is only text in a certificate block
 </ca>" && ok "a normal client file is taken" || fail "a normal client file is taken"
-has "$(cat "$T/uci")" "network.ovpn0.proto=mg1300ovpn" "it is a network interface"
+has "$(cat "$T/uci")" "network.ovpn0.proto=travelwrtovpn" "it is a network interface"
 has "$(cat "$T/uci")" "firewall.@zone[0].network=ovpn0" "in the zone wan"
 has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net" "the server's name is known for DNS"
 # the file of a profile, as netifd gets it
@@ -53,9 +53,9 @@ run_uci() { UCI=$T/uci "$T/bin/uci" "$@"; }
 case $(file_of ovpn0) in "$T/conf/openvpn-ovpn0-"*.conf) ok "netifd gets the stored file" ;; *) fail "netifd gets the stored file ($(file_of ovpn0))" ;; esac
 printf 'remote vpn.example.net 1194\nremote backup.example.net 443\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn ovpn0 >/dev/null; has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net backup.example.net" "and every further one"
 
-has "$(cat "$T/uci")" "mg1300.switch.interface=ovpn0" "the first profile is the active tunnel"
+has "$(cat "$T/uci")" "travelwrt.switch.interface=ovpn0" "the first profile is the active tunnel"
 ovpn ""
-has "$(cat "$T/uci")" "network.ovpn1.proto=mg1300ovpn" "a second profile of the type gets the next interface"
+has "$(cat "$T/uci")" "network.ovpn1.proto=travelwrtovpn" "a second profile of the type gets the next interface"
 [ -f "$(file_of ovpn0)" ] && [ -f "$(file_of ovpn1)" ] && ok "each with its own file" || fail "each with its own file"
 first=$(file_of ovpn1)
 printf 'client\nremote new.example.net 1194\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn ovpn1 >/dev/null
@@ -76,27 +76,27 @@ run start oc0 0; has "$(run list json)" '"name":"Office","pending":false,"start"
 run name oc0 'Work "A"'; has "$(run list json)" '"name":"Work A"' "a name cannot break the JSON"
 run list json | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "the list parses" || fail "the list parses"
 
-grep -q "^mg1300.switch.interface=oc0" "$T/uci" && fail "a further profile does not take over" || ok "a further profile does not take over"
+grep -q "^travelwrt.switch.interface=oc0" "$T/uci" && fail "a further profile does not take over" || ok "a further profile does not take over"
 run select oc0
-has "$(cat "$T/uci")" "mg1300.switch.interface=oc0" "selected as the active tunnel"
-run switch ovpn0; has "$(cat "$T/uci")" "mg1300.switch.profile=ovpn0" "the profile of the slide switch"
+has "$(cat "$T/uci")" "travelwrt.switch.interface=oc0" "selected as the active tunnel"
+run switch ovpn0; has "$(cat "$T/uci")" "travelwrt.switch.profile=ovpn0" "the profile of the slide switch"
 run remove oc0
-has "$(cat "$T/uci")" "mg1300.switch.interface=wg0" "removing the active tunnel goes back to wg0"
+has "$(cat "$T/uci")" "travelwrt.switch.interface=wg0" "removing the active tunnel goes back to wg0"
 [ "$(run new wireguard)" = wg0 ] && ok "the next WireGuard profile" || fail "the next WireGuard profile"
 printf 'network.wg0.proto=wireguard\nnetwork.wg0=interface\n' >> "$T/uci"
 [ "$(run new wireguard)" = wg1 ] && ok "and the one after it" || fail "and the one after it"
 has "$(run list json)" '"id":"wg0","type":"wireguard"' "WireGuard profiles are listed"
 run purge openvpn
 [ "$(run list | grep -c '^ovpn')" = 0 ] && ! ls "$T/conf"/openvpn-* >/dev/null 2>&1 && ok "purge: every profile of a type and its file" || fail "purge"
-grep -q '^mg1300.switch.profile=' "$T/uci" && fail "the slide switch forgets a removed profile" || ok "the slide switch forgets a removed profile"
+grep -q '^travelwrt.switch.profile=' "$T/uci" && fail "the slide switch forgets a removed profile" || ok "the slide switch forgets a removed profile"
 
 printf '#!/bin/sh\n:\n' > "$T/bin/zt-initd"; chmod +x "$T/bin/zt-initd"
 printf '#!/bin/sh\necho "200 listnetworks 0123456789abcdef n 02:00:00:00:00:01 OK PRIVATE zt0 192.0.2.7/24"\n' > "$T/bin/zerotier-cli"; chmod +x "$T/bin/zerotier-cli"
-export MG1300_ZT_INITD=$T/bin/zt-initd
+export TRAVELWRT_ZT_INITD=$T/bin/zt-initd
 echo "network=xyz" | run set zerotier >/dev/null 2>&1 && fail "a bad network ID is refused" || ok "a bad network ID is refused"
 echo "network=0123456789abcdef" | run set zerotier >/dev/null
 has "$(cat "$T/uci")" "zerotier.zt_0123456789abcdef.allow_default=0" "ZeroTier never takes the default route"
-has "$(cat "$T/uci")" "firewall.mg1300_zt.input=REJECT" "the network does not reach the router"
+has "$(cat "$T/uci")" "firewall.travelwrt_zt.input=REJECT" "the network does not reach the router"
 has "$(run list json)" '"id":"zt-0123456789abcdef","type":"zerotier","name":"0123456789abcdef","pending":false,"start":true,"configured":true,"on":true,"up":true' "joined"
 has "$(run list json)" '"address":"192.0.2.7/24"' "with the address"
 echo "network=fedcba9876543210" | run set zerotier >/dev/null
@@ -111,13 +111,13 @@ cat > "$T/bin/tor-cmd" <<'X'
 [ "$1" = check-countries ] && { case "$2$3" in *xx1*) exit 2 ;; esac; exit 0; }
 echo "$*" >> "$TOR_LOG"
 X
-chmod +x "$T/bin/tor-cmd"; export MG1300_TOR_BIN=$T/bin/tor-cmd TOR_LOG=$T/tor.log
-echo "mg1300.tor.exit_only=ch" >> "$T/uci"
+chmod +x "$T/bin/tor-cmd"; export TRAVELWRT_TOR_BIN=$T/bin/tor-cmd TOR_LOG=$T/tor.log
+echo "travelwrt.tor.exit_only=ch" >> "$T/uci"
 id=$(printf 'name=Germany\nexit_only=de\n' | run set tor)
 [ "$id" = tor1 ] && ok "a second Tor profile" || fail "a second Tor profile ($id)"
-has "$(cat "$T/uci")" "mg1300.tor0.exit_only=ch" "the first keeps what was set before"
+has "$(cat "$T/uci")" "travelwrt.tor0.exit_only=ch" "the first keeps what was set before"
 echo "exit_only=xx1" | run set tor tor1 >/dev/null 2>&1 && fail "bad country codes are refused" || ok "bad country codes are refused"
 run on tor1; has "$(cat "$T/tor.log")" "countries de " "turning it on hands its countries to Tor"
-has "$(cat "$T/uci")" "mg1300.tor.profile=tor1" "and remembers the profile"
+has "$(cat "$T/uci")" "travelwrt.tor.profile=tor1" "and remembers the profile"
 run remove tor0 >/dev/null 2>&1 && fail "The first Tor profile cannot be deleted." || ok "The first Tor profile cannot be deleted."
 exit $FAIL

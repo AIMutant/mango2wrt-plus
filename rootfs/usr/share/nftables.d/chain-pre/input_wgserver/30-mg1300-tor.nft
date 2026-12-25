@@ -1,2 +1,0 @@
-# devices whose DNS and TCP are redirected to Tor on the router may reach it (mg1300-tor)
-ct status dnat accept comment "TravelWrt: redirected to the router"

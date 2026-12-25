@@ -1,0 +1,34 @@
+#!/bin/sh
+# rpcd plugin: ubus object "travelwrt-setup", the setup assistant (#70)
+BIN=${TRAVELWRT_SETUP_BIN:-/usr/sbin/travelwrt-setup}
+
+# plan: the answer lists the changes and the page stages them; view: a form shows what waits, too
+session() { TRAVELWRT_SID=$(arg ubus_rpc_session); export TRAVELWRT_SID; }
+plan() { session; TRAVELWRT_PLAN=1; export TRAVELWRT_PLAN; }
+view() { [ "$(arg staged)" != 1 ] || session; }
+arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"state": { "staged": 1 },
+	"wifi": { "password": "x", "ssid": "x", "ssid5": "x", "key": "x", "country": "x", "wpa3": 1 },
+	"system": { "password": "x", "zonename": "x", "timezone": "x" }
+}
+JSON
+	;;
+call)
+	read -r input
+	case $2 in
+	# the live state for the card "Finish setup": it stays until the Wi-Fi is applied, not only staged
+	state) view; "$BIN" state ;;
+	# My Wi-Fi: answers with the changes, the page stages them (#235, #294); the passwords go
+	# through stdin, not the command line
+	wifi) plan; { printf '%s\n' "$(arg key)"; printf '%s\n' "$(arg password)"; } | "$BIN" wifi "$(arg ssid)" "$(arg ssid5)" "$(arg country)" "$(arg wpa3)" ;;
+	# the admin password at once; the time zone planned
+	system) plan; arg password | "$BIN" system "$(arg zonename)" "$(arg timezone)" ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Tests for the Wi-Fi uplink defaults (#65): uci-defaults 42-mg1300-travelmate.
+# Tests for the Wi-Fi uplink defaults (#65): uci-defaults 42-travelwrt-travelmate.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-SCRIPT=$ROOT/rootfs/etc/uci-defaults/42-mg1300-travelmate
+SCRIPT=$ROOT/rootfs/etc/uci-defaults/42-travelwrt-travelmate
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -33,7 +33,7 @@ firewall.@zone[1]=zone
 firewall.@zone[1].name=wan
 firewall.@zone[1].network=wan
 firewall.@zone[1].network=wan6
-mg1300.switch=switch
+travelwrt.switch=switch
 DB
 }
 
@@ -48,8 +48,8 @@ eq "$(get network.trm_wwan.proto)" dhcp "trm_wwan uses DHCP"
 eq "$(get network.trm_wwan.metric)" 30 "trm_wwan after cable and tethering"
 eq "$(get 'firewall.@zone[1].network')" "wan wan6 trm_wwan" "trm_wwan in the wan zone"
 eq "$(get 'firewall.@zone[0].network')" "lan" "lan zone untouched"
-eq "$(get mg1300.defaults.travelmate)" 1 "marker set"
-for c in travelmate network firewall mg1300; do grep -q "commit $c" "$UCI_LOG" && ok "$c committed" || fail "$c committed"; done
+eq "$(get travelwrt.defaults.travelmate)" 1 "marker set"
+for c in travelmate network firewall travelwrt; do grep -q "commit $c" "$UCI_LOG" && ok "$c committed" || fail "$c committed"; done
 
 # what the user changes afterwards stays
 uci set travelmate.global.trm_enabled=0; uci set travelmate.global.trm_radio="radio_2g radio_5g"
@@ -60,11 +60,11 @@ eq "$(get travelmate.global.trm_radio)" "radio_2g radio_5g" "second run keeps th
 
 # a router that got the defaults with the check on (rc4/rc5): turned off once, then left alone
 fresh
-printf 'mg1300.defaults=defaults\nmg1300.defaults.travelmate=1\n' >> "$UCI_DB"
+printf 'travelwrt.defaults=defaults\ntravelwrt.defaults.travelmate=1\n' >> "$UCI_DB"
 uci set travelmate.global.trm_enabled=1
 run
 eq "$(get travelmate.global.trm_netcheck)" 0 "old defaults: internet check turned off"
-eq "$(get mg1300.defaults.trm_netcheck)" 1 "old defaults: marker set"
+eq "$(get travelwrt.defaults.trm_netcheck)" 1 "old defaults: marker set"
 eq "$(get travelmate.global.trm_enabled)" 1 "old defaults: nothing else changed"
 uci set travelmate.global.trm_netcheck=1
 run

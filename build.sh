@@ -6,7 +6,7 @@
 #
 # Usage: ./build.sh
 #   OPENWRT_REF      the OpenWrt release to build with, and the one our release tags name
-#   MG1300_VERSION   a release tag gives the package version; other values make a test version
+#   TRAVELWRT_VERSION   a release tag gives the package version; other values make a test version
 #   APK_KEY          file with the apk signing key of the package feed; without it the SDK makes one
 #   WORK             work folder (default: ./work), OUT: the feed (default: $WORK/out)
 #
@@ -20,8 +20,8 @@ WORK=${WORK:-$ROOT/work}
 OUT=${OUT:-$WORK/out}
 
 # a release tag, or for a test build (a branch name or nothing) the OpenWrt release and the commit
-case ${MG1300_VERSION:-} in
-	v[0-9]*-mg1300.*) VERSION=$MG1300_VERSION ;;
+case ${TRAVELWRT_VERSION:-} in
+	v[0-9]*-mg1300.*|v[0-9]*-travelwrt.*) VERSION=$TRAVELWRT_VERSION ;;
 	*) VERSION=$OPENWRT_REF-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo dev) ;;
 esac
 # the version of the packages comes from it (packages/plus.mk); every build gets the time of this

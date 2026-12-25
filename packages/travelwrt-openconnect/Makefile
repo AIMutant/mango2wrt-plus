@@ -31,7 +31,7 @@ endef
 # the interface goes with the package
 define Package/travelwrt-openconnect/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge openconnect >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/travelwrt-tunnel purge openconnect >/dev/null 2>&1
 exit 0
 endef
 

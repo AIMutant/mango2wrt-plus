@@ -1,0 +1,11 @@
+#!/bin/sh
+# mango2wrt-plus is now TravelWrt: its package feed moved from aimutant.github.io/mango2wrt-plus to
+# aimutant.github.io/travelwrt. The TravelWrt image's list comes with travelwrt-mango2; the installer
+# writes its own, which no package replaces: point it to the new address on install and update.
+# The old address stays served for a while (a copy), so a router that misses this still updates.
+L=${TRAVELWRT_FEED_LIST:-/etc/apk/repositories.d/mango2-plus.list}
+[ -f "$L" ] || exit 0
+grep -q 'aimutant\.github\.io/mango2wrt-plus/' "$L" || exit 0
+sed -i 's#aimutant\.github\.io/mango2wrt-plus/#aimutant.github.io/travelwrt/#g' "$L"
+logger -t travelwrt "package feed: new address $(head -n 1 "$L")" 2>/dev/null
+exit 0

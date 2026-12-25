@@ -1,9 +1,0 @@
-#!/bin/sh
-# DNS of the tunnel while it is up (#104): follow every interface change at once.
-# shellcheck disable=SC2154 # ACTION is set by hotplug
-case $ACTION in
-	ifup|ifdown|ifupdate) ;;
-	*) exit 0 ;;
-esac
-[ -x /usr/sbin/mg1300-dns ] && /usr/sbin/mg1300-dns sync
-exit 0

@@ -33,7 +33,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 
 | Page | What it covers |
 |---|---|
-| [Move your GL.iNet settings](13-config-migration.md) | `mg1300-config-export` and `mg1300-config-import` |
+| [Move your GL.iNet settings](13-config-migration.md) | `travelwrt-config-export` and `travelwrt-config-import` |
 | [Tor](22-tor.md) | optional: all devices through Tor, use cases, modes, exit countries, what is blocked, performance |
 | [Tunnels](23-tunnels.md) | profiles; optional OpenVPN, OpenConnect, IKEv2, ZeroTier; what was tested |
 | [Capture](14-sniffing.md) | the capture page, `tcpdump`, monitor mode, what survives updates |
@@ -60,7 +60,7 @@ Stuck? [FAQ and troubleshooting](05-faq.md).
 | **the TravelWrt image** | `mango2-travelwrt.bin`: OpenWrt for the Mango 2 with all of TravelWrt built in, from the releases of openwrt-mango2 |
 | **openwrt-mango2** | plain OpenWrt for the Mango 2 (`mango2-openwrt.bin`), the base of the TravelWrt image |
 | `travelwrt`, `luci-app-travelwrt`, `luci-theme-controlroom`, `travelwrt-sniffer`, `luci-app-travelwrt-sniffer`, `travelwrt-mango2` | the packages ([in detail](18-packages-in-detail.md)); up to v25.12.7-mg1300.2 called `mango2-travel`, `luci-app-mango2`, `mango2-sniffer`, `luci-app-mango2-sniffer` and `mango2-plus`, which stay as empty transition packages so that `apk upgrade` moves a router over |
-| `mg1300-*` | the commands on the router |
+| `travelwrt-*` | the commands on the router |
 | *mango2wrt-plus*, *Mango2 Wrt+* | the earlier name of TravelWrt (until rc4); still in a few file names on the router, such as `/etc/apk/keys/mango2wrt-plus.pem` and `/usr/share/mango2wrt-plus/` |
 
 ## Conventions

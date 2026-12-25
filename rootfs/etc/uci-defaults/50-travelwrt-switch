@@ -1,0 +1,40 @@
+#!/bin/sh
+# Slide switch and tunnel LED. Runs on the first boot of the image and when travelwrt is
+# installed with apk, also on other routers than the GL-MG1300.
+#
+# The switch: GL.iNet travel routers report their slide switch as BTN_0 (/etc/rc.button/BTN_0).
+# On other devices BTN_0 may be another button, so there the switch starts with no function
+# (travelwrt.switch.action=none); choose one on the page TravelWrt > Tunnels > Switch & kill switch. Decided once.
+#
+# The LED: white:system shows the state of the tunnel on the GL-MG1300; created once, only when
+# the device has that LED. The interface name is taken from /etc/config/travelwrt.
+
+LEDS=${TRAVELWRT_LEDS_DIR:-/sys/class/leds}
+BOARD=$(cat "${TRAVELWRT_BOARD_FILE:-/tmp/sysinfo/board_name}" 2>/dev/null)
+
+if [ "$(uci -q get travelwrt.defaults.switch_board)" != 1 ] && uci -q get travelwrt.switch >/dev/null; then
+	case $BOARD in
+		glinet,*) ;;
+		*) uci set travelwrt.switch.action=none ;;
+	esac
+	uci -q get travelwrt.defaults >/dev/null || uci set travelwrt.defaults=defaults
+	uci set travelwrt.defaults.switch_board=1
+	uci commit travelwrt
+fi
+
+uci -q get system.led_tunnel >/dev/null && exit 0
+[ -e "$LEDS/white:system" ] || exit 0
+
+IFACE=$(uci -q get travelwrt.switch.interface)
+IFACE=${IFACE:-wg0}
+
+uci -q batch <<UCI
+set system.led_tunnel=led
+set system.led_tunnel.name='Tunnel'
+set system.led_tunnel.sysfs='white:system'
+set system.led_tunnel.trigger='netdev'
+set system.led_tunnel.dev='$IFACE'
+set system.led_tunnel.mode='link'
+UCI
+uci -q commit system
+exit 0

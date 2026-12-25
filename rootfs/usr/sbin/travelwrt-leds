@@ -1,0 +1,206 @@
+#!/bin/sh
+# LEDs that show the state of the router (#172): what each state looks like is chosen per state.
+#
+#   travelwrt-leds status                    JSON: on or off, the LEDs, the state now, the choices
+#   travelwrt-leds set ENABLED VPN STARTING ONLINE OFFLINE
+#                                         each look: "LED PATTERN", LED one/two/both, PATTERN on/blink/heartbeat;
+#                                         or "off": e.g. set 1 "one on" "one blink" "two on" "two blink"
+#   travelwrt-leds apply                     set the LEDs for the state now (travelwrt-switch watch, every 3 s)
+#   travelwrt-leds names ONE TWO             which LEDs are one and two (names in /sys/class/leds, or "")
+#   travelwrt-leds follow [init]             after a change of the settings (/etc/init.d/travelwrt-apply)
+#   travelwrt-leds off | on                  all LEDs off and back (slide switch, schedule): off wins
+#
+# States: vpn (tunnel up and answering), vpn_starting (tunnel set up but no handshake yet, or the
+# last one is old and the router sends without getting anything back), online (a default route
+# outside the tunnel), offline. WireGuard only shakes hands while data flows: an idle tunnel with an
+# old handshake is still "vpn". LED one and two are
+# travelwrt.leds.one and .two (on the GL-MG1300 blue:run and white:system).
+# Boot, failsafe and upgrade stay OpenWrt's: this runs only once the router is up.
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+SYS=${TRAVELWRT_LEDS_DIR:-/sys/class/leds}
+RUN=${TRAVELWRT_LEDS_RUN:-/var/run/travelwrt-leds}
+LED_INITD=${TRAVELWRT_LED_INITD:-/etc/init.d/led}
+WG=${TRAVELWRT_WG:-wg}
+STATES="vpn vpn_starting online offline"
+
+opt() { get "travelwrt.leds.$1"; }
+# off also while the router's LEDs are not used (travelwrt-hw: none found, or switched off by hand)
+enabled() { [ "$(opt enabled)" = 1 ] && [ "$(uci -q get travelwrt.hw.leds)" != 0 ]; }
+ledname() { opt "$1"; } # one | two -> sysfs name
+look_ok() {
+	case $1 in off) return 0 ;; esac
+	case ${1% *} in one|two|both) ;; *) return 1 ;; esac
+	case ${1#* } in on|blink|heartbeat) ;; *) return 1 ;; esac
+}
+
+state_now() { # [ro]: only look (status, the page), keep the notes of the watcher as they are
+	local i dev="" hs now st tr prev rx ro=$1
+	i=$(get travelwrt.switch.interface); i=${i:-wg0}
+	st=$(ifstatus "$i" 2>/dev/null)
+	if [ "$(jf "$st" '@.up')" = true ]; then
+		dev=${dev:-$(jf "$st" '@.l3_device')}; dev=${dev:-$i}
+		hs=$("$WG" show "$dev" latest-handshakes 2>/dev/null | awk '$2 > m { m = $2 } END { print m + 0 }')
+		now=$(date +%s)
+		# other tunnels have no handshake: up means the server answered
+		case $(get "network.$i.proto") in openconnect|travelwrtovpn|travelwrtike) echo vpn; return ;; esac
+		if [ "${hs:-0}" -le 0 ]; then echo vpn_starting; return; fi
+		if [ $((now - hs)) -le 180 ]; then [ -n "$ro" ] || rm -f "$RUN/noanswer"; echo vpn; return; fi
+		# old handshake: sending since the last look without receiving anything means no answer.
+		# WireGuard sends then only every 5 s, the watcher looks every 3 s: "no answer" stays until
+		# something comes back (a look without anything sent must not show "vpn" again)
+		tr=$("$WG" show "$dev" transfer 2>/dev/null | awk '{ r += $2; t += $3 } END { print r + 0, t + 0 }')
+		rx=${tr% *}
+		if [ -n "$ro" ]; then
+			if [ "$(cat "$RUN/noanswer" 2>/dev/null)" = "$rx" ]; then echo vpn_starting; else echo vpn; fi
+			return
+		fi
+		prev=$(cat "$RUN/transfer" 2>/dev/null); mkdir -p "$RUN"
+		echo "$tr" > "$RUN/transfer.$$" && mv -f "$RUN/transfer.$$" "$RUN/transfer"
+		case $prev in *[0-9]" "[0-9]*) ;; *) prev="" ;; esac
+		if [ -n "$prev" ] && [ "$rx" = "${prev% *}" ] && [ "${tr#* }" -gt "${prev#* }" ]; then echo "$rx" > "$RUN/noanswer"
+		elif [ -n "$prev" ] && [ "$rx" != "${prev% *}" ]; then rm -f "$RUN/noanswer"; fi
+		if [ "$(cat "$RUN/noanswer" 2>/dev/null)" = "$rx" ]; then echo vpn_starting; else echo vpn; fi
+		return
+	fi
+	[ -n "$ro" ] || rm -f "$RUN/noanswer"
+	[ "$(jf "$st" '@.pending')" = true ] && { echo vpn_starting; return; }
+	if ip route show default 2>/dev/null | grep -v " dev ${i} " | grep -q .; then echo online; else echo offline; fi
+}
+
+# one LED: on | off | blink | heartbeat
+# the trigger an LED has now (the one in brackets)
+trigger_of() { sed -n 's/.*\[\([^]]*\)\].*/\1/p' "$SYS/$1/trigger" 2>/dev/null; }
+want_trigger() { case $1 in on|off) echo none ;; blink) echo timer ;; heartbeat) echo heartbeat ;; esac; }
+# another program (LED Configuration, /etc/init.d/led) set an LED of ours: show ours again
+drifted() {
+	local n=$1 p=$2
+	[ -n "$n" ] && [ -d "$SYS/$n" ] || return 1
+	[ "$(trigger_of "$n")" != "$(want_trigger "$p")" ] && return 0
+	# the same trigger "none", but switched on or off by someone else
+	case $p in
+		on) [ "$(cat "$SYS/$n/brightness" 2>/dev/null)" = 0 ] ;;
+		off) [ "$(cat "$SYS/$n/brightness" 2>/dev/null)" != 0 ] ;;
+		*) return 1 ;;
+	esac
+}
+
+set_led() {
+	local d=$SYS/$1
+	[ -n "$1" ] && [ -d "$d" ] || return 0
+	case $2 in
+		on) echo none > "$d/trigger"; cat "$d/max_brightness" > "$d/brightness" ;;
+		off) echo none > "$d/trigger"; echo 0 > "$d/brightness" ;;
+		blink) echo timer > "$d/trigger"; echo 500 > "$d/delay_on"; echo 500 > "$d/delay_off" ;;
+		heartbeat) echo heartbeat > "$d/trigger" ;;
+	esac 2>/dev/null
+}
+
+cmd_apply() {
+	local s look which pat one=off two=off want now last
+	enabled || return 0
+	[ -f "$RUN/off" ] && return 0
+	mkdir -p "$RUN"
+	s=$(state_now)
+	look=$(opt "$s"); look_ok "$look" || look=off
+	if [ "$look" != off ]; then
+		which=${look% *}; pat=${look#* }
+		case $which in one) one=$pat ;; two) two=$pat ;; both) one=$pat; two=$pat ;; esac
+	fi
+	want="$s $one $two"
+	# only on a change, and once a minute anyway (another program may have set the LEDs)
+	now=$(uptime_s)
+	last=$(cat "$RUN/shown" 2>/dev/null)
+	if [ -n "$last" ] && [ "${last#* | }" = "$want" ] && [ $((now - ${last%% | *})) -lt 60 ] \
+		&& ! drifted "$(ledname one)" "$one" && ! drifted "$(ledname two)" "$two"; then return 0; fi
+	set_led "$(ledname one)" "$one"
+	set_led "$(ledname two)" "$two"
+	echo "$now | $want" > "$RUN/shown"
+}
+
+cmd_off() {
+	# no LEDs in use (travelwrt-hw): a schedule or the slide switch leaves OpenWrt's LEDs alone
+	[ "$(uci -q get travelwrt.hw.leds)" != 0 ] || return 0
+	mkdir -p "$RUN"; : > "$RUN/off"
+	"$LED_INITD" turnoff >/dev/null 2>&1
+	done_ok
+}
+
+cmd_on() {
+	# no LEDs in use (travelwrt-hw): a schedule or the slide switch leaves OpenWrt's LEDs alone
+	[ "$(uci -q get travelwrt.hw.leds)" != 0 ] || return 0
+	rm -f "$RUN/off" "$RUN/shown"
+	"$LED_INITD" turnon >/dev/null 2>&1
+	cmd_apply
+	done_ok
+}
+
+cmd_set() { # enabled vpn vpn_starting online offline
+	local e=$1 s was
+	is_flag "$e"
+	shift
+	[ $# = 4 ] || die "four looks: vpn, vpn starting, online, offline"
+	for s in "$@"; do look_ok "$s" || die "look '$s': off, or one/two/both and on/blink/heartbeat"; done
+	was=$(opt enabled)
+	[ -n "$(get travelwrt.leds)" ] || ucs set travelwrt.leds=leds
+	ucs set "travelwrt.leds.enabled=$e"
+	for s in $STATES; do ucs set "travelwrt.leds.$s=$1"; shift; done
+	if planned; then plan_ok; return; fi
+	uci commit travelwrt
+	settings > "$FOLLOW"
+	show_again "$was"
+	done_ok
+}
+
+show_again() { # were the LEDs by state on before?
+	rm -f "$RUN/shown"
+	# switched off: OpenWrt's LED settings (System > LED Configuration) again
+	if [ "$(opt enabled)" != 1 ] && [ "$1" = 1 ] && [ ! -f "$RUN/off" ]; then "$LED_INITD" turnon >/dev/null 2>&1; fi
+	cmd_apply
+}
+
+FOLLOW=${TRAVELWRT_FOLLOW_DIR:-/var/run}/travelwrt-leds.follow
+settings() { local o; for o in enabled one two $STATES; do printf '%s|' "$(opt "$o")"; done; echo; }
+cmd_follow() {
+	local old
+	old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$(settings)" "$1" && show_again "${old%%|*}"
+	return 0
+}
+
+cmd_names() { # one two
+	local n
+	for n in "$1" "$2"; do
+		[ -z "$n" ] || { case $n in */*|.*) die "unknown LED: $n" ;; esac; [ -d "$SYS/$n" ] || die "unknown LED: $n"; }
+	done
+	[ -n "$(get travelwrt.leds)" ] || ucs set travelwrt.leds=leds
+	ucs set "travelwrt.leds.one=$1"; ucs set "travelwrt.leds.two=$2"
+	if planned; then plan_ok; return; fi
+	uci commit travelwrt
+	settings > "$FOLLOW"
+	rm -f "$RUN/shown"
+	done_ok
+}
+
+cmd_status() {
+	local s out="" all=""
+	for s in $STATES; do out="$out,$(js "$s"):$(js "$(opt "$s")")"; done
+	for s in "$SYS"/*; do [ -d "$s" ] && all="$all,$(js "${s##*/}")"; done
+	printf '{"enabled":%s,"one":%s,"two":%s,"have_one":%s,"have_two":%s,"off":%s,"state":%s,"looks":{%s},"all":[%s]}\n' \
+		"$(tf "$(opt enabled)")" "$(js "$(ledname one)")" "$(js "$(ledname two)")" \
+		"$([ -n "$(ledname one)" ] && [ -d "$SYS/$(ledname one)" ] && echo true || echo false)" \
+		"$([ -n "$(ledname two)" ] && [ -d "$SYS/$(ledname two)" ] && echo true || echo false)" \
+		"$([ -f "$RUN/off" ] && echo true || echo false)" "$(js "$(state_now ro)")" "${out#,}" "${all#,}"
+}
+
+case $1 in
+	status) cmd_status ;;
+	set) shift; cmd_set "$@" ;;
+	names) cmd_names "$2" "$3" ;;
+	apply) cmd_apply ;;
+	follow) cmd_follow "$2" ;;
+	off) cmd_off ;;
+	on) cmd_on ;;
+	*) echo "usage: travelwrt-leds status | set ENABLED VPN STARTING ONLINE OFFLINE | names ONE TWO | apply | follow [init] | off | on" >&2; exit 1 ;;
+esac

@@ -44,10 +44,10 @@ A **profile** is a set of exit countries with a name. The first one is called *T
 Shell:
 
 ```sh
-mg1300-tor on|off|status|newid|info
-mg1300-tor countries "de,ch" "us"    # only these, never these; "" "" removes the restriction
-mg1300-tor exit                      # ask which exit is used
-mg1300-tunnel list                   # the profiles; "on tor1", "off tor1"
+travelwrt-tor on|off|status|newid|info
+travelwrt-tor countries "de,ch" "us"    # only these, never these; "" "" removes the restriction
+travelwrt-tor exit                      # ask which exit is used
+travelwrt-tunnel list                   # the profiles; "on tor1", "off tor1"
 ```
 
 ## What goes where
@@ -61,7 +61,7 @@ mg1300-tunnel list                   # the profiles; "on tor1", "off tor1"
 
 - Networks of your own firewall zones (not `lan`, `guest` or the WireGuard server's) are blocked while Tor is on, not sent through Tor.
 - Switching it on ends the connections that are open.
-- **A new image does not contain `travelwrt-tor`.** If Tor was on, the devices stay blocked after the update: run `apk add travelwrt-tor` again, or switch it off for good with `uci set mg1300.tor.enabled=0; uci commit mg1300; reboot`.
+- **A new image does not contain `travelwrt-tor`.** If Tor was on, the devices stay blocked after the update: run `apk add travelwrt-tor` again, or switch it off for good with `uci set travelwrt.tor.enabled=0; uci commit travelwrt; reboot`.
 - If Tor is not connected or stops, the devices have no internet. Nothing goes out past it.
 - Names of devices in your own network no longer resolve while Tor answers the DNS questions.
 - The router's **own** traffic (time, updates, VPN set-up) stays direct.

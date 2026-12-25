@@ -33,7 +33,7 @@ endef
 # the interface goes with the package
 define Package/travelwrt-ikev2/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge ikev2 >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/travelwrt-tunnel purge ikev2 >/dev/null 2>&1
 exit 0
 endef
 

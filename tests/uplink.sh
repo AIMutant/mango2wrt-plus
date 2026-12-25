@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests for the Wi-Fi uplink backend (#68): mg1300-uplink and its rpcd wrapper.
+# Tests for the Wi-Fi uplink backend (#68): travelwrt-uplink and its rpcd wrapper.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/sbin/mg1300-uplink
-RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-uplink
+BIN=$ROOT/rootfs/usr/sbin/travelwrt-uplink
+RPC=$ROOT/rootfs/usr/libexec/rpcd/travelwrt-uplink
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -15,12 +15,12 @@ cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
 printf '#!/bin/sh\necho "travelmate $1" >> "$UCI_LOG"\n' > "$T/trm"
 printf '#!/bin/sh\necho "{\\"networks\\":[]}"\n' > "$T/sniffer"
 chmod +x "$T/bin/"* "$T/trm" "$T/sniffer"
-export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh
+export TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log
 # the reconnect after remove/move runs in the background and writes the database: its own lock and
 # Wi-Fi stand-in from the start, and wait for it before the next step reads (a flaky run, #263)
-export MG1300_WIFI=$T/wifi MG1300_CONNECT_LOCK=$T/lock
-export MG1300_TRM_INITD=$T/trm MG1300_SNIFFER_BIN=$T/sniffer MG1300_TRM_RUNTIME=$T/runtime.json MG1300_UPLINK_BIN=$BIN
+export TRAVELWRT_WIFI=$T/wifi TRAVELWRT_CONNECT_LOCK=$T/lock
+export TRAVELWRT_TRM_INITD=$T/trm TRAVELWRT_SNIFFER_BIN=$T/sniffer TRAVELWRT_TRM_RUNTIME=$T/runtime.json TRAVELWRT_UPLINK_BIN=$BIN
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 add() { printf '%s' "$4" | sh "$BIN" add "$1" "$2" "$3"; }
@@ -93,7 +93,7 @@ echo "$st" | grep -q "secret\|new-password" && fail "status shows no password" |
 printf '#!/bin/sh\n[ "$1" = trm_wwan ] && cat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"
 printf '#!/bin/sh\n[ "$*" = "dev phy0-sta0 link" ] || exit 1\nprintf "Connected to 02:00:00:00:00:01 (on phy0-sta0)\\n\\tSSID: Cafe\\n\\tfreq: 2437.0\\n\\tsignal: -61 dBm\\n\\ttx bitrate: 72.2 MBit/s MCS 7 short GI\\n"\n' > "$T/iw"
 chmod +x "$T/ifstatus" "$T/iw"
-st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
+st=$(TRAVELWRT_IFSTATUS=$T/ifstatus TRAVELWRT_IW=$T/iw sh "$BIN" status)
 eq "$(echo "$st" | J "d['link']['ip'], d['link']['ip6'], d['link']['gateway'], d['link']['dns'], d['link']['device'], d['link']['uptime']")" \
 	"10.20.30.40/24 2001:db8::5 10.20.30.1 10.20.30.1 9.9.9.9 phy0-sta0 754" "status: address, IPv6, gateway, DNS once each, device, connected since"
 eq "$(echo "$st" | J "d['link']['signal'], d['link']['channel'], d['link']['band'], d['link']['bitrate']")" "-61 6 2.4 72.2" "status: signal, channel, band and speed of the Wi-Fi link"
@@ -107,13 +107,13 @@ case "\$1" in
 esac
 X
 printf '#!/bin/sh\nprintf "\\tfreq: 5180\\n\\tsignal: - dBm\\n\\ttx bitrate: 1.2.3 MBit/s\\n"\n' > "$T/iw"
-st=$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status)
+st=$(TRAVELWRT_IFSTATUS=$T/ifstatus TRAVELWRT_IW=$T/iw sh "$BIN" status)
 eq "$(echo "$st" | J "d['link']['ip6'], d['link']['dns']")" "2001:db8::5 2001:db8:1::7 10.20.30.1 9.9.9.9 2001:db8:1::1" "status: IPv6 and DNS of the DHCPv6 interface, each once"
 eq "$(echo "$st" | J "d['link']['signal'], d['link']['bitrate'], d['link']['channel'], d['link']['band']")" "None None 36 5" "status: odd signal and speed left out, the JSON stays valid"
 printf '#!/bin/sh\necho "{\\"up\\":false}"\n' > "$T/ifstatus"
-eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "'link' in d")" False "status: no details while the interface is down"
+eq "$(TRAVELWRT_IFSTATUS=$T/ifstatus TRAVELWRT_IW=$T/iw sh "$BIN" status | J "'link' in d")" False "status: no details while the interface is down"
 printf '#!/bin/sh\nexit 1\n' > "$T/iw"; printf '#!/bin/sh\ncat "%s"\n' "$ROOT/tests/fixtures/ifstatus-wwan.json" > "$T/ifstatus"
-eq "$(MG1300_IFSTATUS=$T/ifstatus MG1300_IW=$T/iw sh "$BIN" status | J "d['link']['signal'], d['link']['channel'], d['link']['ip']")" "None 0 10.20.30.40/24" "status: no Wi-Fi link data, the addresses still"
+eq "$(TRAVELWRT_IFSTATUS=$T/ifstatus TRAVELWRT_IW=$T/iw sh "$BIN" status | J "d['link']['signal'], d['link']['channel'], d['link']['ip']")" "None 0 10.20.30.40/24" "status: no Wi-Fi link data, the addresses still"
 
 # order
 sh "$BIN" move trm_uplink3 up >/dev/null
@@ -246,9 +246,9 @@ for a in "$@"; do s=$a; done
 [ "$s" = 10.20.30.1 ] && printf 'Server:\t\t10.20.30.1\nAddress:\t10.20.30.1:53\n\nName:\tdetectportal.firefox.com\nAddress: 10.20.30.9\n'
 SH
 chmod +x "$T/ifst" "$T/curl" "$T/nslookup"
-export MG1300_NSLOOKUP=$T/nslookup
+export TRAVELWRT_NSLOOKUP=$T/nslookup
 export CURL_LOG=$T/curl.log
-portal() { PROBE=$1 RC=$2 IFUP=${3-1} MG1300_IFSTATUS=$T/ifst MG1300_CURL=$T/curl sh "$BIN" portal | J "(d['portal'], d.get('url'), d.get('direct'), d.get('resolves'))"; }
+portal() { PROBE=$1 RC=$2 IFUP=${3-1} TRAVELWRT_IFSTATUS=$T/ifst TRAVELWRT_CURL=$T/curl sh "$BIN" portal | J "(d['portal'], d.get('url'), d.get('direct'), d.get('resolves'))"; }
 NO="(False, None, None, None)"
 eq "$(portal '200 ' 0)" "$NO" "portal: none when the probe answers"
 eq "$(portal '302 http://portal.example/login' 0 '')" "$NO" "portal: none while the uplink is down"
@@ -265,7 +265,7 @@ eq "$(portal '302 http://p.example/"><script>' 0)" "$NO" "portal: quotes in the 
 eq "$(portal '302 http://detectportal.firefox.com/x' 0)" "$NO" "portal: redirect to the probe itself is none"
 
 # the price of "switch to a better network" is said where it is switched on (#238)
-U=$ROOT/rootfs/www/luci-static/resources/view/mg1300/uplink.js
+U=$ROOT/rootfs/www/luci-static/resources/view/travelwrt/uplink.js
 if grep -q "scans about once a minute, and every scan interrupts the Wi-Fi" "$U" && grep -q "each scan interrupts the Wi-Fi" "$BIN"; then
 	echo "ok   proactive: page and help say that it scans every minute and interrupts"; else echo "FAIL proactive note"; FAIL=1; fi
 

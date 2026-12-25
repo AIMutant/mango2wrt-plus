@@ -1,0 +1,32 @@
+{
+	"admin/travel": {
+		"title": "TravelWrt",
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/travel/capture": {
+		"title": "Capture",
+		"order": 97,
+		"action": {
+			"type": "view",
+			"path": "travelwrt/sniffer"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-sniffer"
+			]
+		}
+	},
+	"admin/services/travelwrt-sniffer": {
+		"action": {
+			"type": "alias",
+			"path": "admin/travel/capture"
+		},
+		"depends": {
+			"acl": [
+				"luci-app-travelwrt-sniffer"
+			]
+		}
+	}
+}

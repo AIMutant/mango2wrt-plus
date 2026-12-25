@@ -35,11 +35,11 @@
 			   LuCI menu. Remembered per browser; only the menu changes, not what can be opened. */
 			(function() {
 				var mode = 'easy';
-				try { mode = window.localStorage.getItem('mg1300-mode') || 'easy'; } catch (e) {}
+				try { mode = window.localStorage.getItem('travelwrt-mode') || 'easy'; } catch (e) {}
 				var easy = (mode !== 'advanced');
-				document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
-				L.require(easy ? 'menu-mg1300-easy' : 'menu-mg1300-advanced');
-				var a = document.getElementById('mg1300-mode');
+				document.documentElement.setAttribute('data-travelwrt-mode', easy ? 'easy' : 'advanced');
+				L.require(easy ? 'menu-travelwrt-easy' : 'menu-travelwrt-advanced');
+				var a = document.getElementById('travelwrt-mode');
 				/* the easy menu has its own entry "Advanced view"; the button leads back from the full menu */
 				if (!a || easy) return;
 				a.textContent = easy ? {{ sprintf('%J', _('Advanced view')) }} : {{ sprintf('%J', _('Easy view')) }};
@@ -47,7 +47,7 @@
 				a.style.display = '';
 				a.addEventListener('click', function(ev) {
 					ev.preventDefault();
-					try { window.localStorage.setItem('mg1300-mode', easy ? 'advanced' : 'easy'); } catch (e) {}
+					try { window.localStorage.setItem('travelwrt-mode', easy ? 'advanced' : 'easy'); } catch (e) {}
 					location.href = easy ? L.url('admin/dashboard') : L.url('admin/travel/home');
 				});
 			})();

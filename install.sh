@@ -73,8 +73,8 @@ case $series in
 	25.12) ;;
 	*) die "OpenWrt $release: the packages are built for OpenWrt 25.12" ;;
 esac
-mg1300=0
-case $board in glinet,gl-mg1300) mg1300=1 ;; esac
+travelwrt=0
+case $board in glinet,gl-mg1300) travelwrt=1 ;; esac
 # memory in MB: what the router has now, what it has in total
 mem() { awk -v k="$1:" '$1 == k { printf "%d", $2 / 1024; f = 1 } END { if (!f) printf 0 }' "$R/proc/meminfo" 2>/dev/null; }
 MEM_FREE=$(mem MemAvailable) MEM_ALL=$(mem MemTotal)
@@ -84,7 +84,7 @@ mango2=0
 say "TravelWrt installer"
 say "  OpenWrt $release, board ${board:-unknown}$([ "$mango2" = 1 ] && echo ', openwrt-mango2')"
 [ "${MEM_FREE:-0}" = 0 ] || say "  Memory (RAM): $MEM_FREE MB available of $MEM_ALL MB"
-if [ "$mg1300" != 1 ]; then
+if [ "$travelwrt" != 1 ]; then
 	say "  Not a GL-MG1300: everything but the online upgrade of the Mango 2 images is offered."
 	case $board in
 		glinet,*) say "  The slide switch (BTN_0 on GL.iNet routers) controls the VPN as on the Mango 2." ;;
@@ -130,7 +130,7 @@ ALL=0 SWAP_DNS=0 LAN8=0
 
 # what travelwrt-mango2 brings besides the online upgrade of the GL-MG1300 (packages/travelwrt-mango2/Makefile)
 GENERIC_ALL="luci-app-travelwrt luci-theme-controlroom luci-app-travelwrt-sniffer luci-app-travelmate luci-app-mwan3 luci-proto-wireguard luci-mod-dashboard luci-theme-footstrap https-dns-proxy luci-app-https-dns-proxy adblock-fast luci-app-adblock-fast"
-if [ "$mg1300" = 1 ]; then
+if [ "$travelwrt" = 1 ]; then
 	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture, online upgrade from TravelWrt)? [RAM: about 5 MB]"
 else
 	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture)? [RAM: about 5 MB]"
@@ -139,7 +139,7 @@ if ask "$q" y; then
 	ALL=1
 	need_functions
 	# shellcheck disable=SC2086 # a list of package names
-	if [ "$mg1300" = 1 ]; then add travelwrt-mango2; else add $GENERIC_ALL; fi
+	if [ "$travelwrt" = 1 ]; then add travelwrt-mango2; else add $GENERIC_ALL; fi
 else
 	ask "  Start page, easy view and the travel-router functions (luci-app-travelwrt)? [RAM: about 5 MB]" y && need_functions && add luci-app-travelwrt
 	ask "  Control Room theme? [RAM: none]" y && add luci-theme-controlroom
@@ -177,7 +177,7 @@ if [ "${MEM_FREE:-0}" != 0 ]; then
 fi
 [ "$SWAP_DNS" = 1 ] && say "Swap:     dnsmasq -> dnsmasq-full"
 [ "$LAN8" = 1 ] && say "LAN:      192.168.8.1"
-if [ "$mg1300" = 1 ] && [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then
+if [ "$travelwrt" = 1 ] && [ "$ALL" != 1 ] && [ "$mango2" = 1 ]; then
 	say "Note: the online upgrade stays with openwrt-mango2. Its images do not contain these packages:"
 	say "      after a new image run this script again (or choose everything: then the images of"
 	say "      TravelWrt are offered, which have them built in)."
@@ -222,7 +222,7 @@ if [ -n "$PKGS" ]; then
 	# travelwrt-mango2 brings its own release source instead of the one of openwrt-mango2 (they conflict);
 	# if the packages do not install, the old one comes back
 	released=0
-	if [ "$ALL" = 1 ] && [ "$mg1300" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
+	if [ "$ALL" = 1 ] && [ "$travelwrt" = 1 ] && apk info -e mango2-release >/dev/null 2>&1; then
 		run apk del mango2-release && released=1
 	fi
 	# shellcheck disable=SC2086 # a list of package names
@@ -251,14 +251,14 @@ if [ "$SWAP_DNS" = 1 ]; then
 fi
 
 # ---- LAN address -----------------------------------------------------------------------------
-# with mg1300-lan (travelwrt): it refuses a range that the uplink or another network uses (#169)
+# with travelwrt-lan (travelwrt): it refuses a range that the uplink or another network uses (#169)
 # and sets the netmask; without it, nothing is changed
 if [ "$LAN8" = 1 ]; then
 	say "LAN address"
-	if [ "$DRY" = 1 ] || command -v mg1300-lan >/dev/null 2>&1; then
-		run mg1300-lan address 192.168.8.1 || { say "  LAN address not changed (see above); change it later under TravelWrt > More functions > Address range."; LAN8=0; }
+	if [ "$DRY" = 1 ] || command -v travelwrt-lan >/dev/null 2>&1; then
+		run travelwrt-lan address 192.168.8.1 || { say "  LAN address not changed (see above); change it later under TravelWrt > More functions > Address range."; LAN8=0; }
 	else
-		say "  mg1300-lan is not installed (start page and functions not chosen): LAN address not changed."
+		say "  travelwrt-lan is not installed (start page and functions not chosen): LAN address not changed."
 		LAN8=0
 	fi
 fi

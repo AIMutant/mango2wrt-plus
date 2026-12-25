@@ -41,7 +41,7 @@ For every saved network, in its row menu **⋯ ➔ MAC address, access point, lo
 
 ### Login pages
 
-Travelmate detects the redirect, and the start page shows **Login needed** with the button **Open the login page**, also on *TravelWrt ➔ Wi-Fi uplink*. It opens a plain `http://` page, which the network answers with its login page. The router meanwhile asks the network for that address itself (`mg1300-uplink portal`): some networks redirect to a name that does not resolve and hide the real login page in the redirect; then the button goes straight to the login page ([#148](../../../issues/148)). The button is also there when the Wi-Fi is connected but has no internet. You can also open any plain `http://` page yourself from a connected device.
+Travelmate detects the redirect, and the start page shows **Login needed** with the button **Open the login page**, also on *TravelWrt ➔ Wi-Fi uplink*. It opens a plain `http://` page, which the network answers with its login page. The router meanwhile asks the network for that address itself (`travelwrt-uplink portal`): some networks redirect to a name that does not resolve and hide the real login page in the redirect; then the button goes straight to the login page ([#148](../../../issues/148)). The button is also there when the Wi-Fi is connected but has no internet. You can also open any plain `http://` page yourself from a connected device.
 
 With the slide switch on, the kill switch blocks that page: tap **Hotel login (5 min)** on the start page first, or let it open by itself ([kill switch and hotel login](08-slide-switch.md#kill-switch-and-hotel-login)). The tunnel starts after the uplink works.
 
@@ -53,9 +53,9 @@ The slide switch is the master for the tunnel: on = tunnel on. With the switch o
 
 - Travelmate uses one radio for the uplink; the router's own Wi-Fi on that radio then follows the channel of the uplink. The uplink is on 2.4 GHz (more range in hotels), the 5 GHz Wi-Fi stays as it is for your devices.
 - To allow uplinks on 5 GHz too: the option on **TravelWrt ➔ Wi-Fi uplink**, **Services ➔ Travelmate ➔ Settings ➔ Radio Selection**, or `uci set travelmate.global.trm_radio='radio_2g radio_5g'`.
-- The weakest signal Travelmate takes is `trm_minquality`, a quality of `2 × (dBm + 100)` percent (default 35, about −82 dBm); `mg1300-uplink minsignal -88` sets it in dBm, `mg1300-uplink minsignal default` goes back.
+- The weakest signal Travelmate takes is `trm_minquality`, a quality of `2 × (dBm + 100)` percent (default 35, about −82 dBm); `travelwrt-uplink minsignal -88` sets it in dBm, `travelwrt-uplink minsignal default` goes back.
 - The radios are called `radio_2g` and `radio_5g` (in older builds `radio0`/`radio1`); an update renames them and every setting that points to them ([#64](../../../issues/64)). The interfaces on them are named after the band too: `2g-ap0` (access point), `2g-sta0` (uplink), `5g-ap0`, instead of `phy0-ap0`… ([#193](../../../issues/193)). Automatically only on a router being set up (fresh flash, at its first boot before the Wi-Fi is up: the radios just made, nothing but the default access points, root without a password, no setting or script in `/etc/config`, `/etc/nftables.d`, `/etc/firewall.user`, `/etc/rc.local`, `/etc/crontabs`, `/etc/hotplug.d`, dnsmasq, SQM or mwan3 naming a `phy` interface; scripts elsewhere, such as in `/root`, are not checked): on one in use, settings, firewall rules or scripts of your own may name the old interfaces (also by patterns like `phy0-ap+`). There, after checking that nothing of yours does (`grep -rn 'phy[0-9]' /etc`), switch it on by hand: `uci set wireless.radio_2g.ifname_prefix='2g-'; uci set wireless.radio_5g.ifname_prefix='5g-'; uci commit wireless; wifi`.
-- Shell: `mg1300-uplink` (scan, connect, order, per-network settings).
+- Shell: `travelwrt-uplink` (scan, connect, order, per-network settings).
 
 ## USB tethering
 
@@ -68,13 +68,13 @@ Drivers and details: [7. Packages](07-packages.md#usb-tethering); a USB LTE stic
 
 ## Fallback order and failover: wired, tethering, Wi-Fi
 
-> **Where:** dashboard card *Uplinks*, **Status ➔ MultiWAN Manager**, settings in **Network ➔ MultiWAN Manager** · **Default:** on · **Undo:** `mg1300-failover off` · **Issue:** [#63](../../../issues/63), [#111](../../../issues/111)
+> **Where:** dashboard card *Uplinks*, **Status ➔ MultiWAN Manager**, settings in **Network ➔ MultiWAN Manager** · **Default:** on · **Undo:** `travelwrt-failover off` · **Issue:** [#63](../../../issues/63), [#111](../../../issues/111)
 
 Several uplinks can be connected at once: cable (`wan`, metric 10), USB tethering (`tether_usb`, metric 20) and the Wi-Fi uplink of Travelmate (`trm_wwan`, metric 30). The metric alone only helps when a link disappears. A hotel cable that is plugged in but has no internet keeps its route.
 
 That is what the **failover** (`mwan3`) is for. It pings 1.1.1.1, 9.9.9.9 and 8.8.8.8 over every uplink every 10 seconds. An uplink with no answer from any of them three times in a row counts as offline, and after three good rounds as online again.
 
-- **Tunnel up:** clients and the router go through it. The tunnel's own packets take the first uplink that is online (`mg1300-failover`), so the tunnel survives a dead cable when tethering or the Wi-Fi uplink works. The tunnel itself is not checked: when it is up but dead, traffic does not leak past it, the same as without failover.
+- **Tunnel up:** clients and the router go through it. The tunnel's own packets take the first uplink that is online (`travelwrt-failover`), so the tunnel survives a dead cable when tethering or the Wi-Fi uplink works. The tunnel itself is not checked: when it is up but dead, traffic does not leak past it, the same as without failover.
 - **Tunnel down:** traffic takes the first uplink that is online, in the order above.
 - **Every check fails** (login page before the login, a network that blocks ping): normal routing, so the login page still loads.
 
@@ -85,16 +85,16 @@ Where to look:
 - on the shell:
 
 ```sh
-mg1300-failover status   # uplinks, their state, where the tunnel's packets go
+travelwrt-failover status   # uplinks, their state, where the tunnel's packets go
 mwan3 status             # mwan3's own view
-mg1300-failover off      # switch the failover off (on: back on)
+travelwrt-failover off      # switch the failover off (on: back on)
 ```
 
 Settings: **Network ➔ MultiWAN Manager** (interfaces, ping targets, policy `tunnel_first`).
 
 **Limits:** the failover covers IPv4. When a new uplink takes over, open connections of the clients start again.
 
-Checks that are bound to one uplink, like Travelmate's login page and internet check, always leave on that uplink, also while the tunnel is up: `mg1300-failover` keeps a routing rule per active uplink device (`oif DEVICE lookup main`, priority 900, in front of mwan3's rules). Without it, Travelmate reported "no internet" while the tunnel was up, and the start page showed *Connected, but no internet* although everything worked ([#111](../../../issues/111)). The clients' traffic is not affected; it still goes through the tunnel.
+Checks that are bound to one uplink, like Travelmate's login page and internet check, always leave on that uplink, also while the tunnel is up: `travelwrt-failover` keeps a routing rule per active uplink device (`oif DEVICE lookup main`, priority 900, in front of mwan3's rules). Without it, Travelmate reported "no internet" while the tunnel was up, and the start page showed *Connected, but no internet* although everything worked ([#111](../../../issues/111)). The clients' traffic is not affected; it still goes through the tunnel.
 
 ## When nothing works
 

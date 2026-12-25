@@ -1,0 +1,4 @@
+#!/bin/sh
+# First Wi-Fi after a fresh flash of the TravelWrt image (after 10-travelwrt-radio-names)
+/usr/libexec/travelwrt-first-wifi setup
+exit 0

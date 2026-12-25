@@ -8,7 +8,7 @@ Right after the first flash, and after every update, run the checks below. Every
 # mg1300-selftest
 ```
 
-It checks the board name, persistent storage, free flash and RAM, both radios, the LAN bridge, uplink and DNS, the clock, USB, LEDs, the switch input, the packages from `configs/packages.txt`, the `mg1300-switch` service, the upgrade keep list and the root password. Without an uplink yet use `mg1300-selftest --offline`.
+It checks the board name, persistent storage, free flash and RAM, both radios, the LAN bridge, uplink and DNS, the clock, USB, LEDs, the switch input, the packages from `configs/packages.txt`, the `travelwrt-switch` service, the upgrade keep list and the root password. Without an uplink yet use `mg1300-selftest --offline`.
 
 | Output | Meaning |
 |---|---|
@@ -32,9 +32,9 @@ These tests were run on GL's firmware first and confirmed on this image ([#6](..
 
 What to look at:
 
-- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/mg1300` accordingly, see [8. Slide switch](08-slide-switch.md).
+- **Switch:** `mg1300-hwtest gpio` prints the debugfs line for the switch in each position. Note which position shows `hi` and which `lo`, and which one you want to be "on" (WireGuard on). Set `boot_level` and `invert` in `/etc/config/travelwrt` accordingly, see [8. Slide switch](08-slide-switch.md).
 - **Reset button:** a short press must not reboot unexpectedly in normal use; a long press at boot is OpenWrt's failsafe (see [flash](03-flash.md#openwrts-own-failsafe-mode)). `events` shows whether presses arrive.
-- **GPIO 15 (`usb-control`):** run `mg1300-hwtest gpio` with nothing plugged in, with a phone, and with a power-hungry device. The level and `logread -e mg1300-usb` lines tell what it reacts to.
+- **GPIO 15 (`usb-control`):** run `mg1300-hwtest gpio` with nothing plugged in, with a phone, and with a power-hungry device. The level and `logread -e travelwrt-usb` lines tell what it reacts to.
 - **LEDs:** `white:system` is used for the tunnel state, `blue:run` for boot and running.
 
 Reference values measured on GL's firmware 4.11.2 ([#6](../../../issues/6), [#8](../../../issues/8)):
@@ -78,8 +78,8 @@ No regression on either band; 5 GHz is clearly faster. TX power was the OpenWrt 
 With a WireGuard interface called `wg0` configured (see [8. VPN setup](08-slide-switch.md#vpn-setup)):
 
 ```sh
-# mg1300-switch status
-# logread -e mg1300-switch | tail -20
+# travelwrt-switch status
+# logread -e travelwrt-switch | tail -20
 ```
 
 Test: switch on with an uplink (tunnel comes up), switch off (tunnel goes down at once), reboot with the switch on (tunnel starts only after the uplink works, the log says "waiting for an uplink"), reboot with the switch off (stays down). On a captive-portal Wi-Fi the tunnel must wait until you have logged in.
@@ -144,8 +144,8 @@ To repeat it:
 # cat /proc/loadavg; grep MemAvailable /proc/meminfo
 # iperf3 -c SERVER -t 45                     # SERVER: a computer in the uplink network; -R for receiving
 # curl -o /dev/null -w '%{speed_download}\n' http://SERVER/FILE    # a large file, in bytes per second
-# mg1300-switch override on                  # VPN on without the slide switch
-# mg1300-switch override clear               # back to the position of the switch
+# travelwrt-switch override on                  # VPN on without the slide switch
+# travelwrt-switch override clear               # back to the position of the switch
 ```
 
 Downloads with `https` that the router runs itself are slower (12 to 79 Mbit/s here, depending on the server), because one thread decrypts them. Devices behind the router decrypt their own traffic.

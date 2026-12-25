@@ -1,7 +1,0 @@
-#!/bin/sh
-# Switch on /etc/init.d/mg1300-usb (the USB port at USB 2.0 if chosen). OpenWrt's package scripts
-# enable a service only on a fresh install, not on an upgrade; uci-defaults run on both.
-INITD=${MG1300_USB_INIT:-/etc/init.d/mg1300-usb}
-[ -x "$INITD" ] || exit 0
-"$INITD" enabled || "$INITD" enable
-exit 0

@@ -1,0 +1,6 @@
+#!/bin/sh
+# #201: the larger receive limit of /etc/sysctl.d/21-travelwrt-nlbwmon.conf now, not only after the
+# next boot; nlbwmon asks for its buffer when it starts, so it starts again (if it runs).
+sysctl -q -p /etc/sysctl.d/21-travelwrt-nlbwmon.conf >/dev/null 2>&1
+pidof nlbwmon >/dev/null 2>&1 && /etc/init.d/nlbwmon restart >/dev/null 2>&1
+exit 0

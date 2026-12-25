@@ -1,0 +1,102 @@
+#!/bin/sh
+# rpcd plugin: ubus object "travelwrt-tools", the pages Devices, Guest Wi-Fi, More functions and
+# Diagnose (#158 to #170). Each method hands its arguments to the script behind it.
+BIN=${TRAVELWRT_BIN_DIR:-/usr/sbin}
+
+# plan: the answer lists the changes and the page stages them; view: a form shows what waits, too
+session() { TRAVELWRT_SID=$(arg ubus_rpc_session); export TRAVELWRT_SID; }
+plan() { session; TRAVELWRT_PLAN=1; export TRAVELWRT_PLAN; }
+view() { [ "$(arg staged)" != 1 ] || session; }
+arg() { jsonfilter -s "$input" -e "@.$1" 2>/dev/null; }
+
+case $1 in
+list)
+	cat <<'JSON'
+{
+	"client_name": { "mac": "x", "name": "x" },
+	"client_block": { "mac": "x", "on": 1 },
+	"exceptions": { "staged": 1 },
+	"exception_device": { "mac": "x", "on": 1 },
+	"exception_domains": { "domains": "x" },
+	"exception_uplink": { "way": "x" },
+	"path_trace": { "target": "x", "way": "x" },
+	"path_publicip": { "way": "x" },
+	"guest": { "staged": 1 },
+	"guest_set": { "ssid": "x", "key": "x", "wpa3": 1 },
+	"guest_power": { "on": 1 },
+	"leds": { "staged": 1 },
+	"leds_set": { "enabled": 1, "vpn": "x", "vpn_starting": "x", "online": "x", "offline": "x" },
+	"leds_names": { "one": "x", "two": "x" },
+	"schedule": { "staged": 1 },
+	"schedule_set": { "what": "x", "enabled": 1, "off": "x", "on": "x", "days": "x" },
+	"device_times": { "mac": "x", "enabled": "x", "off": "x", "on": "x", "days": "x" },
+	"lan": { "staged": 1 },
+	"lan_address": { "address": "x", "network": "x" },
+	"lan_wanport": { "role": "x" },
+	"server": { "staged": 1 },
+	"server_on": { "host": "x", "port": "x" },
+	"server_off": {},
+	"server_add": { "name": "x", "scope": "x" },
+	"server_remove": { "id": "x" },
+	"ddns": { "staged": 1 },
+	"ddns_set": { "provider": "x", "name": "x", "user": "x", "password": "x" },
+	"ddns_off": {},
+	"wifi": { "staged": 1 },
+	"wifi_bssid": { "mode": "x" },
+	"usb": { "staged": 1 },
+	"usb_speed": { "speed": "x" },
+	"hw": { "staged": 1 },
+	"hw_set": { "part": "x", "on": 1 },
+	"diagnose": {}
+}
+JSON
+	;;
+call)
+	read -r input
+	case $2 in
+	client_name) plan; "$BIN/travelwrt-clients" name "$(arg mac)" "$(arg name)" ;;
+	client_block) "$BIN/travelwrt-clients" block "$(arg mac)" "$(arg on)" ;;
+	exceptions) view; "$BIN/travelwrt-split" status ;;
+	exception_device) "$BIN/travelwrt-split" device "$(arg mac)" "$(arg on)" ;;
+	exception_uplink) plan; "$BIN/travelwrt-split" uplink "$(arg way)" ;;
+	path_trace) "$BIN/travelwrt-path" trace "$(arg target)" "$(arg way)" ;;
+	path_publicip) "$BIN/travelwrt-path" publicip "$(arg way)" ;;
+	exception_domains)
+		plan
+		set -f
+		# shellcheck disable=SC2046 # one word per domain; no globbing
+		"$BIN/travelwrt-split" domains $(arg domains | tr ',;' '  ') ;;
+	guest) view; "$BIN/travelwrt-guest" status ;;
+	# the password goes through stdin, not the command line
+	guest_set) plan; arg key | tr -d '\n' | "$BIN/travelwrt-guest" set "$(arg ssid)" "$(arg wpa3)" ;;
+	guest_power) "$BIN/travelwrt-guest" "$([ "$(arg on)" = 1 ] && echo on || echo off)" ;;
+	leds) view; "$BIN/travelwrt-leds" status ;;
+	leds_set) plan; "$BIN/travelwrt-leds" set "$(arg enabled)" "$(arg vpn)" "$(arg vpn_starting)" "$(arg online)" "$(arg offline)" ;;
+	leds_names) plan; "$BIN/travelwrt-leds" names "$(arg one)" "$(arg two)" ;;
+	schedule) view; "$BIN/travelwrt-schedule" status ;;
+	schedule_set) plan; "$BIN/travelwrt-schedule" set "$(arg what)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
+	device_times) plan; "$BIN/travelwrt-schedule" device "$(arg mac)" "$(arg enabled)" "$(arg off)" "$(arg on)" "$(arg days)" ;;
+	# address and wanport answer with the changes, the page stages them (#235, #294)
+	lan) view; "$BIN/travelwrt-lan" status ;;
+	lan_address) plan; "$BIN/travelwrt-lan" address "$(arg address)" "$(arg network)" ;;
+	lan_wanport) plan; "$BIN/travelwrt-lan" wanport "$(arg role)" ;;
+	server) view; "$BIN/travelwrt-wgserver" status ;;
+	server_on) plan; "$BIN/travelwrt-wgserver" on "$(arg host)" "$(arg port)" ;;
+	server_off) plan; "$BIN/travelwrt-wgserver" off ;;
+	server_add) "$BIN/travelwrt-wgserver" add "$(arg name)" "$(arg scope)" ;;
+	server_remove) "$BIN/travelwrt-wgserver" remove "$(arg id)" ;;
+	ddns) view; "$BIN/travelwrt-ddns" status ;;
+	ddns_set) plan; arg password | tr -d '\n' | "$BIN/travelwrt-ddns" set "$(arg provider)" "$(arg name)" "$(arg user)" ;;
+	ddns_off) plan; "$BIN/travelwrt-ddns" off ;;
+	wifi) view; "$BIN/travelwrt-wifi" status ;;
+	wifi_bssid) plan; "$BIN/travelwrt-wifi" bssid "$(arg mode)" ;;
+	usb) view; "$BIN/travelwrt-usb" status ;;
+	usb_speed) plan; "$BIN/travelwrt-usb" speed "$(arg speed)" ;;
+	# which parts the router has: slide switch, LEDs, USB 3 (found once, switchable by hand)
+	hw) view; "$BIN/travelwrt-hw" status ;;
+	hw_set) plan; case $(arg part) in switch|leds|usb3) "$BIN/travelwrt-hw" set "$(arg part)" "$(arg on)" ;; *) echo '{"error":"part: switch, leds or usb3"}' ;; esac ;;
+	diagnose) "$BIN/travelwrt-diagnose" ;;
+	*) echo '{"error":"Unsupported method"}' ;;
+	esac
+	;;
+esac

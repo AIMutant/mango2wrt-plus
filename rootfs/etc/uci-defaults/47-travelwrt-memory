@@ -1,0 +1,13 @@
+#!/bin/sh
+# #198, #200: the memory reserve of /etc/sysctl.d/20-travelwrt-memory.conf now, not only after the
+# next boot; zram swap (package zram-swap) switched on once: who turned it off keeps it off over
+# later upgrades (this script runs again with every new travelwrt-mango2).
+sysctl -q -p /etc/sysctl.d/20-travelwrt-memory.conf >/dev/null 2>&1
+if [ -x /etc/init.d/zram ] && [ "$(uci -q get travelwrt.memory.zram_done)" != 1 ]; then
+	/etc/init.d/zram enable
+	grep -q '^/dev/zram' /proc/swaps 2>/dev/null || /etc/init.d/zram start >/dev/null 2>&1
+	uci -q get travelwrt.memory >/dev/null || uci set travelwrt.memory=memory
+	uci set travelwrt.memory.zram_done=1
+	uci commit travelwrt
+fi
+exit 0

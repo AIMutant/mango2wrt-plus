@@ -1,0 +1,15 @@
+# Kept across sysupgrade in addition to /etc/config and the OpenWrt defaults.
+# This file belongs to the running image, so new entries apply from the next upgrade on.
+/root/
+/etc/gl-upgrade.local
+/etc/wireguard/
+/etc/travelwrt-tunnel/
+/etc/travelmate/
+/etc/crontabs/
+/etc/rc.local
+/etc/hosts
+/etc/screenrc
+/etc/profile.d/
+/etc/init.d/custom
+/etc/modules.d/mt7615e
+/etc/travelwrt-first-wifi.keep

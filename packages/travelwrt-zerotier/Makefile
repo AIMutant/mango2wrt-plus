@@ -28,7 +28,7 @@ endef
 # leave the network with the package
 define Package/travelwrt-zerotier/prerm
 #!/bin/sh
-[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/mg1300-tunnel purge zerotier >/dev/null 2>&1
+[ -n "$${IPKG_INSTROOT}" ] || [ "$$PKG_UPGRADE" = 1 ] || /usr/sbin/travelwrt-tunnel purge zerotier >/dev/null 2>&1
 exit 0
 endef
 

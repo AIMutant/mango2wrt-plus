@@ -1,0 +1,157 @@
+#!/bin/sh
+# Which parts of the router the travel functions use, found once and kept in /etc/config/travelwrt
+# (section hw): the slide switch, LEDs and a USB 3 port. Not every travel router has them. What
+# is not found stays hidden on the pages, which say so and how to ask for support; each part can
+# be switched on or off by hand when the finding is wrong (TravelWrt > More functions > Router).
+#
+#   travelwrt-hw detect          first boot and install: look, and set what is not set yet
+#   travelwrt-hw detect force    look again and set all three to what is found
+#   travelwrt-hw status          JSON: switch, leds, usb3 (in use) and found.{switch,leds,usb3}
+#   travelwrt-hw set PART 0|1    PART: switch, leds or usb3
+#   travelwrt-hw follow [init]   after a change of the parts (/etc/init.d/travelwrt-apply)
+#   travelwrt-hw has PART        exit 0 when the part is in use (for scripts)
+#
+# Found means:
+#   switch  a key with the code BTN_0 (0x100) in the device tree: GL.iNet's travel routers report
+#           their slide switch so (/etc/rc.button/BTN_0); another button with that code would be
+#           taken for one, so it can be switched off
+#   leds    an LED in /sys/class/leds that is not a Wi-Fi radio's own (mt76-phy0 and the like)
+#   usb3    a SuperSpeed (USB 3) root hub with a port
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+DT=${TRAVELWRT_DT:-/sys/firmware/devicetree/base}
+LEDS=${TRAVELWRT_LEDS_DIR:-/sys/class/leds}
+USB=${TRAVELWRT_SYSUSB:-/sys/bus/usb/devices}
+PARTS="switch leds usb3"
+FOLLOW=${TRAVELWRT_FOLLOW_DIR:-/var/run}/travelwrt-hw.follow
+SWITCH_INITD=${TRAVELWRT_SWITCH_INITD:-/etc/init.d/travelwrt-switch}
+LED_INITD=${TRAVELWRT_LED_INITD:-/etc/init.d/led}
+LEDS_BIN=${TRAVELWRT_LEDS_BIN:-/usr/sbin/travelwrt-leds}
+USB_BIN=${TRAVELWRT_USB_BIN:-/usr/sbin/travelwrt-usb}
+LEDS_RUN=${TRAVELWRT_LEDS_RUN:-/var/run/travelwrt-leds}
+
+found_switch() {
+	local f
+	find "$DT" -name 'linux,code' 2>/dev/null | while IFS= read -r f; do
+		[ "$(hexdump -v -e '1/1 "%02x"' "$f" 2>/dev/null)" = 00000100 ] && echo yes
+	done | grep -q yes
+}
+
+found_leds() {
+	local l
+	for l in "$LEDS"/*; do
+		[ -e "$l" ] || continue
+		case ${l##*/} in *phy[0-9]*|*-phy*|mmc*) continue ;; esac
+		return 0
+	done
+	return 1
+}
+
+found_usb3() {
+	local h s
+	for h in "$USB"/usb*; do
+		s=$(cat "$h/speed" 2>/dev/null)
+		[ "${s:-0}" -ge 5000 ] 2>/dev/null || continue
+		ls "$h"/*-0:1.0/usb*-port* >/dev/null 2>&1 && return 0
+	done
+	return 1
+}
+
+found() { if "found_$1"; then echo 1; else echo 0; fi; }
+
+# without a slide switch in use it has no function (travelwrt.switch.action none, as on routers that
+# are not GL.iNet's): the VPN is turned on and off on the pages. Its function comes back with it.
+switch_function() { # 0|1
+	[ -n "$(get travelwrt.switch)" ] || return 0
+	local a; a=$(get travelwrt.switch.action)
+	if [ "$1" = 0 ]; then
+		[ "$a" = none ] || { ucs set "travelwrt.hw.switch_action=${a:-wireguard}"; ucs set travelwrt.switch.action=none; }
+	elif [ "$a" = none ] && [ -n "$(get travelwrt.hw.switch_action)" ]; then
+		ucs set "travelwrt.switch.action=$(get travelwrt.hw.switch_action)"
+		ucs delete travelwrt.hw.switch_action
+	fi
+}
+
+part() { case $1 in switch|leds|usb3) ;; *) echo "part: switch, leds or usb3" >&2; exit 2 ;; esac; }
+
+# what follows a part going in or out of use
+follow() { # part 0|1
+	case $1 in
+		# the switch's function changed: the VPN, the kill switch and the LEDs follow
+		# (only while it runs: on the first boot detect runs before the services start)
+		switch) [ -x "$SWITCH_INITD" ] && "$SWITCH_INITD" running >/dev/null 2>&1 && "$SWITCH_INITD" restart >/dev/null 2>&1 ;;
+		# the LEDs give back to OpenWrt's own signals, or take them again
+		leds) rm -f "$LEDS_RUN/shown"
+			if [ "$2" = 0 ]; then [ -x "$LED_INITD" ] && "$LED_INITD" restart >/dev/null 2>&1
+			else [ -x "$LEDS_BIN" ] && "$LEDS_BIN" apply >/dev/null 2>&1; fi ;;
+		# a port held at USB 2.0 is let go when the port is no longer used
+		usb3) [ "$2" = 0 ] && [ -x "$USB_BIN" ] && [ "$(uci -q get travelwrt.usb.usb2_only)" = 1 ] &&
+			"$USB_BIN" speed usb3 >/dev/null 2>&1 ;;
+	esac
+}
+
+cmd_detect() {
+	local p f old changed=''
+	uci -q get travelwrt.hw >/dev/null || uci set travelwrt.hw=hw
+	for p in $PARTS; do
+		f=$(found "$p")
+		uci set "travelwrt.hw.found_$p=$f"
+		# a choice made by hand stays, unless asked to look again
+		old=$(uci -q get "travelwrt.hw.$p")
+		if [ "$1" = force ] || [ -z "$old" ]; then
+			uci set "travelwrt.hw.$p=$f"
+			[ "$p" = switch ] && switch_function "$f"
+			# in use before (or not looked yet) and now not: the same follow-up as by hand (review of #251)
+			[ "${old:-1}" = "$f" ] || changed="$changed $p:$f"
+		fi
+	done
+	uci commit travelwrt
+	parts > "$FOLLOW"
+	for p in $changed; do follow "${p%:*}" "${p#*:}"; done
+}
+
+# not looked yet (a router updated from before): in use as before, so nothing disappears
+use() { local v; v=$(get "travelwrt.hw.$1"); [ "${v:-1}" = 1 ]; }
+
+cmd_status() {
+	local p out='' f=''
+	for p in $PARTS; do
+		out="$out\"$p\":$(use "$p" && echo true || echo false),"
+		f="$f\"$p\":$(tf "$(uci -q get "travelwrt.hw.found_$p" || found "$p")"),"
+	done
+	printf '{%s"found":{%s}}\n' "$out" "${f%,}"
+}
+
+cmd_set() {
+	part "$1"
+	case $2 in 0|1) ;; *) die "0 or 1" ;; esac
+	[ -n "$(get travelwrt.hw)" ] || ucs set travelwrt.hw=hw
+	ucs set "travelwrt.hw.$1=$2"
+	[ "$1" = switch ] && switch_function "$2"
+	if planned; then plan_ok; return; fi
+	uci commit travelwrt
+	parts > "$FOLLOW"
+	follow "$1" "$2"
+	done_ok
+}
+
+parts() { local p; for p in $PARTS; do use "$p" && echo "$p:1" || echo "$p:0"; done; }
+cmd_follow() {
+	local old l
+	old=$(cat "$FOLLOW" 2>/dev/null)
+	moved "$FOLLOW" "$(parts)" "$1" || return 0
+	for l in $(parts); do
+		case $NL$old$NL in *"$NL$l$NL"*) ;; *) follow "${l%:*}" "${l#*:}" ;; esac
+	done
+	return 0
+}
+
+case $1 in
+	detect) cmd_detect "$2" ;;
+	status) cmd_status ;;
+	set) cmd_set "$2" "$3" ;;
+	follow) cmd_follow "$2" ;;
+	has) part "$2"; use "$2" ;;
+	*) echo "usage: travelwrt-hw detect [force]|status|set PART 0|1|follow [init]|has PART" >&2; exit 2 ;;
+esac

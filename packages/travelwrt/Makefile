@@ -17,25 +17,25 @@ define Package/travelwrt/description
   exceptions, Wi-Fi uplink with Travelmate, failover with mwan3, guest
   Wi-Fi, devices, schedule, WireGuard server, diagnose, GL.iNet settings
   import, and the defaults of a travel router (LAN 192.168.8.1, radio
-  names, uplink metrics). The commands are mg1300-*. VPN exceptions by
+  names, uplink metrics). The commands are travelwrt-*. VPN exceptions by
   domain need dnsmasq-full instead of dnsmasq.
 endef
 
 define Package/travelwrt/conffiles
-/etc/config/mg1300
-/etc/sysctl.d/21-mg1300-nlbwmon.conf
+/etc/config/travelwrt
+/etc/sysctl.d/21-travelwrt-nlbwmon.conf
 endef
 
 # The move from mango2-travel (up to v25.12.7-mg1300.2) is a fresh install for apk, and OpenWrt's
 # package script then switches every service on. Services that were switched off by hand stay off:
-# noted before, switched off again after. mg1300-apply, -usb and -usbmuxd are not in the list, their
+# noted before, switched off again after. travelwrt-apply, -usb and -usbmuxd are not in the list, their
 # uci-defaults switch them on at every upgrade on purpose.
 define Package/travelwrt/preinst
 #!/bin/sh
 [ -z "$${IPKG_INSTROOT}" ] || exit 0
 rm -f /tmp/travelwrt.services-off
 [ -f /lib/apk/packages/mango2-travel.list ] || exit 0
-for s in mg1300-switch mg1300-dns mg1300-schedule; do
+for s in travelwrt-switch travelwrt-dns travelwrt-schedule; do
 	[ -x "/etc/init.d/$$s" ] || continue
 	"/etc/init.d/$$s" enabled || echo "$$s" >> /tmp/travelwrt.services-off
 done

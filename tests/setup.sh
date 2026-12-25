@@ -1,8 +1,8 @@
 #!/bin/sh
-# Tests for the setup assistant backend (#70): mg1300-setup and its rpcd wrapper.
+# Tests for the setup assistant backend (#70): travelwrt-setup and its rpcd wrapper.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=$ROOT/rootfs/usr/sbin/mg1300-setup
-RPC=$ROOT/rootfs/usr/libexec/rpcd/mg1300-setup
+BIN=$ROOT/rootfs/usr/sbin/travelwrt-setup
+RPC=$ROOT/rootfs/usr/libexec/rpcd/travelwrt-setup
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 FAIL=0
 ok()   { echo "ok   $1"; }
@@ -22,8 +22,8 @@ printf '#!/bin/sh\necho "wifi $1" >> "$UCI_LOG"\n' > "$T/wifi"
 printf '#!/bin/sh\necho "system $1" >> "$UCI_LOG"\n' > "$T/system"
 chmod +x "$T/bin/"* "$T/wifi" "$T/system"
 export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log PASSWD_GOT=$T/pw
-export MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh MG1300_FIRST_KEEP=$T/first.keep
-export MG1300_SETUP_BIN=$BIN MG1300_SHADOW=$T/shadow MG1300_WIFI_BIN=$T/wifi MG1300_SYSTEM_INITD=$T/system MG1300_PASSWD_BIN=passwd
+export TRAVELWRT_LIB=$ROOT/rootfs/usr/share/travelwrt/lib.sh TRAVELWRT_FIRST_KEEP=$T/first.keep
+export TRAVELWRT_SETUP_BIN=$BIN TRAVELWRT_SHADOW=$T/shadow TRAVELWRT_WIFI_BIN=$T/wifi TRAVELWRT_SYSTEM_INITD=$T/system TRAVELWRT_PASSWD_BIN=passwd
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 apply() { printf '%s\n%s\n' "$1" "$2" | sh "$BIN" apply "$3" "$4" "$5" "$6" "$7" "$8"; }
@@ -134,12 +134,12 @@ cmp -s "$UCI_DB" "$T/before" && ok "refused input changes nothing" || fail "refu
 PASSWD_FAIL=1 apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin CET 0 >/dev/null
 cmp -s "$UCI_DB" "$T/before" && ok "passwd fails: nothing else changes" || fail "passwd fails: nothing else changes"
 
-# the first Wi-Fi (mg1300-first-wifi): its password is in the docs, so it counts as none
+# the first Wi-Fi (travelwrt-first-wifi): its password is in the docs, so it counts as none
 fresh
 uci set wireless.radio_2g.disabled=0
 uci set wireless.default_radio_2g.encryption=psk2
 uci set wireless.default_radio_2g.key=mango2setup
-uci set wireless.default_radio_2g.mg1300_first=1
+uci set wireless.default_radio_2g.travelwrt_first=1
 st=$(sh "$BIN" state)
 eq "$(echo "$st" | J "(d['wifi_on'], d['wifi_key'], d['complete'])")" "(True, False, False)" "first Wi-Fi: on, but no password of its own"
 uci set wireless.default_radio_2g.key=TravelWrt
@@ -154,7 +154,7 @@ echo "$out" | grep -q "is public" && ok "the public password is refused as a new
 cmp -s "$UCI_DB" "$T/before" && ok "refused public password changes nothing" || fail "refused public password changes nothing"
 out=$(apply adminpw1 wifi-pass-1 Travel "" DE Europe/Berlin CET 0)
 eq "$out" '{"ok":true}' "first Wi-Fi: a password of its own"
-eq "$(get wireless.default_radio_2g.mg1300_first)" "" "first Wi-Fi: mark removed"
+eq "$(get wireless.default_radio_2g.travelwrt_first)" "" "first Wi-Fi: mark removed"
 
 # rpcd: passwords through stdin; state shows none of them
 sh "$RPC" list | python3 -c "import json,sys; json.load(sys.stdin)" && ok "rpcd list is JSON" || fail "rpcd list is JSON"
@@ -179,18 +179,18 @@ eq "$(grep -c 'commit\|wifi\|system' "$UCI_LOG")" 0 "nothing committed, no Wi-Fi
 eq "$(ls -d /tmp/tmp.*/delta 2>/dev/null | wc -l)" 0 "no working copy left behind"
 [ -e "$T/first.keep" ] && fail "own Wi-Fi: no keep mark" || ok "own Wi-Fi: no keep mark"
 # the first Wi-Fi outlives the admin password until the Wi-Fi of your own is applied
-uci set wireless.default_radio_2g.key=TravelWrt; uci set wireless.default_radio_2g.mg1300_first=1; uci set wireless.default_radio_2g.disabled=0
+uci set wireless.default_radio_2g.key=TravelWrt; uci set wireless.default_radio_2g.travelwrt_first=1; uci set wireless.default_radio_2g.disabled=0
 out=$(echo '{"password":"rpc pass 2","key":"rpc wifi 2","ssid":"Own","ssid5":"","country":"CH","wpa3":0}' | sh "$RPC" call wifi)
 eq "$(cat "$T/first.keep")" 5 "first Wi-Fi: kept until the apply, for five more starts"
 # a second Save replaces the first: the encryption is always in the answer
 echo 'root:$5$x$y:0:0:99999:7:::' > "$T/shadow"
-enc() { printf '\n\n' | MG1300_PLAN=1 sh "$BIN" wifi Own "" CH "$1" | J "[c[4] for c in d['changes'] if c[2:4]==['default_radio_2g','encryption']]"; }
+enc() { printf '\n\n' | TRAVELWRT_PLAN=1 sh "$BIN" wifi Own "" CH "$1" | J "[c[4] for c in d['changes'] if c[2:4]==['default_radio_2g','encryption']]"; }
 uci set wireless.default_radio_2g.key=my-own-pass; uci set wireless.default_radio_2g.encryption=psk2
 uci set wireless.default_radio_5g.key=my-own-pass
 eq "$(enc 1) $(enc 0)" "['sae-mixed'] ['psk2']" "WPA3 ticked, saved, unticked, saved: back to WPA2"
 uci set wireless.default_radio_2g.encryption=sae
 eq "$(enc 1)" "['sae']" "pure WPA3 stays as it is"
-eq "$(printf "%s\n" "$out" | J "sorted(c[3] for c in d['changes'] if c[0]=='unset' and c[2]=='default_radio_2g' and c[3]!='mg1300_off')")" "['disabled', 'mg1300_first']" "first Wi-Fi: its end is part of the changes"
+eq "$(printf "%s\n" "$out" | J "sorted(c[3] for c in d['changes'] if c[0]=='unset' and c[2]=='default_radio_2g' and c[3]!='travelwrt_off')")" "['disabled', 'travelwrt_first']" "first Wi-Fi: its end is part of the changes"
 cp "$T/before" "$UCI_DB"
 
 
@@ -200,7 +200,7 @@ sleep 2.5; : > "$T/pw"
 echo 'root::0:0:99999:7:::' > "$T/shadow"
 eq "$(printf 'own key 99\n\n' | sh "$BIN" wifi Mine "" DE 1 | grep -c 'no admin password')" 1 "wifi: refused while the router has no admin password"
 eq "$(printf '\n\n' | sh "$BIN" system Europe/Paris CET | grep -c 'no admin password')" 1 "system: no password yet and none given: refused"
-has_tz=$(printf '\n' | MG1300_PLAN=1 sh "$BIN" system Europe/Paris CET); case $has_tz in *'"zonename","Europe/Paris"'*) ok "system: planned, the time zone alone needs no admin password" ;; *) fail "system: time zone alone ($has_tz)" ;; esac
+has_tz=$(printf '\n' | TRAVELWRT_PLAN=1 sh "$BIN" system Europe/Paris CET); case $has_tz in *'"zonename","Europe/Paris"'*) ok "system: planned, the time zone alone needs no admin password" ;; *) fail "system: time zone alone ($has_tz)" ;; esac
 # after a flash both in one step: the admin password at once, the Wi-Fi staged
 cp "$UCI_DB" "$T/before"
 out=$(echo '{"password":"first pass","key":"","ssid":"Split","ssid5":"","country":"FR","wpa3":1}' | sh "$RPC" call wifi)

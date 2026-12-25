@@ -73,7 +73,7 @@ function page(reqpath, q) {
 <link rel="stylesheet" href="/luci-static/controlroom/cascade.css">
 <link rel="stylesheet" media="only screen and (max-device-width: 854px)" href="/luci-static/controlroom/mobile.css" />
 <style>#indicators { visibility: hidden; }</style>
-<script>try { localStorage.setItem('mg1300-mode', ${JSON.stringify(mode)}); } catch (e) {}</script>
+<script>try { localStorage.setItem('travelwrt-mode', ${JSON.stringify(mode)}); } catch (e) {}</script>
 <script src="/cgi-bin/luci/admin/translations/en"></script>
 <script src="/luci-static/resources/cbi.js"></script>
 </head>
@@ -83,7 +83,7 @@ function page(reqpath, q) {
 <header>
 	<a class="brand" href="/">${esc(mock.hostname)}</a>
 	<ul class="nav" id="topmenu" style="display:none"></ul>
-	<a id="mg1300-mode" class="mg1300-mode pull-right" href="#" style="display:none"></a>
+	<a id="travelwrt-mode" class="travelwrt-mode pull-right" href="#" style="display:none"></a>
 	<div id="indicators" class="pull-right" aria-live="polite"></div>
 </header>
 <div id="maincontent" class="container">
@@ -101,9 +101,9 @@ function page(reqpath, q) {
 <script>
 (function() {
 	var easy = ${JSON.stringify(mode)} !== 'advanced';
-	document.documentElement.setAttribute('data-mg1300-mode', easy ? 'easy' : 'advanced');
-	L.require(easy ? 'menu-mg1300-easy' : 'menu-mg1300-advanced');
-	var a = document.getElementById('mg1300-mode');
+	document.documentElement.setAttribute('data-travelwrt-mode', easy ? 'easy' : 'advanced');
+	L.require(easy ? 'menu-travelwrt-easy' : 'menu-travelwrt-advanced');
+	var a = document.getElementById('travelwrt-mode');
 	if (!a || easy) return;
 	a.textContent = 'Easy view'; a.title = 'Show only the main pages'; a.style.display = '';
 })();

@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+# Whatever the schedule switched off is on again after a restart, before the network starts
+# (START 20); travelwrt-schedule switches it off again once the clock is set (#164).
+# And crond keeps the time zone it started with: start it anew when the system settings change.
+
+# shellcheck disable=SC2034 # read by /etc/rc.common
+START=15
+# shellcheck disable=SC2034
+USE_PROCD=1
+
+# and access points added since get their random address (#202) before the Wi-Fi starts
+boot() { /usr/sbin/travelwrt-schedule boot; [ -x /usr/sbin/travelwrt-wifi ] && /usr/sbin/travelwrt-wifi apply >/dev/null; start; }
+start_service() { :; }
+reload_service() { /etc/init.d/cron restart; }
+service_triggers() { procd_add_reload_trigger system; }

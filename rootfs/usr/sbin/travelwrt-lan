@@ -1,0 +1,123 @@
+#!/bin/sh
+# The router's own network: address range (#169) and the WAN port as a LAN port (#165).
+#
+#   travelwrt-lan status            JSON: address, conflict with an uplink, a free one, WAN port
+#   travelwrt-lan address ADDRESS   new address of the router (192.168.N.1 and the like, /24)
+#   travelwrt-lan wanport lan|wan   what the WAN port is
+#   travelwrt-lan follow [init]     after a change of the address range: the devices get new addresses
+#                                (from /etc/init.d/travelwrt-apply, also after LuCI's Save & Apply)
+#
+# Called from LuCI (TRAVELWRT_PLAN set by the rpcd plugin), address and wanport only answer with the
+# changes to make; the page stages them, and LuCI's Unsaved changes at the top applies them with
+# rollback (#235, #294). From the shell they are committed at once.
+#
+# When an uplink uses the same range as the own network, the router cannot tell the two apart:
+# it is connected and still nothing works.
+# shellcheck source=/dev/null
+. "${TRAVELWRT_LIB:-/usr/share/travelwrt/lib.sh}"
+
+NET_INITD=${TRAVELWRT_NETWORK_INITD:-/etc/init.d/network}
+DNSMASQ_INITD=${TRAVELWRT_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
+WIFI=${TRAVELWRT_WIFI:-wifi}
+
+# first overlap of one of our networks with an uplink: "network uplink range"
+conflict() {
+	local u r n o
+	uplink_nets | while read -r u r; do
+		for n in lan guest wgs0; do
+			o=$(own_net "$n") || continue
+			case $o in *.*/*) ;; *) continue ;; esac
+			overlap "$o" "$r" && { echo "$n $u $r"; break 2; }
+		done
+	done
+}
+
+bridge() { ucs show network | sed -n "s/^network\.\(.*\)\.name='br-lan'$/\1/p" | head -n 1; }
+wan_dev() { local d; d=$(get travelwrt.wanport.device); [ -n "$d" ] || d=$(get network.wan.device); echo "$d"; }
+wan_is_lan() { case " $(get "network.$(bridge).ports") " in *" $(wan_dev) "*) [ -n "$(wan_dev)" ] ;; *) return 1 ;; esac; }
+
+cmd_status() {
+	local c u n r
+	c=$(conflict); n=${c%% *}; r=${c##* }; u=${c#* }; u=${u%% *}
+	printf '{"address":%s,"conflict":%s,"free":%s,"wanport":%s,"wan_up":%s}\n' "$(js "$(own_net lan)")" \
+		"$([ -n "$c" ] && printf '{"network":%s,"uplink":%s,"range":%s}' "$(js "$n")" "$(js "$u")" "$(js "$r")" || echo null)" \
+		"$(js "$(free_addr "${n:-lan}")")" "$(wan_is_lan && echo '"lan"' || echo '"wan"')" \
+		"$([ "$(jf "$(ifstatus wan 2>/dev/null)" '@.up')" = true ] && echo true || echo false)"
+}
+
+# the guest network or the VPN server in the way: move that one, the own devices stay
+cmd_address() { # address [network]
+	local a=$1 net=${2:-lan} o r
+	case $net in lan|guest|wgs0) ;; *) die "network: lan, guest or wgs0" ;; esac
+	is_ip4 "$a" || die "This is not a valid address."
+	case $a in
+		192.168.*.1|10.*.1) ;;
+		172.*.1) r=${a#172.}; r=${r%%.*}; [ "$r" -ge 16 ] && [ "$r" -le 31 ] || die "Please use a private address, for example 192.168.20.1 or 10.0.20.1." ;;
+		*) die "Please use a private address, for example 192.168.20.1 or 10.0.20.1." ;;
+	esac
+	for o in lan guest wgs0 "$(get travelwrt.switch.interface || echo wg0)"; do
+		[ "$o" = "$net" ] && continue
+		r=$(own_net "$o") || continue
+		case $r in *.*/*) overlap "$a/24" "$r" && die "This address range is already used by $o." ;; esac
+	done
+	uplink_nets | while read -r o r; do overlap "$a/24" "$r" && echo x; done | grep -q x && die "The network the router is connected to already uses this address range."
+	if [ "$net" = wgs0 ]; then
+		die "Turn the WireGuard server off and on again. It then uses a free address range, and its devices need new QR codes."
+	fi
+	ucs delete "network.$net.ipaddr"
+	ucs set "network.$net.ipaddr=$a"
+	ucs set "network.$net.netmask=255.255.255.0"
+	if planned; then plan_ok ",\"address\":$(js "$a")"; return; fi
+	uci commit network
+	lan_state > "$FOLLOW"
+	later renumber
+	printf '{"ok":true,"address":%s}\n' "$(js "$a")"
+}
+# the devices only ask for a new address when they connect again: the Wi-Fi restarts
+renumber() { "$NET_INITD" reload; clients_again; }
+clients_again() { sleep "${TRAVELWRT_RENUMBER_WAIT:-3}"; "$DNSMASQ_INITD" restart; "$WIFI"; }
+
+# after LuCI's Save & Apply, or its rollback, or a change under Network ➔ Interfaces: netifd has
+# the new address already; the devices still have to ask again
+FOLLOW=${TRAVELWRT_LAN_FOLLOW:-/var/run/travelwrt-lan.follow}
+lan_state() { echo "$(get network.lan.ipaddr) $(get network.lan.netmask) $(get network.guest.ipaddr) $(get network.guest.netmask)"; }
+cmd_follow() {
+	local old now
+	now=$(lan_state); old=$(cat "$FOLLOW" 2>/dev/null)
+	echo "$now" > "$FOLLOW"
+	[ "$1" != init ] && [ -n "$old" ] && [ "$old" != "$now" ] || return 0
+	# a guest network that is new has no devices yet: no restart of the Wi-Fi for it
+	[ "$old" = "$(get network.lan.ipaddr) $(get network.lan.netmask)  " ] || later clients_again
+	return 0
+}
+
+cmd_wanport() {
+	local b d
+	case $1 in lan|wan) ;; *) die "lan or wan" ;; esac
+	b=$(bridge); d=$(wan_dev)
+	[ -n "$b" ] || die "no bridge br-lan"
+	case $d in ''|*[!A-Za-z0-9_-]*|br-*) die "Not changed: the WAN port is part of a VLAN or bridge of your own." ;; esac
+	if [ "$1" = lan ]; then
+		wan_is_lan && { done_ok; return; }
+		ucs set travelwrt.wanport=wanport; ucs set "travelwrt.wanport.device=$d"
+		ucs add_list "network.$b.ports=$d"
+		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs set "network.$d.disabled=1"; done
+	else
+		wan_is_lan || { done_ok; return; }
+		ucs del_list "network.$b.ports=$d"
+		for d in wan wan6; do [ -z "$(get "network.$d")" ] || ucs delete "network.$d.disabled"; done
+		ucs delete travelwrt.wanport
+	fi
+	if planned; then plan_ok; return; fi
+	uci commit network; uci commit travelwrt
+	later "$NET_INITD" reload
+	done_ok
+}
+
+case $1 in
+	status) cmd_status ;;
+	address) cmd_address "$2" "$3" ;;
+	wanport) cmd_wanport "$2" ;;
+	follow) cmd_follow "$2" ;;
+	*) echo "usage: travelwrt-lan status|address ADDRESS [lan|guest]|wanport lan|wan|follow [init]" >&2; exit 2 ;;
+esac

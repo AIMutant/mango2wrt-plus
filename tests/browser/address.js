@@ -2,7 +2,7 @@
 module.exports = async ({ go, check, text, shot, ev, click, sleep, sh }) => {
 	const old = sh('uci get network.lan.ipaddr');
 	await go('admin/travel/more');
-	await ev(`(() => { const r = [...document.querySelectorAll('#mg1300-x-lan .cbi-value')].find(r => /Address of the router/.test(r.textContent)); r.querySelector('input').value = '192.168.38.1'; })()`);
+	await ev(`(() => { const r = [...document.querySelectorAll('#travelwrt-x-lan .cbi-value')].find(r => /Address of the router/.test(r.textContent)); r.querySelector('input').value = '192.168.38.1'; })()`);
 	await click('Save'); await sleep(7000); await shot('saved');
 	check(sh('uci get network.lan.ipaddr') === old, 'address: not live before the apply');
 	await ev(`document.querySelector('#indicators [data-indicator=uci-changes]').click()`); await sleep(800);

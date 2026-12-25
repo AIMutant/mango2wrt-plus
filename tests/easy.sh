@@ -8,15 +8,15 @@ fail() { echo "FAIL $1"; FAIL=1; }
 
 U=$ROOT/rootfs/usr/share/ucode/luci/template/themes/controlroom
 R=$ROOT/rootfs/www/luci-static/resources
-grep -q 'L.require(easy ? .menu-mg1300-easy. : .menu-mg1300-advanced.)' "$U/footer.ut" && grep -q "'require menu-bootstrap'" "$R/menu-mg1300-advanced.js" && ok "footer loads the easy or the full menu" || fail "footer loads the easy or the full menu"
-grep -q "localStorage.getItem('mg1300-mode') || 'easy'" "$U/footer.ut" && ok "easy view by default, remembered per browser" || fail "easy view by default"
-grep -q 'id="mg1300-mode"' "$U/header.ut" && ok "header has the view switch" || fail "header has the view switch"
+grep -q 'L.require(easy ? .menu-travelwrt-easy. : .menu-travelwrt-advanced.)' "$U/footer.ut" && grep -q "'require menu-bootstrap'" "$R/menu-travelwrt-advanced.js" && ok "footer loads the easy or the full menu" || fail "footer loads the easy or the full menu"
+grep -q "localStorage.getItem('travelwrt-mode') || 'easy'" "$U/footer.ut" && ok "easy view by default, remembered per browser" || fail "easy view by default"
+grep -q 'id="travelwrt-mode"' "$U/header.ut" && ok "header has the view switch" || fail "header has the view switch"
 grep -q "sprintf('%J'" "$U/footer.ut" && ok "texts in the footer script are JSON-quoted" || fail "texts in the footer script are JSON-quoted"
-[ -f "$R/menu-mg1300-easy.js" ] && ok "easy menu renderer" || fail "easy menu renderer"
+[ -f "$R/menu-travelwrt-easy.js" ] && ok "easy menu renderer" || fail "easy menu renderer"
 
 # every page of the easy menu exists: in a menu file of the image or in LuCI itself
 known="admin/system/gl-upgrade admin/logout"
-for p in $(sed -n "s/^[[:space:]]*\['\(admin\/[^']*\)'.*/\1/p" "$R/menu-mg1300-easy.js"); do
+for p in $(sed -n "s/^[[:space:]]*\['\(admin\/[^']*\)'.*/\1/p" "$R/menu-travelwrt-easy.js"); do
 	if grep -q "\"$p\"" "$ROOT"/rootfs/usr/share/luci/menu.d/*.json || case " $known " in *" $p "*) true ;; *) false ;; esac; then
 		ok "easy menu: $p exists"
 	else
@@ -25,10 +25,10 @@ for p in $(sed -n "s/^[[:space:]]*\['\(admin\/[^']*\)'.*/\1/p" "$R/menu-mg1300-e
 done
 
 # the start page comes first after the login (dashboard has order 1)
-python3 - "$ROOT/rootfs/usr/share/luci/menu.d/luci-app-mg1300.json" <<'PY' && ok "start page is the landing page (order 0)" || fail "start page is the landing page"
+python3 - "$ROOT/rootfs/usr/share/luci/menu.d/luci-app-travelwrt.json" <<'PY' && ok "start page is the landing page (order 0)" || fail "start page is the landing page"
 import json, sys
 m = json.load(open(sys.argv[1]))
-assert m["admin/travel"]["order"] == 0 and m["admin/travel/home"]["order"] == 0 and m["admin/travel/home"]["action"]["path"] == "mg1300/home"
+assert m["admin/travel"]["order"] == 0 and m["admin/travel/home"]["order"] == 0 and m["admin/travel/home"]["action"]["path"] == "travelwrt/home"
 PY
 
 # every menu entry of the image: its view exists and its ACL group is defined
@@ -77,7 +77,7 @@ assert menu["admin/travel/home"]["title"] == "Start", "Start is the first entry 
 assert "title" not in menu["admin/home"] and menu["admin/home"]["action"] == {"type": "alias", "path": "admin/travel/home"}, "old start address leads there"
 for f in files:
     assert "admin/travel" in json.load(open(f)), f + ": defines the dropdown itself"
-sn = json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-mg1300-sniffer.json"))
+sn = json.load(open(root + "/rootfs/usr/share/luci/menu.d/luci-app-travelwrt-sniffer.json"))
 assert "order" not in sn["admin/travel"], "the capture page alone does not put Travel first"
 views = set()
 for path, node in menu.items():
@@ -95,13 +95,13 @@ for old in ("vpn", "tor", "tunnel"):
     assert menu["admin/travel/" + old]["action"] == {"type": "alias", "path": "admin/travel/tunnels"}, old
 assert menu["admin/travel/updates"]["action"] == {"type": "alias", "path": "admin/system/gl-upgrade"}
 PY
-grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-mg1300-easy.js" && ok "easy menu: active by whole path segments" || fail "easy menu: active by whole path segments"
-for f in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js "$R"/menu-mg1300-easy.js; do
-	grep -qE "admin/(network|system|status|services)/mg1300-" "$f" && fail "${f##*/}: links the old address" || ok "${f##*/}: links the Travel addresses"
+grep -qF "here === path || here.indexOf(path + '/') === 0" "$R/menu-travelwrt-easy.js" && ok "easy menu: active by whole path segments" || fail "easy menu: active by whole path segments"
+for f in "$R"/view/travelwrt/*.js "$R"/view/dashboard/include/*.js "$R"/menu-travelwrt-easy.js; do
+	grep -qE "admin/(network|system|status|services)/travelwrt-" "$f" && fail "${f##*/}: links the old address" || ok "${f##*/}: links the Travel addresses"
 done
 
 # ubus objects used by the pages are granted in an ACL
-for v in "$R"/view/mg1300/*.js "$R"/view/dashboard/include/*.js; do
+for v in "$R"/view/travelwrt/*.js "$R"/view/dashboard/include/*.js; do
 	for o in $(sed -n "s/.*object: *'\([a-z0-9.-]*\)'.*/\1/p" "$v" | sort -u); do
 		# session (access, login) is granted by luci-base to every login
 		[ "$o" = session ] && continue
@@ -115,24 +115,24 @@ if command -v node >/dev/null 2>&1; then
 		const src = require("fs").readFileSync(process.argv[1], "utf8");
 		const m = (new Function("window", "document", "L", "baseclass", src))({}, {}, {}, { extend: o => o });
 		console.log([m.wifiText("Home", "pa;ss", "psk2"), m.wifiText("C:a,f\"e", "x\\y", "sae"), m.wifiText("Open", "", "none"), m.wifiText("H", "password1", "psk2", true)].join("|"));
-	' "$R/mg1300/qrcode.js")
+	' "$R/travelwrt/qrcode.js")
 	want='WIFI:T:WPA;S:Home;P:pa\;ss;;|WIFI:T:SAE;S:C\:a\,f\"e;P:x\\y;;|WIFI:T:nopass;S:Open;;|WIFI:T:WPA;S:H;P:password1;H:true;;'
 	[ "$out" = "$want" ] && ok "Wi-Fi QR text: escaping, WPA/SAE/open, hidden" || fail "Wi-Fi QR text (got '$out')"
 else
 	echo "skip Wi-Fi QR text (no node)"
 fi
-grep -q "Kazuhiko Arase" "$R/mg1300/qrcode.js" && grep -q "MIT license" "$R/mg1300/qrcode.js" && ok "QR library keeps its MIT notice" || fail "QR library keeps its MIT notice"
+grep -q "Kazuhiko Arase" "$R/travelwrt/qrcode.js" && grep -q "MIT license" "$R/travelwrt/qrcode.js" && ok "QR library keeps its MIT notice" || fail "QR library keeps its MIT notice"
 
-H=$R/view/mg1300/home.js
+H=$R/view/travelwrt/home.js
 grep -q "net cp" "$H" && grep -q "Login needed" "$H" && ok "start page: captive portal shown as login needed (#85)" || fail "start page: captive portal"
 grep -q "net nok" "$H" && ok "start page: Travelmate's no-internet result is not shown as online" || fail "start page: net nok"
 # My Wi-Fi (was the setup assistant, #116): no country preferred; the driver's list; the browser's region as a guess
-S=$R/view/mg1300/mywifi.js
+S=$R/view/travelwrt/mywifi.js
 grep -q "'DE'" "$S" && fail "setup: no country hard-coded" || ok "setup: no country hard-coded"
-grep -q "method: 'countrylist'" "$S" && grep -q '"countrylist"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "setup: country list from the Wi-Fi driver, allowed by the ACL" || fail "setup: country list"
+grep -q "method: 'countrylist'" "$S" && grep -q '"countrylist"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-travelwrt.json" && ok "setup: country list from the Wi-Fi driver, allowed by the ACL" || fail "setup: country list"
 grep -q "choose your country" "$S" && ok "setup: asks when nothing is known" || fail "setup: asks for the country"
 # Wi-Fi uplink: why a saved network does not connect, look-alike names (#124; needs Node.js)
-U=$R/view/mg1300/uplink.js
+U=$R/view/travelwrt/uplink.js
 if command -v node >/dev/null 2>&1; then
 	out=$(node -e '
 		const src = require("fs").readFileSync(process.argv[1], "utf8");
@@ -226,7 +226,7 @@ if command -v node >/dev/null 2>&1; then
 		const pt = new Function("baseclass", "rpc", "L", "E", "_", fs.readFileSync(process.argv[3], "utf8"))({ extend: o => o }, rpc, {}, null, _);
 		console.log([{ portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: false }, { portal: true, url: "http://p.example/", direct: "https://login.example/", resolves: true },
 			{ portal: true, url: "javascript:alert(1)", direct: "", resolves: true }, { portal: false }, {}].map(x => String(pt.pick(x))).join("|"));
-	' "$R/mg1300/vpnstate.js" "$H" "$R/mg1300/portal.js")
+	' "$R/travelwrt/vpnstate.js" "$H" "$R/travelwrt/portal.js")
 	[ "$(echo "$out" | sed -n 1p)" = "up/ok/Protected|silent/warn/No answer from the server|up/warn/Protected|up/info/Connected|starting/warn/Starting…|off/info/Off|none/info/Not set up|none/info/Not set up|up/ok/Protected|off/info/Off" ] && ok "VPN state: protected only with a handshake and all traffic" || fail "VPN state (got '$out')"
 	[ "$(echo "$out" | sed -n 2p)" = "Not checked for updates|Update check is off|Not checked for updates|Up to date|Update available|Up to date|Update available" ] && ok "start page: up to date only after a check; images of openwrt-mango2 announced" || fail "update state (got '$out')"
 	[ "$(echo "$out" | sed -n 3p)" = "https://login.example/|http://p.example/|null|null|null" ] && ok "login page: the direct address when the name does not resolve, only http(s)" || fail "login page address (got '$out')"
@@ -242,14 +242,14 @@ if command -v node >/dev/null 2>&1; then
 		o.traffic = () => "";
 		const r = { interface: "wg0", peers: [], addresses: [], warnings: [] };
 		console.log([{ dns: ["10.0.0.1"], domains: [] }, { dns: ["10.0.0.1"], domains: ["corp.example"] }, { dns: ["9.9.9.9"] }].map(x => /VPN to your home or office/.test(o.preview(Object.assign({}, r, x)))).join("|"));
-	' "$R/mg1300/wgedit.js" 2>&1)
+	' "$R/travelwrt/wgedit.js" 2>&1)
 	[ "$out" = "true|false|false" ] && ok "VPN setup: preview without warnings, hint for internal domains" || fail "VPN setup: preview (got '$out')"
 else
 	echo "skip VPN setup preview (no node)"
 fi
 # links to the advanced pages (#129): every target is one the module knows
-for p in $(sed -n "s/.*links\.more(\[\([^]]*\)\]).*/\1/p" "$R"/view/mg1300/*.js | tr -d "' " | tr ',' '\n' | sort -u); do
-	grep -q "'$p':" "$R/mg1300/links.js" && ok "more settings: $p" || fail "more settings: $p is not in links.js"
+for p in $(sed -n "s/.*links\.more(\[\([^]]*\)\]).*/\1/p" "$R"/view/travelwrt/*.js | tr -d "' " | tr ',' '\n' | sort -u); do
+	grep -q "'$p':" "$R/travelwrt/links.js" && ok "more settings: $p" || fail "more settings: $p is not in links.js"
 done
 grep -q "callScan().catch(() => callScan()).catch" "$U" && ok "Wi-Fi uplink: a scan call that timed out is asked once more, then shown as an error, not as an empty list" || fail "Wi-Fi uplink: scan errors"
 # Wi-Fi uplink: details of the connected network (#131; needs Node.js)
@@ -266,7 +266,7 @@ else
 	echo "skip Wi-Fi uplink connected for (no node)"
 fi
 grep -q "linkDetails(st.link)" "$U" && ok "Wi-Fi uplink: Now shows the connection details" || fail "Wi-Fi uplink: details in Now"
-grep -q "trm_minquality" "$U" && grep -q '"travelmate"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
+grep -q "trm_minquality" "$U" && grep -q '"travelmate"' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-travelwrt.json" && ok "Wi-Fi uplink: minimum signal allowed by the ACL" || fail "Wi-Fi uplink: minimum signal in the ACL"
 grep -q "Not connected to any saved Wi-Fi" "$H" && ok "start page: points to the uplink page when no saved Wi-Fi connects" || fail "start page: hint for saved Wi-Fi"
 # hotel login countdown (#136): keeps ticking once on the page, stops when the tile is replaced
 if command -v node >/dev/null 2>&1; then

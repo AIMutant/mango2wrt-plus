@@ -26,6 +26,17 @@ RELOAD=${MG1300_TUNNEL_RELOAD:-"/etc/init.d/network reload; fw4 -q reload"}
 
 die() { echo "$*" >&2; exit 1; }
 get() { uci -q get "$1"; }
+# From the LuCI page (MG1300_PLAN, MG1300_SID): "set" only lists its changes, and "list" and "new"
+# count what waits under "Unsaved Changes" as there (#295)
+PLAN=; VIEW=
+if [ "${MG1300_PLAN:-}" = 1 ] || [ -n "${MG1300_SID:-}" ]; then
+	set +u
+	# shellcheck disable=SC1090,SC1091
+	. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+	set -u
+	die() { echo "$*" >&2; exit 1; }
+	get() { uci -q get "$1"; }
+fi
 types() {
 	echo wireguard
 	local f; for f in "$LIB"/*.sh; do [ -f "$f" ] && { f=${f##*/}; echo "${f%.sh}"; }; done
@@ -157,8 +168,8 @@ cmd_set() {
 		meta "$id" exit_never "${V_exit_never:-}"
 		[ -z "${V_name:-}" ] || meta "$id" name "$(clean_name "$V_name")"
 		uci commit mg1300
-		# the running Tor takes the new countries of its profile
-		if [ "$(get mg1300.tor.enabled)" = 1 ] && [ "$(tor_active)" = "$id" ]; then
+		# the running Tor takes the new countries of its profile; after a Save: "follow"
+		if [ -z "$PLAN" ] && [ "$(get mg1300.tor.enabled)" = 1 ] && [ "$(tor_active)" = "$id" ]; then
 			"$TOR" countries "${V_exit_only:-}" "${V_exit_never:-}" >/dev/null 2>&1 && "$TOR" on
 		fi
 		echo "$id"
@@ -170,7 +181,7 @@ cmd_set() {
 		id=$(n_set) || exit 1
 		[ -z "${V_name:-}" ] || meta "$id" name "$(clean_name "$V_name")"
 		uci commit mg1300
-		eval "$RELOAD" >/dev/null 2>&1
+		[ -n "$PLAN" ] || eval "$RELOAD" >/dev/null 2>&1
 		echo "$id"
 		return
 	fi
@@ -195,6 +206,7 @@ cmd_set() {
 	uci commit network
 	uci commit firewall
 	uci commit mg1300
+	[ -z "$PLAN" ] || { echo "$IF"; return; }
 	eval "$RELOAD" >/dev/null 2>&1
 	# a running tunnel takes the new settings, also those netifd does not see (a certificate file)
 	if [ "$(ifstatus "$IF" 2>/dev/null | jsonfilter -e '@.up' 2>/dev/null)" = true ]; then ifdown "$IF"; ifup "$IF"; fi
@@ -295,25 +307,46 @@ cmd_remove() {
 json_text() { printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 jf() { printf '"%s":"%s"' "$1" "$(json_text "$2")"; }
 
+# is this profile different from what is in use (a Save that waits)?
+waits() {
+	local c
+	[ -n "$VIEW" ] || return 1
+	for c in "network.$1" "mg1300.$(section "$1")" $(uci -q show network | sed -n "s/^\(network\.[^.=]*\)=wireguard_$1$/\1/p"); do
+		[ "$(command uci -q show "$c")" = "$(uci -q show "$c")" ] || return 0
+	done
+	return 1
+}
+
+# does anything of the tunnels wait to be applied?
+any_waits() {
+	local c
+	[ -n "$VIEW" ] || return 1
+	for c in network firewall dhcp mg1300; do
+		[ "$(command uci -q show "$c")" = "$(uci -q show "$c")" ] || return 0
+	done
+	return 1
+}
+
 # one profile as JSON
 profile_json() {
-	local id=$1 t name start on=false up=false conf=true st line
+	local id=$1 t name start on=false up=false conf=true st line pending
 	t=$(type_of "$id") || return 1
+	if waits "$id"; then pending=true; else pending=false; fi
 	name=$(meta_get "$id" name); start=$(meta_get "$id" start)
 	case $t in
 		tor)
 			[ -n "$name" ] || name=Tor
 			if [ "$(get mg1300.tor.enabled)" = 1 ] && [ "$(tor_active)" = "$id" ]; then on=true; up=true; fi
-			printf '{%s,%s,%s,"start":%s,"configured":true,"on":%s,"up":%s,"active":%s,%s,%s}' \
-				"$(jf id "$id")" "$(jf type tor)" "$(jf name "$name")" "$([ "$start" = 0 ] && echo false || echo true)" "$on" "$up" "$on" \
+			printf '{%s,%s,%s,"pending":%s,"start":%s,"configured":true,"on":%s,"up":%s,"active":%s,%s,%s}' \
+				"$(jf id "$id")" "$(jf type tor)" "$(jf name "$name")" "$pending" "$([ "$start" = 0 ] && echo false || echo true)" "$on" "$up" "$on" \
 				"$(jf exit_only "$(tor_get "$id" exit_only)")" "$(jf exit_never "$(tor_get "$id" exit_never)")"
 			return ;;
 		zerotier)
 			[ -n "$name" ] || name=${id#zt-}
 			load zerotier
 			n_status "${id#zt-}"
-			printf '{%s,%s,%s,"start":%s,"configured":true,"on":%s,"up":%s,"active":%s,%s,%s}' \
-				"$(jf id "$id")" "$(jf type zerotier)" "$(jf name "$name")" "$([ "$start" = 0 ] && echo false || echo true)" "$ON" "$UP" "$ON" \
+			printf '{%s,%s,%s,"pending":%s,"start":%s,"configured":true,"on":%s,"up":%s,"active":%s,%s,%s}' \
+				"$(jf id "$id")" "$(jf type zerotier)" "$(jf name "$name")" "$pending" "$([ "$start" = 0 ] && echo false || echo true)" "$ON" "$UP" "$ON" \
 				"$(jf network "${id#zt-}")" "$(jf address "$ADDRESS")"
 			return ;;
 	esac
@@ -326,8 +359,8 @@ profile_json() {
 		if [ "$line" = on ]; then on=true; fi
 		[ "$up" = false ] || on=true
 	fi
-	printf '{%s,%s,%s,"start":%s,"configured":%s,"on":%s,"up":%s,"active":%s,%s,%s,%s,%s,%s,%s}' \
-		"$(jf id "$id")" "$(jf type "$t")" "$(jf name "$name")" "$([ "$start" = 0 ] && echo false || echo true)" \
+	printf '{%s,%s,%s,"pending":%s,"start":%s,"configured":%s,"on":%s,"up":%s,"active":%s,%s,%s,%s,%s,%s,%s}' \
+		"$(jf id "$id")" "$(jf type "$t")" "$(jf name "$name")" "$pending" "$([ "$start" = 0 ] && echo false || echo true)" \
 		"$conf" "$on" "$up" "$([ "$(selected)" = "$id" ] && echo true || echo false)" \
 		"$(jf server "$(get "network.$id.server")")" "$(jf username "$(get "network.$id.username")")" \
 		"$(jf serverhash "$(get "network.$id.serverhash")")" "$(jf authgroup "$(get "network.$id.authgroup")")" \
@@ -343,7 +376,8 @@ cmd_list() {
 		done
 		return
 	fi
-	printf '{%s,%s,"types":[' "$(jf selected "$(selected)")" "$(jf switch "$(get mg1300.switch.profile)")"
+	if any_waits; then t=true; else t=false; fi
+	printf '{%s,%s,"waiting":%s,"types":[' "$(jf selected "$(selected)")" "$(jf switch "$(get mg1300.switch.profile)")" "$t"
 	for t in $(types); do [ $first = 1 ] || printf ','; first=0; printf '"%s"' "$t"; done
 	printf '],"profiles":['
 	first=1
@@ -355,17 +389,48 @@ cmd_list() {
 	printf ']}\n'
 }
 
+# after LuCI's "Save & Apply" (/etc/init.d/mg1300-apply), only when something changed: the Tor
+# countries, and the tunnel the slide switch wants up (netifd takes a changed one down)
+cmd_follow() {
+	local sel s dir=${MG1300_FOLLOW_DIR:-/var/run} now
+	sel=$(selected)
+	now=$( { uci -q show "network.$sel"; for s in $(uci -q show network | sed -n "s/^network\.\([^.=]*\)=wireguard_$sel$/\1/p"); do uci -q show "network.$s"; done; } | sha256sum)
+	if moved "$dir/mg1300-tunnel.follow" "$now" "${1:-}"; then
+		"${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}" sync >/dev/null 2>&1
+		[ "$(cat "${MG1300_STATE_DIR:-/var/run/mg1300-switch}/position" 2>/dev/null)" != on ] ||
+			[ -z "$(get "network.$sel.proto")" ] || "${MG1300_IFUP:-ifup}" "$sel" >/dev/null 2>&1
+	fi
+	[ -x "$TOR" ] || return 0
+	s=$(tor_active)
+	if moved "$dir/mg1300-tor-countries.follow" "$(tor_get "$s" exit_only)/$(tor_get "$s" exit_never)" "${1:-}" && [ "$(get mg1300.tor.enabled)" = 1 ]; then
+		"$TOR" countries "$(tor_get "$s" exit_only)" "$(tor_get "$s" exit_never)" >/dev/null 2>&1 && "$TOR" on >/dev/null 2>&1
+	fi
+	return 0
+}
+
 case ${1:-} in
 	types) types ;;
-	list|status) cmd_list "${2:-}" ;;
-	set) cmd_set "${2:-}" "${3:-}" ;;
-	new) [ "${2:-}" = wireguard ] || die "usage: $0 new wireguard"; free_id wg ;;
+	list|status) [ -z "$VIEW" ] || use_view; cmd_list "${2:-}" ;;
+	set)
+		[ -n "$PLAN" ] || { cmd_set "${2:-}" "${3:-}"; exit; }
+		use_view
+		id=$(cmd_set "${2:-}" "${3:-}") || exit 1
+		plan_diff ",\"id\":\"$id\"" ;;
+	new) [ "${2:-}" = wireguard ] || die "usage: $0 new wireguard"; [ -z "$VIEW" ] || use_view; free_id wg ;;
+	follow)
+		set +u
+		# shellcheck disable=SC1090,SC1091
+		. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+		set -u
+		cmd_follow "${2:-}" ;;
 	on|off) cmd_on_off "$1" "${2:-}" ;;
 	select) cmd_select "${2:-}" ;;
 	switch) cmd_switch "${2:--}" ;;
 	name)
-		type_of "${2:-}" >/dev/null || die "no such profile"
-		meta "$2" name "$(clean_name "${3:-}")"; uci commit mg1300 ;;
+		[ -z "$VIEW" ] || use_view
+		type_of "${2:-}" >/dev/null || [ -n "$PLAN" ] || die "no such profile"
+		meta "$2" name "$(clean_name "${3:-}")"; uci commit mg1300
+		[ -z "$PLAN" ] || plan_diff ",\"id\":\"$2\"" ;;
 	start)
 		type_of "${2:-}" >/dev/null || die "no such profile"
 		case ${3:-} in 0|1) ;; *) die "start: 0 or 1" ;; esac

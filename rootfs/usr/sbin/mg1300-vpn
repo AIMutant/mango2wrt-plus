@@ -32,6 +32,12 @@
 # Keys never appear in the output. PostUp/PreDown and other wg-quick script hooks are ignored
 # (with a warning): nothing from the file is ever run.
 
+# from the LuCI page (MG1300_PLAN, MG1300_SID); js, die and get below replace the library's
+PLAN=; VIEW=
+if [ "${MG1300_PLAN:-}" = 1 ] || [ -n "${MG1300_SID:-}" ]; then
+	# shellcheck disable=SC1090,SC1091
+	. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+fi
 NET_INITD=${MG1300_NETWORK_INITD:-/etc/init.d/network}
 DNSMASQ_INITD=${MG1300_DNSMASQ_INITD:-/etc/init.d/dnsmasq}
 KILLSWITCH=${MG1300_KILLSWITCH:-/usr/sbin/mg1300-killswitch}
@@ -331,6 +337,8 @@ apply_domains() {
 
 commit_reload() {
 	apply_domains "$(selected)"
+	# a Save on the page: nothing follows before LuCI's "Save & Apply"
+	[ -z "$PLAN" ] || return 0
 	uci commit network
 	uci commit firewall
 	uci commit dhcp
@@ -390,7 +398,7 @@ cmd_import() {
 	# nothing set up yet as the active tunnel: this one is it
 	[ -n "$(get "network.$(selected).proto")" ] || { uci -q get mg1300.switch >/dev/null && uci set "mg1300.switch.interface=$I"; }
 	commit_reload
-	[ "$I" != "$(selected)" ] || up_if_switched_on "$I"
+	[ -n "$PLAN" ] || [ "$I" != "$(selected)" ] || up_if_switched_on "$I"
 	printf '{"ok":true,%s,"warnings":%s}\n' "$(summary)" "$(jarr_lines)"
 }
 
@@ -428,7 +436,7 @@ cmd_direct() {
 	uci -q get mg1300.switch >/dev/null || die "no switch settings"
 	uci set "mg1300.switch.vpn_domains_direct=$1"
 	uci commit mg1300
-	"${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}" sync >/dev/null 2>&1
+	[ -n "$PLAN" ] || "${MG1300_DNS_BIN:-/usr/sbin/mg1300-dns}" sync >/dev/null 2>&1
 	printf '{"ok":true,"direct":%s}\n' "$( [ "$1" = 1 ] && echo true || echo false)"
 }
 
@@ -472,6 +480,17 @@ if [ "${1:-}" = -i ]; then
 	ONLY=$2
 	shift 2
 fi
+
+# a change from the page only lists what it would change (#295): the command's own answer goes along
+planned_cmd() {
+	local out
+	use_view
+	out=$("$@") || { printf '%s\n' "$out"; exit 1; }
+	out=${out#'{"ok":true,'}
+	plan_diff ",${out%\}}"
+}
+case $1 in import|domains|direct) [ -z "$PLAN" ] || { run=$1; shift; planned_cmd "cmd_$run" "$@"; exit; } ;; esac
+[ -z "$VIEW" ] || use_view
 
 case $1 in
 apply-domains) apply_domains "$(selected)"; uci commit dhcp; uci commit mg1300; "$DNSMASQ_INITD" reload >/dev/null 2>&1 ;;

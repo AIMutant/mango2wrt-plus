@@ -142,6 +142,39 @@ for c in "schedule set wifi 1 25:00 06:30 1" "leds names nosuch x" "split domain
 	has "$(MG1300_PLAN=1 sh "$S/mg1300-$b" "$@")" '"error"' "refused: $c"
 done
 
+# ---- tunnel profiles: whole sections are rewritten, the changes are the difference (#295) ----
+export MG1300_TUNNEL_LIB=$ROOT/rootfs/usr/lib/mg1300-tunnel MG1300_OVPN_DIR=$T/conf MG1300_VPN_BIN=$S/mg1300-vpn MG1300_TUNNEL_RELOAD="$T/bin/netinit reload" MG1300_SWITCH_BIN=$T/none MG1300_TOR_BIN=$T/none
+printf '#!/bin/sh\necho "dns $*" >> "$UCI_LOG"\n' > "$T/bin/dnssync"; chmod +x "$T/bin/dnssync"; export MG1300_DNS_BIN=$T/bin/dnssync
+for l in firewall.zwan=zone firewall.zwan.name=wan dhcp.main=dnsmasq; do uci set "$l"; done
+K=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+conf() { printf '[Interface]\nPrivateKey = %s\nAddress = 10.20.30.2/32\nDNS = 10.20.30.1, corp.example\n[Peer]\nPublicKey = %s\nEndpoint = %s:51820\nAllowedIPs = 0.0.0.0/0\n' "$K" "$K" "$1"; }
+IN=$(conf vpn.example.net); same "WireGuard profile, new" vpn import
+sh "$S/mg1300-vpn" import >/dev/null <<E
+$IN
+E
+IN=$(conf other.example.net); same "WireGuard profile, replaced" vpn import
+IN=; same "WireGuard internal domains" vpn domains home.example.net
+same "WireGuard domains without the VPN" vpn direct 1
+IN='server=vpn.example.net
+username=a "user"
+password=it'"'"'s
+name=Office'
+same "OpenConnect profile" tunnel set openconnect
+printf 'client\nremote vpn.example.net 1194 udp\n' > "$T/in.ovpn"
+IN="file=$T/in.ovpn"; same "OpenVPN profile" tunnel set openvpn
+IN=; same "name of a profile" tunnel name wg0 "Home"
+# what waits is told: also a change of a peer only
+cp "$T/db" "$T/keep"; printf '%s\n' "network.wg0_peer1.endpoint_host='x.example.net'" > "$T/w"
+out=$(sh "$S/mg1300-tunnel" list json); case $out in *'"pending":true'*) fail "nothing waits" ;; *) ok "without a session nothing is marked as waiting" ;; esac
+grep -q '^network.wg0_peer1=wireguard_wg0' "$T/db" && ok "the profile has its peer" || fail "peer section"
+printf '#!/bin/sh\ncase "$*" in *"uci changes"*) echo \x27{"changes":{"network":[["set","wg0_peer1","endpoint_host","x.example.net"]]}}\x27 ;; esac\n' > "$T/bin/ubus"
+printf '#!/bin/sh\ncat >/dev/null; echo "set network.wg0_peer1.endpoint_host=x.example.net"\n' > "$T/bin/staged"; chmod +x "$T/bin/ubus" "$T/bin/staged"
+out=$(MG1300_SID=abc123 MG1300_STAGED_BIN=$T/bin/staged sh "$S/mg1300-tunnel" list json)
+has "$out" '"id":"wg0","type":"wireguard","name":"Home","pending":true' "a waiting change of a peer marks the profile"
+has "$out" '"waiting":true' "and the list says that something waits"
+rm -f "$T/bin/ubus"
+out=$(echo 'server=;reboot' | MG1300_PLAN=1 sh "$S/mg1300-tunnel" set openconnect 2>/dev/null); [ $? != 0 ] && ok "a tunnel profile: refused also when planned" || fail "refused: openconnect ($out)"
+
 # ---- after the apply ----
 # what runs detached may take a moment on a busy computer
 logged() { local i=0; until grep -qF -- "$1" "$T/log" || [ $i -ge 50 ]; do sleep 0.1; i=$((i + 1)); done; has "$(cat "$T/log")" "$1" "$2"; }
@@ -164,4 +197,7 @@ P=$T/usb/usb2/2-0:1.0/usb2-port1/disable
 uci set mg1300.usb.usb2_only=0; F usb; eq "$(cat "$P")" 0 "USB: the port on again"; uci set mg1300.usb.usb2_only=1; F usb; eq "$(cat "$P")" 1 "USB: at USB 2.0"
 : > "$T/log"; uci set mg1300.hw.leds=0; F hw; logged "led restart" "LEDs not in use: given back to OpenWrt"
 quiet "all followed once"
+F tunnel init; : > "$T/log"; F tunnel; [ ! -s "$T/log" ] && ok "tunnel: nothing changed, nothing done" || fail "tunnel: quiet ($(cat "$T/log"))"
+echo on > "$T/state/position"; uci set network.wg0_peer1.endpoint_host=new.example.net; : > "$T/log"; F tunnel
+logged "dns sync" "tunnel changed: the DNS follows"; logged "ifup wg0" "and it comes up again while the switch wants it"
 exit $FAIL

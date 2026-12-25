@@ -92,6 +92,28 @@ moved() {
 # the answer of a planned change; $1: more members, with a leading comma
 plan_ok() { local l; l=$(cat "$PLAN/ops"); printf '{"ok":true,"changes":[%s]%s}\n' "${l#,}" "$1"; }
 get() { ucs get "$1"; }
+# For commands that rewrite whole sections (the tunnel profiles): they run against the staged view as
+# they are, with plain "uci", and plan_diff makes the changes out of what differs afterwards.
+PLAN_CONFS="network firewall dhcp mg1300"
+plan_snap() { local c; for c in $PLAN_CONFS; do command uci -q -X -P "$VIEW/delta" show "$c"; done; }
+use_view() { # from here on, "uci" reads and writes the view only; nothing is committed
+	planned && plan_snap > "$VIEW/was"
+	uci() {
+		local a
+		for a in "$@"; do
+			case $a in -*) continue ;; commit|revert) return 0 ;; *) break ;; esac
+		done
+		command uci -P "$VIEW/delta" "$@"
+	}
+}
+# the answer of a planned command from the two snapshots; $1: more members, with a leading comma
+plan_diff() {
+	local ops lib
+	plan_snap > "$VIEW/is"
+	lib=${MG1300_LIB:-/usr/share/mg1300/lib.sh}
+	ops=$(awk -v q="'" -f "${lib%/*}/plan.awk" "$VIEW/was" "$VIEW/is") || die "Could not work out the changes."
+	printf '{"ok":true,"changes":[%s]%s}\n' "$ops" "$1"
+}
 NL='
 '
 jf() { local v; [ -n "$1" ] || return 0; v=$(jsonfilter -s "$1" -e "$2" 2>/dev/null) || return 0; printf '%s\n' "${v%%"$NL"*}"; }

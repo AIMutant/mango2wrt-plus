@@ -157,12 +157,13 @@ One page for every tunnel ([#283](../../../issues/283)). The address keeps the t
 |---|---|---|
 | 1 | **Profile**: the one being edited | – |
 | 2 | **Name** | `mg1300-tunnel name` |
-| 3 | **Edit the configuration**: loads it as text; the keys show as `(unchanged)` and never leave the router | `mg1300-vpn export` |
+| 3 | **Edit the configuration**: loads it as text; stored keys show as `(unchanged)` | `mg1300-vpn export` |
 | 4 | **Internal domains**: names of the network behind the VPN (`nas.corp.example`); for them only, private answers of the VPN's DNS are accepted | `mg1300-vpn domains`; `mg1300-dns` writes `/tmp/resolv.conf.d/mg1300.servers` |
 | 5 | **While the VPN is off, look up these names in the network the router is connected to**: for a home network that knows them; off by default | `mg1300-vpn direct 0/1` (`mg1300.switch.vpn_domains_direct`) |
 | 6 | **Replace with a new configuration**: paste the text that starts with `[Interface]` | – |
 | 7 | **Choose .conf file…**: read in the browser, nothing is uploaded before *Check* or *Save* | the page only |
-| 8 | **Check** shows what would be set up; **Save** sets it up | `mg1300-vpn check` and `mg1300-vpn import`, the text on stdin: an interface (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
+| 8 | **Check** shows what would be set up | `mg1300-vpn check`; after **Save** (9) `mg1300-vpn import`, the text on stdin: an interface (auto off, in zone `wan`), one peer per `[Peer]` with *Route Allowed IPs*; `PostUp` and similar lines are ignored, nothing from the file is run |
+| 9 | OpenWrt's own bar: **Save** keeps the profile under *Unsaved Changes*, **Save & Apply** applies it, **Reset** closes the editor | from LuCI the commands answer with their changes and the page stages them ([#295](../../../issues/295)); until the apply the profile is listed as *saved, not applied yet* and cannot be turned on |
 
 Details: [8. VPN setup](08-slide-switch.md#vpn-setup), [8. DNS](08-slide-switch.md#dns-while-the-tunnel-is-up), [23. Tunnels](23-tunnels.md).
 

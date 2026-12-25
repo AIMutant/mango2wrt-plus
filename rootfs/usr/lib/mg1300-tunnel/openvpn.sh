@@ -31,7 +31,11 @@ directives() {
 remotes() { plain "$1" | awk '$1 == "remote" && !seen[$2]++ { printf "%s%s", (n++ ? " " : ""), $2 }'; }
 
 t_set() {
-	local word
+	local word f cur keep
+	# the file of the profile; a new one gets a new name, so that "Revert" and LuCI's rollback find
+	# the one in use still there
+	f=$(uci -q get "network.$IF.config")
+	cur=$f
 	if [ -n "${V_file:-}" ]; then
 		[ -r "$V_file" ] || { echo "cannot read the file" >&2; return 1; }
 		[ -n "$(remotes "$V_file")" ] || { echo "not an OpenVPN client file (no \"remote\" line)" >&2; return 1; }
@@ -39,13 +43,19 @@ t_set() {
 			case " $BAD " in *" $word "*) echo "not allowed in the file: $word" >&2; return 1 ;; esac
 		done
 		mkdir -p "$CONFDIR" && chmod 700 "$CONFDIR"
-		( umask 077; plain "$V_file" > "$CONFDIR/openvpn-$IF.conf" )
+		f=$CONFDIR/openvpn-$IF-$(plain "$V_file" | sha256sum | cut -c1-8).conf
+		( umask 077; plain "$V_file" > "$f" )
+		# earlier files that neither the settings in use nor the saved ones name
+		keep=$(command uci -q get "network.$IF.config")
+		for word in "$CONFDIR/openvpn-$IF.conf" "$CONFDIR/openvpn-$IF"-*.conf; do
+			[ "$word" = "$f" ] || [ "$word" = "$cur" ] || [ "$word" = "$keep" ] || rm -f "$word"
+		done
 	fi
-	[ -s "$CONFDIR/openvpn-$IF.conf" ] || { echo "no .ovpn file yet" >&2; return 1; }
-	uci set "network.$IF.config=$CONFDIR/openvpn-$IF.conf"
-	uci set "network.$IF.server=$(remotes "$CONFDIR/openvpn-$IF.conf")"
+	[ -s "$f" ] || { echo "no .ovpn file yet" >&2; return 1; }
+	uci set "network.$IF.config=$f"
+	uci set "network.$IF.server=$(remotes "$f")"
 	# netifd must see a new file as a change
-	uci set "network.$IF.filesum=$(sha256sum < "$CONFDIR/openvpn-$IF.conf" | cut -c1-16)"
+	uci set "network.$IF.filesum=$(sha256sum < "$f" | cut -c1-16)"
 	# no user name: a file without one (certificate only)
 	if [ -n "${V_username:-}" ]; then
 		uci set "network.$IF.username=$V_username"
@@ -56,4 +66,4 @@ t_set() {
 	return 0
 }
 
-t_remove() { rm -f "$CONFDIR/openvpn-$IF.conf"; }
+t_remove() { rm -f "$CONFDIR/openvpn-$IF.conf" "$CONFDIR/openvpn-$IF"-*.conf; }

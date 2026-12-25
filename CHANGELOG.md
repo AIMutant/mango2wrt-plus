@@ -28,6 +28,8 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### Changes
 
+- [#312](../../pull/312): the editors of the profiles under *Tunnels* save like every settings page: **Save & Apply**, **Save**, **Reset**; a saved profile waits under *Unsaved Changes* and can be reverted (fixes [#295](../../issues/295))
+- [#312](../../pull/312): a new ZeroTier network is joined with **Turn on**, not already by saving it
 - [#311](../../pull/311): the installer shows how much memory each selection needs and how much is available
 - [#311](../../pull/311): shorter README, and a clearer page on [updating](docs/03-flash.md#updating-an-installed-system)
 

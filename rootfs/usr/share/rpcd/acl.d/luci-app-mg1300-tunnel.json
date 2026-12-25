@@ -3,13 +3,35 @@
 		"description": "Grant access to the tunnel profiles (TravelWrt > Tunnels)",
 		"read": {
 			"ubus": {
-				"mg1300-tunnel": [ "status" ]
-			}
+				"mg1300-tunnel": [
+					"status"
+				]
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"mg1300"
+			]
 		},
 		"write": {
 			"ubus": {
-				"mg1300-tunnel": [ "new", "set", "on", "off", "name", "start", "remove" ]
-			}
+				"mg1300-tunnel": [
+					"new",
+					"set",
+					"on",
+					"off",
+					"name",
+					"start",
+					"remove"
+				]
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"mg1300"
+			]
 		}
 	}
 }

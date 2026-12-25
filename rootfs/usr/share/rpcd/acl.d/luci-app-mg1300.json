@@ -194,7 +194,13 @@
 				"mg1300-state": [
 					"vpn"
 				]
-			}
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"mg1300"
+			]
 		},
 		"write": {
 			"ubus": {
@@ -209,7 +215,13 @@
 					"killswitch",
 					"override"
 				]
-			}
+			},
+			"uci": [
+				"network",
+				"firewall",
+				"dhcp",
+				"mg1300"
+			]
 		}
 	},
 	"luci-app-mg1300-devices": {

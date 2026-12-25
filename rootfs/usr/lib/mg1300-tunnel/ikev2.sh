@@ -7,7 +7,7 @@ FIELDS="server username password remote_id file"
 CONFDIR=${MG1300_OVPN_DIR:-/etc/mg1300-tunnel}
 
 t_set() {
-	local k v
+	local k v f cur keep old
 	case ${V_server:-} in ''|-*|*[!A-Za-z0-9._:-]*) echo "server: a name or an address" >&2; return 1 ;; esac
 	for k in server username password remote_id; do
 		eval "v=\${V_$k:-}"
@@ -19,10 +19,17 @@ t_set() {
 	if [ -n "${V_file:-}" ]; then
 		grep -q 'BEGIN CERTIFICATE' "$V_file" || { echo "not a certificate in PEM form" >&2; return 1; }
 		mkdir -p "$CONFDIR" && chmod 700 "$CONFDIR"
-		tr -d '\r' < "$V_file" > "$CONFDIR/ikev2-$IF.pem"
+		# a new name, so that "Revert" and LuCI's rollback find the one in use still there
+		f=$CONFDIR/ikev2-$IF-$(tr -d '\r' < "$V_file" | sha256sum | cut -c1-8).pem
+		tr -d '\r' < "$V_file" > "$f"
+		keep=$(command uci -q get "network.$IF.ca")
+		cur=$(uci -q get "network.$IF.ca")
+		for old in "$CONFDIR/ikev2-$IF.pem" "$CONFDIR/ikev2-$IF"-*.pem; do
+			[ "$old" = "$f" ] || [ "$old" = "$cur" ] || [ "$old" = "$keep" ] || rm -f "$old"
+		done
+		uci set "network.$IF.ca=$f"
 	fi
-	[ ! -s "$CONFDIR/ikev2-$IF.pem" ] || uci set "network.$IF.ca=$CONFDIR/ikev2-$IF.pem"
 	return 0
 }
 
-t_remove() { rm -f "$CONFDIR/ikev2-$IF.pem"; }
+t_remove() { rm -f "$CONFDIR/ikev2-$IF.pem" "$CONFDIR/ikev2-$IF"-*.pem; }

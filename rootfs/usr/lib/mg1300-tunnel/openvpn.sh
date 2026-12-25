@@ -31,10 +31,11 @@ directives() {
 remotes() { plain "$1" | awk '$1 == "remote" && !seen[$2]++ { printf "%s%s", (n++ ? " " : ""), $2 }'; }
 
 t_set() {
-	local word f keep
+	local word f cur keep
 	# the file of the profile; a new one gets a new name, so that "Revert" and LuCI's rollback find
 	# the one in use still there
 	f=$(uci -q get "network.$IF.config")
+	cur=$f
 	if [ -n "${V_file:-}" ]; then
 		[ -r "$V_file" ] || { echo "cannot read the file" >&2; return 1; }
 		[ -n "$(remotes "$V_file")" ] || { echo "not an OpenVPN client file (no \"remote\" line)" >&2; return 1; }
@@ -47,7 +48,7 @@ t_set() {
 		# earlier files that neither the settings in use nor the saved ones name
 		keep=$(command uci -q get "network.$IF.config")
 		for word in "$CONFDIR/openvpn-$IF.conf" "$CONFDIR/openvpn-$IF"-*.conf; do
-			[ "$word" = "$f" ] || [ "$word" = "$keep" ] || rm -f "$word"
+			[ "$word" = "$f" ] || [ "$word" = "$cur" ] || [ "$word" = "$keep" ] || rm -f "$word"
 		done
 	fi
 	[ -s "$f" ] || { echo "no .ovpn file yet" >&2; return 1; }

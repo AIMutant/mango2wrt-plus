@@ -14,7 +14,7 @@ list)
 {
 	"status": { "interface": "x", "staged": 1 },
 	"export": { "interface": "x", "staged": 1 },
-	"check": { "config": "x", "interface": "x" },
+	"check": { "config": "x", "interface": "x", "staged": 1 },
 	"import": { "config": "x", "interface": "x" },
 	"remove": { "interface": "x" },
 	"domains": { "domains": "x", "interface": "x" },
@@ -32,7 +32,7 @@ call)
 	status) view; $BIN status ;;
 	export) view; $BIN export ;;
 	# the configuration (with the private key) goes through stdin, not the command line
-	check) printf '%s\n' "$(arg config)" | $BIN check ;;
+	check) view; printf '%s\n' "$(arg config)" | $BIN check ;;
 	import) plan; printf '%s\n' "$(arg config)" | $BIN import ;;
 	remove) $BIN remove ;;
 	domains)

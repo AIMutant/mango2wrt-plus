@@ -163,6 +163,16 @@ same "OpenConnect profile" tunnel set openconnect
 printf 'client\nremote vpn.example.net 1194 udp\n' > "$T/in.ovpn"
 IN="file=$T/in.ovpn"; same "OpenVPN profile" tunnel set openvpn
 IN=; same "name of a profile" tunnel name wg0 "Home"
+# what waits is told: also a change of a peer only
+cp "$T/db" "$T/keep"; printf '%s\n' "network.wg0_peer1.endpoint_host='x.example.net'" > "$T/w"
+out=$(sh "$S/mg1300-tunnel" list json); case $out in *'"pending":true'*) fail "nothing waits" ;; *) ok "without a session nothing is marked as waiting" ;; esac
+grep -q '^network.wg0_peer1=wireguard_wg0' "$T/db" && ok "the profile has its peer" || fail "peer section"
+printf '#!/bin/sh\ncase "$*" in *"uci changes"*) echo \x27{"changes":{"network":[["set","wg0_peer1","endpoint_host","x.example.net"]]}}\x27 ;; esac\n' > "$T/bin/ubus"
+printf '#!/bin/sh\ncat >/dev/null; echo "set network.wg0_peer1.endpoint_host=x.example.net"\n' > "$T/bin/staged"; chmod +x "$T/bin/ubus" "$T/bin/staged"
+out=$(MG1300_SID=abc123 MG1300_STAGED_BIN=$T/bin/staged sh "$S/mg1300-tunnel" list json)
+has "$out" '"id":"wg0","type":"wireguard","name":"Home","pending":true' "a waiting change of a peer marks the profile"
+has "$out" '"waiting":true' "and the list says that something waits"
+rm -f "$T/bin/ubus"
 out=$(echo 'server=;reboot' | MG1300_PLAN=1 sh "$S/mg1300-tunnel" set openconnect 2>/dev/null); [ $? != 0 ] && ok "a tunnel profile: refused also when planned" || fail "refused: openconnect ($out)"
 
 # ---- after the apply ----

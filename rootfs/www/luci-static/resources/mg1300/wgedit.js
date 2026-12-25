@@ -10,7 +10,7 @@
  */
 
 const callStatus = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'status', params: ['interface', 'staged'], expect: { '': {} } });
-const callCheck = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'check', params: ['config', 'interface'], expect: { '': {} } });
+const callCheck = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'check', params: ['config', 'interface', 'staged'], expect: { '': {} } });
 const callImport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'import', params: ['config', 'interface'], expect: { '': {} } });
 const callExport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'export', params: ['interface', 'staged'], expect: { '': {} } });
 const callDomains = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'domains', params: ['domains', 'interface'], expect: { '': {} } });
@@ -108,7 +108,7 @@ return baseclass.extend({
 		const out = E('div');
 		const check = () => {
 			if (!text.value.trim()) { out.innerHTML = ''; return Promise.resolve(); }
-			return callCheck(text.value, id).then(res => {
+			return callCheck(text.value, id, 1).then(res => {
 				out.innerHTML = '';
 				if (!res.ok)
 					return out.appendChild(E('div', { 'class': 'alert-message warning' }, [_('There is a problem with this configuration: %s').format(res.error || '?')]));

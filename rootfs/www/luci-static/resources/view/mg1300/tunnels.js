@@ -74,11 +74,16 @@ return view.extend({
 		return this.handleSave(ev, true).then(() => ui.changes.apply(mode == '0'));
 	},
 
-	/* Reset, and after a Save: the editors close */
-	handleReset() {
-		if (this.tab === 'switch') return this.switchForm.reset();
+	/* one editor at a time: two plans made from the same settings would overwrite each other */
+	closeEditors() {
 		Object.keys(this.editors).forEach(t => this.editors[t].innerHTML = '');
 		this.parts = [];
+	},
+
+	/* Reset, and after a Save: the editor closes */
+	handleReset() {
+		if (this.tab === 'switch') return this.switchForm.reset();
+		this.closeEditors();
 		return this.refresh();
 	},
 
@@ -109,7 +114,7 @@ return view.extend({
 		return p ? p.name : id;
 	},
 
-	pendingNote() { return tools.pendingNote((this.st.profiles || []).some(p => p.pending)); },
+	pendingNote() { return tools.pendingNote(!!this.st.waiting); },
 
 	/* the profiles of one type, redrawn on every poll; the editor below stays */
 	rows(type) {
@@ -128,7 +133,7 @@ return view.extend({
 				E('td', { 'class': 'td right' }, [
 					profiles.toggle(p, () => this.refresh()), ' ',
 					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.edit(type, this.byId(p.id) || p)) }, [_('Edit')]), ' ',
-					p.id === 'tor0' ? '' : E('button', { 'class': 'btn cbi-button cbi-button-negative', 'disabled': p.pending ? '' : null, 'click': ui.createHandlerFn(this, () => this.remove(p)) }, [_('Delete')])
+					p.id === 'tor0' ? '' : E('button', { 'class': 'btn cbi-button cbi-button-negative', 'disabled': this.st.waiting ? '' : null, 'click': ui.createHandlerFn(this, () => this.remove(p)) }, [_('Delete')])
 				])
 			]);
 		})));
@@ -138,6 +143,7 @@ return view.extend({
 		p = this.byId(p.id) || p;
 		const active = p.active && p.type !== 'tor' && p.type !== 'zerotier';
 		if (!confirm(_('Delete the profile %s?').format(p.name) + (active ? ' ' + _('This profile is active. It will be turned off first, and your devices will then use the internet without a VPN.') : ''))) return;
+		this.closeEditors();
 		const call = p.type === 'wireguard' ? callRemoveWg(p.id).then(r => r.ok ? {} : r) : callRemove(p.id);
 		return call.then(report).then(() => { this.editors[p.type].innerHTML = ''; return this.refresh(); });
 	},
@@ -148,6 +154,7 @@ return view.extend({
 		const box = this.editors[type];
 		const n = (this.st.profiles || []).filter(x => x.type === type).length;
 		const name = input('text', p ? p.name : profiles.NAMES[type] + ' ' + (n + 1));
+		this.closeEditors();
 		const show = node => {
 			box.innerHTML = '';
 			box.appendChild(E('div', { 'class': 'cbi-section' }, [
@@ -157,8 +164,8 @@ return view.extend({
 		};
 		const register = form => {
 			tools.part(this, type, () => [name.value, form.value()], () => form.plan(name.value));
-			/* a new profile the user asked for is saved also with nothing but what is filled in */
-			if (!p && !auto) this.parts[this.parts.length - 1].was = null;
+			/* a new Tor profile is complete as it opens */
+			if (!p && !auto && type === 'tor') this.parts[this.parts.length - 1].was = null;
 		};
 		if (type === 'wireguard')
 			return (p ? Promise.resolve({ id: p.id }) : callNew(type)).then(r => {

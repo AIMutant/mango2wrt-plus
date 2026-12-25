@@ -39,7 +39,7 @@ return baseclass.extend({
 
 	/* the button that turns a profile on or off */
 	toggle(p, done) {
-		return E('button', { 'class': 'btn cbi-button' + (p.on ? ' cbi-button-negative' : ''), 'disabled': p.configured && !p.pending ? null : '',
+		return E('button', { 'class': 'btn cbi-button' + (p.on ? ' cbi-button-negative' : ''), 'disabled': p.configured && (p.on || !p.pending) ? null : '',
 			'click': ui.createHandlerFn(this, () => {
 				/* off: the devices then go out without this protection */
 				if (p.on && (p.type === 'tor' || (p.type !== 'zerotier' && p.active)) &&

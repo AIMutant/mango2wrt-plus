@@ -7,7 +7,7 @@ FIELDS="server username password remote_id file"
 CONFDIR=${MG1300_OVPN_DIR:-/etc/mg1300-tunnel}
 
 t_set() {
-	local k v f keep old
+	local k v f cur keep old
 	case ${V_server:-} in ''|-*|*[!A-Za-z0-9._:-]*) echo "server: a name or an address" >&2; return 1 ;; esac
 	for k in server username password remote_id; do
 		eval "v=\${V_$k:-}"
@@ -23,8 +23,9 @@ t_set() {
 		f=$CONFDIR/ikev2-$IF-$(tr -d '\r' < "$V_file" | sha256sum | cut -c1-8).pem
 		tr -d '\r' < "$V_file" > "$f"
 		keep=$(command uci -q get "network.$IF.ca")
+		cur=$(uci -q get "network.$IF.ca")
 		for old in "$CONFDIR/ikev2-$IF.pem" "$CONFDIR/ikev2-$IF"-*.pem; do
-			[ "$old" = "$f" ] || [ "$old" = "$keep" ] || rm -f "$old"
+			[ "$old" = "$f" ] || [ "$old" = "$cur" ] || [ "$old" = "$keep" ] || rm -f "$old"
 		done
 		uci set "network.$IF.ca=$f"
 	fi

@@ -53,6 +53,11 @@ module.exports = async ({ go, check, ev, click, shot, sleep, sh }) => {
 	await click('Save'); await sleep(6000); await shot('tunnels-saved');
 	check(await waits() && !uci('network.wg0') && !uci('network.wg0_peer1'), 'profile saved: it waits, nothing live');
 	check(await ev(`/saved, not applied yet/.test(document.querySelector('#view').textContent)`), 'and is listed as not applied');
+	/* the saved text, checked and edited before the apply: the keys are found in what waits */
+	await ev(`[...document.querySelectorAll('#view button')].find(b => b.textContent.trim() === 'Edit').click()`); await sleep(3000);
+	await ev(`[...document.querySelectorAll('#view button')].find(b => b.textContent.trim() === 'Edit the configuration').click()`); await sleep(4000);
+	check(await ev(`/\(unchanged\)/.test(document.querySelector('#view textarea').value) && !/There is a problem/.test(document.querySelector('#view').textContent)`), 'a waiting profile can be edited');
+	await ev(`[...document.querySelectorAll('#view .cbi-page-actions button')].find(b => b.textContent.trim() === 'Reset').click()`); await sleep(2000);
 	await saveApply(); await sleep(16000);
 	check(uci('network.wg0.proto') === 'wireguard' && uci('network.wg0_peer1.endpoint_host') === 'vpn.example.net' && uci('network.wg0.addresses') === '10.20.30.2/32' && /corp.example/.test(uci('dhcp.@dnsmasq[0].rebind_domain')), 'applied: the profile');
 	check(sh("uci show firewall | grep -c \"network=.*'wg0'\" || true") === '1', 'applied: in the zone wan, as a list');

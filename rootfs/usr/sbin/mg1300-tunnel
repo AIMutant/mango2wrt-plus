@@ -311,7 +311,17 @@ jf() { printf '"%s":"%s"' "$1" "$(json_text "$2")"; }
 waits() {
 	local c
 	[ -n "$VIEW" ] || return 1
-	for c in "network.$1" "mg1300.$(section "$1")"; do
+	for c in "network.$1" "mg1300.$(section "$1")" $(uci -q show network | sed -n "s/^\(network\.[^.=]*\)=wireguard_$1$/\1/p"); do
+		[ "$(command uci -q show "$c")" = "$(uci -q show "$c")" ] || return 0
+	done
+	return 1
+}
+
+# does anything of the tunnels wait to be applied?
+any_waits() {
+	local c
+	[ -n "$VIEW" ] || return 1
+	for c in network firewall dhcp mg1300; do
 		[ "$(command uci -q show "$c")" = "$(uci -q show "$c")" ] || return 0
 	done
 	return 1
@@ -366,7 +376,8 @@ cmd_list() {
 		done
 		return
 	fi
-	printf '{%s,%s,"types":[' "$(jf selected "$(selected)")" "$(jf switch "$(get mg1300.switch.profile)")"
+	if any_waits; then t=true; else t=false; fi
+	printf '{%s,%s,"waiting":%s,"types":[' "$(jf selected "$(selected)")" "$(jf switch "$(get mg1300.switch.profile)")" "$t"
 	for t in $(types); do [ $first = 1 ] || printf ','; first=0; printf '"%s"' "$t"; done
 	printf '],"profiles":['
 	first=1
@@ -407,8 +418,10 @@ case ${1:-} in
 		plan_diff ",\"id\":\"$id\"" ;;
 	new) [ "${2:-}" = wireguard ] || die "usage: $0 new wireguard"; [ -z "$VIEW" ] || use_view; free_id wg ;;
 	follow)
+		set +u
 		# shellcheck disable=SC1090,SC1091
-		set +u; . "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"; set -u
+		. "${MG1300_LIB:-/usr/share/mg1300/lib.sh}"
+		set -u
 		cmd_follow "${2:-}" ;;
 	on|off) cmd_on_off "$1" "${2:-}" ;;
 	select) cmd_select "${2:-}" ;;

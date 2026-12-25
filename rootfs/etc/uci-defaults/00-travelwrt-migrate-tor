@@ -1,0 +1,4 @@
+#!/bin/sh
+# upgraded after the base package: the migration again, now that this package's commands are new (#303)
+/usr/sbin/travelwrt-migrate >/dev/null 2>&1
+exit 0

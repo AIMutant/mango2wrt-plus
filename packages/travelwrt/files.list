@@ -92,3 +92,4 @@ usr/sbin/mg1300-vpn
 usr/sbin/mg1300-tunnel
 usr/sbin/mg1300-wgserver
 usr/sbin/mg1300-ddns
+usr/share/mg1300/selftest.d/50-travelwrt.sh

@@ -18,9 +18,9 @@ convert() {
 	sed -e "/^[[:space:]]*\(option\|list\)[[:space:]]\{1,\}'\{0,1\}\(ssid\|key\|password\|psk\|sae_password\|private_key\|preshared_key\|name\)'\{0,1\}[[:space:]]/b" \
 		-e "s/^\(config[[:space:]]\{1,\}[^[:space:]]\{1,\}[[:space:]]\{1,\}'\{0,1\}\)mg1300/\1travelwrt/" \
 		-e "s/^\([[:space:]]*\(option\|list\)[[:space:]]\{1,\}'\{0,1\}\)mg1300_/\1travelwrt_/" \
-		-e "s/\([ ']\)mg1300_/\1travelwrt_/g" \
+		-e "s/'mg1300_\(split\|zt\|zt_lan\|killswitch\|tor\)'/'travelwrt_\1'/g" \
 		-e "s/'mg1300ovpn'/'travelwrtovpn'/g" -e "s/'mg1300ike'/'travelwrtike'/g" \
-		-e 's#\(/etc/\|/etc/travelmate/\|/usr/sbin/\|/usr/lib/\|/var/run/\|/var/state/\|resolv\.conf\.\)mg1300\([-/.'\'']\|$\)#\1travelwrt\2#g' \
+		-e 's#\(/etc/\|/etc/travelmate/\|/usr/sbin/\|/usr/lib/\|/var/run/\|/var/state/\|/mnt/\|resolv\.conf\.\)mg1300\([-/.'\'']\|$\)#\1travelwrt\2#g' \
 		-e 's#/usr/share/mg1300\([/'\'']\|$\)#/usr/share/travelwrt\1#g' "$1"
 }
 
@@ -37,7 +37,9 @@ rewrite() {
 # 1. our settings: copied, the old file stays for the way back. Again only when the old file is
 # another one (an old backup restored)
 old=$C/mg1300
+restored=
 if [ -f "$old" ] && [ "$(sum "$old")" != "$(cat "$MARK" 2>/dev/null)" ]; then
+	[ ! -s "$MARK" ] || restored=1
 	convert "$old" > "$C/travelwrt.new" && mv "$C/travelwrt.new" "$C/travelwrt" \
 		&& sum "$old" > "$MARK" && log "settings taken over from /etc/config/mg1300"
 fi
@@ -56,11 +58,32 @@ fi
 
 # 3. our files (keys: cp -p keeps the permissions)
 for n in tunnel tor.torrc first-wifi.keep storage.pw; do
-	[ -e "$R/etc/mg1300-$n" ] && [ ! -e "$R/etc/travelwrt-$n" ] || continue
+	[ -e "$R/etc/mg1300-$n" ] || continue
+	if [ -e "$R/etc/travelwrt-$n" ]; then
+		# only for a restored old backup; what was there is saved
+		[ -n "$restored" ] || continue
+		mkdir -p "$BAK/etc" && rm -rf "$BAK/etc/travelwrt-$n" && mv "$R/etc/travelwrt-$n" "$BAK/etc/travelwrt-$n" || continue
+	fi
 	rm -rf "$R/etc/travelwrt-$n.new"
 	cp -pR "$R/etc/mg1300-$n" "$R/etc/travelwrt-$n.new" && mv "$R/etc/travelwrt-$n.new" "$R/etc/travelwrt-$n" \
 		&& log "copied /etc/mg1300-$n"
 done
+
+# what the old services knew, the VPN switch's position above all: without it the new kill switch
+# would see nothing to block
+for d in "$R"/var/run/mg1300-* "$R"/var/state/mg1300-*; do
+	[ -e "$d" ] || continue
+	n=${d%/*}/travelwrt-${d##*/mg1300-}
+	[ -e "$n" ] || cp -pR "$d" "$n"
+done
+
+# old processes go, also where the new package comes later; the old drive is unmounted
+for n in apply dns first-wifi schedule storage switch tor usb usbmuxd; do
+	ubus call service delete "{\"name\":\"mg1300-$n\"}" >/dev/null 2>&1
+done
+if grep -q ' /mnt/mg1300 ' "${TRAVELWRT_MOUNTS:-/proc/mounts}" 2>/dev/null; then
+	umount /mnt/mg1300 2>/dev/null || log "the drive at /mnt/mg1300 is busy: restart the router"
+fi
 
 # 4. services that were on stay on: OpenWrt's package scripts enable nothing on an upgrade
 for l in "$R"/etc/rc.d/S??mg1300-*; do
@@ -72,7 +95,6 @@ for l in "$R"/etc/rc.d/S??mg1300-*; do
 		continue # its package is not upgraded yet
 	fi
 	rm -f "$l" "$R"/etc/rc.d/K??mg1300-"$n"
-	ubus call service delete "{\"name\":\"mg1300-$n\"}" >/dev/null 2>&1
 done
 
 # 5. a running router: the new nftables tables first, then the old ones go (no gap in the kill
@@ -89,4 +111,10 @@ for t in killswitch tor split; do
 	fi
 	"$NFT" delete table inet "mg1300_$t" && log "old table mg1300_$t removed"
 done
+# Tor's rules of the old name are a file written at run time, which apk leaves: it goes once the new
+# command has written its own (or Tor is off)
+inc=$R/usr/share/nftables.d/ruleset-post
+if [ -f "$inc/30-mg1300-tor.nft" ] && [ -x "$SBIN/travelwrt-tor" ] && "$SBIN/travelwrt-tor" apply >/dev/null 2>&1; then
+	rm -f "$inc/30-mg1300-tor.nft" && log "old Tor rules removed"
+fi
 exit 0

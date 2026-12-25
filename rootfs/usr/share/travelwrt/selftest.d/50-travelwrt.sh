@@ -1,6 +1,9 @@
 # Checks of TravelWrt, run by mg1300-selftest of openwrt-mango2 (sourced: ok, warn, fail, info
 # and have come from there). Read-only, like the self-test.
 # shellcheck shell=sh
+# linked from the old directory too, for self-tests that only read that one: run once
+[ -z "${TRAVELWRT_SELFTEST_RUN:-}" ] || return 0
+TRAVELWRT_SELFTEST_RUN=1
 
 # packages from configs/packages.txt
 if have apk; then

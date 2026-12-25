@@ -6,3 +6,4 @@ usr/share/nftables.d/chain-pre/input_guest/30-travelwrt-tor.nft
 usr/share/nftables.d/chain-pre/input_wgserver/30-travelwrt-tor.nft
 # names up to v25.12.7-mg1300.6 (#303)
 usr/sbin/mg1300-tor
+etc/uci-defaults/00-travelwrt-migrate-tor

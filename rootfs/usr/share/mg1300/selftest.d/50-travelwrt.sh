@@ -1,0 +1,1 @@
+../../travelwrt/selftest.d/50-travelwrt.sh

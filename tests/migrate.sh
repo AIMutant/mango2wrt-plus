@@ -23,6 +23,7 @@ cat > "$R/etc/config/wireless" <<'E'
 config wifi-iface 'default_radio_2g'
 	option ssid 'mg1300_home'
 	option key 'mg1300-secret'
+	option identity 'mg1300_alice'
 	option mg1300_first '1'
 	option mg1300_off '1'
 E
@@ -57,6 +58,8 @@ for s in switch dns tor; do
 done
 ln -s ../init.d/mg1300-switch "$R/etc/rc.d/S99mg1300-switch"
 ln -s ../init.d/mg1300-dns "$R/etc/rc.d/S18mg1300-dns"
+mkdir -p "$R/var/run/mg1300-switch" "$R/usr/share/nftables.d/ruleset-post"; echo on > "$R/var/run/mg1300-switch/position"
+echo old > "$R/usr/share/nftables.d/ruleset-post/30-mg1300-tor.nft"
 for c in logger ubus; do printf '#!/bin/sh\n' > "$T/bin/$c"; chmod +x "$T/bin/$c"; done
 # nft: the tables are files; the new commands "load" theirs
 mkdir -p "$T/tables"
@@ -80,11 +83,16 @@ KS_FAIL=1; run; KS_FAIL=
 rm "$T/tables/travelwrt_killswitch"; : > "$T/tables/mg1300_killswitch"; KS_OFF=1; run; KS_OFF=
 [ ! -e "$T/tables/mg1300_killswitch" ] && ok "no kill switch wanted any more: the old table goes" || fail "old table stays with the kill switch off"
 
+[ "$(cat "$R/var/run/travelwrt-switch/position")" = on ] && ok "the switch's position taken along" || fail "position"
+[ -e "$R/usr/share/nftables.d/ruleset-post/30-mg1300-tor.nft" ] && ok "Tor rules stay without the new Tor command" || fail "old Tor rules gone too early"
+printf '#!/bin/sh\n' > "$T/sbin/travelwrt-tor"; chmod +x "$T/sbin/travelwrt-tor"; run
+[ ! -e "$R/usr/share/nftables.d/ruleset-post/30-mg1300-tor.nft" ] && ok "old Tor rules go once the new command applied" || fail "old Tor rules stay"
 has "$R/etc/config/travelwrt" "option smb '1'" "settings taken over"
 has "$R/etc/config/mg1300" "config storage" "the old settings file stays"
 W=$R/etc/config/wireless
 has "$W" "option ssid 'mg1300_home'" "a Wi-Fi name with mg1300 stays"
 has "$W" "option key 'mg1300-secret'" "and its password"
+has "$W" "option identity 'mg1300_alice'" "and a login name"
 has "$W" "option travelwrt_first '1'" "our marks renamed"
 has "$W" "option travelwrt_off '1'" "also the second one"
 N=$R/etc/config/network
@@ -111,7 +119,8 @@ sums | cmp -s - "$T/once" && [ ! -s "$T/out" ] && ok "a second run changes nothi
 sed -i "s/option smb '1'/option smb '0'/" "$R/etc/config/travelwrt"; run
 has "$R/etc/config/travelwrt" "option smb '0'" "later changes stay"
 # an old backup restored: another old file
-sed -i "s/'wg0'/'wg1'/" "$R/etc/config/mg1300"; run
+sed -i "s/'wg0'/'wg1'/" "$R/etc/config/mg1300"; echo restored > "$R/etc/mg1300-tunnel/vpn1.key"; run
+[ "$(cat "$R/etc/travelwrt-tunnel/vpn1.key")" = restored ] && [ "$(cat "$R/etc/travelwrt-migrate.bak/etc/travelwrt-tunnel/vpn1.key")" = key ] && ok "restored backup: its keys, the others saved" || fail "restored keys"
 has "$R/etc/config/travelwrt" "option interface 'wg1'" "restored backup: taken over again"
 # interrupted before the mark was written
 rm "$R/etc/travelwrt-migrated"; : > "$R/etc/config/travelwrt.new"; run

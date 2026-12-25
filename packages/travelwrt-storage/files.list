@@ -8,3 +8,4 @@ usr/share/rpcd/acl.d/luci-app-travelwrt-storage.json
 www/luci-static/resources/view/travelwrt/storage.js
 # names up to v25.12.7-mg1300.6 (#303)
 usr/sbin/mg1300-storage
+etc/uci-defaults/00-travelwrt-migrate-storage

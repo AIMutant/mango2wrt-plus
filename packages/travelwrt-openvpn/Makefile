@@ -9,6 +9,7 @@ define Package/travelwrt-openvpn
   CATEGORY:=Network
   TITLE:=OpenVPN client as a tunnel of TravelWrt
   DEPENDS:=+travelwrt +luci-app-travelwrt +openvpn-openssl +resolveip
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

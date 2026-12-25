@@ -1,0 +1,93 @@
+#!/bin/sh
+# Takes a router from the names up to v25.12.7-mg1300.6 (mg1300) to travelwrt (#303). Safe to run
+# again and after an interruption. Run by uci-defaults/00-travelwrt-migrate (apk upgrade, image
+# with kept settings) and at boot by /etc/init.d/travelwrt-migrate (an old backup restored).
+# Only our own names are changed: Wi-Fi names, keys and addresses stay as they are.
+R=${TRAVELWRT_MIGRATE_ROOT:-}
+C=$R/etc/config
+BAK=$R/etc/travelwrt-migrate.bak
+MARK=$R/etc/travelwrt-migrated
+NFT=${TRAVELWRT_NFT:-nft}
+SBIN=${TRAVELWRT_MIGRATE_SBIN:-/usr/sbin}
+
+log() { logger -t travelwrt-migrate "$1" 2>/dev/null; echo "$1"; }
+sum() { sha256sum "$1" 2>/dev/null | cut -c1-64; }
+
+# our own names in a config file; lines with a name or secret of the user's stay as they are
+convert() {
+	sed -e "/^[[:space:]]*\(option\|list\)[[:space:]]\{1,\}'\{0,1\}\(ssid\|key\|password\|psk\|sae_password\|private_key\|preshared_key\|name\)'\{0,1\}[[:space:]]/b" \
+		-e "s/^\(config[[:space:]]\{1,\}[^[:space:]]\{1,\}[[:space:]]\{1,\}'\{0,1\}\)mg1300/\1travelwrt/" \
+		-e "s/^\([[:space:]]*\(option\|list\)[[:space:]]\{1,\}'\{0,1\}\)mg1300_/\1travelwrt_/" \
+		-e "s/\([ ']\)mg1300_/\1travelwrt_/g" \
+		-e "s/'mg1300ovpn'/'travelwrtovpn'/g" -e "s/'mg1300ike'/'travelwrtike'/g" \
+		-e 's#\(/etc/\|/etc/travelmate/\|/usr/sbin/\|/usr/lib/\|/var/run/\|/var/state/\|resolv\.conf\.\)mg1300\([-/.'\'']\|$\)#\1travelwrt\2#g' \
+		-e 's#/usr/share/mg1300\([/'\'']\|$\)#/usr/share/travelwrt\1#g' "$1"
+}
+
+# $1: file; converted in place (mode kept), the old one saved once
+rewrite() {
+	convert "$1" > "$1.new" || { rm -f "$1.new"; return 1; }
+	if cmp -s "$1" "$1.new"; then rm -f "$1.new"; return 0; fi
+	b=$BAK${1#"$R"}
+	[ -e "$b" ] || { mkdir -p "${b%/*}"; cp -p "$1" "$b"; }
+	cat "$1.new" > "$1" && rm -f "$1.new"
+	log "renamed names in ${1#"$R"}"
+}
+
+# 1. our settings: copied, the old file stays for the way back. Again only when the old file is
+# another one (an old backup restored)
+old=$C/mg1300
+if [ -f "$old" ] && [ "$(sum "$old")" != "$(cat "$MARK" 2>/dev/null)" ]; then
+	convert "$old" > "$C/travelwrt.new" && mv "$C/travelwrt.new" "$C/travelwrt" \
+		&& sum "$old" > "$MARK" && log "settings taken over from /etc/config/mg1300"
+fi
+
+# 2. our marks in the other configs
+for f in "$C"/*; do
+	case ${f##*/} in mg1300|travelwrt|*.new|*-opkg|*.apk-new) continue ;; esac
+	[ -f "$f" ] && grep -q mg1300 "$f" && rewrite "$f"
+done
+f=$R/etc/crontabs/root
+if [ -f "$f" ] && grep -q '# mg1300\|/mg1300-\| mg1300-' "$f"; then
+	mkdir -p "$BAK/etc/crontabs"; [ -e "$BAK/etc/crontabs/root" ] || cp -p "$f" "$BAK/etc/crontabs/root"
+	sed -e 's/# mg1300/# travelwrt/g' -e 's#\(^\|[ /;]\)mg1300-#\1travelwrt-#g' "$f" > "$f.new" && cat "$f.new" > "$f"
+	rm -f "$f.new"
+fi
+
+# 3. our files (keys: cp -p keeps the permissions)
+for n in tunnel tor.torrc first-wifi.keep storage.pw; do
+	[ -e "$R/etc/mg1300-$n" ] && [ ! -e "$R/etc/travelwrt-$n" ] || continue
+	rm -rf "$R/etc/travelwrt-$n.new"
+	cp -pR "$R/etc/mg1300-$n" "$R/etc/travelwrt-$n.new" && mv "$R/etc/travelwrt-$n.new" "$R/etc/travelwrt-$n" \
+		&& log "copied /etc/mg1300-$n"
+done
+
+# 4. services that were on stay on: OpenWrt's package scripts enable nothing on an upgrade
+for l in "$R"/etc/rc.d/S??mg1300-*; do
+	[ -L "$l" ] || [ -e "$l" ] || continue
+	n=${l##*/S??mg1300-}
+	if [ -x "$R/etc/init.d/travelwrt-$n" ]; then
+		"$R/etc/init.d/travelwrt-$n" enable
+	else
+		continue # its package is not upgraded yet
+	fi
+	rm -f "$l" "$R"/etc/rc.d/K??mg1300-"$n"
+	ubus call service delete "{\"name\":\"mg1300-$n\"}" >/dev/null 2>&1
+done
+
+# 5. a running router: the new nftables tables first, then the old ones go (no gap in the kill
+# switch). At the first boot of an image there is nothing loaded yet
+for t in killswitch tor split; do
+	"$NFT" list table inet "mg1300_$t" >/dev/null 2>&1 || continue
+	# its package is not upgraded yet: the old table stays in force
+	[ -x "$SBIN/travelwrt-$t" ] || continue
+	"$SBIN/travelwrt-$t" apply >/dev/null 2>&1
+	rc=$?
+	# what blocks is only removed when its successor is loaded
+	if [ "$t" != split ] && { [ $rc != 0 ] || ! "$NFT" list table inet "travelwrt_$t" >/dev/null 2>&1; }; then
+		log "the old table mg1300_$t stays: the new one did not load"
+		continue
+	fi
+	"$NFT" delete table inet "mg1300_$t" && log "old table mg1300_$t removed"
+done
+exit 0

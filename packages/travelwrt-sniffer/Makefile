@@ -9,6 +9,7 @@ define Package/travelwrt-sniffer
   CATEGORY:=Network
   TITLE:=Capture helper of TravelWrt (tcpdump, monitor mode)
   DEPENDS:=+tcpdump +iw
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

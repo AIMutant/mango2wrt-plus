@@ -9,6 +9,7 @@ define Package/travelwrt-storage
   CATEGORY:=Network
   TITLE:=USB storage for travelling: network share and upload in the browser
   DEPENDS:=+travelwrt +luci-app-travelwrt +block-mount +ksmbd-server +dufs +luci-base +rpcd
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

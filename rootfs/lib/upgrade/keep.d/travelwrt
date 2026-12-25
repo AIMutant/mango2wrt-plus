@@ -13,3 +13,9 @@
 /etc/init.d/custom
 /etc/modules.d/mt7615e
 /etc/travelwrt-first-wifi.keep
+# the names up to v25.12.7-mg1300.6, kept for the way back (travelwrt-migrate, #303)
+/etc/mg1300-tunnel/
+/etc/mg1300-first-wifi.keep
+/etc/mg1300-storage.pw
+/etc/travelwrt-migrated
+/etc/travelwrt-migrate.bak/

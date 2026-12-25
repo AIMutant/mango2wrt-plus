@@ -9,6 +9,7 @@ define Package/travelwrt-tor
   CATEGORY:=Network
   TITLE:=Tor for all devices of TravelWrt, with its page
   DEPENDS:=+travelwrt +luci-app-travelwrt +tor +tor-geoip +curl +luci-base +rpcd
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

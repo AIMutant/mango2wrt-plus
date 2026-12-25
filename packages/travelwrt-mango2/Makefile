@@ -9,6 +9,7 @@ define Package/travelwrt-mango2
   CATEGORY:=Utilities
   TITLE:=TravelWrt for the GL-MG1300: everything, with the online upgrade of its images
   DEPENDS:=+mango2-tools +gl-upgrade +luci-app-gl-upgrade +travelwrt +luci-app-travelwrt +luci-theme-controlroom +luci-app-travelwrt-sniffer +luci-app-travelmate +luci-app-mwan3 +luci-proto-wireguard +luci-mod-dashboard +luci-theme-footstrap +https-dns-proxy +luci-app-https-dns-proxy +adblock-fast +luci-app-adblock-fast +zram-swap
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
   CONFLICTS:=mango2-release
 endef

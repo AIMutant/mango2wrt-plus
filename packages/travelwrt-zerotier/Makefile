@@ -9,6 +9,7 @@ define Package/travelwrt-zerotier
   CATEGORY:=Network
   TITLE:=ZeroTier networks in TravelWrt
   DEPENDS:=+travelwrt +luci-app-travelwrt +zerotier
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

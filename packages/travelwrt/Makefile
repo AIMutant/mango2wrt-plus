@@ -35,9 +35,10 @@ define Package/travelwrt/preinst
 [ -z "$${IPKG_INSTROOT}" ] || exit 0
 rm -f /tmp/travelwrt.services-off
 [ -f /lib/apk/packages/mango2-travel.list ] || exit 0
-for s in travelwrt-switch travelwrt-dns travelwrt-schedule; do
-	[ -x "/etc/init.d/$$s" ] || continue
-	"/etc/init.d/$$s" enabled || echo "$$s" >> /tmp/travelwrt.services-off
+# the services had the names mg1300-* then (#303)
+for s in switch dns schedule; do
+	[ -x "/etc/init.d/mg1300-$$s" ] || continue
+	"/etc/init.d/mg1300-$$s" enabled || echo "travelwrt-$$s" >> /tmp/travelwrt.services-off
 done
 exit 0
 endef

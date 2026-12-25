@@ -192,7 +192,7 @@ const CALLS = {
 	'uci.changes': () => ({ changes: {} }),
 	'uci.configs': () => ({ configs: Object.keys(UCI) }),
 	/* the version file of this image's packages (router tile, #230); other files are empty */
-	'file.read': a => ({ data: /^\/usr\/share\/mango2wrt-plus\/[a-z0-9-]+\.version$/.test(String(a.path || '')) ? versions.plus + '\n' : '' }),
+	'file.read': a => ({ data: /^\/usr\/share\/travelwrt\/version\/[a-z0-9-]+\.version$/.test(String(a.path || '')) ? versions.plus + '\n' : '' }),
 	'file.stat': () => ({ type: 'file', size: 0 }),
 	'file.list': () => ({ entries: [] }),
 	'file.exec': () => ({ code: 0, stdout: '', stderr: '' })

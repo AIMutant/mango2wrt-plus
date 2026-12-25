@@ -9,6 +9,7 @@ define Package/travelwrt-openconnect
   CATEGORY:=Network
   TITLE:=OpenConnect client as a tunnel of TravelWrt
   DEPENDS:=+travelwrt +luci-app-travelwrt +openconnect
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

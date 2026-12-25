@@ -10,6 +10,7 @@ define Package/luci-app-travelwrt-sniffer
   SUBMENU:=3. Applications
   TITLE:=Capture page for travelwrt-sniffer
   DEPENDS:=+travelwrt-sniffer +luci-base +rpcd
+  EXTRA_DEPENDS:=travelwrt (>=$(PKG_VERSION))
   PKGARCH:=all
 endef
 

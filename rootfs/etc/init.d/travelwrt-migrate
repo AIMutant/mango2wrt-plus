@@ -1,0 +1,6 @@
+#!/bin/sh /etc/rc.common
+# An old backup restored: its settings have the old names (#303). Before the network starts.
+START=11
+
+boot() { /usr/sbin/travelwrt-migrate >/dev/null 2>&1; }
+start() { boot; }

@@ -1,0 +1,5 @@
+#!/bin/sh
+# names up to v25.12.7-mg1300.6 (#303): before every other default of TravelWrt
+/usr/sbin/travelwrt-migrate >/dev/null 2>&1
+/etc/init.d/travelwrt-migrate enable >/dev/null 2>&1
+exit 0

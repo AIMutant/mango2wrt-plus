@@ -2,7 +2,7 @@
 # Tests for the checks this image adds to mg1300-selftest of openwrt-mango2 (selftest.d). The self-test
 # sources them with its ok, warn, fail, info and have; here they are stand-ins.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-D=$ROOT/rootfs/usr/share/travelwrt/selftest.d/50-mango2wrt-plus.sh
+D=$ROOT/rootfs/usr/share/travelwrt/selftest.d/50-travelwrt.sh
 FAIL=0
 pass() { echo "ok   $1"; }
 bad()  { echo "FAIL $1"; FAIL=1; }

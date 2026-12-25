@@ -201,7 +201,7 @@ return view.extend({
 	loadRouter() {
 		/* the version of this image's packages: after "apk upgrade" newer than the image (#230) */
 		return Promise.all([L.resolveDefault(callUpgrade(), {}), L.resolveDefault(callInfo(), {}),
-			L.resolveDefault(fs.read('/usr/share/mango2wrt-plus/luci-app-travelwrt.version'), '')]);
+			L.resolveDefault(fs.read('/usr/share/travelwrt/version/luci-app-travelwrt.version'), '')]);
 	},
 
 	load() {

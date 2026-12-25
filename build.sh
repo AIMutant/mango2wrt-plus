@@ -26,7 +26,7 @@ case ${TRAVELWRT_VERSION:-} in
 esac
 # the version of the packages comes from it (packages/plus.mk); every build gets the time of this
 # repository's commit, so files change their date with every release (#173)
-export MANGO2_PLUS_VERSION="$VERSION"
+export TRAVELWRT_TAG="$VERSION"
 EPOCH=$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || date +%s)
 
 # ---- OpenWrt's SDK of the release, checked against its sha256sums ---------------------------------

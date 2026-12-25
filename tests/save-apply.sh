@@ -36,7 +36,15 @@ for g, confs in (("luci-app-mg1300-setup", ["wireless", "system"]), ("luci-app-m
 PY
 U=$ROOT/rootfs/etc/uci-defaults/49-mg1300-apply
 grep -q '"$INITD" enable' "$U" && grep -qx "etc/uci-defaults/49-mg1300-apply" "$ROOT/packages/travelwrt/files.list" && ok "mg1300-apply enabled also on an upgrade (uci-defaults)" || fail "mg1300-apply on upgrade"
-grep -L 'MG1300_PLAN' "$ROOT"/rootfs/usr/libexec/rpcd/mg1300 "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-vpn | wc -l | grep -qx 2 && ok "other plugins act at once" || fail "other plugins stage"
+grep -q 'MG1300_PLAN' "$ROOT"/rootfs/usr/libexec/rpcd/mg1300 && fail "the switch plugin stages" || ok "the switch plugin acts at once"
+grep -q "import) plan; " "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-vpn && grep -q "name) plan; " "$ROOT"/rootfs/usr/libexec/rpcd/mg1300-tunnel && ok "tunnel profiles are saved as settings (#295)" || fail "tunnel profiles do not stage"
+python3 - "$ROOT" <<'PY' && ok "ACL: the Tunnels page may apply what it stages" || fail "ACL: tunnels uci"
+import json, sys
+for f, g in (("luci-app-mg1300-tunnel", "luci-app-mg1300-tunnel"), ("luci-app-mg1300", "luci-app-mg1300-vpn")):
+    a = json.load(open(sys.argv[1] + "/rootfs/usr/share/rpcd/acl.d/" + f + ".json"))
+    for m in ("read", "write"):
+        assert all(c in a[g][m]["uci"] for c in ("network", "firewall", "dhcp", "mg1300")), (g, m)
+PY
 U=$ROOT/rootfs/usr/libexec/rpcd/mg1300-uplink
 grep -q "^	mac) plan; " "$U" && grep -q "^	autologin) plan; " "$U" && grep -q '= 1 ] || plan; "$BIN" pin' "$U" && grep -q "tools.stage({ changes: all })" "$R/view/mg1300/uplink.js" && ok "uplink: the dialog of a network stages, connecting acts at once" || fail "uplink: dialog"
 grep -q "guest: call('guest', \['staged'\])" "$R/mg1300/tools.js" && grep -q "tools.guest(1)" "$R/view/mg1300/guest.js" && grep -q "callState(1)" "$R/view/mg1300/mywifi.js" && ! grep -rq "tools.guest(1)" "$R/view/mg1300/home.js" && ok "forms show what waits, the start page what is in use" || fail "staged view"

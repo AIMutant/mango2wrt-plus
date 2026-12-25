@@ -42,9 +42,20 @@ module.exports = async ({ go, check, ev, click, shot, sleep, sh }) => {
 	await saveApply(); await sleep(13000);
 	check(uci('mg1300.client_020000000001.name') === "Tom's TV" && uci('mg1300.sched_dev_020000000001.enabled') === '1', 'devices: applied');
 
-	/* Tunnels: the bar only on the tab that is a form */
-	const bar = () => ev(`(() => { const e = document.querySelector('#mg1300-footer .cbi-page-actions'); return !!(e && e.offsetParent); })()`);
-	await go('admin/travel/tunnels'); check(!(await bar()), 'tunnels: no bar under the list of profiles');
+	/* Tunnels: a profile's editor saves with the same bar; with real rpcd, uci and BusyBox awk */
+	const bar = () => ev(`(() => { const e = document.querySelector('#view .cbi-page-actions .cbi-button-save'); return !!(e && e.offsetParent); })()`);
+	const own = () => ev(`[...document.querySelectorAll('#view .cbi-section button')].some(b => b.textContent.trim() === 'Save')`);
+	await go('admin/travel/tunnels'); await sleep(2000);
+	check(await bar() && !(await own()), 'tunnels: the bar, and no Save of its own in the editor');
+	const K = 'A'.repeat(43) + '=';
+	const conf = `[Interface]\nPrivateKey = ${K}\nAddress = 10.20.30.2/32\nDNS = 10.20.30.1, corp.example\n[Peer]\nPublicKey = ${K}\nEndpoint = vpn.example.net:51820\nAllowedIPs = 0.0.0.0/0`;
+	await put(`document.querySelector('#view textarea')`, conf);
+	await click('Save'); await sleep(6000); await shot('tunnels-saved');
+	check(await waits() && !uci('network.wg0') && !uci('network.wg0_peer1'), 'profile saved: it waits, nothing live');
+	check(await ev(`/saved, not applied yet/.test(document.querySelector('#view').textContent)`), 'and is listed as not applied');
+	await saveApply(); await sleep(16000);
+	check(uci('network.wg0.proto') === 'wireguard' && uci('network.wg0_peer1.endpoint_host') === 'vpn.example.net' && uci('network.wg0.addresses') === '10.20.30.2/32' && /corp.example/.test(uci('dhcp.@dnsmasq[0].rebind_domain')), 'applied: the profile');
+	check(sh("uci show firewall | grep -c \"network=.*'wg0'\" || true") === '1', 'applied: in the zone wan, as a list');
 	await go('admin/travel/vpn-switch'); check(await bar(), 'switch: with the bar');
 
 	/* Wi-Fi uplink: the options (the container has no Travelmate, so no weakest signal) */

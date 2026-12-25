@@ -5,7 +5,7 @@
 
 /* the tunnel profiles (mg1300-tunnel), for the page Tunnels and the start page (#283) */
 
-const callList = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'status', expect: { '': {} } });
+const callList = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'status', params: ['staged'], expect: { '': {} } });
 const callOn = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'on', params: ['id'], expect: { '': {} } });
 const callOff = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'off', params: ['id'], expect: { '': {} } });
 const callName = rpc.declare({ nobatch: true, object: 'mg1300-tunnel', method: 'name', params: ['id', 'name'], expect: { '': {} } });
@@ -22,12 +22,14 @@ function report(res) {
 return baseclass.extend({
 	NAMES: NAMES,
 	report: report,
-	list() { return L.resolveDefault(callList(), {}); },
+	/* staged: with what waits under "Unsaved Changes", for the page that changes profiles */
+	list(staged) { return L.resolveDefault(callList(staged ? 1 : 0), {}); },
 	name(id, name) { return callName(id, name); },
 	start(id, on) { return callStart(id, on ? 1 : 0); },
 	link(p) { return L.url('admin/travel/tunnels') + '#' + p.type; },
 
 	stateText(p) {
+		if (p.pending) return _('saved, not applied yet');
 		if (!p.configured) return _('not set up');
 		if (p.type === 'tor') return p.on ? _('on') : _('off');
 		if (p.type === 'zerotier') return p.up ? _('joined') + (p.address ? ' (' + p.address + ')' : '') : (p.on ? _('joining, or not yet authorised') : _('off'));
@@ -37,7 +39,7 @@ return baseclass.extend({
 
 	/* the button that turns a profile on or off */
 	toggle(p, done) {
-		return E('button', { 'class': 'btn cbi-button' + (p.on ? ' cbi-button-negative' : ''), 'disabled': p.configured ? null : '',
+		return E('button', { 'class': 'btn cbi-button' + (p.on ? ' cbi-button-negative' : ''), 'disabled': p.configured && !p.pending ? null : '',
 			'click': ui.createHandlerFn(this, () => {
 				/* off: the devices then go out without this protection */
 				if (p.on && (p.type === 'tor' || (p.type !== 'zerotier' && p.active)) &&

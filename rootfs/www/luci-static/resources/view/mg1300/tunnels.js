@@ -58,33 +58,33 @@ const LIMITS = [
 ];
 
 return view.extend({
-	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295), for the tab "Switch & kill
-	   switch"; the other tabs are lists of profiles, without it */
+	/* LuCI's own bar at the bottom: Save & Apply, Save, Reset (#295): for the tab "Switch & kill
+	   switch" its form, for the others the editor of a profile */
 	handleSave(ev, quiet) {
+		/* a tab with profiles: what was entered in the open editors */
+		if (this.tab !== 'switch') return tools.formSave(this, quiet === true);
 		if (!this.saving)
 			this.saving = this.switchForm.save().then(() => tools.saved(quiet === true)).finally(() => { this.saving = null; });
 		return this.saving;
 	},
 
 	handleSaveApply(ev, mode) {
+		if (this.tab !== 'switch') return tools.formApply(this, mode);
 		if (this.saving) return this.saving;
 		return this.handleSave(ev, true).then(() => ui.changes.apply(mode == '0'));
 	},
 
-	handleReset() { return this.switchForm.reset(); },
-
-	addFooter() {
-		/* LuCI's is a fragment: in an element of its own it can be hidden */
-		this.footer = E('div', { 'id': 'mg1300-footer' }, [this.switchForm ? this.super('addFooter', []) : '']);
-		this.showFooter();
-		return this.footer;
+	/* Reset, and after a Save: the editors close */
+	handleReset() {
+		if (this.tab === 'switch') return this.switchForm.reset();
+		Object.keys(this.editors).forEach(t => this.editors[t].innerHTML = '');
+		this.parts = [];
+		return this.refresh();
 	},
-
-	showFooter() { if (this.footer) this.footer.style.display = this.tab === 'switch' ? '' : 'none'; },
 
 	load() {
 		/* the tab Switch needs its own rights (luci-app-mg1300-switch) */
-		return Promise.all([profiles.list(), vs.load(), network.getNetworks(),
+		return Promise.all([profiles.list(true), vs.load(), network.getNetworks(),
 			L.resolveDefault(callAccess('access-group', 'luci-app-mg1300-switch', 'write'), false)
 				.then(ok => ok ? L.resolveDefault(uci.load('mg1300'), null).then(() => true) : false)]);
 	},
@@ -109,6 +109,8 @@ return view.extend({
 		return p ? p.name : id;
 	},
 
+	pendingNote() { return tools.pendingNote((this.st.profiles || []).some(p => p.pending)); },
+
 	/* the profiles of one type, redrawn on every poll; the editor below stays */
 	rows(type) {
 		const mine = (this.st.profiles || []).filter(p => p.type === type);
@@ -117,6 +119,7 @@ return view.extend({
 		return E('table', { 'class': 'table' }, [E('tr', { 'class': 'tr table-titles' },
 			[_('Name'), _('State'), _('On start page'), ''].map(h => E('th', { 'class': 'th' }, [h])))].concat(mine.map(p => {
 			const start = E('input', { 'type': 'checkbox', 'checked': p.start ? '' : null,
+				'disabled': p.pending ? '' : null,
 				'change': () => profiles.start(p.id, start.checked).then(report).then(() => this.refresh()) });
 			return E('tr', { 'class': 'tr' }, [
 				E('td', { 'class': 'td left' }, [E('strong', {}, [p.name]), p.active && p.type !== 'tor' && p.type !== 'zerotier' ? E('small', {}, [' ', _('(active)')]) : '']),
@@ -125,7 +128,7 @@ return view.extend({
 				E('td', { 'class': 'td right' }, [
 					profiles.toggle(p, () => this.refresh()), ' ',
 					E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, () => this.edit(type, this.byId(p.id) || p)) }, [_('Edit')]), ' ',
-					p.id === 'tor0' ? '' : E('button', { 'class': 'btn cbi-button cbi-button-negative', 'click': ui.createHandlerFn(this, () => this.remove(p)) }, [_('Delete')])
+					p.id === 'tor0' ? '' : E('button', { 'class': 'btn cbi-button cbi-button-negative', 'disabled': p.pending ? '' : null, 'click': ui.createHandlerFn(this, () => this.remove(p)) }, [_('Delete')])
 				])
 			]);
 		})));
@@ -139,8 +142,9 @@ return view.extend({
 		return call.then(report).then(() => { this.editors[p.type].innerHTML = ''; return this.refresh(); });
 	},
 
-	/* p: the profile to change; null: a new one */
-	edit(type, p) {
+	/* p: the profile to change; null: a new one; auto: opened by the page itself. The editor has no
+	   button of its own: the bar at the bottom saves it (#295) */
+	edit(type, p, auto) {
 		const box = this.editors[type];
 		const n = (this.st.profiles || []).filter(x => x.type === type).length;
 		const name = input('text', p ? p.name : profiles.NAMES[type] + ' ' + (n + 1));
@@ -151,21 +155,33 @@ return view.extend({
 				row(_('Name'), name), node
 			]));
 		};
-		const done = id => (id ? profiles.name(id, name.value) : Promise.resolve({})).then(report).then(() => {
-			box.innerHTML = '';
-			ui.addNotification(null, E('p', {}, [_('Saved.')]), 'info');
-			return this.refresh();
-		});
+		const register = form => {
+			tools.part(this, type, () => [name.value, form.value()], () => form.plan(name.value));
+			/* a new profile the user asked for is saved also with nothing but what is filled in */
+			if (!p && !auto) this.parts[this.parts.length - 1].was = null;
+		};
 		if (type === 'wireguard')
 			return (p ? Promise.resolve({ id: p.id }) : callNew(type)).then(r => {
 				if (!r.id) return report(r);
-				return wgedit.render(r.id, name, done).then(show);
+				const form = {};
+				return wgedit.render(r.id, form).then(node => {
+					show(node);
+					const config = form.plan, was = JSON.stringify(form.value());
+					const before = name.value;
+					register({ value: form.value, plan: () => (JSON.stringify(form.value()) === was && p ? Promise.resolve({ changes: [] }) : config()).then(res => {
+						if (!res || (p && name.value === before)) return res;
+						return profiles.name(r.id, name.value).then(report).then(named =>
+							named.error ? null : { changes: res.changes.concat(named.changes || []) });
+					}) });
+				});
 			});
-		show(this.form(type, p, name, done));
+		const form = this.form(type, p, name);
+		show(form.node);
+		register(form);
 	},
 
-	/* the settings of the other types */
-	form(type, p, name, done) {
+	/* the settings of the other types: the node, what was entered, and its changes */
+	form(type, p, name) {
 		const fields = {}, rows = [];
 		const t = p || {};
 		if (type === 'zerotier') {
@@ -222,18 +238,21 @@ return view.extend({
 			fields.password = input('password', '', p ? _('(unchanged)') : '');
 			rows.push(row(_('User name'), fields.username), row(_('Password'), fields.password));
 		}
-		const save = () => {
-			const v = k => fields[k] ? fields[k].value : '';
-			/* a ZeroTier network has no settings of its own to change */
-			if (type === 'zerotier' && p) return done(p.id);
-			/* an OpenVPN profile with nothing new in it: only the name */
-			if (type === 'openvpn' && p && !v('config').trim() && !v('password') && v('username') === (p.username || '')) return done(p.id);
-			return callSet(type, p ? p.id : '', name.value, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'),
-				v('authgroup'), v('remote_id'), v('config'), v('network'), v('exit_only'), v('exit_never'))
-				.then(res => res.error ? report(res) : done(null));
+		const v = k => fields[k] ? fields[k].value : '';
+		return {
+			node: E('div', {}, rows),
+			value: () => Object.keys(fields).map(v),
+			plan: () => {
+				/* a ZeroTier network has no settings of its own to change, and an OpenVPN profile
+				   with nothing new in it keeps its file: only the name */
+				const nameOnly = p && (type === 'zerotier' ||
+					(type === 'openvpn' && !v('config').trim() && !v('password') && v('username') === (p.username || '')));
+				return (nameOnly ? profiles.name(p.id, name.value) :
+					callSet(type, p ? p.id : '', name.value, v('server'), v('username'), v('password'), v('serverhash'), v('vpn_protocol'),
+						v('authgroup'), v('remote_id'), v('config'), v('network'), v('exit_only'), v('exit_never')))
+					.then(res => res.error ? (report(res), null) : res);
+			}
 		};
-		rows.push(E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])]));
-		return E('div', {}, rows);
 	},
 
 	torState(st) {
@@ -300,7 +319,6 @@ return view.extend({
 			tab.firstChild.setAttribute('aria-selected', p === id ? 'true' : 'false');
 		});
 		this.tab = id;
-		this.showFooter();
 		if (history.replaceState) history.replaceState(null, '', '#' + id);
 		/* LuCI's Save & Apply reloads the page without the #part: the tab stays open */
 		try { window.sessionStorage.setItem('mg1300-tunnels-tab', id); } catch (e) {}
@@ -321,9 +339,12 @@ return view.extend({
 	},
 
 	refresh() {
-		return Promise.all([profiles.list(), vs.load(), this.torBox ? L.resolveDefault(callTor(), {}) : null]).then(([st, v, tor]) => {
+		return Promise.all([profiles.list(true), vs.load(), this.torBox ? L.resolveDefault(callTor(), {}) : null]).then(([st, v, tor]) => {
 			if (st.profiles) {
 				this.st = st;
+				const note = this.pendingNote();
+				this.note.innerHTML = '';
+				if (note) this.note.appendChild(note);
 				Object.keys(this.lists).forEach(t => {
 					const node = this.rows(t);
 					if (!this.lists[t].firstChild.isEqualNode(node)) this.lists[t].replaceChild(node, this.lists[t].firstChild);
@@ -340,6 +361,7 @@ return view.extend({
 
 	render([st, v, nets, switchOk]) {
 		this.st = st;
+		this.parts = [];
 		this.lists = {};
 		this.editors = {};
 		this.torBox = null;
@@ -363,6 +385,7 @@ return view.extend({
 					? _('Only one tunnel can be active at a time. Turning one on turns the other off. The slide switch on the side of the router turns the active tunnel on and off.')
 					: _('Only one tunnel can be active at a time. Turning one on turns the other off.')]),
 				st.types ? this.packagesHint(st.types) : '',
+				this.note = E('div', {}, [this.pendingNote()]),
 				this.stateBox(v),
 				menu
 			].concat(this.tabs.map(([id]) => this.panes[id]), [
@@ -372,7 +395,7 @@ return view.extend({
 			this.show(first);
 			/* nothing set up yet: the tab opens with the form for a first profile */
 			if (first !== 'switch' && first !== 'tor' && !(st.profiles || []).some(p => p.type === first))
-				this.edit(first, null);
+				this.edit(first, null, true);
 			poll.add(() => this.refresh(), 5);
 			return page;
 		});

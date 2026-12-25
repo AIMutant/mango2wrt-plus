@@ -9,10 +9,10 @@
  * would set up, and saves it. Keys are only sent to the router, never shown.
  */
 
-const callStatus = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'status', params: ['interface'], expect: { '': {} } });
+const callStatus = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'status', params: ['interface', 'staged'], expect: { '': {} } });
 const callCheck = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'check', params: ['config', 'interface'], expect: { '': {} } });
 const callImport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'import', params: ['config', 'interface'], expect: { '': {} } });
-const callExport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'export', params: ['interface'], expect: { '': {} } });
+const callExport = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'export', params: ['interface', 'staged'], expect: { '': {} } });
 const callDomains = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'domains', params: ['domains', 'interface'], expect: { '': {} } });
 const callDirect = rpc.declare({ nobatch: true, object: 'mg1300-vpn', method: 'direct', params: ['on'], expect: { '': {} } });
 
@@ -73,31 +73,33 @@ return baseclass.extend({
 			'value': (st.domains || []).join(' '), 'placeholder': 'corp.example home.arpa' });
 		const direct = E('input', { 'type': 'checkbox', 'id': 'mg1300-vpn-direct' });
 		direct.checked = !!st.direct;
-		const save = () => callDomains(input.value.trim(), id).then(res => {
-			if (!res.ok)
-				return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
-			return callDirect(direct.checked ? 1 : 0).then(r => {
-				if (!r.ok)
-					return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(r.error || '?')]), 'error');
-				ui.addNotification(null, E('p', {}, [_('Saved.')]), 'info');
-			});
-		});
+		/* for the editor's Save: the changes of what was changed here */
+		const was = [input.value, direct.checked];
+		this.domains = () => {
+			const calls = [];
+			if (input.value !== was[0]) calls.push(() => callDomains(input.value.trim(), id));
+			if (direct.checked !== was[1]) calls.push(() => callDirect(direct.checked ? 1 : 0));
+			return calls;
+		};
+		this.domainsValue = () => [input.value, direct.checked];
 		return E('div', { 'class': 'cbi-section' }, [
 			E('h3', {}, [_('Internal domains')]),
 			E('p', { 'class': 'cbi-section-descr' }, [_('Domains of your home or office network behind the VPN, for example corp.example for nas.corp.example. Names in these domains usually point to private addresses. The router normally blocks such answers for security reasons and allows them only for the domains listed here. They are usually taken from the DNS line of the configuration. Separate several domains with spaces.')]),
 			input,
 			E('p', {}, [direct, ' ', E('label', { 'for': 'mg1300-vpn-direct' }, [_('While the VPN is off, look up these names in the network the router is connected to')])]),
-			E('p', { 'class': 'cbi-value-description' }, [_('Useful if you also use the router at home without the VPN. Off (default): without the VPN these names are not looked up, so a hotel or train network never sees them. On: while the VPN is switched off, the router asks the DNS server of the current network. That network can then see these names and answer them with any address, including private ones. Only turn this on if you switch the VPN off at home and leave it on everywhere else.')]),
-			E('div', { 'class': 'cbi-page-actions' }, [E('button', { 'class': 'btn cbi-button cbi-button-action', 'click': ui.createHandlerFn(this, save) }, [_('Save')])])
+			E('p', { 'class': 'cbi-value-description' }, [_('Useful if you also use the router at home without the VPN. Off (default): without the VPN these names are not looked up, so a hotel or train network never sees them. On: while the VPN is switched off, the router asks the DNS server of the current network. That network can then see these names and answer them with any address, including private ones. Only turn this on if you switch the VPN off at home and leave it on everywhere else.')])
 		]);
 	},
 
-	/* the editor of the profile "id"; name(): what the name field says; done(): after saving */
-	render(id, name, done) {
-		return L.resolveDefault(callStatus(id), {}).then(st => this.editor(st, id, name, done));
+	/* the editor of the profile "id". form.value(): what was entered; form.plan(): the changes it
+	   makes, for the page's Save (null after showing what is wrong) */
+	render(id, form) {
+		return L.resolveDefault(callStatus(id, 1), {}).then(st => this.editor(st, id, form));
 	},
 
-	editor(st, id, name, done) {
+	editor(st, id, form) {
+		this.domains = () => [];
+		this.domainsValue = () => null;
 		const text = E('textarea', {
 			'class': 'cbi-input-textarea', 'rows': 14, 'style': 'width:100%;font-family:monospace',
 			'spellcheck': 'false', 'autocomplete': 'off',
@@ -125,37 +127,20 @@ return baseclass.extend({
 			r.readAsText(f);
 		} });
 
-		let editing = false;
-		const save = () => {
-			/* without a new text: only the name */
-			if (!text.value.trim()) {
-				if (st.configured) return done(id);
-				return ui.addNotification(null, E('p', {}, [_('Please paste a configuration first.')]), 'error');
-			}
-			if (st.configured && !confirm(editing ? _('Save the changes to this profile?') : _('Replace the configuration of this profile?')))
-				return;
-			return callImport(text.value, id).then(res => {
-				if (!res.ok)
-					return ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error');
-				text.value = '';
-				(res.warnings || []).forEach(w => ui.addNotification(null, E('p', {}, [w]), 'warning'));
-				return done(id);
-			});
-		};
+		const failed = res => { ui.addNotification(null, E('p', {}, [_('Not saved: %s').format(res.error || '?')]), 'error'); return null; };
 
 		/* edit (#118): the configuration as it is, keys as "(unchanged)": they stay on the router */
 		const title = E('h4', {}, [st.configured ? _('Replace with a new configuration') : _('WireGuard configuration')]);
-		const edit = () => callExport(id).then(res => {
+		const edit = () => callExport(id, 1).then(res => {
 			if (!res.ok)
 				return ui.addNotification(null, E('p', {}, [_('Could not read the profile: %s').format(res.error || '?')]), 'error');
-			editing = true;
 			text.value = res.config || '';
 			title.textContent = _('Edit the configuration');
 			text.focus();
 			return check();
 		});
 
-		return E('div', {}, [
+		const node = E('div', {}, [
 			st.configured ? E('div', {}, [
 				this.statusBox(st),
 				E('div', { 'class': 'right' }, [E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, edit) }, [_('Edit the configuration')])]),
@@ -169,13 +154,26 @@ return baseclass.extend({
 			text,
 			E('p', { 'class': 'cbi-value-description' }, [_('The DNS line may also contain the domains of the network behind the VPN (corp.example in this example). The DNS server of the VPN then answers for them. If your configuration has no such domains, leave them out.')]),
 			E('p', { 'class': 'cbi-value-description' }, [
-				_('Your keys are stored on the router only and are never shown again. When you edit a profile, "(unchanged)" stands for a stored key; to replace the key, enter the new one there. Commands in the file, such as PostUp, are ignored for security reasons.')
+				_('Your keys are stored on the router. This page does not show them again. When you edit a profile, "(unchanged)" stands for a stored key; to replace the key, enter the new one there. Commands in the file, such as PostUp, are ignored for security reasons.')
 			]),
 			out,
-			E('div', { 'class': 'cbi-page-actions' }, [
-				E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, check) }, [_('Check')]), ' ',
-				E('button', { 'class': 'btn cbi-button cbi-button-apply', 'click': ui.createHandlerFn(this, save) }, [_('Save')])
-			])
+			E('p', {}, [E('button', { 'class': 'btn cbi-button', 'click': ui.createHandlerFn(this, check) }, [_('Check')])])
 		]);
+
+		const domains = this.domains, domainsValue = this.domainsValue;
+		form.value = () => [text.value, domainsValue()];
+		form.plan = () => {
+			const calls = domains();
+			if (text.value.trim()) calls.unshift(() => callImport(text.value, id));
+			else if (!st.configured) return Promise.resolve(failed({ error: _('Please paste a configuration first.') }));
+			const all = [];
+			return calls.reduce((before, call) => before.then(ok => ok && call().then(res => {
+				if (!res.ok) return failed(res);
+				(res.warnings || []).forEach(w => ui.addNotification(null, E('p', {}, [w]), 'warning'));
+				all.push.apply(all, res.changes || []);
+				return true;
+			})), Promise.resolve(true)).then(ok => ok ? { changes: all } : null);
+		};
+		return node;
 	}
 });

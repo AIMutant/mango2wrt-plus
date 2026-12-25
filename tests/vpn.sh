@@ -15,7 +15,7 @@ cp "$ROOT/tests/fixtures/uci-fake" "$T/bin/uci"
 cp "$ROOT/tests/fixtures/jsonfilter-py" "$T/bin/jsonfilter"
 printf '#!/bin/sh\necho "network $1" >> "$UCI_LOG"\n' > "$T/net"
 chmod +x "$T/bin/"* "$T/net"
-export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_NETWORK_INITD=$T/net MG1300_VPN_BIN=$BIN
+export PATH=$T/bin:$PATH UCI_DB=$T/db UCI_LOG=$T/log MG1300_NETWORK_INITD=$T/net MG1300_VPN_BIN=$BIN MG1300_LIB=$ROOT/rootfs/usr/share/mg1300/lib.sh
 get() { uci -q get "$1"; }
 J() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
 
@@ -324,7 +324,8 @@ out=$(echo '{"domains":"a.example $(touch /tmp/pwned-mg1300) b.example;reboot"}'
 eq "$(echo "$out" | J "d['ok']")" False "rpcd: a list with a non-domain entry is refused as a whole"
 eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "rpcd: refused list changes nothing"
 out=$(echo '{"domains":"a.example *"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "d['ok']")" False "rpcd: no globbing (* stays *, refused)"
-out=$(echo '{"domains":"a.example b.example"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "d['domains']")" "['a.example', 'b.example']" "rpcd: domains set"
+out=$(echo '{"domains":"a.example b.example"}' | sh "$RPC" call domains); eq "$(echo "$out" | J "[c[4] for c in d['changes'] if c[1]=='network' and c[3]=='dns_search']")" "[['a.example', 'b.example']]" "rpcd: domains: the changes are listed, for the page's Save"
+eq "$(get network.wg0.dns_search)" "corp.example home.arpa" "rpcd: and nothing changes before the apply"
 unset MG1300_DNSMASQ_INITD
 
 # ---- edit (#118): export with keys as (unchanged), import keeps them -------
@@ -368,7 +369,9 @@ reset_db
 req=$(python3 -c "import json,sys; print(json.dumps({'config': sys.argv[1]}))" "$CONF")
 out=$(printf '%s\n' "$req" | sh "$RPC" call import)
 eq "$(echo "$out" | J "d['ok']")" True "rpcd: import via JSON"
-eq "$(get network.wg0_peer1.endpoint_host)" vpn.example.net "rpcd: written"
+eq "$(echo "$out" | J "[c[4] for c in d['changes'] if c[0]=='set' and c[2]=='wg0_peer1' and c[3]=='endpoint_host']")" "['vpn.example.net']" "rpcd: the tunnel is listed as changes"
+eq "$(echo "$out" | J "[c[3] for c in d['changes'] if c[0]=='add' and c[2] in ('wg0','wg0_peer1')]")" "['interface', 'wireguard_wg0']" "rpcd: with its new sections"
+eq "$(get network.wg0_peer1.endpoint_host)" "" "rpcd: and nothing is stored before the apply"
 grep -q 'mg1300-vpn' "$ROOT/rootfs/usr/share/rpcd/acl.d/luci-app-mg1300.json" && ok "ACL grants mg1300-vpn" || fail "ACL grants mg1300-vpn"
 
 exit $FAIL

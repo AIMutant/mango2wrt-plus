@@ -60,4 +60,5 @@ etc/uci-defaults/97-mg1300-tor-missing
 usr/sbin/mg1300-wgserver
 usr/sbin/mg1300-ddns
 usr/share/mg1300/lib.sh
+usr/share/mg1300/plan.awk
 usr/share/mg1300/selftest.d

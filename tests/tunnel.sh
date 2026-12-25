@@ -47,15 +47,22 @@ up is only text in a certificate block
 has "$(cat "$T/uci")" "network.ovpn0.proto=mg1300ovpn" "it is a network interface"
 has "$(cat "$T/uci")" "firewall.@zone[0].network=ovpn0" "in the zone wan"
 has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net" "the server's name is known for DNS"
-has "$(cat "$T/uci")" "network.ovpn0.config=$T/conf/openvpn-ovpn0.conf" "netifd gets the stored file"
+# the file of a profile, as netifd gets it
+file_of() { run_uci get "network.$1.config"; }
+run_uci() { UCI=$T/uci "$T/bin/uci" "$@"; }
+case $(file_of ovpn0) in "$T/conf/openvpn-ovpn0-"*.conf) ok "netifd gets the stored file" ;; *) fail "netifd gets the stored file ($(file_of ovpn0))" ;; esac
 printf 'remote vpn.example.net 1194\nremote backup.example.net 443\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn ovpn0 >/dev/null; has "$(cat "$T/uci")" "network.ovpn0.server=vpn.example.net backup.example.net" "and every further one"
 
 has "$(cat "$T/uci")" "mg1300.switch.interface=ovpn0" "the first profile is the active tunnel"
 ovpn ""
 has "$(cat "$T/uci")" "network.ovpn1.proto=mg1300ovpn" "a second profile of the type gets the next interface"
-[ -f "$T/conf/openvpn-ovpn0.conf" ] && [ -f "$T/conf/openvpn-ovpn1.conf" ] && ok "each with its own file" || fail "each with its own file"
+[ -f "$(file_of ovpn0)" ] && [ -f "$(file_of ovpn1)" ] && ok "each with its own file" || fail "each with its own file"
+first=$(file_of ovpn1)
 printf 'client\nremote new.example.net 1194\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn ovpn1 >/dev/null
-has "$(cat "$T/conf/openvpn-ovpn1.conf")" "new.example.net" "a profile is changed in place"
+has "$(cat "$(file_of ovpn1)")" "new.example.net" "a profile is changed in place"
+[ -f "$first" ] && ok "the file in use before stays for one change (Revert, rollback)" || fail "the file before stays"
+printf 'client\nremote third.example.net 1194\n' > "$T/in.ovpn"; echo "file=$T/in.ovpn" | run set openvpn ovpn1 >/dev/null
+[ ! -e "$first" ] && ok "and goes with the next one" || fail "the file before goes"
 [ "$(run list | grep -c '^ovpn')" = 2 ] && ok "and no third one appears" || fail "and no third one appears"
 
 id=$(printf 'name=Office\nserver=vpn.example.net\nusername=me\npassword=secret\nproto=evil\n' | run set openconnect)
@@ -63,9 +70,9 @@ id=$(printf 'name=Office\nserver=vpn.example.net\nusername=me\npassword=secret\n
 has "$(cat "$T/uci")" "network.oc0.username=me" "OpenConnect is set up"
 grep -q '^network.oc0.proto=evil' "$T/uci" && fail "only the named keys are read" || ok "only the named keys are read"
 echo "server=-x;reboot" | run set openconnect >/dev/null 2>&1 && fail "a bad server name is refused" || ok "a bad server name is refused"
-has "$(run list json)" '"id":"oc0","type":"openconnect","name":"Office","start":true,"configured":true' "the list as JSON"
+has "$(run list json)" '"id":"oc0","type":"openconnect","name":"Office","pending":false,"start":true,"configured":true' "the list as JSON"
 case $(run list json) in *secret*) fail "no password in the list" ;; *) ok "no password in the list" ;; esac
-run start oc0 0; has "$(run list json)" '"name":"Office","start":false' "not shown on the start page"
+run start oc0 0; has "$(run list json)" '"name":"Office","pending":false,"start":false' "not shown on the start page"
 run name oc0 'Work "A"'; has "$(run list json)" '"name":"Work A"' "a name cannot break the JSON"
 run list json | python3 -c 'import json,sys; json.load(sys.stdin)' && ok "the list parses" || fail "the list parses"
 
@@ -90,12 +97,12 @@ echo "network=xyz" | run set zerotier >/dev/null 2>&1 && fail "a bad network ID 
 echo "network=0123456789abcdef" | run set zerotier >/dev/null
 has "$(cat "$T/uci")" "zerotier.zt_0123456789abcdef.allow_default=0" "ZeroTier never takes the default route"
 has "$(cat "$T/uci")" "firewall.mg1300_zt.input=REJECT" "the network does not reach the router"
-has "$(run list json)" '"id":"zt-0123456789abcdef","type":"zerotier","name":"0123456789abcdef","start":true,"configured":true,"on":true,"up":true' "joined"
+has "$(run list json)" '"id":"zt-0123456789abcdef","type":"zerotier","name":"0123456789abcdef","pending":false,"start":true,"configured":true,"on":true,"up":true' "joined"
 has "$(run list json)" '"address":"192.0.2.7/24"' "with the address"
 echo "network=fedcba9876543210" | run set zerotier >/dev/null
 run off zt-0123456789abcdef
 grep -q '^zerotier.zt_fedcba9876543210.id=' "$T/uci" && ! grep -q '^zerotier.zt_0123456789abcdef' "$T/uci" && ok "one network off, the other stays" || fail "one network off"
-has "$(run list json)" '"id":"zt-0123456789abcdef","type":"zerotier","name":"0123456789abcdef","start":true,"configured":true,"on":false' "the profile stays"
+has "$(run list json)" '"id":"zt-0123456789abcdef","type":"zerotier","name":"0123456789abcdef","pending":false,"start":true,"configured":true,"on":false' "the profile stays"
 run select zt-fedcba9876543210 >/dev/null 2>&1 && fail "not a tunnel for the switch" || ok "not a tunnel for the switch"
 
 # Tor: several sets of countries, one tor process

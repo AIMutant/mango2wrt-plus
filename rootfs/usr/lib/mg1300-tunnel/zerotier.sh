@@ -61,7 +61,8 @@ n_set() {
 	[ ${#V_network} = 16 ] || { echo "network ID: 16 hexadecimal digits" >&2; return 1; }
 	uci set "mg1300.zt_$V_network=ztprofile"
 	uci commit mg1300
-	n_on "$V_network"
+	# from the page: saved first, joined with "Turn on"
+	[ -n "${PLAN:-}" ] || n_on "$V_network"
 	echo "zt-$V_network"
 }
 

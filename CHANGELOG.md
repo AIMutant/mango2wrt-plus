@@ -28,6 +28,7 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ### Changes
 
+- [#313](../../pull/313): docs list which function runs on which router ([packages in detail](docs/18-packages-in-detail.md#which-routers-a-function-is-for))
 - [#312](../../pull/312): the editors of the profiles under *Tunnels* save like every settings page: **Save & Apply**, **Save**, **Reset**; a saved profile waits under *Unsaved Changes* and can be reverted (fixes [#295](../../issues/295))
 - [#312](../../pull/312): a new ZeroTier network is joined with **Turn on**, not already by saving it
 - [#311](../../pull/311): the installer shows how much memory each selection needs and how much is available

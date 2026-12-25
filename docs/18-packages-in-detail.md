@@ -41,6 +41,23 @@ Up to v25.12.7-mg1300.2 the packages had other names:
 
 The [installer](03-flash.md#way-a-the-installer) does all of this by itself.
 
+## Which routers a function is for
+
+TravelWrt began on the GL-MG1300 (Mango 2) and installs on any router with OpenWrt 25.12. So far it has been tested on the Mango 2 only ([#301](../../../issues/301)).
+
+| Group | Functions | Package | On other routers |
+|---|---|---|---|
+| **Any OpenWrt router** | Start page, My Wi-Fi, guest Wi-Fi, random addresses, address range, WAN port as LAN port, tunnels, kill switch, hotel login, VPN DNS, VPN exceptions, WireGuard server, dynamic DNS, ad blocking, schedule, devices, diagnose, network map | `travelwrt`, `luci-app-travelwrt` | as they are |
+| | Control Room theme | `luci-theme-controlroom` | as it is |
+| | Capture | `travelwrt-sniffer`, `luci-app-travelwrt-sniffer` | monitor mode depends on the radio |
+| **Travel router** | Wi-Fi uplink (Travelmate), failover, USB tethering | `travelwrt` | the uplink needs a radio, tethering a USB port |
+| | Slide switch, LEDs by state, USB 3 port at USB 2.0 | `travelwrt` | only with the part: found at the install and hidden when missing ([parts of this router](17-more-functions.md#parts-of-this-router)) |
+| | Tor, OpenVPN, OpenConnect, IKEv2, ZeroTier | `travelwrt-tor` and the other tunnel packages | optional; Tor is slow on small processors |
+| **Mango 2 only** | online upgrade of the image, the first Wi-Fi after a flash, memory settings of the 128 MB board | `travelwrt-mango2` | not installed |
+| | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | `mango2-tools` (openwrt-mango2) | not installed |
+
+What the shared packages expect: one radio per band (named `radio_2g` and `radio_5g`; with two radios on one band they keep their names), and a LAN bridge `br-lan` for the address range and the WAN port.
+
 ## travelwrt
 
 The functions of a travel router as shell scripts, init scripts and first-boot settings. No page of its own: [`luci-app-travelwrt`](#luci-app-travelwrt) is the user interface, the commands work without it.

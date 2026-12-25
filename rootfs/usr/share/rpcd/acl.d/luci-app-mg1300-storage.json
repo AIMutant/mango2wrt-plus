@@ -1,0 +1,15 @@
+{
+	"luci-app-mg1300-storage": {
+		"description": "Grant access to the USB storage page (TravelWrt > USB storage)",
+		"read": {
+			"ubus": {
+				"mg1300-storage": [ "status" ]
+			}
+		},
+		"write": {
+			"ubus": {
+				"mg1300-storage": [ "mount", "eject", "password", "smb", "upload" ]
+			}
+		}
+	}
+}

@@ -31,6 +31,7 @@
 - **[Kill switch](docs/08-slide-switch.md#kill-switch-and-hotel-login)** that keeps your devices off the internet without the VPN
 - **[Slide switch](docs/08-slide-switch.md)** on the router turns the VPN or [another function](docs/08-slide-switch.md#other-functions-of-the-switch) on and off
 - **[Automatic failover](docs/19-internet.md#fallback-order-and-failover-wired-tethering-wi-fi)** between cable, [phone](docs/19-internet.md#usb-tethering) and Wi-Fi
+- **[USB storage](docs/17-more-functions.md#usb-storage)**: a drive as network share and with upload in the browser (optional package)
 - **[Guest Wi-Fi](docs/17-more-functions.md#guest-wi-fi)** with a QR code, separated from your own network
 - **[Devices](docs/17-more-functions.md#devices)**: names, traffic, internet times and blocking per device
 - **[More functions](docs/17-more-functions.md#more-functions)**: [schedules](docs/17-more-functions.md#schedule), [VPN exceptions](docs/17-more-functions.md#vpn-exceptions), [WireGuard server](docs/17-more-functions.md#wireguard-server), [dynamic DNS](docs/17-more-functions.md#dynamic-dns)

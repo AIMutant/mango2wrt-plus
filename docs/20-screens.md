@@ -134,6 +134,20 @@ Everything goes by the MAC address: a phone with a new random address per networ
 
 Guests reach the internet but neither your devices, nor the router's pages, nor each other (zone `guest`, client isolation); with the VPN on they go through it, and the kill switch holds for them. A network `guest` made by hand or by another tool is left alone. Details: [17. Guest Wi-Fi](17-more-functions.md#guest-wi-fi).
 
+## USB storage
+
+With the package [`travelwrt-storage`](18-packages-in-detail.md#travelwrt-storage) ([how it works](17-more-functions.md#usb-storage)).
+
+![USB storage with numbers](images/screens/storage-marked.png)
+
+| # | What | Behind it |
+|---|---|---|
+| 1 | **Drive**: name, file system, free space, USB speed | `mg1300-storage status` |
+| 2 | **Remove safely**: stops sharing, writes everything out, unmounts; **Mount** takes a drive again | `mg1300-storage eject`, `mount` |
+| 3 | **Network share (SMB)** for the file apps of phones and computers, with the address | `mg1300-storage smb 0/1`: share `travel` of `ksmbd` |
+| 4 | **Upload in the browser**, with the address and its QR code | `mg1300-storage upload 0/1`: `dufs` on port 5000 of the LAN address |
+| 5 | **Password** of the user `travel`, for both; not the router's | `mg1300-storage password`, the text on stdin |
+
 ## Tunnels
 
 ![Tunnels with numbers](images/screens/tunnels-marked.png)

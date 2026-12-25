@@ -21,7 +21,7 @@ On an installed system the same set is installed with `apk add <package>`, but p
 
 ## The packages of this image, and apk upgrade
 
-What this repository adds to OpenWrt comes as apk packages ([layout](11-hardware-and-layout.md#layout); each one in detail: [18. The packages in detail](18-packages-in-detail.md)): `travelwrt`, `luci-app-travelwrt`, `luci-theme-controlroom`, `travelwrt-sniffer`, `luci-app-travelwrt-sniffer`, `travelwrt-mango2`, which pulls them all in, and the optional [`travelwrt-tor`](22-tor.md) and [tunnel packages](23-tunnels.md), which it does not. Every release puts them on a package feed of their own, signed with the key in `/etc/apk/keys/mango2wrt-plus.pem`:
+What this repository adds to OpenWrt comes as apk packages ([layout](11-hardware-and-layout.md#layout); each one in detail: [18. The packages in detail](18-packages-in-detail.md)): `travelwrt`, `luci-app-travelwrt`, `luci-theme-controlroom`, `travelwrt-sniffer`, `luci-app-travelwrt-sniffer`, `travelwrt-mango2`, which pulls them all in, and the optional [`travelwrt-storage`](17-more-functions.md#usb-storage), [`travelwrt-tor`](22-tor.md) and [tunnel packages](23-tunnels.md), which it does not. Every release puts them on a package feed of their own, signed with the key in `/etc/apk/keys/mango2wrt-plus.pem`:
 
 - `https://aimutant.github.io/travelwrt/25.12/packages.adb` (one feed per OpenWrt series, always the newest release; in `/etc/apk/repositories.d/mango2-plus.list`). Release candidates have a feed of their own, `25.12-rc/`, and only an image of a release candidate uses it: `apk upgrade` never brings a release candidate onto a final release.
 - the packages of openwrt-mango2 and its patched WLAN drivers: `https://aimutant.github.io/openwrt-mango2/<release>/packages.adb` (in `/etc/apk/repositories.d/mango2.list`)
@@ -50,6 +50,8 @@ On a router with [openwrt-mango2](https://github.com/AIMutant/openwrt-mango2) th
 *Not verified on hardware:* tethering with a phone. The iPhone steps in particular follow the documentation of the packages and have not been tried here; reports are welcome.
 
 ## Optional: share a USB stick in your network (ksmbd)
+
+The package [`travelwrt-storage`](17-more-functions.md#usb-storage) does this with a page of its own and adds an upload page for the browser. By hand:
 
 Not in the image, measured on a Mango 2 ([#209](../../../issues/209)): `apk update && apk add ksmbd-server luci-app-ksmbd` takes about 0.5 MB of flash; the SMB server runs in the kernel (module `ksmbd`, about 230 KB) with a small helper (`ksmbd.mountd`, two processes of about 1 MB each). Shares are set up in LuCI under **Services ➔ Network Shares**, or in `/etc/config/ksmbd`:
 

@@ -119,6 +119,8 @@ const CALLS = {
 	'mg1300-sniffer.status': () => ({ running: false, pid: 0, iface: '', dir: '', filter: '', elapsed: 0, duration: 0, used_kb: 0, free_kb: 25576, dirs: ['/tmp/capture'], warning: '' }),
 	'mg1300-sniffer.ifaces': () => ({ ifaces: ['br-lan', '2g-ap0', '5g-ap0', '2g-sta0', 'wg0', 'wan'], phys: ['phy0', 'phy1'], iw: true }),
 	'mg1300-sniffer.files': () => ({ files: [] }),
+	'mg1300-storage.status': () => ({ disks: [{ dev: 'sda1', fs: 'exfat', label: 'PHOTOS', size: 249999360, free: 201326592, mounted: '/mnt/travelwrt', supported: true, speed: 480 }],
+		mounted: 'sda1', user: 'travel', password: true, smb: true, upload: true, ip: '192.168.8.1', port: 5000 }),
 	'mg1300-sniffer.scan': () => ({ iface: '2g-ap0 5g-ap0', time: now, failed: '', networks: nets }),
 	'mg1300-tools.clients': () => ({ connected: clients.length, clients: clients.map(c => ({ mac: c.mac, name: c.name, own_name: '', host: c.name,
 		ip: c.ip, connected: true, via: c.iface.startsWith('5g') ? '5 GHz' : '2.4 GHz', signal: c.signal, network: 'lan', blocked: false, rx: c.rx, tx: c.tx }))

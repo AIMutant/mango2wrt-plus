@@ -108,6 +108,7 @@ n
 n
 n
 n
+n
 "
 [ ! -e "$R/etc/apk/repositories.d/mango2-plus.list" ] && ! grep -q "^apk add\|^apk update" "$T/log" && ok "no at the end: nothing done" || fail "no at the end"
 

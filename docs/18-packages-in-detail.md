@@ -13,6 +13,7 @@ What each apk package of TravelWrt and of openwrt-mango2 contains, what you see 
 | [`travelwrt-sniffer`](#travelwrt-sniffer) | TravelWrt | capture helper `mg1300-sniffer` | tcpdump, iw | yes |
 | [`luci-app-travelwrt-sniffer`](#luci-app-travelwrt-sniffer) | TravelWrt | the page **TravelWrt ➔ Capture** | travelwrt-sniffer, LuCI | yes |
 | [`travelwrt-tor`](#travelwrt-tor) | TravelWrt | Tor for all devices, the tab **Tor** of **TravelWrt ➔ Tunnels** | travelwrt, tor, LuCI | **no**, optional |
+| [`travelwrt-storage`](#travelwrt-storage) | TravelWrt | a USB drive as network share and with upload in the browser, the page **USB storage** | travelwrt, block-mount, ksmbd-server, dufs | yes, optional |
 | [`travelwrt-mango2`](#travelwrt-mango2) | TravelWrt | everything, and the online upgrade of these images | all of the above and more | **no**, Mango 2 only |
 | [`mango2-tools`](#mango2-tools) | openwrt-mango2 | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | – | no |
 | [`gl-upgrade`, `luci-app-gl-upgrade`](#gl-upgrade-and-luci-app-gl-upgrade) | openwrt-mango2 | online upgrade with signature check, page **System ➔ Updates** | – | no |
@@ -52,6 +53,7 @@ TravelWrt began on the GL-MG1300 (Mango 2) and installs on any router with OpenW
 | | Capture | `travelwrt-sniffer`, `luci-app-travelwrt-sniffer` | monitor mode depends on the radio |
 | **Travel router** | Wi-Fi uplink (Travelmate), failover, USB tethering | `travelwrt` | the uplink needs a radio, tethering a USB port |
 | | Slide switch, LEDs by state, USB 3 port at USB 2.0 | `travelwrt` | only with the part: found at the install and hidden when missing ([parts of this router](17-more-functions.md#parts-of-this-router)) |
+| | USB storage | `travelwrt-storage` | optional; needs a USB port and the drivers for USB storage |
 | | Tor, OpenVPN, OpenConnect, IKEv2, ZeroTier | `travelwrt-tor` and the other tunnel packages | optional; Tor is slow on small processors |
 | **Mango 2 only** | online upgrade of the image, the first Wi-Fi after a flash, memory settings of the 128 MB board | `travelwrt-mango2` | not installed |
 | | `mg1300-selftest`, `mg1300-hwtest`, `mg1300-usb-power` | `mango2-tools` (openwrt-mango2) | not installed |
@@ -173,6 +175,12 @@ Optional, not in the image: `travelwrt-openvpn`, `travelwrt-openconnect`, `trave
 Optional, not in the image. `mg1300-tor` and the tab **Tor** of **TravelWrt ➔ Tunnels** send TCP and DNS of all devices through Tor and block everything else; the service `mg1300-tor` runs its own Tor (the stock service of the package `tor` is switched off). Use cases, modes, settings and performance: [22. Tor](22-tor.md).
 
 **Remove:** `apk del travelwrt-tor`; it switches Tor off first, and `tor` goes too unless you installed it by name. Tor's data in `/srv/mg1300-tor` stays.
+
+## travelwrt-storage
+
+Optional, not in the image. `mg1300-storage`, the page **TravelWrt ➔ USB storage**, the service `mg1300-storage` (upload with `dufs`) and the share `travel` of `ksmbd`; the password is in `/etc/mg1300-storage.pw`, readable by root only and kept over an update of the image. [How it works](17-more-functions.md#usb-storage).
+
+**Remove:** `apk del travelwrt-storage`; it stops sharing first. Files on the drive stay.
 
 ## travelwrt-mango2
 

@@ -147,6 +147,9 @@ else
 fi
 ask "USB tethering (Android, iPhone)? [RAM: less than 1 MB; 2 MB more with an iPhone connected]" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
 ask "USB storage (stick, SSD: ext4, FAT, exFAT)? [RAM: about 1 MB]" y && need 1 kmod-usb-storage && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
+# only with the pages of TravelWrt
+case " $PKGS " in *" luci-app-travelwrt "*|*" travelwrt-mango2 "*) pages=1 ;; *) pages=0 ;; esac
+[ "$pages" = 1 ] && ask "Share a USB drive (network share and upload in the browser, page USB storage)? [RAM: none until switched on]" n && add travelwrt-storage
 ask "Tools (screen, iperf3, htop, nano)? [RAM: none until you use them]" y && add screen iperf3 htop nano
 if ! apk info -e dnsmasq-full >/dev/null 2>&1; then
 	ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)? [RAM: about the same as dnsmasq]" y && SWAP_DNS=1

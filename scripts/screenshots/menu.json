@@ -1150,6 +1150,20 @@
 						"type": "firstchild"
 					},
 					"children": {
+						"storage": {
+							"action": {
+								"path": "mg1300/storage",
+								"type": "view"
+							},
+							"depends": {
+								"acl": [
+									"luci-app-mg1300-storage"
+								]
+							},
+							"order": 42,
+							"satisfied": true,
+							"title": "USB storage"
+						},
 						"capture": {
 							"action": {
 								"path": "mg1300/sniffer",

@@ -21,6 +21,7 @@ const TRAVEL = [
 	['admin/travel/wifi', _('My Wi-Fi')],
 	['admin/travel/guest-wifi', _('Guest Wi-Fi')],
 	['admin/travel/devices', _('Devices')],
+	['admin/travel/storage', _('USB storage')],
 	_('System'),
 	['admin/travel/more', _('More functions')],
 	['admin/system/gl-upgrade', _('Updates')],

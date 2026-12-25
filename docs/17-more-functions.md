@@ -166,6 +166,31 @@ Every Wi-Fi sends its address (BSSID). A travel router that keeps the factory ad
 
 USB 3 sends broadband noise around 2.4 GHz, and on the Mango 2 the port sits next to the antennas: a busy USB 3 stick or disk can make the Wi-Fi uplink on 2.4 GHz slow. Measured with one NVMe drive and a strong signal (-43 dBm) there was no difference: 100 to 104 Mbit/s with the drive idle and while it was read at 55 to 92 MB/s, at the same noise floor. Not measured: a weak signal and other cables; there, try the switch if 2.4 GHz gets slow with a USB 3 device plugged in. **USB 2.0 only** disables the ports of the USB 3 root hub in sysfs, so a device comes up over the USB 2.0 wires: quiet, and slower (about 35 MB/s). Tethering by USB is not affected, phones use USB 2.0 anyway. A USB 3 disk that is mounted has to be unmounted first (**System ➔ Mount Points**); at boot the setting comes before the disks are mounted, and is skipped when one is mounted already (extroot). The setting holds over restarts (`/etc/init.d/mg1300-usb`). Back to USB 3, a device that is plugged in has to be plugged in anew. On the command line: `mg1300-usb status`, `mg1300-usb speed usb2|usb3`.
 
+## USB storage
+
+*Where: TravelWrt ➔ USB storage · Default: not installed, everything off · Undo: switch off, or `apk del travelwrt-storage`* ([#299](../../../issues/299))
+
+```sh
+apk update && apk add travelwrt-storage
+```
+
+![USB storage](images/screens/storage.png)
+
+A stick or disk at the router, to keep photos and videos on the road. ext4, FAT and exFAT; NTFS is not supported. Set a password of its own first (user `travel`), then switch on what you need:
+
+- **Network share (SMB)**: `smb://192.168.8.1/travel` on iPhone (*Files* ➔ *Connect to Server*), Android file apps and macOS, `\\192.168.8.1\travel` on Windows.
+- **Upload in the browser**: `http://192.168.8.1:5000` or the QR code. Pick files and upload them, without an app. Existing files cannot be deleted or replaced there, and an interrupted upload leaves no half file.
+
+Both are reachable from your own network only, not from the guest Wi-Fi, the uplink or WAN. Only the drive is shared. Press **Remove safely** before you pull it out.
+
+Limits:
+
+- The drive is not encrypted, and it should not be the only copy.
+- The upload page uses HTTP: what protects it on the way is your Wi-Fi password.
+- A power cut can damage exFAT and FAT, and can leave a half-written file.
+- Some disks need more power than the port or the power supply delivers.
+- *Not yet verified on hardware:* speed, memory use and the file apps of the different systems.
+
 ## Diagnose
 
 > **Where:** **TravelWrt ➔ Diagnose**, start page without internet · **Default:** – (changes nothing) · **Issue:** [#170](../../../issues/170)

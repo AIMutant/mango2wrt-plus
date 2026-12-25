@@ -26,6 +26,8 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 
 ## Unreleased
 
+The internal names become `travelwrt`, with your settings taken over by themselves; USB storage for travelling is new; and the tunnel profiles save like every other page. Make a backup before you update.
+
 ### Breaking changes
 
 - [#315](../../pull/315): the internal names `mg1300` are `travelwrt`: commands, services, settings, files and nftables tables. Settings move by themselves; old command names still work for this OpenWrt series. Own scripts need the new names ([table](docs/03-flash.md#the-rename-from-mg1300-to-travelwrt), [#303](../../issues/303))
@@ -42,6 +44,11 @@ Still to test on hardware: the [field test #80](../../issues/80) (captive portal
 - [#312](../../pull/312): a new ZeroTier network is joined with **Turn on**, not already by saving it
 - [#311](../../pull/311): the installer shows how much memory each selection needs and how much is available
 - [#311](../../pull/311): shorter README, and a clearer page on [updating](docs/03-flash.md#updating-an-installed-system)
+
+### Known issues
+
+- Not yet tested on hardware: the rename on a running router and with a new image, the way back, and USB storage (mounting, SMB, the file apps, speed)
+- An interrupted upload of a file of 20 MB or more leaves the part that arrived ([details](docs/17-more-functions.md#usb-storage))
 
 ## v25.12.7-mg1300.6
 

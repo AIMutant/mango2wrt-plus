@@ -114,9 +114,16 @@ fi
 
 # ---- questions -------------------------------------------------------------------------------
 # The memory figures were measured on a GL-MG1300 when idle: the services' own memory and the kernel
-# modules. NEED adds them up, in MB.
+# modules. NEED adds up what the choice needs in addition, in MB: a part that is installed already
+# (TravelWrt also under its names up to v25.12.7-mg1300.2) is in the memory in use.
 PKGS='' NEED=0
 add() { PKGS="$PKGS $*"; }
+need() { # MB package...
+	local mb=$1 p; shift
+	for p; do ! apk info -e "$p" >/dev/null 2>&1 || return 0; done
+	NEED=$((NEED + mb))
+}
+need_functions() { need 5 travelwrt mango2-travel; }
 say "Select the packages. The figures show how much memory (RAM) each part needs when idle."
 say ""
 ALL=0 SWAP_DNS=0 LAN8=0
@@ -129,16 +136,17 @@ else
 	q="Install everything of TravelWrt (start page, VPN switch, Travelmate, failover, theme, capture)? [RAM: about 5 MB]"
 fi
 if ask "$q" y; then
-	ALL=1 NEED=5
+	ALL=1
+	need_functions
 	# shellcheck disable=SC2086 # a list of package names
 	if [ "$mg1300" = 1 ]; then add travelwrt-mango2; else add $GENERIC_ALL; fi
 else
-	ask "  Start page, easy view and the travel-router functions (luci-app-travelwrt)? [RAM: about 5 MB]" y && NEED=5 && add luci-app-travelwrt
+	ask "  Start page, easy view and the travel-router functions (luci-app-travelwrt)? [RAM: about 5 MB]" y && need_functions && add luci-app-travelwrt
 	ask "  Control Room theme? [RAM: none]" y && add luci-theme-controlroom
 	ask "  Capture page (tcpdump, monitor mode)? [RAM: none until you record]" n && add luci-app-travelwrt-sniffer
 fi
 ask "USB tethering (Android, iPhone)? [RAM: less than 1 MB; 2 MB more with an iPhone connected]" y && add kmod-usb-net-rndis kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm kmod-usb-net-ipheth usbmuxd libimobiledevice-utils
-ask "USB storage (stick, SSD: ext4, FAT, exFAT)? [RAM: about 1 MB]" y && NEED=$((NEED + 1)) && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
+ask "USB storage (stick, SSD: ext4, FAT, exFAT)? [RAM: about 1 MB]" y && need 1 kmod-usb-storage && add kmod-usb-storage kmod-usb-storage-uas block-mount blkid kmod-fs-ext4 kmod-fs-vfat kmod-fs-exfat kmod-nls-utf8 kmod-nls-cp437 kmod-nls-iso8859-1
 ask "Tools (screen, iperf3, htop, nano)? [RAM: none until you use them]" y && add screen iperf3 htop nano
 if ! apk info -e dnsmasq-full >/dev/null 2>&1; then
 	ask "dnsmasq-full instead of dnsmasq (needed for VPN exceptions by domain)? [RAM: about the same as dnsmasq]" y && SWAP_DNS=1
@@ -155,12 +163,8 @@ say ""
 say "Feed:     $FEED"
 say "Packages: ${PKGS:-none}"
 if [ "${MEM_FREE:-0}" != 0 ]; then
-	if apk info -e luci-app-travelwrt >/dev/null 2>&1; then
-		say "Memory:   $MEM_FREE MB available now; TravelWrt is installed already and part of what is in use"
-	else
-		say "Memory:   about $NEED MB needed, $MEM_FREE MB available now"
-		[ $((MEM_FREE - NEED)) -ge 16 ] || say "          This is tight: less than 16 MB would stay available. Consider selecting fewer packages."
-	fi
+	say "Memory:   about $NEED MB needed in addition, $MEM_FREE MB available now"
+	[ $((MEM_FREE - NEED)) -ge 16 ] || say "          This is tight: less than 16 MB would stay available. Consider selecting fewer packages."
 fi
 [ "$SWAP_DNS" = 1 ] && say "Swap:     dnsmasq -> dnsmasq-full"
 [ "$LAN8" = 1 ] && say "LAN:      192.168.8.1"
